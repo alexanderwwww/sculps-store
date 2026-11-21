@@ -405,7 +405,8 @@ async function boot() {
   renderMenu(); renderStatus(); renderLink(); renderTicker(); fit();
   await loadArt().catch((e) => S.errors.push(e.message));
   link.start();
-  try { const r = await fetch("/relay/health"); if (r.ok) { const j = await r.json(); S.relay = true; if (j.engine) startEngineStream(); } } catch {}
+  const health = async () => { try { const r = await fetch("/relay/health"); if (!r.ok) return; const j = await r.json(); S.relay = true; if (j.engine) startEngineStream(); else if (j.engineStarting) setTimeout(health, 15000); } catch {} };
+  await health();
   requestAnimationFrame(frame);
   await Promise.allSettled([loadModel(), seedTickers()]);
   startFeeds(); decide(); setInterval(decide, 1000);

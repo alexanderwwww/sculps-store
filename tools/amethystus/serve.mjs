@@ -25,7 +25,7 @@ const clients = new Set();
 let engine = null;
 http.createServer(async (req, res) => {
   const u = new URL(req.url, "http://x");
-  if (u.pathname === "/relay/health") { res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify({ ok: true, engine: !!engine, hosts: [...RELAY_HOSTS] })); }
+  if (u.pathname === "/relay/health") { res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify({ ok: true, engine: !!engine, engineStarting: withEngine && !engine, hosts: [...RELAY_HOSTS] })); }
   if (u.pathname === "/relay") {
     let target; try { target = new URL(u.searchParams.get("url")); } catch { res.writeHead(400); return res.end("bad url"); }
     if (target.protocol !== "https:" || !RELAY_HOSTS.has(target.host)) { res.writeHead(403); return res.end("host not relayed"); }
