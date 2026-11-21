@@ -16,3 +16,4 @@ description: amethystus — Alex's pixel-art AI trading office (GBA-era top-down
 4. Stop beyond the retest swing; target fixed 3:1 reward to risk.
 - Claims ($100K a month) are marketing; the office backtests it on BTC/ETH/SOL/gold around the US open before trusting it. Alex: the office may trade this for him when he is not awake.
 - Alex: "he is right… use it as a strategy all day, make better sense of it." Variants under test: every session open (Tokyo, London, New York), the first 5m candle of every hour, first 15m of each session. The one that wins out-of-sample after fees is the one the CHIEF uses.
+- Alex: "You can do more trades like 2-3 per day. You are the office so it is up to you." The office decides how many trades; 2-3 a day is fine when the setups are there.
