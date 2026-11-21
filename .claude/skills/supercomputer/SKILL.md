@@ -28,3 +28,4 @@ description: supercomputer — Alex's eyes-only trading assistant: a Chrome exte
 - Gather the biggest wallets on every major chain (BTC, SOL, ETH…), identified by size (BlackRock-sized). Assets he cares about: Bitcoin, gold, Nvidia, "all the important stuff".
 - Two parts that coexist: a whale WEB PAGE (all whales, wallets, moves) and the EXTENSION on Kraken (each chart shows its own whales when opened).
 - Prediction = ONE line only, forward from the last candle, following the chart's timeframe (1m shows 1m, 5m shows 5m, 15m shows 15m), Fibonacci as a rule.
+- Alex approved the direction of tools/supercomputer/design-ref-v1.png (whale icons on the exact candle with "Whale #1 BOUGHT 1,200 BTC ($72M) · 12s ago", one blue forward line, "Supercomputer" pill) but wants it "way better Apple style". Must be able to become an auto-trader later; he plans a separate $5K Kraken wallet for it.
