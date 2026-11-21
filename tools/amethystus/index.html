@@ -11,31 +11,35 @@
 </head>
 <body>
 <div class="harness-banner">TEST HARNESS · fake extension · nothing here is a real trade</div>
-<header>
-  <div class="brand"><span class="gem"></span><b>SUPERCOMPUTER</b><small id="build"></small></div>
-  <nav id="ticker" aria-label="Markets"></nav>
-  <div id="clock">ATHENS --:--</div>
-</header>
 <main id="stage">
-  <canvas id="office" aria-label="The office: six desks, the chief, a wall screen with the live chart"></canvas>
-  <div id="overlay"></div>
+  <canvas id="office" aria-label="The SUPERCOMPUTER office: seven desks, the chief, the live wall chart"></canvas>
+  <div id="overlay">
+    <nav id="ticker" class="ov" aria-label="Markets"></nav>
+    <div id="wall-labels"></div>
+    <div id="statusline" class="ov"></div>
+    <div id="menubox" class="ov win">
+      <div id="menu" role="menu"></div>
+      <div class="rule"></div>
+      <div class="np-label">Net profit</div>
+      <div id="netprofit">$0.00</div>
+    </div>
+    <div id="dialog" class="ov win"><p><b id="dlg-who"></b><span id="dlg-text"></span></p><i class="more">▼</i></div>
+    <div id="hits"></div>
+  </div>
 </main>
-<footer>
-  <div class="dlg status-box"><div id="status"></div><div id="link"></div></div>
-  <div class="dlg menu-box"><div id="menu" role="menu"></div><div class="hint">◀ ▶ move · ENTER select · ESC pause</div></div>
-</footer>
+<div id="foot"><span id="link"></span><span id="build"></span><span id="clock"></span></div>
 
-<dialog id="dlg-limits" class="dlg">
+<dialog id="dlg-limits" class="win">
   <form method="dialog">
     <h2>LIMITS</h2>
     <div class="fields"></div>
     <div class="row"><button value="cancel" class="mi"><span class="arrow">▶</span>BACK</button><button value="save" class="mi on"><span class="arrow">▶</span>SAVE</button></div>
   </form>
 </dialog>
-<dialog id="dlg-grok" class="dlg">
+<dialog id="dlg-grok" class="win">
   <form method="dialog">
     <h2>GROK · X DESK</h2>
-    <p class="fine">No xAI key yet. Copy this prompt into Grok, then paste his whole answer. His call counts as ONE vote for the CHIEF for 15 minutes.</p>
+    <p class="fine">No xAI key yet. Copy this prompt into Grok, then paste his whole answer. His call is ONE vote for the CHIEF for 15 minutes.</p>
     <textarea id="grok-prompt" rows="7" readonly></textarea>
     <div class="row"><button id="grok-copy" class="mi on"><span class="arrow">▶</span>COPY PROMPT FOR GROK</button></div>
     <textarea id="grok-paste" rows="4" placeholder="Paste Grok's answer here"></textarea>

@@ -134,3 +134,11 @@ export function decisionText(d) {
   if (d.side === "none") return d.why;
   return `${d.side === "buy" ? "LONG" : "SHORT"} ${d.market} ${d.size} · stop ${fmtPrice(d.stop)} · target ${fmtPrice(d.target)}`;
 }
+
+// SCAN: the hottest liquid movers found live on Kraken (data.js hotMovers: 24h volume >= $5M, alive, biggest move today).
+export function scanFact(hot, nowMs, at) {
+  if (!hot || !hot.length) return { key: "scan-none", text: at ? "no liquid mover today beyond the daily markets" : "scanning every Kraken USD pair…" };
+  const m = Math.round((nowMs - (at || nowMs)) / 60000);
+  const list = hot.map((h) => `${h.key} ${h.changePct >= 0 ? "+" : "−"}${Math.abs(h.changePct).toFixed(1)}%`).join(", ");
+  return { key: `scan-${hot.map((h) => h.key).join("-")}`, text: `hottest liquid movers: ${list} · $${fmt(hot[0].volUsd)} traded on ${hot[0].key} · ${m}m ago` };
+}

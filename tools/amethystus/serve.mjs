@@ -23,17 +23,6 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; ch
 
 const clients = new Set();
 let engine = null;
-if (withEngine) {
-  const { startEngine } = await import("../supercomputer/engine/src/engine.js");
-  const dir = path.join(HERE, ".engine-data");
-  fs.mkdirSync(path.join(dir, "labels"), { recursive: true });
-  for (const f of fs.readdirSync(path.join(ROOT, "supercomputer/engine/labels"))) {
-    const to = path.join(dir, "labels", f); if (!fs.existsSync(to)) fs.copyFileSync(path.join(ROOT, "supercomputer/engine/labels", f), to);
-  }
-  engine = await startEngine({ dir, settings: { sources: { solana: false }, solana: { enabled: false } }, log: (s) => console.log(`[engine] ${s}`),
-    onEvent: (e) => { const data = JSON.stringify({ ...e, raw: undefined }); for (const c of clients) c.write(`event: whale\ndata: ${data}\n\n`); } });
-}
-
 http.createServer(async (req, res) => {
   const u = new URL(req.url, "http://x");
   if (u.pathname === "/relay/health") { res.writeHead(200, { "content-type": "application/json" }); return res.end(JSON.stringify({ ok: true, engine: !!engine, hosts: [...RELAY_HOSTS] })); }
@@ -57,4 +46,17 @@ http.createServer(async (req, res) => {
     if (err) { res.writeHead(404); return res.end("not found"); }
     res.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream", "cache-control": "no-store" }); res.end(buf);
   });
-}).listen(port, "127.0.0.1", () => console.log(`office: http://127.0.0.1:${port}/amethystus/${withEngine ? "  (engine on)" : ""}`));
+}).listen(port, "127.0.0.1", () => console.log(`office: http://127.0.0.1:${port}/amethystus/${withEngine ? "  (engine starting)" : ""}`));
+
+// The engine starts after the page is already served (its first run sizes Hyperliquid accounts for a minute or two).
+if (withEngine) {
+  const { startEngine } = await import("../supercomputer/engine/src/engine.js");
+  const dir = path.join(HERE, ".engine-data");
+  fs.mkdirSync(path.join(dir, "labels"), { recursive: true });
+  for (const f of fs.readdirSync(path.join(ROOT, "supercomputer/engine/labels"))) {
+    const to = path.join(dir, "labels", f); if (!fs.existsSync(to)) fs.copyFileSync(path.join(ROOT, "supercomputer/engine/labels", f), to);
+  }
+  engine = await startEngine({ dir, settings: { sources: { solana: false }, solana: { enabled: false } }, log: (s) => console.log(`[engine] ${s}`),
+    onEvent: (e) => { const data = JSON.stringify({ ...e, raw: undefined }); for (const c of clients) c.write(`event: whale\ndata: ${data}\n\n`); } });
+  console.log("[engine] running: whale events stream at /engine/events");
+}

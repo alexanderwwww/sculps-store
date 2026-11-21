@@ -1,12 +1,14 @@
-// SUPERCOMPUTER office (folder: amethystus). Wires live public data -> desks -> CHIEF -> extension, and draws it.
-import { W, H, layout, render, CHIEF_BUBBLE } from "./office.js";
+// SUPERCOMPUTER office (folder: amethystus). Wires live public data -> desks -> CHIEF -> extension, and draws it
+// on Alex's approved office picture.
+import { W, H, layout, render, loadArt, WALL_LABELS } from "./office.js";
+import { TICKER, STATUS, MENU, DIALOG, DESKS, CHIEF } from "./scene.js";
 import { createWorker, note as giveNote, tick, COOLDOWN_SEC } from "./workers.js";
 import { Link } from "./link.js";
 import { newLedger, applyExt, openCount } from "./contract.js";
 import { MARKETS, parseRestTicker, restKeyToMarket, parseWsTicker, parseFutTicker, parseOhlc, parseFutCandles, resample,
   parseAssetPairs, parseAllTickers, hotMovers, fmtPrice, fmtUsd, athens } from "./data.js";
 import { WhaleDesk, whaleLine } from "./whales.js";
-import { DEFAULT_LIMITS, clampLimits, accountView, riskFact, sizeFact, chartFact, newsFact, whaleFact, grokFact, grokVote, chiefDecide, decisionText } from "./brain.js";
+import { DEFAULT_LIMITS, clampLimits, accountView, riskFact, sizeFact, chartFact, newsFact, whaleFact, grokFact, grokVote, scanFact, chiefDecide, decisionText } from "./brain.js";
 import { predictPath } from "../../supercomputer/engine/src/predict.js";
 import { columns, features, LOOKBACK } from "../../supercomputer/src/lib/features.js";
 import { read as modelRead } from "../../supercomputer/src/lib/model.js";
@@ -14,7 +16,7 @@ import { FEEDS, parseRss, read as newsRead } from "../../supercomputer/src/lib/n
 import { prompt as grokPrompt, parse as grokParse } from "../../supercomputer/src/lib/grok.js";
 import * as SND from "./sound.js";
 
-export const BUILD = "1";
+export const BUILD = "2";
 const Q = new URLSearchParams(location.search);
 const $ = (s) => document.querySelector(s);
 const store = {
@@ -33,8 +35,8 @@ const S = {
   limits: clampLimits(store.get("limits", DEFAULT_LIMITS)), ledger: newLedger(), account: null,
   decision: null, lastSentKey: null, notes: 0, chiefReading: 0,
   link: { connected: false, reason: "starting" }, relay: null, engine: false,
-  workers: L.map((d, i) => ({ ...createWorker(d), lastWalkAt: -COOLDOWN_SEC + 4 + i * 5 })), facts: {}, activity: [0, 0, 0, 0], feedMsgs: { kraken: 0, futures: 0, hl: 0 },
-  errors: [],
+  workers: L.map((d, i) => ({ ...createWorker(d), lastWalkAt: -COOLDOWN_SEC + 3 + i * 4 })), facts: {}, activity: [0, 0, 0, 0], feedMsgs: { kraken: 0, futures: 0, hl: 0 },
+  errors: [], speaker: null, lines: {},
 };
 window.__office = S; // read by the tests
 const mk = (k) => S.markets.concat(S.hot).find((m) => m.key === k);
@@ -157,31 +159,33 @@ async function loadNews() {
 }
 
 // ---------------- the office thinks: once a second ----------------
+const JOBS = Object.fromEntries(DESKS.map((d) => [d.id, d.job]));
 function decide() {
   const now = Date.now(), sel = mk(S.selected) || S.markets[0];
   const view = accountView(S.limits, S.ledger, S.account), openN = openCount(S.ledger);
   const risk = riskFact(S.limits, view, openN);
   const price = S.tick[sel.key]?.last, pred = S.pred[sel.key], band = S.band[sel.key];
   const f = {
+    scan: scanFact(S.hot, now, S.moversAt),
+    vet: chartFact(sel.name, pred, band),
     whales: whaleFact(desk, now, whaleLine, S.engine),
-    news: newsFact(S.news, now),
-    chart: chartFact(sel.name, pred, band),
-    risk,
     size: sizeFact(sel.name, sel.key, price, pred?.atr, S.limits, risk.budget, view.equity),
+    social: newsFact(S.news, now),
+    risk,
     grok: grokFact(S.grok, now),
   };
-  // the CHIEF looks at every market the office trades and picks the first that passes; else reports the selected one
-  const cands = S.markets.concat(S.hot).map((m) => chiefDecide({ office: S.office, market: m.name, base: m.key, price: S.tick[m.key]?.last, pred: S.pred[m.key], band: S.band[m.key],
+  // the CHIEF looks at every market the office trades (daily + hot) and takes the first that passes every desk
+  const all = S.markets.concat(S.hot);
+  const cands = all.map((m) => chiefDecide({ office: S.office, market: m.name, base: m.key, price: S.tick[m.key]?.last, pred: S.pred[m.key], band: S.band[m.key],
     flow: desk.flow(m.key, now), news: m.key === sel.key ? S.news : null, grok: grokVote(S.grok, m.key, now), risk, limits: S.limits, equity: view.equity, nowMs: now }));
-  const d = cands.find((c) => c.side !== "none") || cands[S.markets.concat(S.hot).indexOf(sel)] || cands[0];
+  const d = cands.find((c) => c.side !== "none") || cands[all.indexOf(sel)] || cands[0];
   S.decision = d; S.view = view; S.facts = f;
-  // a desk with a new fact walks it over to the chief (workers.js decides when)
+  for (const id of Object.keys(f)) S.lines[id] = f[id];
+  S.lines.chief = { key: `${d.market}|${d.side}|${d.why}`, text: d.side === "none" ? `${sel.key}: ${d.why}.` : `${decisionText(d)} · ${d.why}` };
   S.workers = S.workers.map((w) => (f[w.id] ? giveNote(w, f[w.id].key, f[w.id].text) : w));
-  // tell the extension when the decision changes, and every 30 s as a heartbeat
   const key = `${d.market}|${d.side}|${d.why}`;
+  if (key !== S.lastSentKey) { say("chief"); }
   if (key !== S.lastSentKey || now - (S.lastSentAt || 0) > 30000) { link.send("decision", d); S.lastSentKey = key; S.lastSentAt = now; }
-  setBubble("chief", "CHIEF", d.side === "none" ? `${d.why}` : `${decisionText(d)} · ${d.why}`, `${d.market}|${d.side}|${d.why}`);
-  for (const w of L) setBubble(w.id, w.job, f[w.id]?.text || "…", f[w.id]?.key);
   renderStatus(); renderTicker();
 }
 
@@ -198,94 +202,112 @@ const link = new Link({
   },
 });
 function setOffice(state, by = "page", tell = true) {
-  if (!["RUNNING", "PAUSED", "STOPPED"].includes(state) || state === S.office && by === "page") return;
+  if (!["RUNNING", "PAUSED", "STOPPED"].includes(state) || (state === S.office && by === "page")) return;
   S.office = state; store.set("office", state);
   if (tell) link.send("state", { state, by: "page" });
   if (state === "STOPPED") SND.alarm(); else SND.select();
   S.lastSentKey = null; decide(); renderMenu();
 }
 
-// ---------------- UI: dialogue boxes ----------------
-const overlay = $("#overlay");
-const bubbles = {};
-function setBubble(id, name, text, key = text) {
-  let b = bubbles[id];
-  if (!b) {
-    const el = document.createElement("div"); el.className = `dlg bubble ${id === "chief" ? "chief" : ""}`; el.dataset.id = id;
-    el.innerHTML = `<span class="tag"></span><p></p><i class="more">▼</i>`;
-    overlay.appendChild(el); b = bubbles[id] = { el, text: "", shown: 0 };
-    el.querySelector(".tag").textContent = name;
-    if (id === "grok") { el.classList.add("clickable"); el.title = "Copy Grok's prompt / paste his answer"; el.addEventListener("click", openGrok); }
+// ---------------- the dialogue box: one speaker at a time, letter by letter ----------------
+const DLG = { who: null, text: "", shown: 0, key: null, holdUntil: 0 };
+const queue = [];
+function say(id, front = false) { if (DLG.who === id && DLG.key === S.lines[id]?.key) return; const i = queue.indexOf(id); if (i >= 0) queue.splice(i, 1); front ? queue.unshift(id) : queue.push(id); }
+let rot = 0;
+function dialogTick(dt) {
+  const now = performance.now();
+  if (DLG.who && DLG.shown < DLG.text.length) {
+    const prev = Math.floor(DLG.shown); DLG.shown = Math.min(DLG.text.length, DLG.shown + dt * 48);
+    if (Math.floor(DLG.shown) !== prev && DLG.text[Math.floor(DLG.shown) - 1] !== " ") SND.blip(DLG.who.length % 4);
+    $("#dlg-text").textContent = DLG.text.slice(0, Math.floor(DLG.shown));
+    if (DLG.shown >= DLG.text.length) { $("#dialog").classList.add("done"); DLG.holdUntil = now + 6000; }
+    return;
   }
-  // a new fact types out letter by letter; the same fact with a fresher number (a counter, an age) updates in place
-  if (b.key !== key) { b.key = key; b.text = text; b.shown = 0; b.el.classList.remove("done"); }
-  else if (b.text !== text) { b.text = text; if (b.shown >= b.text.length || b.el.classList.contains("done")) { b.shown = text.length; b.el.querySelector("p").textContent = text; } }
-  if (!b.placed) { b.placed = true; placeBubbles(); }
-}
-function typeBubbles(dt) {
-  for (const b of Object.values(bubbles)) {
-    if (b.shown >= b.text.length) continue;
-    const prev = Math.floor(b.shown); b.shown = Math.min(b.text.length, b.shown + dt * 55);
-    if (Math.floor(b.shown) !== prev && b.text[Math.floor(b.shown) - 1] !== " ") SND.blip(b.el.dataset.id.length % 4);
-    b.el.querySelector("p").textContent = b.text.slice(0, Math.floor(b.shown));
-    if (b.shown >= b.text.length) b.el.classList.add("done");
-  }
-}
-let scale = 3;
-function placeBubbles() {
-  for (const d of L) { const b = bubbles[d.id]; if (!b) continue; b.el.style.left = `${d.bubble.x * scale}px`; b.el.style.top = `${d.bubble.y * scale}px`; }
-  if (bubbles.chief) { bubbles.chief.el.style.left = `${CHIEF_BUBBLE.x * scale}px`; bubbles.chief.el.style.top = `${CHIEF_BUBBLE.y * scale}px`; }
+  // the same speaker with a fresher number (a counter, an age): update in place, no retyping
+  if (DLG.who && S.lines[DLG.who] && S.lines[DLG.who].key === DLG.key && S.lines[DLG.who].text !== DLG.text) { DLG.text = S.lines[DLG.who].text; DLG.shown = DLG.text.length; $("#dlg-text").textContent = DLG.text; }
+  if (now < DLG.holdUntil && !queue.length) return;
+  if (now < DLG.holdUntil - 2500) return; // a finished line stays at least 3.5 s so it can be read
+  let id = queue.shift();
+  if (!id) { const ids = DESKS.map((d) => d.id).concat("chief"); id = ids[rot++ % ids.length]; }
+  const ln = S.lines[id]; if (!ln) return;
+  DLG.who = id; DLG.key = ln.key; DLG.text = ln.text; DLG.shown = 0; S.speaker = id;
+  $("#dlg-who").textContent = `${id === "chief" ? "CHIEF" : JOBS[id]}: `; $("#dlg-text").textContent = ""; $("#dialog").classList.remove("done");
 }
 
-// ---------------- UI: ticker, status, link ----------------
+// ---------------- overlays placed on the picture ----------------
+let scale = 3;
+const place = (el, r) => { el.style.left = `${r.x * scale}px`; el.style.top = `${r.y * scale}px`; el.style.width = `${r.w * scale}px`; el.style.height = `${r.h * scale}px`; };
+function layoutOverlays() {
+  lastWall = "";
+  place($("#ticker"), TICKER); place($("#statusline"), STATUS); place($("#menubox"), MENU); place($("#dialog"), DIALOG);
+  const hits = $("#hits"); hits.innerHTML = "";
+  for (const d of DESKS) {
+    const [hx, hy] = d.head, m0 = d.mons[0], x0 = m0[0] - 4, y0 = m0[1] - 6;
+    const el = document.createElement("div"); el.className = "hit"; el.title = `${d.job}: click to hear what I am doing`;
+    place(el, { x: x0, y: y0, w: (d.seat[0] - x0) * 2, h: d.seat[1] - y0 });
+    el.addEventListener("click", () => { if (d.id === "grok") openGrok(); else { say(d.id, true); DLG.holdUntil = 0; } SND.select(); });
+    hits.appendChild(el);
+  }
+  const c = document.createElement("div"); c.className = "hit"; c.title = "CHIEF: click to hear the decision";
+  place(c, { x: CHIEF.head[0] - 28, y: CHIEF.head[1] - 8, w: 74, h: 44 });
+  c.addEventListener("click", () => { say("chief", true); DLG.holdUntil = 0; SND.select(); });
+  hits.appendChild(c);
+}
+
 function renderTicker() {
   const el = $("#ticker"); const all = S.markets.concat(S.hot);
   const html = all.map((m) => {
     const t = S.tick[m.key], c = t?.changePct;
-    return `<button class="tk ${m.key === S.selected ? "sel" : ""} ${m.hot ? "hot" : ""}" data-k="${m.key}">${m.hot ? `<em>HOT</em>` : ""}<b>${m.label}</b> <span>${t ? fmtPrice(t.last) : "…"}</span> <i class="${c > 0 ? "up" : c < 0 ? "dn" : ""}">${c == null ? "" : `${c > 0 ? "▲" : c < 0 ? "▼" : ""}${Math.abs(c).toFixed(2)}%`}</i></button>`;
+    return `<button class="tk ${m.key === S.selected ? "sel" : ""}" data-k="${m.key}">${m.hot ? "<em>HOT</em>" : ""}<b>${m.key === "GOLD" ? "GOLD" : m.ws}</b><span>${t ? "$" + fmtPrice(t.last) : "…"}</span><i class="${c < 0 ? "dn" : ""}">${c == null ? "" : `${c >= 0 ? "▲ +" : "▼ −"}${Math.abs(c).toFixed(2)}%`}</i></button>`;
   }).join("");
-  if (el.dataset.html !== html) { el.innerHTML = html; el.dataset.html = html; }
+  // the strip scrolls like a real ticker when the markets do not fit; two copies make the loop seamless
+  if (el.dataset.html !== html) { el.innerHTML = `<div class="track">${html}<span class="gap"></span>${html}</div>`; el.dataset.html = html; }
 }
 function renderStatus() {
   const Lg = S.ledger, open = openCount(Lg);
-  $("#status").innerHTML = `<b>LIVE DESK</b> · ${open} open · ${Lg.wins}W ${Lg.losses}L · net <span class="${Lg.net > 0 ? "up" : Lg.net < 0 ? "dn" : ""}">${fmtUsd(Lg.net, true)}</span> · <span class="st st-${S.office}">${S.office}</span>`;
-  $("#status").title = "Trades and profit come only from fills the extension reports. Zero until real ones exist.";
+  const el = $("#statusline"); el.className = `ov ${S.office}`;
+  el.innerHTML = `<span class="dot"></span>LIVE DESK · ${open} OPEN · ${Lg.wins}W ${Lg.losses}L · ${S.office}`;
+  const np = $("#netprofit"); np.textContent = fmtUsd(Lg.net, true); np.className = Lg.net > 0 ? "" : Lg.net < 0 ? "dn" : "zero";
+  np.title = "Net after Kraken fees, from fills the extension reports. Zero until real trades exist.";
 }
 function renderLink() {
   const el = $("#link");
-  if (S.link.connected) el.innerHTML = `<b>EXTENSION</b> ${S.link.ext.app} · build ${S.link.ext.build} · cursor ${S.link.ext.cursor}`;
-  else el.innerHTML = `<b>EXTENSION</b> not connected · decisions stay on this page`;
-  el.classList.toggle("ok", !!S.link.connected);
+  el.textContent = S.link.connected ? `EXTENSION: ${S.link.ext.app} · build ${S.link.ext.build} · cursor ${S.link.ext.cursor}` : "EXTENSION: not connected · decisions stay on this page";
+  el.className = S.link.connected ? "ok" : "";
 }
 
-// ---------------- UI: the menu window (▶ cursor, arrows + Enter, mouse) ----------------
-const MENU = () => [
-  { id: "pause", label: S.office === "RUNNING" ? "PAUSE" : "RESUME", big: true, run: () => setOffice(S.office === "RUNNING" ? "PAUSED" : "RUNNING") },
-  { id: "stop", label: "STOP", big: true, danger: true, run: () => setOffice("STOPPED") },
-  { id: "limits", label: "LIMITS", run: openLimits },
-  { id: "grok", label: "GROK", run: openGrok },
-  { id: "sound", label: `SOUND ${SND.soundOn() ? "ON" : "OFF"}`, run: () => { SND.setSound(!SND.soundOn()); SND.select(); renderMenu(); } },
+// ---------------- the menu window: ▶ RUN / PAUSE / STOP, then LIMITS · GROK · SOUND ----------------
+const ITEMS = () => [
+  { id: "RUNNING", label: "RUN", run: () => setOffice("RUNNING") },
+  { id: "PAUSED", label: "PAUSE", run: () => setOffice("PAUSED") },
+  { id: "STOPPED", label: "STOP", cls: "stop", run: () => setOffice("STOPPED") },
+  { id: "limits", label: "LIMITS", small: true, run: openLimits },
+  { id: "grok", label: "GROK", small: true, run: openGrok },
+  { id: "sound", label: SND.soundOn() ? "♪ ON" : "♪ OFF", small: true, run: () => { SND.setSound(!SND.soundOn()); SND.select(); renderMenu(); } },
 ];
-let cursor = 0;
+let cursor = null;
 function renderMenu() {
-  const items = MENU(), el = $("#menu");
-  el.innerHTML = items.map((it, i) => `<button class="mi ${it.big ? "big" : ""} ${it.danger ? "danger" : ""} ${i === cursor ? "on" : ""} ${it.id === "pause" ? `st-${S.office}` : ""}" data-i="${i}"><span class="arrow">▶</span>${it.label}</button>`).join("");
+  const items = ITEMS(); const cur = cursor ?? items.findIndex((it) => it.id === S.office);
+  const btn = (it, i) => `<button class="mi ${it.small ? "small" : ""} ${it.cls || ""} ${i === cur ? "on" : ""} ${it.id === S.office ? "cur" : ""}" data-i="${i}"><span class="arrow">▶</span>${it.label}</button>`;
+  $("#menu").innerHTML = items.filter((it) => !it.small).map((it) => btn(it, items.indexOf(it))).join("") + `<div class="smalls">${items.filter((it) => it.small).map((it) => btn(it, items.indexOf(it))).join("")}</div>`;
 }
-$("#menu").addEventListener("click", (e) => { const b = e.target.closest(".mi"); if (!b) return; cursor = +b.dataset.i; MENU()[cursor].run(); renderMenu(); });
+$("#menu").addEventListener("click", (e) => { const b = e.target.closest(".mi"); if (!b) return; ITEMS()[+b.dataset.i].run(); cursor = null; renderMenu(); });
 $("#menu").addEventListener("mouseover", (e) => { const b = e.target.closest(".mi"); if (b && +b.dataset.i !== cursor) { cursor = +b.dataset.i; renderMenu(); } });
+$("#menu").addEventListener("mouseleave", () => { cursor = null; renderMenu(); });
+$("#dialog").addEventListener("click", () => { DLG.holdUntil = 0; if (DLG.shown < DLG.text.length) DLG.shown = DLG.text.length - 1; });
 document.addEventListener("keydown", (e) => {
   if ($("dialog[open]")) return;
   if (e.key === "Escape") { setOffice(S.office === "RUNNING" ? "PAUSED" : "RUNNING"); return; }
-  const n = MENU().length;
-  if (e.key === "ArrowRight" || e.key === "ArrowDown") { cursor = (cursor + 1) % n; renderMenu(); SND.blip(2); }
-  if (e.key === "ArrowLeft" || e.key === "ArrowUp") { cursor = (cursor + n - 1) % n; renderMenu(); SND.blip(2); }
-  if (e.key === "Enter") { MENU()[cursor].run(); renderMenu(); }
+  const n = ITEMS().length, c0 = cursor ?? ITEMS().findIndex((it) => it.id === S.office);
+  if (e.key === "ArrowDown" || e.key === "ArrowRight") { cursor = (c0 + 1) % n; renderMenu(); SND.blip(2); e.preventDefault(); }
+  if (e.key === "ArrowUp" || e.key === "ArrowLeft") { cursor = (c0 + n - 1) % n; renderMenu(); SND.blip(2); e.preventDefault(); }
+  if (e.key === "Enter") { ITEMS()[c0].run(); cursor = null; renderMenu(); }
 });
 $("#ticker").addEventListener("click", (e) => {
   const b = e.target.closest(".tk"); if (!b) return;
   S.selected = b.dataset.k; store.set("selected", S.selected); SND.select();
-  const m = mk(S.selected); if (m && (!S.bars[m.key] || Date.now() - S.bars[m.key].at > 30000)) loadBars(m).catch((er) => S.errors.push(`bars ${m.key}: ${er.message}`));
-  loadNews().catch(() => {}); decide();
+  const m = mk(S.selected); if (m && (!S.bars[m.key] || Date.now() - S.bars[m.key].at > 30000)) loadBars(m).catch((er) => { S.barsErr[m.key] = er.message; });
+  loadNews().catch(() => {}); decide(); say("vet", true);
 });
 
 // ---------------- dialogs: LIMITS and GROK ----------------
@@ -300,84 +322,94 @@ function openLimits() {
 $("#dlg-limits").addEventListener("close", () => {
   const dlg = $("#dlg-limits"); if (dlg.returnValue !== "save") return;
   const next = { ...S.limits }; for (const [k] of FIELDS) { const v = +dlg.querySelector(`[name=${k}]`).value; if (Number.isFinite(v) && v > 0) next[k] = v; }
-  S.limits = clampLimits(next); store.set("limits", S.limits); decide();
+  S.limits = clampLimits(next); store.set("limits", S.limits); decide(); say("risk", true);
 });
 function openGrok() {
   const m = mk(S.selected) || S.markets[0], price = S.tick[m.key]?.last;
-  const txt = grokPrompt({ coin: m.key === "GOLD" ? "GOLD" : m.key, price, atAthens: athens(Date.now()), r5: S.read5?.[m.key] || null, r15: S.read15?.[m.key] || null, f: null })
+  const txt = grokPrompt({ coin: m.key, price, atAthens: athens(Date.now()), r5: S.read5?.[m.key] || null, r15: S.read15?.[m.key] || null, f: null })
     + `\nAlso: what are the biggest accounts on X saying about ${m.key} in the last hour? Put the X sentiment in "note".`;
   $("#grok-prompt").value = txt; $("#grok-paste").value = ""; $("#grok-msg").textContent = S.grok ? `Last call: ${grokFact(S.grok, Date.now()).text}` : "No call yet.";
   $("#dlg-grok").showModal();
 }
 $("#grok-copy").addEventListener("click", async (e) => {
   e.preventDefault(); const t = $("#grok-prompt"); t.select();
-  try { await navigator.clipboard.writeText(t.value); $("#grok-msg").textContent = "Copied. Paste it into Grok, then paste his whole answer below."; } catch { document.execCommand && document.execCommand("copy"); $("#grok-msg").textContent = "Selected: press Cmd+C."; }
+  try { await navigator.clipboard.writeText(t.value); $("#grok-msg").textContent = "Copied. Paste it into Grok, then paste his whole answer below."; } catch { $("#grok-msg").textContent = "Selected: press Cmd+C."; }
 });
 $("#grok-paste").addEventListener("input", () => {
   const c = grokParse($("#grok-paste").value);
   $("#grok-msg").textContent = c ? `Read: ${c.coin || ""} 5m ${c.h5 || "?"} ${c.p5 ? Math.round(c.p5 * 100) + "%" : ""} · ${c.note}` : "Waiting for the line that starts with GROK {…}";
-  if (c) { S.grok = { ...c, at: Date.now() }; store.set("grok", S.grok); decide(); }
+  if (c) { S.grok = { ...c, at: Date.now() }; store.set("grok", S.grok); decide(); say("grok", true); }
 });
 
 // ---------------- loop ----------------
 const canvas = $("#office"), ctx = canvas.getContext("2d");
 canvas.width = W; canvas.height = H;
 function fit() {
-  const top = $("header").offsetHeight, bot = $("footer").offsetHeight;
-  const availW = innerWidth - 16, availH = innerHeight - top - bot - 8;
-  scale = Math.max(1, Math.floor(Math.min(availW / W, availH / H)));
-  if (Math.min(availW / W, availH / H) < 1) scale = Math.min(availW / W, availH / H);
-  const st = $("#stage"); st.style.width = `${W * scale}px`; st.style.height = `${H * scale}px`;
+  const availW = innerWidth - 8, availH = innerHeight - 30;
+  const r = Math.min(availW / W, availH / H);
+  scale = r >= 1 ? Math.floor(r) : r;
+  $("#stage").style.width = `${W * scale}px`; $("#stage").style.height = `${H * scale}px`;
   canvas.style.width = `${W * scale}px`; canvas.style.height = `${H * scale}px`;
   document.documentElement.style.setProperty("--s", scale);
-  placeBubbles();
+  layoutOverlays();
 }
 addEventListener("resize", fit);
-let t0 = performance.now(), T = 0;
+let t0 = performance.now(), T = 0, lastWall = "";
+const SER = (k) => S.series[k] || [];
+// what the blue line says, in words that match what it draws
+function wallSub(p) {
+  const end = p.points[p.points.length - 1].price, chg = ((end - p.from.price) / p.from.price) * 100;
+  if (!p.direction || Math.abs(chg) < 0.01) return `NEXT HOUR: FLAT${p.target ? ` · FIB ${p.target.r} AT ${fmtPrice(p.target.price)}` : ""}`;
+  return `NEXT HOUR: ${chg > 0 ? "UP" : "DOWN"} ${Math.abs(chg).toFixed(2)}% TOWARD ${fmtPrice(p.target ? p.target.price : end)}`;
+}
 function frame(now) {
   const dt = Math.min(0.1, (now - t0) / 1000); t0 = now; T += dt;
   const ws = [];
   for (const w of S.workers) {
     const r = tick(w, dt, S.office); ws.push(r.w);
-    for (const ev of r.events) { S.notes++; S.chiefReading = 1.2; SND.note(); }
+    for (const ev of r.events) { S.notes++; S.chiefReading = 1.4; SND.note(); say(ev.id); }
   }
   S.workers = ws; S.chiefReading = Math.max(0, S.chiefReading - dt);
   S.activity = S.activity.map((a) => Math.max(0, a - dt * 1.5));
   const sel = mk(S.selected) || S.markets[0], B = S.bars[sel.key], tk = S.tick[sel.key], pred = S.pred[sel.key];
-  const athensParts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Athens", hour: "numeric", minute: "numeric", hour12: false }).formatToParts(new Date());
-  const ah = +athensParts.find((p) => p.type === "hour").value % 24, am = +athensParts.find((p) => p.type === "minute").value;
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Athens", hour: "numeric", minute: "numeric", hour12: false }).formatToParts(new Date());
+  const ah = +parts.find((p) => p.type === "hour").value % 24, am = +parts.find((p) => p.type === "minute").value;
   const deskData = {
-    whales: { screens: [{ kind: "bars", bars: S.whaleBars || [] }, { kind: "line", series: S.series.BTC }] },
-    news: { screens: [{ kind: "text", rows: (S.news?.items || S.newsItems.slice(0, 5)).slice(0, 5).map((i) => Math.round(i.title.length / 3)) }, { kind: "line", series: S.series.ETH }] },
-    chart: { screens: [{ kind: "candles", candles: B?.b5 || [], dir: pred?.direction || 0 }, { kind: "fib", mark: pred?.target?.r ?? null }] },
-    risk: { screens: [{ kind: "gauge", frac: S.view ? Math.max(0, -S.view.today) / S.limits.dayStopUsd : 0, ok: S.facts.risk?.ok, label: S.facts.risk?.ok ? "OK" : "NO" }, { kind: "line", series: S.series.SOL }] },
-    size: { screens: [{ kind: "line", series: S.series.XRP }, { kind: "line", series: S.series.GOLD }] },
-    grok: { screens: [{ kind: "x", vote: grokVote(S.grok, S.selected, Date.now()) }, { kind: "line", series: S.series[S.hot[0]?.key] || [] }] },
+    scan: { screens: [{ kind: "line", series: SER(S.hot[0]?.key) }, { kind: "line", series: SER(S.hot[1]?.key) }] },
+    vet: { screens: [{ kind: "candles", candles: B?.b5 || [] }, { kind: "fib", mark: pred?.target?.r ?? null }] },
+    whales: { screens: [{ kind: "bars", bars: (S.whaleBars || []).length ? S.whaleBars : desk.tape }, { kind: "line", series: SER("BTC") }] },
+    size: { screens: [{ kind: "line", series: SER("ETH") }, { kind: "line", series: SER("SOL") }] },
+    social: { screens: [{ kind: "text", rows: [...S.newsItems].sort((a, b) => b.t - a.t).slice(0, 4).map((i) => Math.round(i.title.length / 7)) }, { kind: "line", series: SER("XRP") }] },
+    risk: { screens: [{ kind: "gauge", frac: S.view ? Math.max(0, -S.view.today) / S.limits.dayStopUsd : 0, ok: S.facts.risk?.ok }, { kind: "line", series: SER("GOLD") }] },
+    grok: { screens: [{ kind: "line", series: SER(sel.key) }, null] },
   };
   const wall = {
-    title: `${sel.name.replace(" (PF_XAUUSD)", "")} 5M`, price: tk ? fmtPrice(tk.last) : "", chg: tk?.changePct ?? 0,
-    sub: pred ? `NEXT HOUR ${pred.direction > 0 ? "UP" : pred.direction < 0 ? "DOWN" : "FLAT"}${pred.target && pred.direction ? ` TO ${fmtPrice(pred.target.price)} (FIB ${pred.target.r})` : ""}` : "",
-    candles: B?.b5 || [], pred, note: S.barsErr?.[sel.key] ? "NEEDS RELAY" : "LOADING",
+    title: `${sel.key === "GOLD" ? "GOLD" : sel.ws} 5M`, last: tk?.last, chg: tk?.changePct ?? 0,
+    sub: pred ? wallSub(pred) : "",
+    candles: B?.b5 || [], pred, note: S.barsErr?.[sel.key] ? "NEEDS THE RELAY" : "LOADING",
   };
-  render(ctx, { t: T, office: S.office, athensH: ah, athensM: am, activity: S.activity, layout: L, desks: deskData, wall, workers: S.workers,
+  render(ctx, { t: T, office: S.office, activity: S.activity, layout: L, desks: deskData, wall, workers: S.workers, speaker: S.speaker,
     chief: { notes: S.notes, reading: S.chiefReading, side: S.decision?.side } });
-  typeBubbles(dt);
+  dialogTick(dt);
+  const wl = JSON.stringify(WALL_LABELS);
+  if (wl !== lastWall) { lastWall = wl; $("#wall-labels").innerHTML = WALL_LABELS.map((l) => `<span class="wl ${l.cls}" style="left:${l.x * scale}px;top:${l.y * scale}px">${l.t}</span>`).join(""); }
   $("#clock").textContent = `ATHENS ${String(ah).padStart(2, "0")}:${String(am).padStart(2, "0")}`;
   requestAnimationFrame(frame);
 }
 
 // ---------------- boot ----------------
 async function boot() {
-  $("#build").textContent = `build ${BUILD}`;
+  $("#build").textContent = `BUILD ${BUILD}`;
   if (Q.get("harness") === "1") document.body.classList.add("harness");
+  S.barsErr = {};
   renderMenu(); renderStatus(); renderLink(); renderTicker(); fit();
+  await loadArt().catch((e) => S.errors.push(e.message));
   link.start();
   try { const r = await fetch("/relay/health"); if (r.ok) { const j = await r.json(); S.relay = true; if (j.engine) startEngineStream(); } } catch {}
   requestAnimationFrame(frame);
   await Promise.allSettled([loadModel(), seedTickers()]);
   startFeeds(); decide(); setInterval(decide, 1000);
   warmWhales();
-  S.barsErr = {};
   const daily = () => S.markets.concat(S.hot);
   const sel = mk(S.selected) || S.markets[0];
   await loadBars(sel).catch((e) => { S.barsErr[sel.key] = e.message; });

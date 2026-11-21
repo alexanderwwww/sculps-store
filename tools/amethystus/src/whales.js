@@ -14,7 +14,7 @@ export class WhaleDesk {
   constructor({ assets, thresholds = ENGINE_THRESHOLDS, keep = 200 } = {}) {
     this.assets = assets; // [{ key, ws, fut, hl }]
     this.T = new Thresholds(thresholds); this.events = []; this.keep = keep; this.prints = 0; this.biggest = null;
-    this.seen = new Set();
+    this.seen = new Set(); this.tape = [];
   }
   warm(state) { this.T.load(state || {}); }
   warmFromRest(key, usdList) { for (const u of usdList) this.T.add(key, u); }
@@ -29,6 +29,7 @@ export class WhaleDesk {
   #consider(key, e, snapshot) {
     this.prints++;
     if (!this.biggest || e.sizeUsd > this.biggest.sizeUsd) this.biggest = e;
+    if (!snapshot) { this.tape.unshift({ usd: e.sizeUsd, side: e.side }); if (this.tape.length > 40) this.tape.length = 40; } // every print, for the desk monitor
     const big = this.T.isBig(key, e.sizeUsd); // decided against the tape BEFORE this print joins it
     this.T.add(key, e.sizeUsd);
     return big && !snapshot ? this.#push(e, key) : null;
