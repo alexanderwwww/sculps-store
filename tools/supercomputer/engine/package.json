@@ -1,1 +1,1 @@
-{"type":"module","name":"supercomputer-engine","private":true,"scripts":{"test":"node --test test/","live":"node bin/run.mjs 20"}}
+{"type":"module","name":"supercomputer-engine","private":true,"scripts":{"test":"node --test test/*.test.mjs","live":"node bin/run.mjs 20"}}

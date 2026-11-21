@@ -2,3 +2,14 @@
 2026-11-21T21:20:01.729Z first run: sizing the biggest Hyperliquid accounts before any feed starts
 2026-11-21T21:20:04.351Z hyperliquid leaderboard: 46454 rows, sizing 235 new candidates
 2026-11-21T21:20:59.943Z sized 50/235
+2026-11-21T21:21:54.139Z sized 100/235
+2026-11-21T21:22:48.260Z sized 150/235
+2026-11-21T21:23:43.152Z sized 200/235
+2026-11-21T21:24:21.045Z registry seeded: 109 wallets
+2026-11-21T21:24:23.286Z engine up: markets {"BTC":{"hl":"BTC","krakenSpot":"BTC/USD","krakenFut":"PF_XBTUSD"},"ETH":{"hl":"ETH","krakenSpot":"ETH/USD","krakenFut":"PF_ETHUSD"},"SOL":{"hl":"SOL","krakenSpot":"SOL/USD","krakenFut":"PF_SOLUSD"},"XRP":{"hl":"XRP","krakenSpot":"XRP/USD","krakenFut":"PF_XRPUSD"},"GOLD":{"hl":"xyz:GOLD","krakenFut":"PF_XAUUSD"},"PAXG":{"hl":"PAXG","krakenSpot":"PAXG/USD"},"NVDA":{"hl":"xyz:NVDA","krakenSpot":"NVDAx/USD","krakenFut":"PF_NVDAXUSD"}}; running 75 min; events -> /home/user/sculps-store/tools/supercomputer/engine/proof/events-2026-11-21.jsonl
+2026-11-21T21:24:23.564Z kraken-futures open
+2026-11-21T21:24:23.627Z hyperliquid open
+2026-11-21T21:24:23.647Z ethereum open
+2026-11-21T21:24:23.656Z solana open
+2026-11-21T21:24:23.781Z kraken-spot open
+2026-11-21T21:24:23.896Z xrpl open

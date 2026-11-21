@@ -64,14 +64,15 @@ for (const coin of COINS) {
       for (const zk of ZIGK) for (const g of GAINS) {
         const r = predictPath(win, tf, { pUp: p, steps: STEPS, gain: g, zigK: zk });
         let eP = 0, eF = 0; for (let s = 0; s < STEPS; s++) { eP += Math.abs(r.points[s].price - fut[s].c) / P; eF += Math.abs(P - fut[s].c) / P; }
-        const a = (acc[`${split}|${g}|${zk}`] ||= { n: 0, errPath: 0, errFlat: 0, dirN: 0, dirHit: 0, endErrPath: 0, endErrFlat: 0 });
+        const a = (acc[`${split}|${g}|${zk}`] ||= { n: 0, errPath: 0, errFlat: 0, dirN: 0, dirHit: 0, endErrPath: 0, endErrFlat: 0, upN: 0, moveN: 0 });
         a.n++; a.errPath += eP / STEPS; a.errFlat += eF / STEPS;
         a.endErrPath += Math.abs(r.points[STEPS - 1].price - fut[STEPS - 1].c) / P; a.endErrFlat += Math.abs(P - fut[STEPS - 1].c) / P;
+        if (fut[STEPS - 1].c !== P) { a.moveN++; if (fut[STEPS - 1].c > P) a.upN++; }
         const end = r.points[STEPS - 1].price; if (end !== P) { a.dirN++; if (Math.sign(end - P) === Math.sign(fut[STEPS - 1].c - P)) a.dirHit++; }
       }
     }
     const fin = (a) => ({ n: a.n, maeBpsPath: (a.errPath / a.n) * 1e4, maeBpsFlat: (a.errFlat / a.n) * 1e4, ratio: a.errPath / a.errFlat,
-      endBpsPath: (a.endErrPath / a.n) * 1e4, endBpsFlat: (a.endErrFlat / a.n) * 1e4, dirN: a.dirN, dirHit: a.dirN ? a.dirHit / a.dirN : null });
+      endBpsPath: (a.endErrPath / a.n) * 1e4, endBpsFlat: (a.endErrFlat / a.n) * 1e4, dirN: a.dirN, dirHit: a.dirN ? a.dirHit / a.dirN : null, upShare: a.moveN ? a.upN / a.moveN : null });
     // pick on VALID (lowest ratio among gain > 0, so the line is never just flat by construction), report TEST
     let best = null;
     for (const zk of ZIGK) for (const g of GAINS.filter((x) => x > 0)) { const v = acc[`valid|${g}|${zk}`]; if (v && (!best || v.errPath / v.errFlat < best.r)) best = { g, zk, r: v.errPath / v.errFlat }; }
@@ -84,9 +85,9 @@ for (const coin of COINS) {
 // pooled over coins per timeframe
 const pooled = {};
 for (const tf of Object.keys(TF_SEC)) {
-  let n = 0, p = 0, f = 0, dn = 0, dh = 0;
-  for (const coin of COINS) { const t = res[coin][tf].test; n += t.n; p += t.maeBpsPath * t.n; f += t.maeBpsFlat * t.n; dn += t.dirN; dh += (t.dirHit || 0) * t.dirN; }
-  pooled[tf] = { n, maeBpsPath: p / n, maeBpsFlat: f / n, ratio: p / f, dirN: dn, dirHit: dh / dn };
-  console.log(`POOLED ${tf}: line ${pooled[tf].maeBpsPath.toFixed(2)} vs flat ${pooled[tf].maeBpsFlat.toFixed(2)} bps (ratio ${pooled[tf].ratio.toFixed(4)}), direction ${(pooled[tf].dirHit * 100).toFixed(1)}% of ${dn}`);
+  let n = 0, p = 0, f = 0, dn = 0, dh = 0, up = 0;
+  for (const coin of COINS) { const t = res[coin][tf].test; n += t.n; p += t.maeBpsPath * t.n; f += t.maeBpsFlat * t.n; dn += t.dirN; dh += (t.dirHit || 0) * t.dirN; up += t.upShare * t.n; }
+  pooled[tf] = { n, maeBpsPath: p / n, maeBpsFlat: f / n, ratio: p / f, dirN: dn, dirHit: dh / dn, upShare: up / n, majorityBaseline: Math.max(up / n, 1 - up / n) };
+  console.log(`POOLED ${tf}: line ${pooled[tf].maeBpsPath.toFixed(2)} vs flat ${pooled[tf].maeBpsFlat.toFixed(2)} bps (ratio ${pooled[tf].ratio.toFixed(4)}), direction ${(pooled[tf].dirHit * 100).toFixed(1)}% of ${dn} (always-majority-side baseline ${(pooled[tf].majorityBaseline * 100).toFixed(1)}%)`);
 }
 fs.writeFileSync(path.join(dir, "proof", "predict-eval.json"), JSON.stringify({ made: new Date().toISOString(), days, steps: STEPS, coins: COINS, window: { start: new Date(start * 1000).toISOString(), end: new Date(end * 1000).toISOString() }, pooled, perCoin: res }, null, 1));
