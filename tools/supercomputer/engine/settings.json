@@ -1,26 +1,105 @@
 {
-  "assets": {
-    "BTC":  { "hl": "BTC",      "krakenSpot": "BTC/USD",   "krakenFut": "PF_XBTUSD" },
-    "ETH":  { "hl": "ETH",      "krakenSpot": "ETH/USD",   "krakenFut": "PF_ETHUSD" },
-    "SOL":  { "hl": "SOL",      "krakenSpot": "SOL/USD",   "krakenFut": "PF_SOLUSD" },
-    "XRP":  { "hl": "XRP",      "krakenSpot": "XRP/USD",   "krakenFut": "PF_XRPUSD" },
-    "GOLD": { "hl": "xyz:GOLD", "krakenFut": "PF_XAUUSD" },
-    "PAXG": { "hl": "PAXG",     "krakenSpot": "PAXG/USD" },
-    "NVDA": { "hl": "xyz:NVDA", "krakenSpot": "NVDAx/USD", "krakenFut": "PF_NVDAXUSD" }
+ "assets": {
+  "BTC": {
+   "hl": "BTC",
+   "krakenSpot": "BTC/USD",
+   "krakenFut": "PF_XBTUSD"
   },
-  "priceRef": {
-    "BTC": "hl:BTC", "ETH": "hl:ETH", "SOL": "hl:SOL", "XRP": "hl:XRP",
-    "GOLD": "hl:xyz:GOLD", "PAXG": "hl:PAXG", "NVDA": "hl:xyz:NVDA"
+  "ETH": {
+   "hl": "ETH",
+   "krakenSpot": "ETH/USD",
+   "krakenFut": "PF_ETHUSD"
   },
-  "thresholds": { "quantile": 0.999, "window": 20000, "minSamples": 300, "floorUsd": 50000, "fixedUsd": {}, "perKeyQuantile": {} },
-  "registry": { "topN": 20, "seed": { "byValue": 150, "byVolume": 100 } },
-  "hyperliquid": { "infoPerSec": 3 },
-  "sizing": { "enabled": true, "refreshSec": 600 },
-  "scoring": { "horizonsSec": [60, 300, 900, 3600], "goodMinN": 20, "goodMinLower": 0.5 },
-  "sources": { "hyperliquid": true, "kraken": true, "bitcoin": true, "xrpl": true, "ethereum": true, "solana": true },
-  "xrpl": { "url": "wss://xrplcluster.com" },
-  "ethereum": { "url": "wss://ethereum-rpc.publicnode.com" },
-  "solana": { "enabled": true, "url": "wss://solana-rpc.publicnode.com", "filter": "11111111111111111111111111111111", "maxMinutes": 5 },
-  "onchain": { "emitInternal": false },
-  "proof": { "eventsFile": null }
+  "SOL": {
+   "hl": "SOL",
+   "krakenSpot": "SOL/USD",
+   "krakenFut": "PF_SOLUSD"
+  },
+  "XRP": {
+   "hl": "XRP",
+   "krakenSpot": "XRP/USD",
+   "krakenFut": "PF_XRPUSD"
+  },
+  "GOLD": {
+   "hl": "xyz:GOLD",
+   "krakenFut": "PF_XAUUSD"
+  },
+  "PAXG": {
+   "hl": "PAXG",
+   "krakenSpot": "PAXG/USD"
+  },
+  "NVDA": {
+   "hl": "xyz:NVDA",
+   "krakenSpot": "NVDAx/USD",
+   "krakenFut": "PF_NVDAXUSD"
+  }
+ },
+ "priceRef": {
+  "BTC": "hl:BTC",
+  "ETH": "hl:ETH",
+  "SOL": "hl:SOL",
+  "XRP": "hl:XRP",
+  "GOLD": "hl:xyz:GOLD",
+  "PAXG": "hl:PAXG",
+  "NVDA": "hl:xyz:NVDA"
+ },
+ "thresholds": {
+  "quantile": 0.999,
+  "window": 20000,
+  "minSamples": 300,
+  "floorUsd": 50000,
+  "fixedUsd": {},
+  "perKeyQuantile": {}
+ },
+ "registry": {
+  "topN": 20,
+  "seed": {
+   "byValue": 150,
+   "byVolume": 100
+  },
+  "seedBeforeFeeds": true
+ },
+ "hyperliquid": {
+  "infoPerSec": 3
+ },
+ "sizing": {
+  "enabled": true,
+  "refreshSec": 600
+ },
+ "scoring": {
+  "horizonsSec": [
+   60,
+   300,
+   900,
+   3600
+  ],
+  "goodMinN": 20,
+  "goodMinLower": 0.5
+ },
+ "sources": {
+  "hyperliquid": true,
+  "kraken": true,
+  "bitcoin": true,
+  "xrpl": true,
+  "ethereum": true,
+  "solana": true
+ },
+ "xrpl": {
+  "url": "wss://xrplcluster.com"
+ },
+ "ethereum": {
+  "url": "wss://ethereum-rpc.publicnode.com"
+ },
+ "solana": {
+  "enabled": true,
+  "url": "wss://solana-rpc.publicnode.com",
+  "filter": "11111111111111111111111111111111",
+  "maxMinutes": 3
+ },
+ "onchain": {
+  "emitInternal": false
+ },
+ "proof": {
+  "eventsFile": null
+ }
 }

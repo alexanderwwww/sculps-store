@@ -24,6 +24,8 @@ export function mergeSettings(base, over) {
   return out;
 }
 
+export const krakenV2Name = (ws) => String(ws || "").replace(/^XBT\//, "BTC/").replace(/^XDG\//, "DOGE/");
+
 // Which of the configured markets really exist right now (rule 36: discovered live, not assumed).
 export async function discoverMarkets(assets, log = () => {}) {
   const have = { hl: new Set(), krakenSpot: new Set(), krakenFut: new Set() };
@@ -35,7 +37,12 @@ export async function discoverMarkets(assets, log = () => {}) {
       for (const u of (await postJson(HL.HL_INFO, { type: "meta", dex: d })).universe) have.hl.add(u.name);
     }
   } catch (e) { log(`discover hyperliquid: ${e.message}`); }
-  try { have.krakenSpot = new Set(Object.values((await getJson("https://api.kraken.com/0/public/AssetPairs")).result).map((p) => p.wsname)); } catch (e) { log(`discover kraken spot: ${e.message}`); }
+  // AssetPairs names BTC "XBT/USD" (v1 wsname) while WS v2 takes "BTC/USD" (both read live); tokenized stocks
+  // (NVDAx/USD) are only listed with aclass_base=tokenized_asset.
+  for (const q of ["", "?aclass_base=tokenized_asset"]) {
+    try { for (const p of Object.values((await getJson(`https://api.kraken.com/0/public/AssetPairs${q}`)).result || {})) have.krakenSpot.add(krakenV2Name(p.wsname)); }
+    catch (e) { log(`discover kraken spot${q}: ${e.message}`); }
+  }
   try { have.krakenFut = new Set((await getJson("https://futures.kraken.com/derivatives/api/v3/tickers")).tickers.map((t) => t.symbol)); } catch (e) { log(`discover kraken futures: ${e.message}`); }
   const out = {}, missing = [];
   for (const [a, cfg] of Object.entries(assets)) {
@@ -132,17 +139,46 @@ export async function startEngine({ dir, settings: over = {}, onEvent, log = () 
         }
       } }));
     // Seed the registry with the biggest accounts (live state decides the rank, the leaderboard only proposes).
-    (async () => {
+    // On the very first run nicknames are handed out in order of live account value, so Whale #1 is the biggest;
+    // after that a nickname never changes and new wallets get the next number.
+    const seed = (async () => {
       try {
         const lb = await getJson(HL.HL_LEADERBOARD, { timeoutMs: 90000 });
-        const cands = HL.leaderboardCandidates(lb, S.registry.seed);
-        log(`hyperliquid leaderboard: ${lb.leaderboardRows?.length} rows, sizing ${cands.length} candidates`);
-        let done = 0;
-        for (const a of cands) { if (stopped) break; try { await sizeHl(a); sizedAt.set(`hyperliquid:${a}`, Date.now()); } catch (e) { log(`seed ${a}: ${e.message}`); } if (++done % 50 === 0) log(`seeded ${done}/${cands.length}`); }
+        const cands = HL.leaderboardCandidates(lb, S.registry.seed).filter((a) => !R.get(a));
+        log(`hyperliquid leaderboard: ${lb.leaderboardRows?.length} rows, sizing ${cands.length} new candidates`);
+        const got = [];
+        for (const a of cands) {
+          if (stopped) break;
+          try {
+            const states = [await hlQ.run(() => postJson(HL.HL_INFO, { type: "clearinghouseState", user: a }))];
+            for (const d of hlDexes) states.push(await hlQ.run(() => postJson(HL.HL_INFO, { type: "clearinghouseState", user: a, dex: d })));
+            got.push({ a, st: HL.walletState(states, S.assets) }); sizedAt.set(`hyperliquid:${a}`, Date.now());
+          } catch (e) { log(`seed ${a}: ${e.message}`); }
+          if (got.length % 50 === 0) log(`sized ${got.length}/${cands.length}`);
+        }
+        got.sort((x, y) => y.st.accountValue - x.st.accountValue);
+        for (const { a, st } of got) if (st.accountValue > 0) R.upsert(a, { chain: "hyperliquid", sizeUsd: st.accountValue, positions: st.positions, source: "hyperliquid-seed", ts: Date.now() });
         log(`registry seeded: ${R.size} wallets`);
       } catch (e) { log(`leaderboard: ${e.message}`); }
     })();
+    if (S.registry.seedBeforeFeeds && R.size === 0) { log("first run: sizing the biggest Hyperliquid accounts before any feed starts"); await seed; }
   }
+
+  // Warm the Kraken thresholds from the last 1,000 spot / 100 futures trades (REST), so thin markets do not wait.
+  async function krakenBootstrap() {
+    for (const [asset, a] of Object.entries(assets)) {
+      if (a.krakenSpot) try {
+        const j = await getJson(`https://api.kraken.com/0/public/Trades?pair=${encodeURIComponent(a.krakenSpot)}&count=1000`);
+        const rows = Object.entries(j.result || {}).find(([k]) => k !== "last")?.[1] || [];
+        for (const r of rows) T.add(`kraken-spot:${asset}`, +r[0] * +r[1]);
+      } catch (e) { log(`bootstrap kraken spot ${a.krakenSpot}: ${e.message}`); }
+      if (a.krakenFut) try {
+        const j = await getJson(`https://futures.kraken.com/derivatives/api/v3/history?symbol=${a.krakenFut}`);
+        for (const h of j.history || []) if (!h.type || h.type === "fill") T.add(`kraken-futures:${asset}`, +h.price * +h.size);
+      } catch (e) { log(`bootstrap kraken futures ${a.krakenFut}: ${e.message}`); }
+    }
+  }
+  if (S.sources.kraken) await krakenBootstrap();
 
   // ---------- Kraken (anonymous large prints) ----------
   const krSpot = Object.entries(assets).filter(([, a]) => a.krakenSpot).map(([asset, a]) => ({ asset, sym: a.krakenSpot }));
