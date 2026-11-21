@@ -1,0 +1,185 @@
+// The in-page cursor executor (engine/src/executor/executor.js interface) and the pilot that runs one CHIEF order
+// through Kraken's own form: side tab -> Market -> quantity -> TP/SL -> re-read -> guard -> Long/Short -> fill.
+// Every step checks the halt flag; Esc / Pause / Stop set it and the next frame stops. Nothing here clicks anything
+// but the elements read.js names, and press() refuses withdraw / transfer / deposit / settings outright.
+import { checkOrder, limitsOf } from "../lib/guard.js";
+import { baseOfMarket, slugForMarket, pathFor, pageOf, fmtNum, isForbidden } from "../lib/parse.js";
+import { els, readForm, readAccount, positionsState, positionsTab, listOptions, openDialog, closeButtonFor, textOf } from "./read.js";
+import { setValue, press, pressTab, center, wait, until, Halted } from "./hands.js";
+
+const decimalsOf = (step) => { const s = String(step || ""); if (/e-(\d+)/i.test(s)) return +s.match(/e-(\d+)/i)[1]; const i = s.indexOf("."); return i < 0 ? 0 : s.length - i - 1; };
+const roundDown = (v, d) => Math.floor(v * 10 ** d + 1e-9) / 10 ** d;
+const fmtIn = (el, v, down = false) => { const d = Math.min(10, decimalsOf(el && el.getAttribute("step"))); const x = down ? roundDown(v, d) : +v.toFixed(d); return x.toFixed(d).replace(/\.?0+$/, "") || "0"; };
+const sideWord = (s) => (s === "buy" ? "Long" : "Short");
+
+export function makePilot({ ui, send, store, limits: lim, nowMs = () => Date.now(), loc = location, doc = document }) {
+  const P = {
+    name: "kraken-cursor", state: "STOPPED", halted: true, inFlight: null, pending: null, open: null, refusedAt: {}, limits: limitsOf(lim),
+    isHalted: () => P.halted || P.state !== "RUNNING",
+  };
+  const go = async (el, label, kind) => {
+    if (!el) throw new Error("element not on the page");
+    el.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const c = center(el); if (label) ui.say(label, { kind });
+    await ui.moveTo(c.x, c.y, { isHalted: P.isHalted }); await wait(110, P.isHalted);
+  };
+  const report = (type, payload) => send(type, payload);
+  const refuse = (d, reasons) => {
+    P.refusedAt[`${d.market}|${d.side}`] = nowMs();
+    ui.say(`<span class="r">Refused</span> <span class="m">· ${reasons[0]}</span>`, { kind: "bad" });
+    report("error", { message: `cursor refused ${d.side} ${d.market} (${d.id}): ${reasons.join("; ")}` });
+    return { orderId: null, placed: false, refused: reasons };
+  };
+
+  // choose an option in one of Kraken's react-aria selects, only when it is not already chosen
+  async function choose(btn, re, label) {
+    if (!btn || re.test(textOf(btn))) return true;
+    await go(btn, label); press(btn);
+    const opt = await until(() => listOptions(doc).find((o) => re.test(textOf(o))), 2500, P.isHalted);
+    if (!opt) return false;
+    await go(opt); press(opt); await wait(250, P.isHalted);
+    return re.test(textOf(btn));
+  }
+
+  async function placeOrder(d) {
+    const base = baseOfMarket(d.market);
+    const page = pageOf(loc.pathname);
+    if (page.base !== base) {
+      const path = pathFor(page, slugForMarket(d.market));
+      if (!path) return refuse(d, ["not on a Kraken trade page"]);
+      if (store.navigatedFor === d.id) return refuse(d, [`${base} page did not open`]);
+      store.setNavigated(d.id, d); ui.say(`<span class="dot"></span>opening ${base}`);
+      loc.assign(path); return { orderId: null, placed: false, navigating: true };
+    }
+    let E = els(doc); if (!E) return refuse(d, ["Kraken's order form is not on the page"]);
+    ui.say(`<span class="dot"></span><b>${sideWord(d.side)} ${base}</b> <span class="b">→ following</span> <span class="m">${(d.why || "").split("·")[0].trim()}</span>`);
+    await wait(350, P.isHalted);
+    // the bottom panel must show Positions: the guard needs it and the fill is read there
+    const pt = positionsTab(doc); if (pt && !/--selected/.test(pt.className)) { await go(pt); pressTab(pt); await wait(300, P.isHalted); }
+    const tab = d.side === "buy" ? E.buy : E.sell;
+    if (tab.getAttribute("aria-selected") !== "true") { await go(tab); press(tab); await wait(250, P.isHalted); }
+    E = els(doc);
+    if (E.market.getAttribute("aria-selected") !== "true") { await go(E.market); press(E.market); await wait(300, P.isHalted); }
+    E = els(doc);
+    let f = readForm(doc, loc);
+    const unit = (f.qtyUnit || "").toUpperCase();
+    let qtyText;
+    if (unit === base || (unit === "XBT" && base === "BTC") || (base === "GOLD" && /^(XAU|OZ)$/.test(unit))) qtyText = fmtIn(E.qty, d.size, true);
+    else if (unit === "USD" && f.price > 0) qtyText = (Math.floor(d.size * f.price * 100) / 100).toFixed(2);
+    else return refuse(d, [`quantity is in ${unit || "unknown units"}`]);
+    await go(E.qty, `<span class="dot"></span>${fmtNum(+qtyText, 8)} ${unit}`); setValue(E.qty, qtyText); await wait(250, P.isHalted);
+    E = els(doc);
+    if (!(E.tpslBox && E.tpslBox.checked)) { await go(E.tpslLabel); press(E.tpslLabel); await until(() => els(doc).tp, 2500, P.isHalted); E = els(doc); }
+    if (!(await choose(E.tpslMode, /^simple$/i))) return refuse(d, [`TP/SL mode "${textOf(E.tpslMode)}" could not be set to Simple`]);
+    E = els(doc);
+    for (const b of E.form.querySelectorAll('button[aria-label="Select deviation type"]')) if (!(await choose(b, /^price\b/i))) return refuse(d, ["TP/SL fields are not in price"]);
+    E = els(doc);
+    if (!E.tp || !E.sl) return refuse(d, ["TP/SL price fields not found"]);
+    await go(E.tp, `<span class="dot"></span>target ${fmtNum(d.target, 6)}`); setValue(E.tp, fmtIn(E.tp, d.target)); await wait(200, P.isHalted);
+    await go(E.sl, `<span class="dot"></span>stop ${fmtNum(d.stop, 6)}`); setValue(E.sl, fmtIn(E.sl, d.stop)); await wait(600, P.isHalted);
+
+    // read back what KRAKEN shows, then the guard
+    const ctx = () => ({ state: P.state, inFlightId: P.inFlight, positions: positionsState(doc), nowMs: nowMs() });
+    f = readForm(doc, loc); let acct = readAccount(doc); let g = checkOrder(d, f, acct, P.limits, { ...ctx(), phase: "fill" });
+    if (!g.ok) return refuse(d, g.reasons);
+    E = els(doc);
+    const r = E.submit.getBoundingClientRect();
+    await go(E.submit, `<span class="${d.side === "buy" ? "g" : "r"}">${sideWord(d.side)} ${base}</span> <span class="m">·</span> stop ${fmtNum(d.stop, 6)} <span class="m">·</span> target ${fmtNum(d.target, 6)}`, d.side === "buy" ? "long" : "short");
+    ui.say(ui.pill.innerHTML, { kind: d.side === "buy" ? "long" : "short", at: { x: r.left - 6, y: r.bottom + 18 } });
+    // the last read, right before the press
+    if (P.isHalted()) throw new Halted();
+    f = readForm(doc, loc); acct = readAccount(doc); g = checkOrder(d, f, acct, P.limits, { ...ctx(), phase: "submit" });
+    if (!g.ok) return refuse(d, g.reasons);
+    ui.ripple(d.side); press(E.submit);
+    P.pending = { decision: d, base, at: nowMs(), numbers: g.numbers }; store.setPending(P.pending);
+    // Kraken may ask to confirm: only a dialog that names this market and side is confirmed
+    const dlg = await until(() => openDialog(doc), 1500, () => false, 100);
+    if (dlg) {
+      const t = textOf(dlg);
+      const okBtn = [...dlg.querySelectorAll("button")].find((b) => /^(confirm|place order|submit|long|short|buy|sell)\b/i.test(textOf(b)) && !isForbidden(textOf(b)));
+      const names = new RegExp(`\\b(${base}|${base === "BTC" ? "XBT" : base})\\b`, "i").test(t) && (d.side === "buy" ? /\b(long|buy)\b/i : /\b(short|sell)\b/i).test(t);
+      if (!okBtn || !names || P.isHalted()) {
+        const cancel = [...dlg.querySelectorAll("button")].find((b) => /^(cancel|back|close)$/i.test(textOf(b))); if (cancel) press(cancel);
+        P.pending = null; store.setPending(null);
+        return refuse(d, [P.isHalted() ? "halted at Kraken's confirmation" : `Kraken's confirmation does not read as ${sideWord(d.side)} ${base}`]);
+      }
+      await go(okBtn); press(okBtn);
+    }
+    ui.say(`<span class="dot"></span>sent · waiting for the fill`);
+    return { orderId: `${d.id}-k${nowMs().toString(36)}`, placed: true, numbers: g.numbers };
+  }
+
+  // Watches the Positions table: a pending order becomes a fill; a tracked position that disappears becomes closed.
+  function poll() {
+    const list = positionsState(doc);
+    if (P.pending) {
+      const pd = P.pending; const want = pd.decision.side === "buy" ? "long" : "short";
+      const p = list && list.find((x) => x.base === pd.base && x.side === want);
+      if (p) {
+        const price = p.entry || pd.numbers.price; const fee = p.size * price * P.limits.feePerSide;
+        const fill = { decisionId: pd.decision.id, orderId: `${pd.decision.id}-fill`, market: pd.decision.market, side: pd.decision.side, size: p.size, price, fee, ts: nowMs() };
+        report("fill", fill);
+        P.open = { decisionId: pd.decision.id, market: pd.decision.market, base: pd.base, side: want, size: p.size, entry: price, upnl: p.upnl ?? 0, mark: price };
+        P.pending = null; P.inFlight = null; store.setPending(null); store.setOpen(P.open);
+        ui.say(`<span class="ok">✓</span>Filled <span class="m">·</span> ${fmtNum(p.size, 8)} ${pd.base}`, { kind: "long" });
+      } else if (nowMs() - pd.at > 30000) {
+        report("error", { message: `no ${want} ${pd.base} position seen 30s after pressing ${sideWord(pd.decision.side)} (${pd.decision.id})` });
+        P.pending = null; P.inFlight = null; store.setPending(null);
+        ui.say(`<span class="r">No fill seen</span> <span class="m">· check Kraken</span>`, { kind: "bad" });
+      }
+    }
+    if (P.open && list) {
+      const p = list.find((x) => x.base === P.open.base && x.side === P.open.side);
+      if (p) { P.open.upnl = p.upnl ?? P.open.upnl; P.open.size = p.size; store.setOpen(P.open); }
+      else {
+        const f = readForm(doc, loc); const exitPx = (f && f.price) || P.open.entry;
+        report("closed", { decisionId: P.open.decisionId, market: P.open.market, pnl: P.open.upnl || 0, fee: P.open.size * exitPx * P.limits.feePerSide, ts: nowMs() });
+        P.open = null; store.setOpen(null);
+      }
+    }
+    const a = readAccount(doc);
+    if (a.equity > 0) report("account", { equity: a.equity, ...(a.dayStartBalance > 0 ? { dayStartBalance: a.dayStartBalance } : {}), ...(a.available > 0 ? { available: a.available } : {}), ts: nowMs() });
+    return list;
+  }
+
+  // Kraken's own close button on each open position row, then its confirmation. Only on "Stop and close".
+  async function closeAll() {
+    let closed = 0; const list = positionsState(doc) || [];
+    for (const p of list) {
+      const b = closeButtonFor(p.row); if (!b) continue;
+      const c = center(b); ui.say(`<span class="r">Closing</span> ${p.symbol}`, { kind: "short" });
+      await ui.moveTo(c.x, c.y, { ms: 380 }); ui.ripple("sell"); press(b); closed++;
+      const dlg = await until(() => openDialog(doc), 1500, () => false, 100);
+      if (dlg) { const ok = [...dlg.querySelectorAll("button")].find((x) => /^(close|confirm|close position|market close)\b/i.test(textOf(x)) && !isForbidden(textOf(x))); if (ok) { const k = center(ok); await ui.moveTo(k.x, k.y, { ms: 300 }); press(ok); } }
+      await wait(400);
+    }
+    return { closed };
+  }
+
+  async function run(d) {
+    if (P.state !== "RUNNING" || P.inFlight || P.pending) return null;
+    if (d.side === "none") { ui.say(`<span class="dot"></span>watching whales`); return null; }
+    if (nowMs() - (P.refusedAt[`${d.market}|${d.side}`] || 0) < 60000) return null;
+    P.inFlight = d.id; P.halted = false;
+    try {
+      const r = await placeOrder(d);
+      if (!r.placed) P.inFlight = null;
+      return r;
+    } catch (e) {
+      P.inFlight = null;
+      if (e.halted) { ui.say(`<span class="dot"></span>Paused <span class="m">· press Esc again to resume</span>`, { kind: "paused" }); return { orderId: null, placed: false, halted: true }; }
+      return refuse(d, [e.message]);
+    }
+  }
+
+  return Object.assign(P, {
+    run, poll, closeAll,
+    placeOrder: (o) => run(o.market ? o : { id: o.clientId, market: `${o.symbol}/USD`, side: o.side, size: o.size, stop: o.stop, target: o.target, refPrice: o.refPrice ?? o.price, why: "engine order", ts: nowMs() }),
+    // executor interface (engine/src/executor/executor.js)
+    balance: async () => { const a = readAccount(doc); return { currency: "USD", total: a.equity, available: a.available }; },
+    positions: async () => (positionsState(doc) || []).map(({ row, ...p }) => p),
+    cancel: async () => ({ ok: false }), // market orders only: there is never a resting order to cancel
+    halt: async () => { P.halted = true; return { halted: true }; },
+    symbolFor: (asset) => slugForMarket(`${asset}/USD`),
+  });
+}

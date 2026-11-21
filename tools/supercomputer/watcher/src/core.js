@@ -12,7 +12,7 @@ import { discoverMarkets as netDiscover, mergeSettings } from "../../engine/src/
 import * as HL from "../../engine/src/sources/hyperliquid.js";
 import * as KR from "../../engine/src/sources/kraken.js";
 import { btcMove, xrpMove, ethMoves, erc20Move, ETH_TOKENS, TRANSFER_TOPIC } from "../../engine/src/sources/chains.js";
-import { Feed } from "./feed.js";
+import { Feed, Poller, spotRestPrints, futRestPrints } from "./feed.js";
 import { HCOL } from "./store.js";
 
 const HBIT = { 60: 1, 300: 2, 900: 4, 3600: 8 };
@@ -114,6 +114,52 @@ export class WatchCore {
     }
   }
 
+  // Kraken's WebSocket refused the Durable Object (HTTP 429 spot, 526 futures, seen 2026-11-21). If a Kraken socket has
+  // never opened after 3 tries, the same prints are read from Kraken's public REST trades instead (setting watcher.kraken:
+  // "auto" | "ws" | "rest"). The first REST page only sets the cursor, so old trades never fire.
+  #krakenFallback(force = this.S.watcher.kraken === "rest") {
+    if (this.S.watcher.kraken === "ws") return;
+    for (const [name, list, make] of [["kraken-spot", this.krSpot, (c) => this.#spotPoll(c)], ["kraken-futures", this.krFut, (c) => this.#futPoll(c)]]) {
+      const i = this.feeds.findIndex((f) => f.name === name && f instanceof Feed);
+      if (i < 0 || !list?.length) continue;
+      const f = this.feeds[i];
+      if (!force && !(f.opens === 0 && f.errors >= 3)) continue;
+      f.stop();
+      this.feeds[i] = new Poller({ name, url: name === "kraken-spot" ? "https://api.kraken.com/0/public/Trades" : "https://futures.kraken.com/derivatives/api/v3/history",
+        everySec: this.S.watcher.krakenPollSec, now: this.now, log: (m) => this.log(m), poll: make, onItems: (items) => this.onPrints(items) });
+      this.feeds[i].wsRefused = f.lastClose?.why || "forced by setting";
+      this.log(`${name}: WebSocket refused (${this.feeds[i].wsRefused}), reading Kraken REST trades every ${this.S.watcher.krakenPollSec}s`);
+    }
+  }
+  async #spotPoll(cur) {
+    const c = { ...(cur || {}) }, items = []; let bytes = 0, fails = 0;
+    for (const { sym } of this.krSpot) {
+      try {
+        const j = await this.getJson(`https://api.kraken.com/0/public/Trades?pair=${encodeURIComponent(sym)}${c[sym] ? `&since=${c[sym]}` : "&count=1"}`);
+        if (j.error?.length) throw new Error(j.error.join(","));
+        const first = !c[sym], rows = spotRestPrints(j, sym); bytes += rows.length * 60;
+        if (j.result?.last) c[sym] = j.result.last;
+        if (!first) items.push(...rows); // the first page only sets the cursor (the size cut was warmed at boot)
+      } catch (e) { fails++; this.log(`kraken-spot rest ${sym}: ${e.message}`); }
+    }
+    if (fails === this.krSpot.length) throw new Error("every pair failed");
+    return { items, cursor: c, bytes };
+  }
+  async #futPoll(cur) {
+    const c = { ...(cur || {}) }, items = []; let bytes = 0, fails = 0;
+    for (const { sym } of this.krFut) {
+      try {
+        const rows = futRestPrints(await this.getJson(`https://futures.kraken.com/derivatives/api/v3/history?symbol=${sym}`), sym); bytes += rows.length * 120;
+        const first = c[sym] == null, after = c[sym] || 0, seen = new Set(c[`${sym}#ids`] || []);
+        const fresh = rows.filter((r) => r.ts > after || (r.ts === after && !seen.has(r.id)));
+        if (rows.length) { const top = Math.max(...rows.map((r) => r.ts)); c[sym] = top; c[`${sym}#ids`] = rows.filter((r) => r.ts === top).map((r) => r.id); }
+        if (!first) items.push(...fresh);
+      } catch (e) { fails++; this.log(`kraken-futures rest ${sym}: ${e.message}`); }
+    }
+    if (fails === this.krFut.length) throw new Error("every symbol failed");
+    return { items, cursor: c, bytes };
+  }
+
   // ---------- the same handlers as engine.js startEngine ----------
   onHyperliquid(j) {
     if (j.channel !== "trades" || !Array.isArray(j.data) || !j.data.length) return;
@@ -209,7 +255,8 @@ export class WatchCore {
   // ---------- the alarm body: keep sockets alive, settle outcomes, size wallets, persist, prune ----------
   async tick() {
     const S = this.S, st = this.store, t = this.now(); this.ticks++; this.lastTick = t;
-    for (const f of this.feeds) f.check();
+    this.#krakenFallback();
+    for (const f of this.feeds) await f.check();
     this.settle(t);
     let n = 0;
     for (const [k, job] of this.sizeQ) {

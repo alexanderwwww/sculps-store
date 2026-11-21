@@ -119,6 +119,19 @@ export function readPositions(doc = document) {
   }
   return res;
 }
+// null = cannot tell (no Positions table and no "no positions" text on screen); [] = none open.
+export function positionsState(doc = document) {
+  if (positionsTables(doc).length) return readPositions(doc);
+  for (const el of doc.querySelectorAll("div, span, p, td")) if (el.children.length === 0 && /^no (open )?positions( yet)?\.?$/i.test(txt(el)) && visible(el)) return [];
+  return null;
+}
+// The layout tab "Positions" in Kraken's bottom panel (a flexlayout tab, found live signed out).
+export function positionsTab(doc = document) {
+  return [...doc.querySelectorAll('[data-layout-path*="/tb"]')].find((t) => /^positions$/i.test(txt(t))) || null;
+}
+// A react-aria select (TP/SL "Simple"/"Risk-Reward", "Price USD"/"Entry distance %"): its open listbox options.
+export function listOptions(doc = document) { return [...doc.querySelectorAll('[role="option"]')].filter(visible); }
+
 // The close button inside one position row (Kraken's own), never anything else.
 export function closeButtonFor(row) {
   if (!row) return null;

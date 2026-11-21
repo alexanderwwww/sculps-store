@@ -1,5 +1,5 @@
 // Query parsing for the read endpoints, kept out of the Durable Object so it can be tested in Node.
-export const ALLOWED_OVERRIDE = ["sources", "watcher", "thresholds", "scoring", "sizing"];
+export const ALLOWED_OVERRIDE = ["sources", "watcher", "thresholds", "scoring", "sizing", "xrpl", "ethereum"];
 const int = (v) => (v == null || v === "" || !Number.isFinite(+v) ? null : Math.trunc(+v));
 
 export function parseQuery(sp) {

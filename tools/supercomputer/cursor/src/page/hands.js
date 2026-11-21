@@ -44,6 +44,16 @@ export function press(el) {
   return true;
 }
 
+// Kraken's layout tabs (flexlayout) select on pointer down/up, not on click: send the pair a mouse would.
+export function pressTab(el) {
+  if (!el) return false;
+  const r = el.getBoundingClientRect(); const o = { bubbles: true, cancelable: true, composed: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: 0, buttons: 1, pointerType: "mouse", isPrimary: true, pointerId: 1 };
+  el.dispatchEvent(new PointerEvent("pointerdown", o)); el.dispatchEvent(new MouseEvent("mousedown", o));
+  el.dispatchEvent(new PointerEvent("pointerup", { ...o, buttons: 0 })); el.dispatchEvent(new MouseEvent("mouseup", { ...o, buttons: 0 }));
+  el.dispatchEvent(new MouseEvent("click", { ...o, buttons: 0 }));
+  return true;
+}
+
 export const center = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + Math.min(r.width / 2, 28), y: r.top + r.height / 2 }; };
 export const wait = (ms, isHalted) => new Promise((res, rej) => {
   const t0 = performance.now();

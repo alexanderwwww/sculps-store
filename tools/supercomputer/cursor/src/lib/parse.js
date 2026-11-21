@@ -58,7 +58,7 @@ export function parsePnl(x) {
   return { profit: null, loss: null };
 }
 export function parseLossLine(text) {
-  const m = String(text || "").replace(/[−]/g, "-").match(/\b(?:est\.?\s*)?loss\b[^$\d-]*(-?\s*\$?\s*[\d,]+(?:\.\d+)?)/i);
+  const m = String(text || "").replace(/[−]/g, "-").match(/(?<!stop\s?)\b(?:est\.?\s*)?loss\b:?\s*(-?\s*\$\s*-?[\d,]+(?:\.\d+)?)/i);
   return m ? Math.abs(num(m[1])) : null;
 }
 

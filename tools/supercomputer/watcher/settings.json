@@ -1,8 +1,11 @@
 {
  "sources": { "hyperliquid": true, "kraken": true, "bitcoin": true, "xrpl": true, "ethereum": true, "solana": false },
  "solana": { "enabled": false },
+ "xrpl": { "url": "wss://s1.ripple.com" },
  "watcher": {
   "alarmSec": 10,
+  "kraken": "auto",
+  "krakenPollSec": 10,
   "sizingPerTick": 4,
   "priceEverySec": 20,
   "priceKeepSec": 10800,

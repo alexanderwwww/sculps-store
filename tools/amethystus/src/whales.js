@@ -15,6 +15,7 @@ export class WhaleDesk {
     this.assets = assets; // [{ key, ws, fut, hl }]
     this.T = new Thresholds(thresholds); this.events = []; this.keep = keep; this.prints = 0; this.biggest = null;
     this.seen = new Set(); this.tape = [];
+    this.remote = false; // true while the online watcher streams: its events replace the page's own (no double count)
   }
   warm(state) { this.T.load(state || {}); }
   warmFromRest(key, usdList) { for (const u of usdList) this.T.add(key, u); }
@@ -32,7 +33,7 @@ export class WhaleDesk {
     if (!snapshot) { this.tape.unshift({ usd: e.sizeUsd, side: e.side }); if (this.tape.length > 40) this.tape.length = 40; } // every print, for the desk monitor
     const big = this.T.isBig(key, e.sizeUsd); // decided against the tape BEFORE this print joins it
     this.T.add(key, e.sizeUsd);
-    return big && !snapshot ? this.#push(e, key) : null;
+    return big && !snapshot && !this.remote ? this.#push(e, key) : null;
   }
   // Kraken WS v2 spot "trade" message or futures "trade"/"trade_snapshot" -> new whale events
   onKraken(msg) {
@@ -57,24 +58,26 @@ export class WhaleDesk {
     }
     return out;
   }
-  // From the full Node engine (serve.mjs --engine): already normalized and already judged big.
+  // From the full Node engine (serve.mjs --engine) or the online watcher (/stream): already normalized and judged big.
   onEngine(e) { return this.#push({ ...e, cutUsd: null, fromEngine: true }, `${e.source}:${e.asset}`); }
 
   // Net whale flow on an asset over the last windowMs: sum of sizeUsd * direction (buy +, sell -).
   flow(asset, nowMs, windowMs = 15 * 60e3) {
     let net = 0, n = 0;
-    for (const e of this.events) { if (nowMs - e.ts > windowMs) break; if (e.asset !== asset) continue; net += (e.sizeUsd || 0) * direction(e.side); n++; }
+    // streamed events can arrive slightly out of order, so every event is checked (no early break)
+    for (const e of this.events) { if (nowMs - e.ts > windowMs || e.asset !== asset) continue; net += (e.sizeUsd || 0) * direction(e.side); n++; }
     return { net, n };
   }
 }
 
-const VENUE = { "kraken-spot": "Kraken", "kraken-futures": "Kraken Fut", hyperliquid: "Hyperliquid" };
+const VENUE = { "kraken-spot": "Kraken", "kraken-futures": "Kraken Fut", hyperliquid: "Hyperliquid", bitcoin: "BTC chain", ethereum: "ETH chain", xrpl: "XRP Ledger" };
 export function whaleLine(e, nowMs) {
   const verb = { buy: "BOUGHT", sell: "SOLD", deposit_to_exchange: "SENT TO EXCHANGE", withdraw_from_exchange: "WITHDREW", transfer: "MOVED" }[e.side];
   const who = e.nickname || (e.wallet ? short(e.wallet) : "taker");
   const size = e.sizeCoin != null ? `${+e.sizeCoin.toPrecision(3)} ${e.asset}` : e.asset;
   const s = Math.max(0, Math.round((nowMs - e.ts) / 1000));
   const age = s < 60 ? `${s}s ago` : s < 3600 ? `${Math.round(s / 60)}m ago` : `${Math.round(s / 3600)}h ago`;
-  return `${VENUE[e.source] || e.source} ${who} ${verb} ${size} ($${fmt(e.sizeUsd || 0)}) · ${age}`;
+  const sc = e.score && e.score[900], rec = sc && sc.n ? ` · ${Math.round(sc.hitRate * 100)}% right of ${sc.n} at 15m` : "";
+  return `${VENUE[e.source] || e.source} ${who} ${verb} ${size} ($${fmt(e.sizeUsd || 0)}) · ${age}${rec}`;
 }
 export { fmt };

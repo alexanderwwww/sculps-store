@@ -88,6 +88,8 @@ export class Watcher extends DurableObject {
     try { core = await this.boot(); } catch (e) { return json({ ok: false, error: `boot: ${e.message}`, log: this.logs.slice(-30) }, 503); }
     await this.arm();
     if (p === "/poke") return json({ ok: true });
+    // A deploy restarted the busy Durable Object only after ~5 minutes (seen 2026-11-21): /restart resets it onto the new code now.
+    if (p === "/restart") { core.persist(); this.ctx.waitUntil((async () => { await new Promise((r) => setTimeout(r, 200)); this.ctx.abort("restart requested"); })()); return json({ ok: true, restarting: true, build: core.build }); }
     if (p === "/probe") return json(await probe(u.searchParams.get("url"), u.searchParams.get("mode") || "fetch", u.searchParams.get("send")));
     if (p === "/health") return json({ ...core.health(), streamClients: this.clients.size });
     if (p === "/log") return json({ log: this.logs.slice(-200) });

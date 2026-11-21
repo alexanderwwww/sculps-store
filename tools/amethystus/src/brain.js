@@ -80,9 +80,10 @@ export function newsFact(news, nowMs) {
   return { key: `news-${it.title.slice(0, 40)}`, text: `“${it.title}” · ${it.source}, ${m < 60 ? `${m}m` : `${Math.round(m / 60)}h`} ago · ${news.label}`, lean: news.lean };
 }
 
-export function whaleFact(desk, nowMs, line, onchain) {
+export function whaleFact(desk, nowMs, line, onchain, board = null) {
   const e = desk.events[0];
-  const tail = onchain ? "" : " · on-chain: engine not connected";
+  // board = the online watcher's /whales answer: how many wallets it knows and how many are proven (enough moves, Wilson bound > 50%)
+  const tail = board ? ` · online watcher: ${board.total} wallets, ${board.good?.length || 0} proven` : onchain ? "" : " · on-chain: engine not connected";
   if (e) return { key: `whale-${e.source}-${e.ts}-${e.side}`, text: line(e, nowMs) + tail };
   const warm = desk.prints ? `read ${desk.prints.toLocaleString("en-US")} prints, none in the top 0.1% yet` : "connecting to the tape…";
   return { key: "whale-none", text: (desk.biggest ? `${warm} · biggest $${fmt(desk.biggest.sizeUsd)}` : warm) + tail };

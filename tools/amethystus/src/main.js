@@ -16,7 +16,7 @@ import { FEEDS, parseRss, read as newsRead } from "../../supercomputer/src/lib/n
 import { prompt as grokPrompt, parse as grokParse } from "../../supercomputer/src/lib/grok.js";
 import * as SND from "./sound.js";
 
-export const BUILD = "2";
+export const BUILD = "3";
 const Q = new URLSearchParams(location.search);
 const $ = (s) => document.querySelector(s);
 const store = {
@@ -168,7 +168,7 @@ function decide() {
   const f = {
     scan: scanFact(S.hot, now, S.moversAt),
     vet: chartFact(sel.name, pred, band),
-    whales: whaleFact(desk, now, whaleLine, S.engine),
+    whales: whaleFact(desk, now, whaleLine, S.engine, S.watcher ? S.watcherBoard : null),
     size: sizeFact(sel.name, sel.key, price, pred?.atr, S.limits, risk.budget, view.equity),
     social: newsFact(S.news, now),
     risk,
@@ -405,7 +405,8 @@ async function boot() {
   renderMenu(); renderStatus(); renderLink(); renderTicker(); fit();
   await loadArt().catch((e) => S.errors.push(e.message));
   link.start();
-  const health = async () => { try { const r = await fetch("/relay/health"); if (!r.ok) return; const j = await r.json(); S.relay = true; if (j.engine) startEngineStream(); else if (j.engineStarting) setTimeout(health, 15000); } catch {} };
+  const health = async () => { try { const r = await fetch("/relay/health"); if (!r.ok) return; const j = await r.json(); S.relay = true; if (j.engine && !S.watcherOn) startEngineStream(); else if (j.engineStarting && !S.watcherOn) setTimeout(health, 15000); } catch {} };
+  await startWatcher(); // the 24/7 online watcher first; the local engine stream and the page's own feeds are the fallback
   await health();
   requestAnimationFrame(frame);
   await Promise.allSettled([loadModel(), seedTickers()]);
@@ -422,6 +423,23 @@ async function boot() {
   setInterval(() => loadNews().catch(() => {}), 5 * 60e3);
   setInterval(() => loadMovers().catch(() => {}), 5 * 60e3);
   for (const m of daily()) if (m.key !== sel.key) await loadBars(m).catch((e) => { S.barsErr[m.key] = e.message; });
+}
+// The online whale watcher (tools/supercomputer/watcher, a Cloudflare Durable Object running 24/7): every source,
+// named wallets, outcomes and per-wallet scores. While its stream is up, the WHALES desk shows only its events
+// (desk.remote) so nothing is counted twice; when it drops, the page's own Kraken/Hyperliquid reading takes over.
+const WATCHER = Q.get("watcher") === "off" ? null : (Q.get("watcher") || "https://supercomputer-watcher.gardenbuddystore.workers.dev");
+async function startWatcher() {
+  if (!WATCHER) return false;
+  try { const r = await fetch(`${WATCHER}/health`, { signal: AbortSignal.timeout(8000) }); if (!r.ok) return false; const h = await r.json(); if (!h.ok) return false; S.watcherHealth = h; }
+  catch { return false; }
+  S.watcherOn = true;
+  const es = new EventSource(`${WATCHER}/stream`);
+  es.addEventListener("hello", () => { S.watcher = true; S.engine = true; desk.remote = true; });
+  es.addEventListener("whale", (ev) => { try { const e = desk.onEngine(JSON.parse(ev.data)); if (e) onWhale(e); } catch {} });
+  es.onerror = () => { S.watcher = false; S.engine = false; desk.remote = false; };
+  const board = async () => { try { S.watcherBoard = await (await fetch(`${WATCHER}/whales?h=900&limit=10`, { signal: AbortSignal.timeout(10000) })).json(); } catch {} };
+  board(); setInterval(board, 60e3);
+  return true;
 }
 // Full Node engine over server-sent events (serve.mjs --engine): adds on-chain whales with names.
 function startEngineStream() {

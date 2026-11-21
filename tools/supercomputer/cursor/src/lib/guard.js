@@ -39,7 +39,9 @@ export function coinQty(form, base) {
 export function worstLoss({ qty, price, stop, feePerSide, shownLoss }) {
   const fees = qty * (price + stop) * feePerSide;
   const own = qty * Math.abs(price - stop) + fees;
-  const kraken = shownLoss != null ? shownLoss + fees : null;
+  // Kraken's shown loss either already includes fees (closer to gross + fees) or not (closer to gross): add them if not
+  const gross = qty * Math.abs(price - stop);
+  const kraken = shownLoss == null ? null : Math.abs(shownLoss - gross - fees) < Math.abs(shownLoss - gross) ? shownLoss : shownLoss + fees;
   return { fees, own, kraken, worst: Math.max(own, kraken ?? 0) };
 }
 
@@ -53,8 +55,8 @@ export function checkOrder(decision, form, account, limits = DEFAULT_LIMITS, ctx
   if (bad.length) return { ok: false, reasons: [`order not valid: ${bad.join(", ")}`], numbers: nums };
   if (decision.side === "none") return { ok: false, reasons: ["CHIEF says stand aside"], numbers: nums };
   if (ctx.inFlightId && ctx.inFlightId !== decision.id) no("another order is in flight");
-  const open = (ctx.positions || []).length;
-  if (open >= L.maxOpen) no(`${open} position open, max ${L.maxOpen}`);
+  if (!Array.isArray(ctx.positions)) no("Positions table not readable");
+  else if (ctx.positions.length >= L.maxOpen) no(`${ctx.positions.length} position open, max ${L.maxOpen}`);
   if (!(ctx.nowMs - decision.ts <= L.maxAgeMs)) no(`order is ${Math.round((ctx.nowMs - decision.ts) / 1000)}s old`);
   if (!form) { no("order form not found"); return { ok: false, reasons: R, numbers: nums }; }
 

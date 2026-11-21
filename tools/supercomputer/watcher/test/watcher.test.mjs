@@ -118,7 +118,7 @@ test("core: Kraken spot + futures prints and XRPL / ETH / BTC messages go throug
   core.P.set("BTC", 60000, c.t); core.P.set("XRP", 0.93, c.t); core.P.set("ETH", 1700, c.t);
   socks["wss://ws.kraken.com/v2"].msg(F.kraken_spot);
   socks["wss://futures.kraken.com/ws/v1"].msg({ feed: "trade", product_id: "PF_XBTUSD", uid: "u1", side: "buy", type: "fill", time: c.t, qty: 2, price: 60000, seq: 1 });
-  socks["wss://xrplcluster.com"].msg(F.xrpl);
+  socks["wss://s1.ripple.com"].msg(F.xrpl);
   socks["wss://mempool.space/api/v1/ws"].msg(F.mempool);
   const eth = socks["wss://ethereum-rpc.publicnode.com"];
   eth.msg({ id: 2, result: "0xlogs" }); eth.msg({ jsonrpc: "2.0", method: "eth_subscription", params: { subscription: "0xlogs", result: F.eth_log } });
@@ -131,4 +131,35 @@ test("query: since in seconds or ms, limits clamped, wallet lowercased for 0x", 
   const q = parseQuery(new URLSearchParams("since=1795296000&limit=99999&wallet=0xABC&wait=99"));
   assert.equal(q.since, 1795296000000); assert.equal(q.limit, 1000); assert.equal(q.wallet, "0xabc"); assert.equal(q.wait, 30);
   assert.equal(parseQuery(new URLSearchParams("")).since, null);
+});
+
+test("kraken fallback: a socket that never opens is swapped for REST polling; first page sets the cursor, later prints fire", async () => {
+  const { spotRestPrints, futRestPrints } = await import("../src/feed.js");
+  const spotRow = (id, px, vol, t, side) => [String(px), String(vol), t, side, "m", "", id];
+  const p = spotRestPrints({ error: [], result: { "BTC/USD": [spotRow(1, 60000, 2, 1795302674.3222396, "b")], last: "1795302674361657874" } }, "BTC/USD");
+  assert.deepEqual([p[0].side, p[0].usd, p[0].ts, p[0].id], ["buy", 120000, 1795302674322, 1]);
+  const f = futRestPrints({ history: [{ time: "2026-11-21T23:10:45.855164125Z", trade_id: 100, price: 60145, size: 2, side: "sell", type: "fill", uid: "u" }] }, "PF_XBTUSD");
+  assert.deepEqual([f[0].side, f[0].usd, f[0].ts, f[0].id, f[0].venue], ["sell", 120290, 1795302645855, "u", "kraken-futures"]);
+
+  const c = clock(), socks = {}, calls = [];
+  const S = watcherSettings(ENGINE, OVER);
+  S.thresholds = { ...S.thresholds, fixedUsd: { "kraken-spot:BTC": 100000, "kraken-futures:BTC": 100000 } };
+  let spotPage = 0, futPage = 0;
+  const core = new WatchCore({ settings: S, store: new Store(sqlite()), now: c.now, timer: c.timer,
+    connect: async (u) => { if (/kraken/.test(u)) throw new Error("no websocket upgrade (HTTP 429)"); const w = new FakeWs(u); socks[u] = w; return w; },
+    http: { discoverMarkets: async (a) => ({ assets: Object.fromEntries(Object.entries(a).map(([k, v]) => [k, { ...v }])), missing: [] }), postJson: async () => ({}),
+      getJson: async (url) => { calls.push(url);
+        if (url.includes("/0/public/Trades") && url.includes("BTC%2FUSD")) { spotPage++; return spotPage === 1 && url.includes("count=1000") ? { result: {} } : { error: [], result: { "BTC/USD": [spotRow(spotPage, 60000, 3, c.t / 1000, "b")], last: String(spotPage) } }; }
+        if (url.includes("history?symbol=PF_XBTUSD")) { futPage++; return { history: [{ time: new Date(c.t - (futPage === 1 ? 5000 : 0)).toISOString(), trade_id: futPage, price: 60000, size: 2, side: "sell", type: "fill", uid: `u${futPage}` }] }; }
+        return { result: {}, history: [] }; } } });
+  await core.start();
+  const got = []; core.subscribe((e) => got.push(e));
+  for (let i = 0; i < 4; i++) { c.t += 10000; c.run(); await flush(); await core.tick(); }
+  const sp = core.feed("kraken-spot"), fu = core.feed("kraken-futures");
+  assert.equal(sp.stats().kind, "rest-poll"); assert.equal(fu.stats().kind, "rest-poll"); assert.match(sp.wsRefused, /429/);
+  assert.ok(calls.some((u) => u.includes("since=")), "later polls continue from the cursor");
+  const spotEv = got.filter((e) => e.source === "kraken-spot"), futEv = got.filter((e) => e.source === "kraken-futures");
+  assert.ok(spotEv.length >= 1 && !spotEv.some((e) => e.raw.id === "1"), "the cursor page never fires");
+  assert.ok(futEv.length >= 1 && !futEv.some((e) => e.raw.id === "u1"), "the first futures page only sets the cursor");
+  assert.equal(new Set(futEv.map((e) => e.raw.id)).size, futEv.length, "no futures trade fires twice");
 });
