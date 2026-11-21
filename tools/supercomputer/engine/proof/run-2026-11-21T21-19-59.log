@@ -15,3 +15,11 @@
 2026-11-21T21:24:23.896Z xrpl open
 2026-11-21T21:24:23.925Z bitcoin open
 2026-11-21T21:25:23.299Z progress events {"solana":10} feeds {"hyperliquid":{"msgs":165,"bytes":124294,"opens":1,"errors":0},"kraken-spot":{"msgs":150,"bytes":72548,"opens":1,"errors":0},"kraken-futures":{"msgs":81,"bytes":117649,"opens":1,"errors":0},"bitcoin":{"msgs":52,"bytes":449397,"opens":1,"errors":0},"xrpl":{"msgs":1689,"bytes":5947092,"opens":1,"errors":0},"ethereum":{"msgs":659,"bytes":2458552,"opens":1,"errors":0},"solana":{"msgs":277,"bytes":368529376,"opens":1,"errors":0}} registry 119 pending 0 settled 0
+2026-11-21T21:26:12.480Z EVENT 2026-11-21T21:26:11.000Z ethereum Whale #123 (0xf30b…0eb0) MOVED 765.83 ETH ($1.29M) @ 1,686.8
+2026-11-21T21:26:23.301Z progress events {"solana":12,"hyperliquid":1,"ethereum":1} feeds {"hyperliquid":{"msgs":332,"bytes":230379,"opens":1,"errors":0},"kraken-spot":{"msgs":284,"bytes":96697,"opens":1,"errors":0},"kraken-futures":{"msgs":144,"bytes":128730,"opens":1,"errors":0},"bitcoin":{"msgs":107,"bytes":1075445,"opens":1,"errors":0},"xrpl":{"msgs":5150,"bytes":16484124,"opens":1,"errors":0},"ethereum":{"msgs":1125,"bytes":4836484,"opens":1,"errors":0},"solana":{"msgs":551,"bytes":1100342738,"opens":1,"errors":0}} registry 123 pending 4 settled 0
+2026-11-21T21:26:45.666Z bitcoin closed 1006
+2026-11-21T21:26:47.128Z bitcoin open
+2026-11-21T21:27:23.283Z solana: stopping after 3 min (bandwidth setting)
+2026-11-21T21:27:23.302Z progress events {"solana":16,"hyperliquid":1,"ethereum":2} feeds {"hyperliquid":{"msgs":467,"bytes":288098,"opens":1,"errors":0},"kraken-spot":{"msgs":421,"bytes":120511,"opens":1,"errors":0},"kraken-futures":{"msgs":231,"bytes":143965,"opens":1,"errors":0},"bitcoin":{"msgs":161,"bytes":1665268,"opens":2,"errors":0},"xrpl":{"msgs":16105,"bytes":50144113,"opens":1,"errors":0},"ethereum":{"msgs":1942,"bytes":7990148,"opens":1,"errors":0},"solana":{"msgs":827,"bytes":1665125835,"opens":1,"errors":0}} registry 128 pending 3 settled 1
+2026-11-21T21:27:24.323Z solana closed 1005
+2026-11-21T21:28:02.051Z EVENT 2026-11-21T21:27:59.000Z ethereum Whale #131 (0xcd53…ca7b) MOVED 7000000 USDC ($7.00M) @ 1
