@@ -46,7 +46,7 @@ function App() {
   useEffect(() => { const t = setInterval(() => { const p = +(fake.price + (Math.random() - 0.5) * (START * 0.00004)).toFixed(1); fake.price = p; setPrice(p); }, 1000); return () => clearInterval(t); }, []);
   useEffect(() => { if (driver.current === "total" && +total > 0) setQty((+total / price).toFixed(STEP.length - 2)); else setTotal(((+qty || 0) * price).toFixed(2)); }, [price]);
   useEffect(() => { document.title = `${fp(price)} | ${BASE} Kraken Prop`; fake.positions = positions; }, [price, positions]);
-  fake.closePosition = (exitPrice) => setPositions((ps) => { const p = ps[0]; if (!p) return ps; const px = exitPrice ?? fake.price; const pnl = (px - p.entry) * p.size * (p.side === "Long" ? 1 : -1); fake.closes.push({ ...p, exit: px, pnl }); setEquity((e) => e + pnl); return []; });
+  fake.closePosition = (exitPrice) => setPositions((ps) => { const p = ps[0]; if (!p) return ps; const px = exitPrice ?? fake.price; fake.price = px; setPrice(px); const pnl = (px - p.entry) * p.size * (p.side === "Long" ? 1 : -1); fake.closes.push({ ...p, exit: px, pnl }); setEquity((e) => e + pnl); return []; });
   fake.setPrice = (p) => { fake.price = p; setPrice(p); };
   fake.state = () => ({ side, type, qty, total, tpsl, mode, tp, sl, dev1, tab });
   const q = +qty || 0; const qPnl = fake.staleLoss ? q * 0.5 : q; // staleLoss=1: Kraken prices an older quantity

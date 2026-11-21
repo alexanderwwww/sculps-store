@@ -42,6 +42,7 @@ const CSS = `
 .bar .esc{display:flex;gap:5px;align-items:center;color:#8b93a1;font-weight:500;padding-right:6px}
 .bar kbd{font:600 10px/1 -apple-system,Helvetica,Arial;padding:3px 5px;border-radius:5px;border:1px solid rgba(255,255,255,.18);color:#cfd5de;background:rgba(255,255,255,.04)}
 .bar .upd{all:unset;cursor:pointer;color:#5aa9ff;font-weight:600;padding:0 6px}
+.bar .upd[hidden]{display:none}
 .card{position:fixed;left:16px;bottom:58px;width:300px;padding:14px 16px 12px;border-radius:16px;pointer-events:auto;color:#e9edf3;z-index:2147483647;
  background:radial-gradient(120% 90% at 85% 80%,rgba(255,80,90,.10),rgba(0,0,0,0) 60%),radial-gradient(90% 80% at 20% 10%,rgba(52,214,123,.10),rgba(0,0,0,0) 60%),rgba(20,22,28,.80);
  border:1px solid rgba(255,255,255,.10);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);box-shadow:0 18px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.07);

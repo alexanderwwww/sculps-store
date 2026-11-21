@@ -7,7 +7,7 @@
   "kraken": "auto",
   "krakenPollSec": 10,
   "sizingPerTick": 4,
-  "priceEverySec": 20,
+  "priceEverySec": 30,
   "priceKeepSec": 10800,
   "slowEverySec": 600,
   "thresholdsSaveSec": 600,

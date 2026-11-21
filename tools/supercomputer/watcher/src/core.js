@@ -47,7 +47,8 @@ export class WatchCore {
     this.T.load(Object.keys(thr).length ? thr : this.seed.thresholds || {});
     this.P = new PriceBook({ keepSec: S.watcher.priceKeepSec });
     for (const r of st.prices(Math.floor(t / 1000) - S.watcher.priceKeepSec)) this.P.set(r.asset, r.price, r.sec * 1000);
-    this.SC = new Scorer({ horizonsSec: S.scoring.horizonsSec, prices: this.P, state: { pending: st.get("pending", []), stats: st.stats(), settled: st.get("settled", 0), expired: st.get("expired", 0) } });
+    const sc = st.get("scorer", null) || { pending: st.get("pending", []), settled: st.get("settled", 0), expired: st.get("expired", 0) };
+    this.SC = new Scorer({ horizonsSec: S.scoring.horizonsSec, prices: this.P, state: { ...sc, stats: st.stats() } });
 
     const { assets, missing } = await this.discover(S.assets, (m) => this.log(m));
     // a venue whose list could not be read at all keeps the configured names (the socket will tell if they are wrong)
@@ -133,16 +134,17 @@ export class WatchCore {
   }
   async #spotPoll(cur) {
     const c = { ...(cur || {}) }, items = []; let bytes = 0, fails = 0;
-    for (const { sym } of this.krSpot) {
+    const skip = (this.restSkip ||= new Set()); // NVDAx/USD answers "Unknown asset pair" on REST (SOURCES.md): WS-only market
+    for (const { sym } of this.krSpot.filter((x) => !skip.has(x.sym))) {
       try {
         const j = await this.getJson(`https://api.kraken.com/0/public/Trades?pair=${encodeURIComponent(sym)}${c[sym] ? `&since=${c[sym]}` : "&count=1"}`);
         if (j.error?.length) throw new Error(j.error.join(","));
         const first = !c[sym], rows = spotRestPrints(j, sym); bytes += rows.length * 60;
         if (j.result?.last) c[sym] = j.result.last;
         if (!first) items.push(...rows); // the first page only sets the cursor (the size cut was warmed at boot)
-      } catch (e) { fails++; this.log(`kraken-spot rest ${sym}: ${e.message}`); }
+      } catch (e) { fails++; if (/Unknown asset pair|Invalid arguments/.test(e.message)) skip.add(sym); this.log(`kraken-spot rest ${sym}: ${e.message}${skip.has(sym) ? " (skipped from now on)" : ""}`); }
     }
-    if (fails === this.krSpot.length) throw new Error("every pair failed");
+    if (fails && fails >= this.krSpot.length - skip.size) throw new Error("every pair failed");
     return { items, cursor: c, bytes };
   }
   async #futPoll(cur) {
@@ -292,7 +294,7 @@ export class WatchCore {
     for (const a of this.dirtyWallets) { const r = this.R.get(a); if (r) st.putWallet(r); } this.dirtyWallets.clear();
     if (this.nextDirty) { st.set("next", this.R.next); this.nextDirty = false; }
     for (const k of this.dirtyStats) st.putStat(k, this.SC.stats[k]); this.dirtyStats.clear();
-    if (this.pendingDirty) { st.set("pending", this.SC.pending); st.set("settled", this.SC.settled); st.set("expired", this.SC.expired); this.pendingDirty = false; }
+    if (this.pendingDirty) { st.set("scorer", { pending: this.SC.pending, settled: this.SC.settled, expired: this.SC.expired }); this.pendingDirty = false; } // one row (rows written are billed)
     const every = this.S.watcher.priceEverySec;
     for (const asset of Object.keys(this.S.priceRef)) {
       const l = this.P.last(asset); if (!l) continue;

@@ -5,7 +5,7 @@ import { num, qtyUnit, sideOf, parseSubmit, parsePnl, parseLossLine, parseLevera
 import { checkOrder, limitsOf, coinQty, worstLoss } from "../src/lib/guard.js";
 import { envelope, validate, newLedger, applyExt, EXT_TYPES } from "../../../amethystus/src/contract.js";
 import { assertExecutor, METHODS } from "../../engine/src/executor/executor.js";
-import { makePilot } from "../src/page/pilot.js";
+import { makePilot, exitPrice } from "../src/page/pilot.js";
 
 // ---------------- parsers ----------------
 test("num reads Kraken's number formats", () => {
@@ -177,4 +177,10 @@ test("the pilot is a complete executor (engine interface)", () => {
   assert.equal(assertExecutor(p), p); assert.deepEqual(METHODS.filter((m) => typeof p[m] !== "function"), []);
   assert.equal(p.symbolFor("SOL"), "sol-usd"); assert.equal(p.symbolFor("GOLD"), "gold-usd");
   assert.equal(p.state, "STOPPED"); assert.equal(p.isHalted(), true);
+});
+test("exit price estimate for a closed position", () => {
+  const L = { side: "long", entry: 100, stop: 98, target: 104 };
+  assert.equal(exitPrice(L, 104.3), 104); assert.equal(exitPrice(L, 103.95), 104); assert.equal(exitPrice(L, 97.5), 98); assert.equal(exitPrice(L, 101), 101);
+  const S = { side: "short", entry: 100, stop: 102, target: 96 };
+  assert.equal(exitPrice(S, 95), 96); assert.equal(exitPrice(S, 102.4), 102); assert.equal(exitPrice(S, 99), 99);
 });

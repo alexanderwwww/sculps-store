@@ -11,6 +11,14 @@ const decimalsOf = (step) => { const s = String(step || ""); if (/e-(\d+)/i.test
 const roundDown = (v, d) => Math.floor(v * 10 ** d + 1e-9) / 10 ** d;
 const fmtIn = (el, v, down = false) => { const d = Math.min(10, decimalsOf(el && el.getAttribute("step"))); const x = down ? roundDown(v, d) : +v.toFixed(d); return x.toFixed(d).replace(/\.?0+$/, "") || "0"; };
 const sideWord = (s) => (s === "buy" ? "Long" : "Short");
+// Where a closed position most likely went out: its TP or SL when the price is at or past it (that order filled there),
+// else the price now (closed by hand or by Stop and close). An estimate until Kraken's own closed-trade row is read.
+export function exitPrice(o, now) {
+  const dir = o.side === "long" ? 1 : -1; const near = (x) => x > 0 && Math.abs(now - x) / x < 0.001;
+  if (o.target > 0 && ((now - o.target) * dir >= 0 || near(o.target))) return o.target;
+  if (o.stop > 0 && ((o.stop - now) * dir >= 0 || near(o.stop))) return o.stop;
+  return now;
+}
 
 export function makePilot({ ui, send, store, limits: lim, nowMs = () => Date.now(), loc = location, doc = document }) {
   const P = {
@@ -52,7 +60,8 @@ export function makePilot({ ui, send, store, limits: lim, nowMs = () => Date.now
       loc.assign(path); return { orderId: null, placed: false, navigating: true };
     }
     let E = els(doc); if (!E) return refuse(d, ["Kraken's order form is not on the page"]);
-    ui.say(`<span class="dot"></span><b>${sideWord(d.side)} ${base}</b> <span class="b">→ following</span> <span class="m">${(d.why || "").split("·")[0].trim()}</span>`);
+    const whale = (d.why || "").split("·").map((x) => x.trim()).find((x) => /^whale/i.test(x));
+    ui.say(`<span class="dot"></span><b>${sideWord(d.side)} ${base}</b>${whale ? ` <span class="p">${whale.replace(/</g, "")}</span>` : ""} <span class="b">→ following</span>`);
     await wait(350, P.isHalted);
     // the bottom panel must show Positions: the guard needs it and the fill is read there
     const pt = positionsTab(doc); if (pt && !/--selected/.test(pt.className)) { await go(pt); pressTab(pt); await wait(300, P.isHalted); }
@@ -119,7 +128,7 @@ export function makePilot({ ui, send, store, limits: lim, nowMs = () => Date.now
         const price = p.entry || pd.numbers.price; const fee = p.size * price * P.limits.feePerSide;
         const fill = { decisionId: pd.decision.id, orderId: `${pd.decision.id}-fill`, market: pd.decision.market, side: pd.decision.side, size: p.size, price, fee, ts: nowMs() };
         report("fill", fill);
-        P.open = { decisionId: pd.decision.id, market: pd.decision.market, base: pd.base, side: want, size: p.size, entry: price, upnl: p.upnl ?? 0, mark: price };
+        P.open = { decisionId: pd.decision.id, market: pd.decision.market, base: pd.base, side: want, size: p.size, entry: price, upnl: p.upnl ?? 0, stop: pd.decision.stop, target: pd.decision.target };
         P.pending = null; P.inFlight = null; store.setPending(null); store.setOpen(P.open);
         ui.say(`<span class="ok">✓</span>Filled <span class="m">·</span> ${fmtNum(p.size, 8)} ${pd.base}`, { kind: "long" });
       } else if (nowMs() - pd.at > 30000) {
@@ -132,8 +141,10 @@ export function makePilot({ ui, send, store, limits: lim, nowMs = () => Date.now
       const p = list.find((x) => x.base === P.open.base && x.side === P.open.side);
       if (p) { P.open.upnl = p.upnl ?? P.open.upnl; P.open.size = p.size; store.setOpen(P.open); }
       else {
-        const f = readForm(doc, loc); const exitPx = (f && f.price) || P.open.entry;
-        report("closed", { decisionId: P.open.decisionId, market: P.open.market, pnl: P.open.upnl || 0, fee: P.open.size * exitPx * P.limits.feePerSide, ts: nowMs() });
+        const f = readForm(doc, loc); const o = P.open;
+        const exitPx = exitPrice(o, (f && f.price) || o.entry);
+        const pnl = (exitPx - o.entry) * o.size * (o.side === "long" ? 1 : -1);
+        report("closed", { decisionId: o.decisionId, market: o.market, pnl, fee: o.size * exitPx * P.limits.feePerSide, ts: nowMs() });
         P.open = null; store.setOpen(null);
       }
     }
