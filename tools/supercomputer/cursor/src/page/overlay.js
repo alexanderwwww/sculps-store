@@ -160,7 +160,7 @@ export class Overlay {
     const big = this.$(".big"); big.textContent = fmtUsd(net, true); big.classList.toggle("neg", net < 0);
     this.$(".sub").textContent = `Since you started · ${closed} trade${closed === 1 ? "" : "s"}, ${L ? L.wins : 0} won`;
     this.$(".gross").textContent = fmtUsd(gross, true); this.$(".fees").textContent = fmtUsd(-fees, true);
-    const n = this.$(".net"); n.textContent = fmtUsd(net, true); n.classList.toggle("neg", net < 0);
+    const n = this.$(".row.net b"); n.textContent = fmtUsd(net, true); n.classList.toggle("neg", net < 0);
   }
   setUpdate(u) {
     const b = this.$(".upd"); if (!u || !u.ready) { b.hidden = true; this.$(".note").textContent = ""; return; }

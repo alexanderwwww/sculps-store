@@ -21,12 +21,13 @@ test("limits are clamped to Alex's numbers", () => {
 
 test("risk: day stop at -$50, never a stop that could reach $4,880, never two open", () => {
   assert.equal(riskCheck(L0, view(5000), 0).ok, true);
-  assert.equal(riskCheck(L0, view(5000), 0).budget, 10);
+  assert.equal(riskCheck(L0, view(5000), 0).budget, 15);
   assert.match(riskCheck(L0, view(4950), 0).block, /day stop/);
   assert.equal(riskCheck(L0, view(4951), 0).ok, true);
   // a new day after losses: equity 4,888 -> only $8 above the floor: below the $10 minimum risk, blocked
   assert.match(riskCheck(L0, view(4888, 4888), 0).block, /left above/);
-  assert.equal(riskCheck(L0, view(4895, 4895), 0).budget, 10);
+  assert.equal(riskCheck(L0, view(4895, 4895), 0).budget, 15, "Alex 2026-11-21: $15 risk per trade by default");
+  assert.equal(riskCheck(clampLimits({ riskUsd: 10 }), view(4895, 4895), 0).budget, 10);
   assert.equal(riskCheck(clampLimits({ riskUsd: 15 }), view(4892, 4892), 0).budget, 12, "budget shrinks to the room above the floor");
   assert.match(riskCheck(L0, view(5000), 1).block, /open/);
   const est = accountView(L0, newLedger(), null); assert.equal(est.equity, 5000); assert.equal(est.estimated, true);
@@ -65,7 +66,7 @@ test("CHIEF trades only when everything agrees, inside the limits, as a valid or
   assert.equal(d.side, b.pred.direction > 0 ? "buy" : "sell");
   assert.deepEqual(validate(envelope("page", "decision", d), "page"), []);
   const dist = Math.abs(d.refPrice - d.stop), loss = d.size * (dist + d.refPrice * L0.feePerSide * 2);
-  assert.ok(loss <= 10 + 0.01, `loss at stop ${loss}`);
+  assert.ok(loss <= 15 + 0.01, `loss at stop ${loss}`);
   assert.ok(5000 - loss >= L0.officeFloor);
   assert.ok(Math.abs(d.target - d.refPrice) >= dist * L0.rewardRisk - 1e-6, "target at least 2R");
   // one news vote against is outvoted by GROK for: still trades
@@ -90,4 +91,12 @@ test("CHART fact names the fib level and the honest model state", () => {
   const f = chartFact("BTC/USD", p, { edge: false, valid: { hit: 0.536 } });
   assert.match(f.text, /^BTC 5m: line (up|down|flat).* · 54% sure, no edge after fees$/);
   assert.match(chartFact("GOLD", p, null).text, /model never tested here/);
+});
+
+test("size = $15 / stop distance, capped by leverage and by Kraken's Available to trade", () => {
+  const L = clampLimits({});
+  const s = sizeFor(3500, 2, L, 15, 5000, "GOLD"); // stop 3 away: 15 / (3 + 2.8) = 2.586 GOLD, notional $9,052 < 5x equity
+  assert.ok(Math.abs(s.risk - 15) < 1e-9 && s.size > 2.5);
+  const capped = sizeFor(3500, 2, L, 15, 5000, "GOLD", 1000); // only $1,000 available at 5x: notional <= $5,000
+  assert.ok(Math.abs(capped.notional - 5000) < 1e-6 && capped.risk < 15);
 });

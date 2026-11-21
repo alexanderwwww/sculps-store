@@ -9,7 +9,7 @@ import { fmt } from "../../supercomputer/engine/src/events.js";
 export const DEFAULT_LIMITS = {
   startBalance: 5000, dayStartBalance: 5000,
   propDailyLossUsd: 150, propFloor: 4850,
-  riskUsd: 10, riskMinUsd: 10, riskMaxUsd: 15, dayStopUsd: 50, officeFloor: 4880,
+  riskUsd: 15, riskMinUsd: 10, riskMaxUsd: 15, dayStopUsd: 50, officeFloor: 4880,
   feePerSide: 0.0004, stopAtr: 1.5, rewardRisk: 2, maxOpen: 1,
   lev: { BTC: 10, ETH: 5, GOLD: 5, other: 2 },
 };
@@ -48,11 +48,13 @@ export function riskFact(limits, view, openN) {
 }
 
 // SIZE: stop stopAtr x ATR away; size so that stop + both fees cost at most the budget; capped by the market's leverage.
-export function sizeFor(price, atr, limits, budget = limits.riskUsd, equity = limits.startBalance, base = "") {
+// Alex 2026-11-21: big leverage is fine, the stop caps the loss at $15 (fees in): size = risk / stop distance, capped by
+// the market's max leverage and by Kraken's shown "Available to trade" (margin = notional / leverage), when the cursor reads it.
+export function sizeFor(price, atr, limits, budget = limits.riskUsd, equity = limits.startBalance, base = "", available = null) {
   if (!(price > 0) || !(atr > 0) || !(budget > 0)) return null;
   const dist = limits.stopAtr * atr, perUnit = dist + price * limits.feePerSide * 2;
   const lev = limits.lev[base] ?? limits.lev.other;
-  const size = Math.min(budget / perUnit, (equity * lev) / price);
+  const size = Math.min(budget / perUnit, (equity * lev) / price, available > 0 ? (available * lev) / price : Infinity);
   return { dist, size, notional: size * price, lev, risk: size * perUnit };
 }
 export function sizeFact(market, base, price, atr, limits, budget, equity) {
@@ -106,7 +108,7 @@ export function grokFact(call, nowMs) {
 // The CHIEF. Trades only with a measured model edge after fees, risk OK, whales on the same side, and no opposing
 // majority among the other votes (news, GROK). Otherwise stands aside. Never breaks the limits above.
 // Returns the decision payload for the extension: { id, market, side, size, stop, target, refPrice, why, ts }.
-export function chiefDecide({ office, market, base, price, pred, band, flow, news, grok = 0, risk, limits, equity, nowMs }) {
+export function chiefDecide({ office, market, base, price, pred, band, flow, news, grok = 0, risk, limits, equity, available = null, nowMs }) {
   const out = { id: `d${nowMs.toString(36)}`, market, side: "none", size: 0, stop: 0, target: 0, refPrice: price || 0, ts: nowMs };
   const stand = (why) => ({ ...out, why });
   if (office === "STOPPED") return stand("office stopped");
@@ -121,7 +123,7 @@ export function chiefDecide({ office, market, base, price, pred, band, flow, new
   if (Math.sign(flow.net) !== d) return stand("stand aside · whales disagree with the chart");
   const others = [Math.sign((news && news.lean) || 0), Math.sign(grok)].filter(Boolean);
   if (others.filter((v) => v === -d).length > others.filter((v) => v === d).length) return stand("stand aside · news/GROK lean the other way");
-  const s = sizeFor(price, pred.atr, limits, risk.budget, equity, base); if (!s) return stand("stand aside · no size");
+  const s = sizeFor(price, pred.atr, limits, risk.budget, equity, base, available); if (!s) return stand("stand aside · no size");
   if (s.risk > risk.budget + 1e-9) return stand("stand aside · size breaks the risk budget");
   const side = d > 0 ? "buy" : "sell", stop = price - d * s.dist;
   const tFib = pred.target && (pred.target.price - price) * d >= s.dist * limits.rewardRisk ? pred.target.price : null;

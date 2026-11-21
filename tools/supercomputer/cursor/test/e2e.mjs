@@ -70,7 +70,8 @@ await shot("1-idle-watching.png");
 // ---- 2. a full order: CHIEF decision -> Kraken's form -> Long (buy) GOLD -> fake fill ----
 let d = await decision(); await send("decision", d);
 ok(await waitPill(/Long GOLD.*following/), `whale/decision pill: "${await pill()}"`); await shot("2-decision-following.png");
-ok(await waitPill(/GOLD$/, 15000) && /\d/.test(await pill()), `typing the quantity: "${await pill()}"`); await K.waitForTimeout(250); await shot("3-typing-quantity.png");
+ok(await waitPill(/GOLD$/, 15000) && /\d/.test(await pill()), `typing the quantity: "${await pill()}"`);
+await K.waitForFunction((z) => +document.querySelector('[data-testid="quantity-input"]').value === z, d.size, { timeout: 5000 }).catch(() => {}); await shot("3-typing-quantity.png");
 ok(await waitPill(/Long GOLD.*stop.*target/, 20000), `at the button: "${await pill()}"`);
 ok(await K.waitForFunction(() => /\bon\b/.test(document.querySelector("#sc-autopilot-root").shadowRoot.querySelector(".halo").className), null, { timeout: 15000 }).then(() => true, () => false), "ripple on the Long (buy) GOLD press");
 await K.waitForTimeout(120); await shot("4-click-long.png");
@@ -100,7 +101,7 @@ const netShown = await W(".np b"); const expNet = cl.pnl - fill.fee - cl.fee;
 ok(netShown === `+$${expNet.toFixed(2)}`, `widget net profit after fees: ${netShown} (gross ${cl.pnl.toFixed(2)} − fees ${(fill.fee + cl.fee).toFixed(2)})`);
 await K.evaluate(() => document.querySelector("#sc-autopilot-root").shadowRoot.querySelector(".np").click()); await K.waitForTimeout(350);
 const card = await W(".card");
-ok(/Clean profit, ready to withdraw/.test(card) && /1 trade, 1 won/.test(card) && /Gross profit/.test(card) && /Kraken fees/.test(card) && /Withdraw on Kraken/.test(card) && /build 1/.test(card), `profit card: "${card}"`);
+ok(/Clean profit, ready to withdraw/.test(card) && /1 trade, 1 won/.test(card) && /Gross profit/.test(card) && /Kraken fees/.test(card) && new RegExp(`Net\\s*\\+\\$${expNet.toFixed(2)}`).test(card) && /Withdraw on Kraken/.test(card) && /build 1/.test(card), `profit card: "${card}"`);
 await shot("7-profit-card.png");
 const [pop] = await Promise.all([ctx.waitForEvent("page", { timeout: 5000 }).catch(() => null), K.evaluate(() => document.querySelector("#sc-autopilot-root").shadowRoot.querySelector(".wd").click())]);
 ok(pop && /\/prop\/account\/TEST123$/.test(pop.url()) && (await fake(() => window.__fake.orders.length)) === 1, `"Withdraw on Kraken" only opens Kraken's account page in a new tab (${pop && pop.url()})`);
