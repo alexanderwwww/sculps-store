@@ -1,0 +1,56 @@
+// The hands: act on ONE page element without touching Alex's mouse. Technique (as in Aquarius's hands): React keeps
+// the input's value in its own tracker, so the native value setter + a bubbling InputEvent is what makes Kraken's form
+// accept a typed value; Kraken's buttons are react-aria "pressables", which treat a plain element.click() as a
+// virtual press. Both were proven on the REAL signed-out pro.kraken.com form (test/real-probe.mjs).
+import { isForbidden } from "../lib/parse.js";
+import { textOf } from "./read.js";
+
+export class Halted extends Error { constructor() { super("halted"); this.halted = true; } }
+
+export function setValue(el, value) {
+  if (!el || el.disabled) return false;
+  const v = String(value);
+  const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  const set = Object.getOwnPropertyDescriptor(proto, "value").set;
+  const key = (type, k) => el.dispatchEvent(new KeyboardEvent(type, { key: k, bubbles: true, cancelable: true, composed: true }));
+  el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, pointerType: "mouse" }));
+  el.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+  el.focus();
+  el.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerType: "mouse" }));
+  el.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+  try { el.select(); } catch {}
+  // type it the way a keyboard does: one character at a time, each with key + beforeinput + input
+  set.call(el, "");
+  el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "deleteContentBackward" }));
+  let cur = "";
+  for (const ch of v) {
+    key("keydown", ch);
+    el.dispatchEvent(new InputEvent("beforeinput", { bubbles: true, cancelable: true, inputType: "insertText", data: ch }));
+    cur += ch; set.call(el, cur);
+    el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: ch }));
+    key("keyup", ch);
+  }
+  el.dispatchEvent(new Event("change", { bubbles: true }));
+  return true;
+}
+
+// Never presses withdraw / transfer / deposit / settings, whatever asks.
+export function press(el) {
+  if (!el) return false;
+  const a = el.closest("a"); const href = a ? a.getAttribute("href") : el.getAttribute("href");
+  if (isForbidden(textOf(el) + " " + (el.getAttribute("aria-label") || ""), href)) throw new Error(`refused to press "${textOf(el)}"`);
+  if (href && !/^(#|javascript:)/.test(href)) throw new Error(`refused to follow a link "${textOf(el)}"`);
+  el.click();
+  return true;
+}
+
+export const center = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + Math.min(r.width / 2, 28), y: r.top + r.height / 2 }; };
+export const wait = (ms, isHalted) => new Promise((res, rej) => {
+  const t0 = performance.now();
+  const tick = () => { if (isHalted && isHalted()) return rej(new Halted()); if (performance.now() - t0 >= ms) return res(); setTimeout(tick, Math.min(40, ms)); };
+  tick();
+});
+export async function until(fn, ms, isHalted, every = 120) {
+  const t0 = Date.now();
+  for (;;) { if (isHalted && isHalted()) throw new Halted(); const v = fn(); if (v) return v; if (Date.now() - t0 > ms) return null; await wait(every, isHalted); }
+}

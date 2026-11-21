@@ -1,0 +1,114 @@
+// The guard: the last word before the cursor presses Kraken's Long/Short button. Pure, so every refusal is unit-tested.
+// It re-reads what the FORM shows (never what we typed) and refuses unless it is exactly the CHIEF's order and the
+// money limits hold. Limits (amethystus SKILL.md + Alex 2026-11-21): loss per trade <= $15 INCLUDING fees, fees 0.04%
+// a side, equity never below $4,880 at the stop (Kraken's floor is $4,850), Kraken daily loss $150 from the day-start
+// balance, office day stop -$50, size up to the market's leverage cap and Kraken's shown "Available to trade",
+// one order in flight, one position open.
+import { validate } from "../../../../amethystus/src/contract.js";
+import { baseOfMarket } from "./parse.js";
+
+export const DEFAULT_LIMITS = {
+  riskMaxUsd: 15, feePerSide: 0.0004,
+  officeFloor: 4880, propFloor: 4850, propDailyLossUsd: 150, dayStopUsd: 50,
+  maxOpen: 1, maxAgeMs: 20000, maxSlipPct: 0.5, qtyTolPct: 0.5, priceTolPct: 0.02,
+  lev: { BTC: 10, ETH: 5, GOLD: 5, other: 2 },
+};
+export function limitsOf(l = {}) {
+  const L = { ...DEFAULT_LIMITS, ...l, lev: { ...DEFAULT_LIMITS.lev, ...(l.lev || {}) } };
+  // nothing a setting says may loosen the hard limits
+  L.riskMaxUsd = Math.min(15, Math.max(0, +L.riskMaxUsd || 15));
+  L.officeFloor = Math.max(4850, +L.officeFloor || 4880);
+  L.propDailyLossUsd = Math.min(150, +L.propDailyLossUsd || 150);
+  L.dayStopUsd = Math.min(L.propDailyLossUsd, +L.dayStopUsd || 50);
+  L.maxOpen = 1;
+  return L;
+}
+
+const near = (a, b, pct) => a != null && b != null && Math.abs(a - b) <= Math.abs(b) * (pct / 100) + 1e-12;
+
+// Coin quantity from what the quantity field shows.
+export function coinQty(form, base) {
+  if (!(form.qty > 0)) return null;
+  const u = (form.qtyUnit || "").toUpperCase();
+  if (!u || u === base || (u === "XBT" && base === "BTC") || (base === "GOLD" && (u === "XAU" || u === "OZ"))) return form.qty;
+  if (u === "USD" && form.price > 0) return form.qty / form.price;
+  return null; // contracts or anything unknown: refuse rather than guess the contract size
+}
+
+// What the trade can lose at the stop, fees in, using the price the form shows now.
+export function worstLoss({ qty, price, stop, feePerSide, shownLoss }) {
+  const fees = qty * (price + stop) * feePerSide;
+  const own = qty * Math.abs(price - stop) + fees;
+  const kraken = shownLoss != null ? shownLoss + fees : null;
+  return { fees, own, kraken, worst: Math.max(own, kraken ?? 0) };
+}
+
+// ctx: { state, inFlightId, positions, nowMs, phase }   phase "submit" = right before the click
+export function checkOrder(decision, form, account, limits = DEFAULT_LIMITS, ctx = {}) {
+  const L = limitsOf(limits); const R = []; const nums = {};
+  const no = (r) => { R.push(r); };
+  if (ctx.state !== "RUNNING") no(`autopilot is ${String(ctx.state || "off").toLowerCase()}`);
+  const env = { ns: "amethystus", v: 1, from: "page", type: "decision", id: "guard", ts: 1, payload: decision };
+  const bad = validate(env, "page");
+  if (bad.length) return { ok: false, reasons: [`order not valid: ${bad.join(", ")}`], numbers: nums };
+  if (decision.side === "none") return { ok: false, reasons: ["CHIEF says stand aside"], numbers: nums };
+  if (ctx.inFlightId && ctx.inFlightId !== decision.id) no("another order is in flight");
+  const open = (ctx.positions || []).length;
+  if (open >= L.maxOpen) no(`${open} position open, max ${L.maxOpen}`);
+  if (!(ctx.nowMs - decision.ts <= L.maxAgeMs)) no(`order is ${Math.round((ctx.nowMs - decision.ts) / 1000)}s old`);
+  if (!form) { no("order form not found"); return { ok: false, reasons: R, numbers: nums }; }
+
+  const base = baseOfMarket(decision.market);
+  if (!form.page || !["prop", "spot"].includes(form.page.kind)) no("not on a Kraken trade page");
+  else if (form.page.base !== base) no(`page shows ${form.page.base}, order is ${base}`);
+  if (form.side !== decision.side) no(`form side ${form.side || "?"} ≠ ${decision.side}`);
+  if (form.orderType !== "market") no(`order type ${form.orderType || "?"}, must be market`);
+  if (!form.tpsl) no("TP/SL is off");
+  if (!near(form.tp, decision.target, L.priceTolPct)) no(`take profit shows ${form.tp ?? "nothing"}, order says ${decision.target}`);
+  if (!near(form.sl, decision.stop, L.priceTolPct)) no(`stop loss shows ${form.sl ?? "nothing"}, order says ${decision.stop}`);
+  const price = form.price > 0 ? form.price : null;
+  if (!price) no("no market price on the form");
+  const qty = coinQty(form, base);
+  if (qty == null) no(`quantity ${form.qty ?? "empty"} ${form.qtyUnit || ""} not readable in ${base}`.trim());
+  else if (!near(qty, decision.size, L.qtyTolPct)) no(`quantity ${+qty.toPrecision(6)} ${base} ≠ order ${decision.size}`);
+
+  if (price) {
+    if (Math.abs(price - decision.refPrice) / decision.refPrice * 100 > L.maxSlipPct) no(`price moved ${(((price - decision.refPrice) / decision.refPrice) * 100).toFixed(2)}% since the decision`);
+    if (decision.side === "buy" && !(decision.stop < price && decision.target > price)) no("stop/target on the wrong side of the price now");
+    if (decision.side === "sell" && !(decision.stop > price && decision.target < price)) no("stop/target on the wrong side of the price now");
+  }
+  if (form.loss == null) no("Kraken shows no loss for this stop");
+  if (ctx.phase === "submit") {
+    const s = form.submit || {};
+    if (!s.trade) no(`button says "${s.text || "nothing"}"`);
+    else {
+      if (s.side && s.side !== decision.side) no(`button says ${s.side}, order is ${decision.side}`);
+      if (s.base && s.base !== base) no(`button says ${s.base}, order is ${base}`);
+    }
+    if (!s.enabled) no("button is disabled");
+  }
+
+  if (price && qty != null) {
+    const w = worstLoss({ qty, price, stop: decision.stop, feePerSide: L.feePerSide, shownLoss: form.loss });
+    Object.assign(nums, { qty, price, fees: w.fees, lossOwn: w.own, lossKraken: w.kraken, worst: w.worst, notional: qty * price });
+    if (w.worst > L.riskMaxUsd + 1e-9) no(`loss at the stop $${w.worst.toFixed(2)} incl. fees > $${L.riskMaxUsd}`);
+    const eq = account && account.equity > 0 ? account.equity : null;
+    if (!eq) no("equity not readable on the page");
+    else {
+      nums.equityAtStop = eq - w.worst;
+      if (eq - w.worst < L.officeFloor) no(`the stop would leave equity $${(eq - w.worst).toFixed(2)} < $${L.officeFloor}`);
+      if (account.dayStartBalance > 0) {
+        const today = eq - account.dayStartBalance;
+        if (today <= -L.dayStopUsd) no(`day stop hit (${today.toFixed(2)})`);
+        if (eq - w.worst < account.dayStartBalance - L.propDailyLossUsd) no("the stop would break Kraken's daily loss");
+      }
+      const cap = Math.min(form.lev || Infinity, L.lev[base] ?? L.lev.other);
+      nums.lev = cap; nums.margin = (qty * price) / cap;
+      if (qty * price > eq * cap + 1e-6) no(`size $${(qty * price).toFixed(0)} > ${cap}x equity`);
+      const avail = account.available > 0 ? account.available : null;
+      if (avail == null) no(`"Available to trade" not readable on the page`);
+      else if (nums.margin > avail + 1e-6) no(`margin $${nums.margin.toFixed(2)} > available $${avail.toFixed(2)}`);
+    }
+  }
+  return { ok: R.length === 0, reasons: R, numbers: nums };
+}

@@ -1,0 +1,131 @@
+// Reads Kraken's page. Selectors are the ones found on the REAL pro.kraken.com order form (STATUS.md); label text is
+// used next to them so a moved field is found by what it says, not by position.
+import { num, qtyUnit, sideOf, parseSubmit, parsePnl, parseLossLine, parseLeverage, pageOf, parsePositions, isForbidden } from "../lib/parse.js";
+
+const txt = (el) => (el ? (el.innerText ?? el.textContent ?? "").replace(/\s+/g, " ").trim() : "");
+const visible = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+
+export function orderForm(doc = document) {
+  const tab = doc.querySelector('[data-testid="buy-tab"]');
+  return tab ? tab.closest("form") || tab.parentElement?.parentElement : null;
+}
+
+// input whose <label> text starts with one of the words (label[for] or wrapping label)
+export function inputByLabel(root, re) {
+  for (const lab of root.querySelectorAll("label")) {
+    if (!re.test(txt(lab))) continue;
+    const id = lab.getAttribute("for");
+    const el = (id && root.querySelector(`#${CSS.escape(id)}`)) || lab.querySelector("input");
+    if (el && el.tagName === "INPUT" && el.type !== "checkbox") return el;
+  }
+  return null;
+}
+
+export function els(doc = document) {
+  const f = orderForm(doc); if (!f) return null;
+  const q = (s) => f.querySelector(s);
+  const tpsl = q('label[aria-label="TP/SL"]') || [...f.querySelectorAll("label")].find((l) => /^TP\/SL$/i.test(txt(l)));
+  const submit = [...f.querySelectorAll('button, a, [role="button"]')].reverse().find((b) => visible(b) && (b.type === "submit" || parseSubmit(txt(b)).trade || /sign ?up|log ?in/i.test(txt(b)))) || null;
+  return {
+    form: f,
+    buy: q('[data-testid="buy-tab"]'), sell: q('[data-testid="sell-tab"]'),
+    market: q('[data-testid="market-order-tab"]'), limit: q('[data-testid="limit-order-tab"]'),
+    qty: q('[data-testid="quantity-input"]') || q('input[name="volume"]'),
+    qtyLabel: q('[data-testid="quantity-label"]'),
+    qtyToggle: q('[data-testid="quantity-unit-toggle"]') || [...f.querySelectorAll("button")].find((b) => /^(usd|switch unit|toggle unit)/i.test(b.getAttribute("aria-label") || "")) || null,
+    price: q('input[name="price"]'),
+    tpslLabel: tpsl, tpslBox: tpsl ? tpsl.querySelector('input[type="checkbox"]') : null,
+    tpslMode: q('button[aria-label^="TP/SL"]'),
+    tp: inputByLabel(f, /^take profit( at)?\b(?!.*%)/i) || q('input[name="attachedOrders.0.price"]'),
+    sl: inputByLabel(f, /^stop loss( at)?\b(?!.*%)/i) || q('input[name="attachedOrders.1.price"]'),
+    submit,
+  };
+}
+
+// What the form shows right now. Values are what Kraken rendered into the inputs, read back, not what we typed.
+export function readForm(doc = document, loc = location) {
+  const E = els(doc); if (!E) return null;
+  const sel = (b) => b && b.getAttribute("aria-selected") === "true";
+  const f = E.form; const ftext = txt(f);
+  // Kraken's own P&L for the TP/SL: "Estimated P&L: +$a / -$b" (spot and futures, read live) or a "Loss $x" line (Prop)
+  let loss = null, profit = null;
+  const pnlLab = [...f.querySelectorAll("span, div")].find((s) => /^Estimated P&L:?$/i.test(txt(s)) && s.children.length === 0);
+  if (pnlLab) { const box = pnlLab.nextElementSibling; const p = parsePnl(box ? [...box.querySelectorAll("span")].map(txt) : []); loss = p.loss; profit = p.profit; }
+  if (loss == null) loss = parseLossLine(ftext);
+  const levEl = [...f.querySelectorAll('button[aria-label="Custom leverage"], [data-testid="leverage"]')][0];
+  const sub = E.submit ? parseSubmit(txt(E.submit)) : { trade: false, text: "" };
+  return {
+    page: pageOf(loc.pathname),
+    side: sel(E.buy) ? "buy" : sel(E.sell) ? "sell" : null,
+    sideWord: sel(E.buy) ? txt(E.buy) : sel(E.sell) ? txt(E.sell) : null,
+    orderType: sel(E.market) ? "market" : sel(E.limit) ? "limit" : null,
+    qty: E.qty ? num(E.qty.value) : null,
+    qtyUnit: qtyUnit(txt(E.qtyLabel)),
+    price: E.price ? num(E.price.value) : null,
+    tpsl: !!(E.tpslBox && E.tpslBox.checked),
+    tpslMode: E.tpslMode ? txt(E.tpslMode) : null,
+    tp: E.tp ? num(E.tp.value) : null,
+    sl: E.sl ? num(E.sl.value) : null,
+    loss, profit,
+    lev: parseLeverage(levEl ? txt(levEl) : "") ?? levFromPage(doc),
+    submit: { ...sub, enabled: !!E.submit && sub.trade && !E.submit.disabled && E.submit.getAttribute("aria-disabled") !== "true" && !isForbidden(sub.text, E.submit.getAttribute("href")) },
+  };
+}
+
+// "GOLD 5x" on the Prop header (Alex's screen) — the market's leverage cap.
+function levFromPage(doc) {
+  const m = (doc.title || "").match(/\b(\d+)x\b/); if (m) return +m[1];
+  for (const el of doc.querySelectorAll('[data-testid*="leverage"], [aria-label*="everage"]')) { const v = parseLeverage(txt(el)); if (v) return v; }
+  return null;
+}
+
+// "Equity $4,987.20" / "Available to trade $9,400.00": the value printed next to a label, anywhere on the page.
+export function labelValue(doc, re) {
+  const all = doc.querySelectorAll("span, div, dt, th, td, label, p");
+  for (const el of all) {
+    if (el.children.length > 2) continue;
+    const t = txt(el); if (!re.test(t) || t.length > 40) continue;
+    const own = t.replace(re, ""); const v1 = num(own); if (v1 != null && /\d/.test(own)) return v1;
+    let sib = el.nextElementSibling; for (let i = 0; i < 2 && sib; i++, sib = sib.nextElementSibling) { const v = num(txt(sib)); if (v != null) return v; }
+    const par = el.parentElement; if (par && par.children.length <= 4) { const rest = txt(par).replace(t, ""); const v = num(rest); if (v != null) return v; }
+  }
+  return null;
+}
+export function readAccount(doc = document) {
+  return {
+    equity: labelValue(doc, /^(account )?equity:?$/i) ?? labelValue(doc, /^(account value|portfolio value):?$/i),
+    available: labelValue(doc, /^available (to trade|margin|balance)?:?$/i),
+    dayStartBalance: labelValue(doc, /^(day start balance|starting daily balance|daily start):?$/i),
+    balance: labelValue(doc, /^balance:?$/i),
+  };
+}
+
+// Positions widget: a <table> or an ARIA grid whose header has a market and a size column.
+export function positionsTables(doc = document) {
+  const out = [];
+  for (const t of doc.querySelectorAll('table, [role="table"], [role="grid"]')) {
+    let rows = [...t.querySelectorAll('tr, [role="row"]')].map((r) => ({ el: r, cells: [...r.querySelectorAll('th, td, [role="columnheader"], [role="cell"], [role="gridcell"]')].map(txt) }));
+    rows = rows.filter((r) => r.cells.length);
+    if (rows.length && /market|symbol|contract/i.test(rows[0].cells.join(" ")) && /size|quantity/i.test(rows[0].cells.join(" "))) out.push({ table: t, rows });
+  }
+  return out;
+}
+export function readPositions(doc = document) {
+  const res = [];
+  for (const { rows } of positionsTables(doc)) {
+    const parsed = parsePositions(rows.map((r) => r.cells));
+    let k = 0;
+    for (const r of rows.slice(1)) { const p = parsed[k]; if (p && r.cells.join("|").includes(p.symbol)) { res.push({ ...p, row: r.el }); k++; } }
+  }
+  return res;
+}
+// The close button inside one position row (Kraken's own), never anything else.
+export function closeButtonFor(row) {
+  if (!row) return null;
+  return [...row.querySelectorAll("button, [role=button]")].find((b) => /^(close|market close|close position)$/i.test(txt(b) || b.getAttribute("aria-label") || "")) || null;
+}
+// A confirmation dialog Kraken may show after submit / close.
+export function openDialog(doc = document) {
+  return [...doc.querySelectorAll('[role="dialog"], [role="alertdialog"], dialog[open]')].find(visible) || null;
+}
+export const textOf = txt;

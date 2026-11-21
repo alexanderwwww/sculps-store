@@ -1,0 +1,50 @@
+// Proof on the REAL pro.kraken.com (signed out): the cursor's own reader and hands, bundled exactly as shipped,
+// switch Kraken's form to Market, type a quantity, open TP/SL, type TP and SL, and read back what KRAKEN computed.
+// It never presses the submit control (signed out that is a "Sign up to trade" link anyway).
+//   node test/real-probe.mjs <outDir> [path]
+import { chromium } from "playwright";
+import { build } from "esbuild";
+import { writeFileSync, mkdirSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+const HERE = dirname(fileURLToPath(import.meta.url));
+const [out, path = "/app/trade/btc-usd"] = process.argv.slice(2); mkdirSync(out, { recursive: true });
+const r = await build({ stdin: { contents: `import * as R from "./src/page/read.js"; import * as H from "./src/page/hands.js"; window.__probe = { ...R, ...H };`, resolveDir: join(HERE, ".."), loader: "js" }, bundle: true, write: false, format: "iife" });
+const code = r.outputFiles[0].text;
+const fails = []; const ok = (c, m) => { console.log(`${c ? "  ok " : "FAIL "} ${m}`); if (!c) fails.push(m); };
+const b = await chromium.launch({ channel: "chromium" });
+const page = await b.newPage({ viewport: { width: 1440, height: 900 } });
+await page.goto("https://pro.kraken.com" + path, { waitUntil: "domcontentloaded", timeout: 60000 });
+await page.waitForSelector('[data-testid="buy-tab"]', { timeout: 45000 });
+await page.waitForTimeout(4000);
+await page.addScriptTag({ content: code });
+const step = (fn, arg) => page.evaluate(fn, arg);
+const f0 = await step(() => window.__probe.readForm());
+ok(!!f0, `order form found on ${path}: side=${f0?.side} type=${f0?.orderType} unit=${f0?.qtyUnit} submit="${f0?.submit.text}"`);
+await step(() => window.__probe.press(window.__probe.els().market)); await page.waitForTimeout(700);
+let f = await step(() => window.__probe.readForm());
+ok(f.orderType === "market", `element.click() on Kraken's Market tab switched it (type=${f.orderType}, market price ${f.price})`);
+await step(() => window.__probe.press(window.__probe.els().sell)); await page.waitForTimeout(500);
+f = await step(() => window.__probe.readForm()); ok(f.side === "sell", `Sell tab pressed -> side=${f.side} (${f.sideWord})`);
+await step(() => window.__probe.press(window.__probe.els().buy)); await page.waitForTimeout(500);
+f = await step(() => window.__probe.readForm()); ok(f.side === "buy", `Buy tab pressed -> side=${f.side}`);
+await step(() => window.__probe.setValue(window.__probe.els().qty, "0.001")); await page.waitForTimeout(700);
+f = await step(() => window.__probe.readForm());
+await page.waitForTimeout(800); const total = await step(() => document.querySelector('input[name="volumeInQuote"]').value);
+ok(f.qty === 0.001 && Math.abs(+total.replace(/,/g, "") - 0.001 * f.price) < 1, `quantity typed with the native setter stuck: ${f.qty} ${f.qtyUnit}; Kraken recomputed Total USD = ${total}`);
+await step(() => window.__probe.press(window.__probe.els().tpslLabel)); await page.waitForTimeout(700);
+f = await step(() => window.__probe.readForm()); ok(f.tpsl === true, `TP/SL checkbox turned on (mode "${f.tpslMode}")`);
+const px = f.price; const tp = Math.round(px * 1.01), sl = Math.round(px * 0.99);
+await step(([t, s]) => { const E = window.__probe.els(); window.__probe.setValue(E.tp, String(t)); window.__probe.setValue(E.sl, String(s)); }, [tp, sl]);
+await page.waitForTimeout(1200);
+f = await step(() => window.__probe.readForm());
+ok(f.tp === tp && f.sl === sl, `TP ${f.tp} and SL ${f.sl} stuck in Kraken's fields`);
+const expLoss = 0.001 * (px - sl);
+ok(f.loss != null && Math.abs(f.loss - expLoss) < Math.max(0.05, expLoss * 0.1), `Kraken computed Estimated P&L itself: +$${f.profit} / -$${f.loss} (0.001 x (${px} - ${sl}) = ${expLoss.toFixed(2)})`);
+ok(f.submit.trade === false && f.submit.enabled === false, `signed out the submit control is "${f.submit.text}" -> the guard treats it as not a trade button`);
+await page.screenshot({ path: join(out, "real-probe-filled.png") });
+writeFileSync(join(out, "real-probe-form.json"), JSON.stringify(f, null, 2));
+const acct = await step(() => window.__probe.readAccount()); const pos = await step(() => window.__probe.readPositions().map(({ row, ...p }) => p));
+console.log(`      signed out: account ${JSON.stringify(acct)}, positions ${JSON.stringify(pos)}`);
+await b.close();
+console.log(fails.length ? `${fails.length} FAILED` : "real page: all checks passed"); process.exit(fails.length ? 1 : 0);

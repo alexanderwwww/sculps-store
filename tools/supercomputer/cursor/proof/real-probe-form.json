@@ -1,0 +1,29 @@
+{
+  "page": {
+    "kind": "spot",
+    "account": null,
+    "slug": "btc-usd",
+    "base": "BTC",
+    "quote": "USD"
+  },
+  "side": "buy",
+  "sideWord": "Buy",
+  "orderType": "market",
+  "qty": 0.001,
+  "qtyUnit": "BTC",
+  "price": 60050,
+  "tpsl": true,
+  "tpslMode": "Simple",
+  "tp": 60651,
+  "sl": 59450,
+  "loss": 0.601,
+  "profit": 0.601,
+  "lev": 10,
+  "submit": {
+    "side": null,
+    "base": null,
+    "text": "Sign up to trade",
+    "trade": false,
+    "enabled": false
+  }
+}
