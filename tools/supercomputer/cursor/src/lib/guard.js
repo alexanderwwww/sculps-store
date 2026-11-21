@@ -91,6 +91,13 @@ export function checkOrder(decision, form, account, limits = DEFAULT_LIMITS, ctx
   if (price && qty != null) {
     const w = worstLoss({ qty, price, stop: decision.stop, feePerSide: L.feePerSide, shownLoss: form.loss });
     Object.assign(nums, { qty, price, fees: w.fees, lossOwn: w.own, lossKraken: w.kraken, worst: w.worst, notional: qty * price });
+    // Kraken's own loss must agree with the quantity the field shows: if React kept an older quantity than the one
+    // drawn in the input (seen on the real page with a bare value setter), the two disagree and the click is refused.
+    if (form.loss != null) {
+      const gross = qty * Math.abs(price - decision.stop);
+      const tol = Math.max(0.05, gross * 0.1);
+      if (Math.abs(form.loss - gross) > tol && Math.abs(form.loss - gross - w.fees) > tol) no(`Kraken's loss $${form.loss} does not match the quantity shown ($${gross.toFixed(2)})`);
+    }
     if (w.worst > L.riskMaxUsd + 1e-9) no(`loss at the stop $${w.worst.toFixed(2)} incl. fees > $${L.riskMaxUsd}`);
     const eq = account && account.equity > 0 ? account.equity : null;
     if (!eq) no("equity not readable on the page");
