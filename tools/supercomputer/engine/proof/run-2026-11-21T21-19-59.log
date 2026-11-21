@@ -14,3 +14,4 @@
 2026-11-21T21:24:23.781Z kraken-spot open
 2026-11-21T21:24:23.896Z xrpl open
 2026-11-21T21:24:23.925Z bitcoin open
+2026-11-21T21:25:23.299Z progress events {"solana":10} feeds {"hyperliquid":{"msgs":165,"bytes":124294,"opens":1,"errors":0},"kraken-spot":{"msgs":150,"bytes":72548,"opens":1,"errors":0},"kraken-futures":{"msgs":81,"bytes":117649,"opens":1,"errors":0},"bitcoin":{"msgs":52,"bytes":449397,"opens":1,"errors":0},"xrpl":{"msgs":1689,"bytes":5947092,"opens":1,"errors":0},"ethereum":{"msgs":659,"bytes":2458552,"opens":1,"errors":0},"solana":{"msgs":277,"bytes":368529376,"opens":1,"errors":0}} registry 119 pending 0 settled 0
