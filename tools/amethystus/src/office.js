@@ -163,10 +163,10 @@ function desk(ctx, d, data, env) {
   monitor(ctx, x + 35, y - 12, 28, 18, data.screens?.[1], env, true);
   // keyboard, mouse, mug
   box(ctx, x + 29, y + 8, 22, 5, "#d8d4e0", PAL.ink2); ctx.fillStyle = "#a9a4b6"; for (let i = 0; i < 5; i++) ctx.fillRect(x + 31 + i * 4, y + 10, 2, 1);
-  box(ctx, x + 54, y + 8, 4, 5, "#d8d4e0", PAL.ink2);
-  box(ctx, x + 8, y + 7, 5, 6, d.look.shirt, PAL.ink); px(ctx, x + 13, y + 9, PAL.ink);
-  if (d.id === "news") { box(ctx, x + 16, y + 2, 10, 8, PAL.white, PAL.grey); ctx.fillStyle = PAL.grey; ctx.fillRect(x + 18, y + 4, 6, 1); ctx.fillRect(x + 18, y + 6, 4, 1); }
-  if (d.id === "grok") { box(ctx, x + 16, y + 2, 9, 8, "#1d1d24", PAL.ink); text(ctx, "X", x + 19, y + 3, PAL.white); }
+  box(ctx, x + 53, y + 8, 4, 5, "#d8d4e0", PAL.ink2);
+  box(ctx, x + 58, y + 6, 5, 6, d.look.shirt, PAL.ink); px(ctx, x + 63, y + 8, PAL.ink);
+  if (d.id === "news") { box(ctx, x + 3, y + 3, 10, 9, PAL.white, PAL.grey); ctx.fillStyle = PAL.grey; ctx.fillRect(x + 5, y + 5, 6, 1); ctx.fillRect(x + 5, y + 7, 4, 1); ctx.fillRect(x + 5, y + 9, 5, 1); }
+  if (d.id === "grok") { box(ctx, x + 3, y + 3, 9, 9, "#1d1d24", PAL.ink); text(ctx, "X", x + 6, y + 5, PAL.white); }
 }
 function chair(ctx, cx, fy, color = PAL.chair, color2 = PAL.chair2) {
   box(ctx, cx - 7, fy - 9, 14, 8, color); ctx.fillStyle = color2; ctx.fillRect(cx - 5, fy - 8, 10, 2);
@@ -178,12 +178,14 @@ function person(ctx, w, look, t) {
   const seated = w.state === "work" || w.state === "idle" && false;
   ctx.fillStyle = PAL.shadow; ctx.fillRect(fx - 5, fy - 1, 10, 2);
   if (w.state === "work") {
+    // seated, seen from behind: head and shoulders above a small chair back, elbows moving while typing
     const bob = Math.floor(t * 6 + w.seat.x) % 2;
-    drawGrid(ctx, SPRITES.up[0], fx - 6, fy - 17 + bob * 0, col, false, 11);
-    // elbows moving while typing
-    ctx.fillStyle = look.shirt; ctx.fillRect(fx - 7, fy - 8 + bob, 2, 2); ctx.fillRect(fx + 5, fy - 8 + (1 - bob), 2, 2);
-    px(ctx, fx - 7, fy - 9 + bob, PAL.ink); px(ctx, fx + 6, fy - 9 + (1 - bob), PAL.ink);
-    chair(ctx, fx, fy);
+    drawGrid(ctx, SPRITES.up[0], fx - 6, fy - 20, col, false, 12);
+    ctx.fillStyle = PAL.ink; ctx.fillRect(fx - 8, fy - 12 + bob, 3, 4); ctx.fillRect(fx + 5, fy - 12 + (1 - bob), 3, 4);
+    ctx.fillStyle = look.shirt; ctx.fillRect(fx - 7, fy - 11 + bob, 2, 2); ctx.fillRect(fx + 5, fy - 11 + (1 - bob), 2, 2);
+    box(ctx, fx - 6, fy - 9, 12, 6, PAL.chair); ctx.fillStyle = PAL.chair2; ctx.fillRect(fx - 4, fy - 8, 8, 1);
+    ctx.fillStyle = PAL.metal; ctx.fillRect(fx - 1, fy - 3, 2, 2); ctx.fillRect(fx - 5, fy - 1, 10, 1);
+    px(ctx, fx - 5, fy, PAL.ink); px(ctx, fx + 4, fy, PAL.ink); px(ctx, fx, fy, PAL.ink);
     return;
   }
   const dir = w.dir === "left" ? "right" : w.dir, flip = w.dir === "left";
@@ -204,7 +206,7 @@ function chiefZone(ctx, env, chief) {
   // the chief (front view, seated): leans back when paused, looks down when stopped
   const col = charColors(LOOKS.chief), lean = env.office === "PAUSED" ? -1 : 0;
   drawGrid(ctx, SPRITES.down[0], cx - 6, y - 17 + lean + (env.office === "STOPPED" ? 1 : 0), col, false, 14);
-  if (chief.reading > 0) { box(ctx, cx - 4, y - 7, 8, 6, PAL.white, PAL.ink); ctx.fillStyle = PAL.grey; ctx.fillRect(cx - 3, y - 5, 6, 1); }
+  ctx.fillStyle = PAL.trim; ctx.fillRect(cx - 10, y - 26, 20, 1);
   // desk
   ctx.fillStyle = PAL.shadow; ctx.fillRect(x + 3, y + 26, w, 5);
   box(ctx, x, y, w, 16, PAL.deskTop); ctx.fillStyle = PAL.deskTop2; ctx.fillRect(x + 1, y + 12, w - 2, 3);
@@ -217,6 +219,9 @@ function chiefZone(ctx, env, chief) {
   const lit = !env.off;
   if (lit) { ctx.fillStyle = "rgba(255,210,120,0.16)"; ctx.fillRect(x + w - 28, y - 10, 26, 22); ctx.fillStyle = "rgba(255,210,120,0.10)"; ctx.fillRect(x + w - 32, y - 14, 34, 30); }
   box(ctx, x + w - 20, y - 4, 10, 5, lit ? PAL.gold : PAL.trimDark); ctx.fillStyle = PAL.metal; ctx.fillRect(x + w - 16, y + 1, 2, 7); ctx.fillRect(x + w - 19, y + 8, 8, 2);
+  // the chief's hands on the desk; holding a note up while he reads one
+  if (chief.reading > 0) { box(ctx, cx - 5, y - 6, 10, 8, PAL.white, PAL.ink); ctx.fillStyle = PAL.grey; ctx.fillRect(cx - 3, y - 4, 6, 1); ctx.fillRect(cx - 3, y - 2, 4, 1); }
+  ctx.fillStyle = LOOKS.chief.skin; ctx.fillRect(cx - 8, y + 1, 3, 2); ctx.fillRect(cx + 5, y + 1, 3, 2);
   const n = Math.min(8, chief.notes);
   for (let i = 0; i < n; i++) box(ctx, x + 26 + (i % 2), y + 9 - i, 9, 4, i % 2 ? PAL.white : "#f3e9d0", PAL.grey);
   // decision lamp: green long / red short / amber stand aside

@@ -180,8 +180,8 @@ function decide() {
   // tell the extension when the decision changes, and every 30 s as a heartbeat
   const key = `${d.market}|${d.side}|${d.why}`;
   if (key !== S.lastSentKey || now - (S.lastSentAt || 0) > 30000) { link.send("decision", d); S.lastSentKey = key; S.lastSentAt = now; }
-  setBubble("chief", "CHIEF", d.side === "none" ? `${d.why}` : `${decisionText(d)} · ${d.why}`);
-  for (const w of L) setBubble(w.id, w.job, f[w.id]?.text || "…");
+  setBubble("chief", "CHIEF", d.side === "none" ? `${d.why}` : `${decisionText(d)} · ${d.why}`, `${d.market}|${d.side}|${d.why}`);
+  for (const w of L) setBubble(w.id, w.job, f[w.id]?.text || "…", f[w.id]?.key);
   renderStatus(); renderTicker();
 }
 
@@ -208,7 +208,7 @@ function setOffice(state, by = "page", tell = true) {
 // ---------------- UI: dialogue boxes ----------------
 const overlay = $("#overlay");
 const bubbles = {};
-function setBubble(id, name, text) {
+function setBubble(id, name, text, key = text) {
   let b = bubbles[id];
   if (!b) {
     const el = document.createElement("div"); el.className = `dlg bubble ${id === "chief" ? "chief" : ""}`; el.dataset.id = id;
@@ -217,7 +217,9 @@ function setBubble(id, name, text) {
     el.querySelector(".tag").textContent = name;
     if (id === "grok") { el.classList.add("clickable"); el.title = "Copy Grok's prompt / paste his answer"; el.addEventListener("click", openGrok); }
   }
-  if (b.text !== text) { b.text = text; b.shown = 0; b.el.classList.remove("done"); }
+  // a new fact types out letter by letter; the same fact with a fresher number (a counter, an age) updates in place
+  if (b.key !== key) { b.key = key; b.text = text; b.shown = 0; b.el.classList.remove("done"); }
+  else if (b.text !== text) { b.text = text; if (b.shown >= b.text.length || b.el.classList.contains("done")) { b.shown = text.length; b.el.querySelector("p").textContent = text; } }
   if (!b.placed) { b.placed = true; placeBubbles(); }
 }
 function typeBubbles(dt) {
