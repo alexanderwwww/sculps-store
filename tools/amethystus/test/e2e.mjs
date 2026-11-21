@@ -66,6 +66,7 @@ try {
   await page.click(".hit >> nth=4");
   await page.waitForFunction(() => /^SOCIAL:/.test(document.querySelector("#dialog p").textContent), null, { timeout: 8000 });
   ok(true, "clicking a desk makes that worker speak (SOCIAL)");
+  await page.waitForFunction(() => ["BTC", "ETH", "SOL", "XRP", "GOLD"].every((k) => (window.__office.series[k] || []).length >= 2), null, { timeout: 60000 }).catch(() => {});
   const mons = await S(page, () => ["BTC", "ETH", "SOL", "XRP", "GOLD"].map((k) => (window.__office.series[k] || []).length));
   ok(mons.every((n) => n >= 2), `desk monitors have live series (points: ${mons.join(",")})`);
   const ovs = await page.$$eval(".ov", (els) => els.map((e) => { const r = e.getBoundingClientRect(); return { id: e.id, l: r.left, t: r.top, r: r.right, b: r.bottom }; }));

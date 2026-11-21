@@ -184,7 +184,7 @@ function decide() {
   S.lines.chief = { key: `${d.market}|${d.side}|${d.why}`, text: d.side === "none" ? `${sel.key}: ${d.why}.` : `${decisionText(d)} · ${d.why}` };
   S.workers = S.workers.map((w) => (f[w.id] ? giveNote(w, f[w.id].key, f[w.id].text) : w));
   const key = `${d.market}|${d.side}|${d.why}`;
-  if (key !== S.lastSentKey) { say("chief"); }
+  if (key !== S.lastSentKey && !/^waiting/.test(d.why)) say("chief");
   if (key !== S.lastSentKey || now - (S.lastSentAt || 0) > 30000) { link.send("decision", d); S.lastSentKey = key; S.lastSentAt = now; }
   renderStatus(); renderTicker();
 }
