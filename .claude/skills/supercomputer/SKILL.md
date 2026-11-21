@@ -22,3 +22,9 @@ description: supercomputer — Alex's eyes-only trading assistant: a Chrome exte
 - Sources: Kraken order-book walls and big trades (direct), Hyperliquid whale positions/entries/liquidation levels (public), on-chain big transfers for BTC, XRP, ETH, SOL where keyless. Drawn as bands/lines/markers on the widget chart + a Whales tab. Better icon.
 - He trades calm, not in a rush; the widget gives information, not buy/sell signals (Kraken Prop forbids copying third-party signals).
 - Alex, 2026-11-21, angry: "It shouldn't be a window… not a square around the screen blocking my view… just give me inside the Kraken." The look is NO box: draw directly on Kraken's own chart, glued to its price/time axes, clicks pass through. Any text lives in a tiny collapsed pill at most.
+
+## Alex, 2026-11-21: the real spec for build 2 (not started until he approves the image)
+- Whale moves the SECOND they happen (buy/sell), to copy them manually first, then copy-trade a bigger wallet later.
+- Gather the biggest wallets on every major chain (BTC, SOL, ETH…), identified by size (BlackRock-sized). Assets he cares about: Bitcoin, gold, Nvidia, "all the important stuff".
+- Two parts that coexist: a whale WEB PAGE (all whales, wallets, moves) and the EXTENSION on Kraken (each chart shows its own whales when opened).
+- Prediction = ONE line only, forward from the last candle, following the chart's timeframe (1m shows 1m, 5m shows 5m, 15m shows 15m), Fibonacci as a rule.
