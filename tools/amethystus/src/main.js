@@ -185,6 +185,7 @@ function decide() {
   S.workers = S.workers.map((w) => (f[w.id] ? giveNote(w, f[w.id].key, f[w.id].text) : w));
   const key = `${d.market}|${d.side}|${d.why}`;
   if (key !== S.lastSentKey && !/^waiting/.test(d.why)) say("chief");
+  if (S.testUntil && now < S.testUntil) { renderStatus(); renderTicker(); return; } // a $10 test order is in flight
   if (key !== S.lastSentKey || now - (S.lastSentAt || 0) > 30000) { link.send("decision", d); S.lastSentKey = key; S.lastSentAt = now; }
   renderStatus(); renderTicker();
 }
@@ -276,11 +277,23 @@ function renderLink() {
   el.className = S.link.connected ? "ok" : "";
 }
 
+// Alex, 2026-11-22: "make him do a test trade of $10 so I can see he can do it." One tiny long on the market in view,
+// stop 1% below, target 2% above, sent once to the cursor. The office must be RUNNING and the extension connected.
+function testTrade() {
+  const now = Date.now(), m = mk(S.selected) || S.markets[0], price = S.tick[m.key]?.last;
+  if (!(price > 0)) { S.lines.chief = { key: "test-wait", text: "TEST: waiting for a live price." }; say("chief"); return; }
+  if (S.office !== "RUNNING") setOffice("RUNNING");
+  const d = { id: `t${now.toString(36)}`, market: m.name, side: "buy", size: +(10 / price).toPrecision(4), stop: +(price * 0.99).toPrecision(6), target: +(price * 1.02).toPrecision(6), refPrice: price, why: "TEST trade $10 asked by Alex", ts: now };
+  link.send("decision", d); S.testUntil = now + 90000; S.lastSentKey = null;
+  S.lines.chief = { key: d.id, text: `TEST: buying $10 of ${m.key} at ${price}, stop ${d.stop}, target ${d.target}.` }; say("chief");
+}
+
 // ---------------- the menu window: ▶ RUN / PAUSE / STOP, then LIMITS · GROK · SOUND ----------------
 const ITEMS = () => [
   { id: "RUNNING", label: "RUN", run: () => setOffice("RUNNING") },
   { id: "PAUSED", label: "PAUSE", run: () => setOffice("PAUSED") },
   { id: "STOPPED", label: "STOP", cls: "stop", run: () => setOffice("STOPPED") },
+  { id: "TEST", label: "TEST $10", small: true, run: () => testTrade() },
   { id: "limits", label: "LIMITS", small: true, run: openLimits },
   { id: "grok", label: "GROK", small: true, run: openGrok },
   { id: "sound", label: SND.soundOn() ? "♪ ON" : "♪ OFF", small: true, run: () => { SND.setSound(!SND.soundOn()); SND.select(); renderMenu(); } },
