@@ -26,7 +26,7 @@ const usd = (v) => `${v < 0 ? "-" : "+"}$${f2(Math.abs(v))}`;
 
 function Select({ label, value, options, onChange }) {
   const [open, setOpen] = useState(false);
-  return <div className="sel"><button type="button" aria-label={label ? `${label} ${value}` : "Select deviation type"} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}><span><span>{value}</span> ▾</span></button>
+  return <div className="sel"><button type="button" aria-label={label ? `${label} ${value}` : "Select deviation type"} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}><span><span>{value}</span></span></button>
     {open && <div role="listbox" className="lb">{options.map((o) => <div role="option" key={o} aria-selected={o === value} onClick={() => { onChange(o); setOpen(false); }}>{o}</div>)}</div>}</div>;
 }
 function Field({ id, label, name, value, onChange, unit, disabled, step, onKeyDown, testid, labelTestid }) {
@@ -43,14 +43,13 @@ function App() {
   const [tp, setTp] = useState(""); const [sl, setSl] = useState(""); const [tpPct, setTpPct] = useState(""); const [slPct, setSlPct] = useState("");
   const [dialog, setDialog] = useState(null); const [positions, setPositions] = useState([]); const [tab, setTab] = useState(Q.get("tab") || "orders");
   const [equity, setEquity] = useState(fake.equity);
-  const lastQty = useRef(0); // what Kraken's P&L uses when staleLoss=1 (simulates React keeping an older quantity)
   useEffect(() => { const t = setInterval(() => { const p = +(fake.price + (Math.random() - 0.5) * (START * 0.00004)).toFixed(1); fake.price = p; setPrice(p); }, 1000); return () => clearInterval(t); }, []);
   useEffect(() => { if (driver.current === "total" && +total > 0) setQty((+total / price).toFixed(STEP.length - 2)); else setTotal(((+qty || 0) * price).toFixed(2)); }, [price]);
   useEffect(() => { document.title = `${fp(price)} | ${BASE} Kraken Prop`; fake.positions = positions; }, [price, positions]);
   fake.closePosition = (exitPrice) => setPositions((ps) => { const p = ps[0]; if (!p) return ps; const px = exitPrice ?? fake.price; const pnl = (px - p.entry) * p.size * (p.side === "Long" ? 1 : -1); fake.closes.push({ ...p, exit: px, pnl }); setEquity((e) => e + pnl); return []; });
   fake.setPrice = (p) => { fake.price = p; setPrice(p); };
   fake.state = () => ({ side, type, qty, total, tpsl, mode, tp, sl, dev1, tab });
-  const q = +qty || 0; const qPnl = fake.staleLoss ? lastQty.current : q;
+  const q = +qty || 0; const qPnl = fake.staleLoss ? q * 0.5 : q; // staleLoss=1: Kraken prices an older quantity
   const tpN = +String(tp).replace(/,/g, ""), slN = +String(sl).replace(/,/g, "");
   const dir = side === "buy" ? 1 : -1;
   const pnl = tpsl && q > 0 && tpN > 0 && slN > 0 ? [usd((tpN - price) * dir * qPnl), usd((slN - price) * dir * qPnl)] : ["-", "-"];
@@ -80,7 +79,7 @@ function App() {
           <button type="button" role="tab" aria-selected={type === "trigger"} onClick={() => setType("trigger")}>Trigger</button></div>
         <Field id="price-5" label={type === "market" ? "Market price USD" : "Limit price USD"} name="price" value={fp(price)} disabled={type === "market"} unit="USD" />
         <div data-testid="quantity-wrapper"><Field id="volume-6" label={`Quantity ${BASE}`} labelTestid="quantity-label" testid="quantity-input" name="volume" step={STEP} value={qty} unit={BASE}
-          onKeyDown={() => { driver.current = "qty"; }} onChange={(v) => { setQty(v); lastQty.current = driver.current === "qty" ? +v || 0 : lastQty.current; setTotal(((+v || 0) * price).toFixed(2)); }} /></div>
+          onKeyDown={() => { driver.current = "qty"; }} onChange={(v) => { setQty(v); setTotal(((+v || 0) * price).toFixed(2)); }} /></div>
         <Field id="volumeInQuote-7" label="Total USD" name="volumeInQuote" value={total} unit="USD" onKeyDown={() => { driver.current = "total"; }} onChange={(v) => { setTotal(v); setQty(((+v || 0) / price).toFixed(STEP.length - 2)); }} />
         <span><label aria-label="TP/SL" data-testid="checkbox-label" className="cb"><input type="checkbox" aria-label="TP/SL" data-testid="checkbox-input" checked={tpsl} onChange={(e) => setTpsl(e.target.checked)} /><span>TP/SL</span></label></span>
         {tpsl && <div className="tpsl">
