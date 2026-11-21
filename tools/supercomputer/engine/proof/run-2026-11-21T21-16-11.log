@@ -11,3 +11,4 @@
 2026-11-21T21:16:18.130Z hyperliquid leaderboard: 46454 rows, sizing 235 candidates
 2026-11-21T21:17:14.797Z seeded 50/235
 2026-11-21T21:17:15.620Z progress events {"solana":4} feeds {"hyperliquid":{"msgs":170,"bytes":156940,"opens":1,"errors":0},"kraken-spot":{"msgs":127,"bytes":47595,"opens":1,"errors":0},"kraken-futures":{"msgs":83,"bytes":117916,"opens":1,"errors":0},"bitcoin":{"msgs":52,"bytes":435911,"opens":1,"errors":0},"xrpl":{"msgs":1536,"bytes":4647928,"opens":1,"errors":0},"ethereum":{"msgs":370,"bytes":3098101,"opens":1,"errors":0},"solana":{"msgs":277,"bytes":631372530,"opens":1,"errors":0}} registry 54 pending 0 settled 0
+2026-11-21T21:17:36.775Z EVENT 2026-11-21T21:17:35.000Z ethereum Whale #74 (0x97f2…1bc9) MOVED 1261360 USDC ($1.26M) @ 1
