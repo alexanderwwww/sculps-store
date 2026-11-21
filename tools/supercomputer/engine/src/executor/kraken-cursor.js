@@ -1,5 +1,5 @@
-// First executor, PLANNED ONLY: the visible in-page cursor on kraken.com in Alex's own Chrome (no API key).
-// Not built now (logic only). Every method throws so nothing can be mistaken for a working trade path.
+// Node-side placeholder. The real in-page cursor executor is built in tools/supercomputer/cursor/src/page/pilot.js
+// (it runs inside Kraken's page, so it cannot be called from Node). Every method throws so nothing can be mistaken for a working trade path.
 // When built, the selectors for Kraken's own buttons must come from the real page (opened live), never guessed (rule 15).
 const notYet = (m) => async () => { throw new Error(`kraken-cursor executor: ${m} is not built yet`); };
 
