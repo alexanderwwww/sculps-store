@@ -16,3 +16,8 @@ description: supercomputer — Alex's eyes-only trading assistant: a Chrome exte
 - Prop GOLD tracks Kraken Futures `PF_XAUUSD` (3,517 vs his 3,513; PAXG/XAUT spot were 3,500). Futures 1m candles: `futures.kraken.com/api/charts/v1/trade/PF_XAUUSD/1m?from&to` (720 max).
 - Kraken spot OHLC gives only 720 bars, so training uses Coinbase 1m USD candles (150 days, 10 coins). WebSocket v2 ticker works inside the content script on the real page.
 - Measured: direction accuracy 51-57% by band on unseen data, but NO band made money after 0.08% round-trip fees; chart patterns did not beat the base rate (breakouts were right only 39-46%: lesson 1 holds). The card therefore says "No trade now · waiting" until a retrain finds a real edge. Code: tools/supercomputer, STATUS.md has the numbers.
+
+## Build 2 (Alex, 2026-11-21): whale eyes
+- "Scout whales… crazy wallets with billions, millions… draw on the chart what whales are moving, where they sold… something clean to know where to sell and buy." Straight on Kraken, no TradingView.
+- Sources: Kraken order-book walls and big trades (direct), Hyperliquid whale positions/entries/liquidation levels (public), on-chain big transfers for BTC, XRP, ETH, SOL where keyless. Drawn as bands/lines/markers on the widget chart + a Whales tab. Better icon.
+- He trades calm, not in a rush; the widget gives information, not buy/sell signals (Kraken Prop forbids copying third-party signals).
