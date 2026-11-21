@@ -81,6 +81,19 @@ fees the rule is about break-even (gross -0.4R to +0.4R). Best single cell: (d) 
 Max drawdowns out of sample: (a) 20-30R per coin, (c) up to 951R. **Choice: none** (`proof/strategy-choice.json`), so `decide()` returns
 `stand-aside`. Full table per market: `proof/first-candle-backtest.json`.
 
+## Opening range breakout (classic ORB)
+Same data, fills, fees, split and baseline as the first-candle test. 192 variants: NY 09:30 / London 08:00 (DST from Intl), range 5/15/30/60m, first 5m close beyond the range,
+fill next 1m open, stop midpoint or far side, target 1R/1.5R/2R/range height, filter none / 1h close vs EMA20 / prior UTC day close vs open, weekdays, entries 4 h after the open,
+flat 22:55 Athens, one trade per day per market. One variant chosen on the first half (pooled), confirmed once on the second.
+| pick | in-sample | out-of-sample | random, same bracket |
+|---|---|---|---|
+| london-60m-far-1.5R-priorDay, pooled | +0.26R (123) | **+0.10R (114), win 50%, +3.4% at $15 risk, DD 3.7%, t=0.84** | -0.09R |
+Per market out of sample: BTC +0.14R (29), ETH +0.24R (31), SOL +0.12R (33), GOLD -0.19R (21; negative in-sample too, so excluded from the choice).
+Passes the rule, but weakly: t=0.84, 20 of 192 pooled variants positive out of sample, 9 of the top 10 in-sample went flat or negative. Per-market picks: BTC and ETH confirm,
+SOL and GOLD fail. Sizing at $15 risk incl. fees: max notional $5.9K BTC, $5.3K ETH, $5.2K SOL; under every leverage cap (12 SOL variants with tiny stops would exceed 2x on up to 2.9% of trades).
+`orb.decide()` reproduces the backtest's entries on real BTC bars (last 10 trades, 10/10). Registry: `src/strategy/registry.js`; the office CHIEF (amethystus brain.js) does NOT read it yet.
+`node bin/backtest-orb.mjs 180` -> `proof/orb-backtest.json`, `proof/orb-choice.json`.
+
 ## Execution (not built, interface only)
 `src/executor/executor.js`: balance, positions, placeOrder (stop and target required), cancel, closeAll, halt (Esc), symbolFor, plus
 `validateOrder`. `src/executor/kraken-cursor.js` is the planned in-page cursor on kraken.com: every trading method throws "not built yet";
