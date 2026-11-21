@@ -21,3 +21,4 @@ description: supercomputer — Alex's eyes-only trading assistant: a Chrome exte
 - "Scout whales… crazy wallets with billions, millions… draw on the chart what whales are moving, where they sold… something clean to know where to sell and buy." Straight on Kraken, no TradingView.
 - Sources: Kraken order-book walls and big trades (direct), Hyperliquid whale positions/entries/liquidation levels (public), on-chain big transfers for BTC, XRP, ETH, SOL where keyless. Drawn as bands/lines/markers on the widget chart + a Whales tab. Better icon.
 - He trades calm, not in a rush; the widget gives information, not buy/sell signals (Kraken Prop forbids copying third-party signals).
+- Alex, 2026-11-21, angry: "It shouldn't be a window… not a square around the screen blocking my view… just give me inside the Kraken." The look is NO box: draw directly on Kraken's own chart, glued to its price/time axes, clicks pass through. Any text lives in a tiny collapsed pill at most.
