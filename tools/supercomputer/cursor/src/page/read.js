@@ -7,7 +7,41 @@ const visible = (el) => { if (!el) return false; const r = el.getBoundingClientR
 
 export function orderForm(doc = document) {
   const tab = doc.querySelector('[data-testid="buy-tab"]');
-  return tab ? tab.closest("form") || tab.parentElement?.parentElement : null;
+  if (tab) return tab.closest("form") || tab.parentElement?.parentElement;
+  // Prop page (no data-testids): the submit button reads "Long (buy) X" / "Short (sell) X"; the form is its nearest
+  // ancestor that also holds a Quantity field and Buy + Sell tabs.
+  const sub = [...doc.querySelectorAll('button, [role="button"]')].find((b) => /^(long|short) \((buy|sell)\)/i.test(txt(b)) && visible(b));
+  for (let n = sub && sub.parentElement; n && n !== doc.body; n = n.parentElement) {
+    if (n.querySelector("input") && byText(n, /^buy$/i) && byText(n, /^sell$/i) && /quantity/i.test(txt(n))) return n;
+  }
+  return null;
+}
+// smallest visible clickable whose own text matches
+export function byText(root, re) {
+  return [...root.querySelectorAll('button, [role="tab"], [role="button"], a, label')].filter((b) => visible(b) && re.test(txt(b))).sort((a, b) => txt(a).length - txt(b).length)[0] || null;
+}
+// the input that belongs to a caption: walk up from the caption until an ancestor holds exactly one text input
+export function inputNear(root, re) {
+  const cap = [...root.querySelectorAll("span, div, label, p")].find((e) => e.children.length === 0 && re.test(txt(e)));
+  for (let n = cap; n && n !== root.parentElement; n = n.parentElement) {
+    const ins = [...n.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="range"])')].filter(visible);
+    if (ins.length === 1) return ins[0];
+    if (ins.length > 1) return null;
+  }
+  return null;
+}
+// compact outline of the order form area, for the report Alex never has to read
+export function outline(doc = document, max = 9000) {
+  const sub = [...doc.querySelectorAll('button, [role="button"]')].find((b) => /^(long|short) \((buy|sell)\)/i.test(txt(b)));
+  let root = sub; for (let i = 0; root && i < 7; i++) root = root.parentElement;
+  root = root || doc.body; const out = [];
+  const walk = (n, d) => { if (out.join("\n").length > max || d > 14) return;
+    const a = (k) => n.getAttribute && n.getAttribute(k);
+    const own = [...n.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent.trim()).join(" ").slice(0, 40);
+    const tag = n.tagName.toLowerCase(), attrs = ["role", "type", "name", "data-testid", "aria-label", "aria-selected", "aria-pressed", "aria-checked", "data-state"].map((k) => a(k) != null ? `${k}=${a(k)}` : "").filter(Boolean).join(" ");
+    if (attrs || own || ["input", "button", "label"].includes(tag)) out.push(`${"  ".repeat(d)}<${tag} ${attrs}>${own}`);
+    for (const c of n.children) walk(c, d + 1); };
+  walk(root, 0); return out.join("\n").slice(0, max);
 }
 
 // input whose <label> text starts with one of the words (label[for] or wrapping label)
@@ -28,24 +62,25 @@ export function els(doc = document) {
   const submit = [...f.querySelectorAll('button, a, [role="button"]')].reverse().find((b) => visible(b) && (b.type === "submit" || parseSubmit(txt(b)).trade || /sign ?up|log ?in/i.test(txt(b)))) || null;
   return {
     form: f,
-    buy: q('[data-testid="buy-tab"]'), sell: q('[data-testid="sell-tab"]'),
-    market: q('[data-testid="market-order-tab"]'), limit: q('[data-testid="limit-order-tab"]'),
-    qty: q('[data-testid="quantity-input"]') || q('input[name="volume"]'),
+    buy: q('[data-testid="buy-tab"]') || byText(f, /^buy$/i), sell: q('[data-testid="sell-tab"]') || byText(f, /^sell$/i),
+    market: q('[data-testid="market-order-tab"]') || byText(f, /^market$/i), limit: q('[data-testid="limit-order-tab"]') || byText(f, /^limit$/i),
+    qty: q('[data-testid="quantity-input"]') || q('input[name="volume"]') || inputNear(f, /^quantity$/i),
     qtyLabel: q('[data-testid="quantity-label"]'),
     qtyToggle: q('[data-testid="quantity-unit-toggle"]') || [...f.querySelectorAll("button")].find((b) => /^(usd|switch unit|toggle unit)/i.test(b.getAttribute("aria-label") || "")) || null,
     price: q('input[name="price"]'),
     tpslLabel: tpsl, tpslBox: tpsl ? tpsl.querySelector('input[type="checkbox"]') : null,
     tpslMode: q('button[aria-label^="TP/SL"]'),
-    tp: inputByLabel(f, /^take profit( at)?\b(?!.*%)/i) || q('input[name="attachedOrders.0.price"]'),
-    sl: inputByLabel(f, /^stop loss( at)?\b(?!.*%)/i) || q('input[name="attachedOrders.1.price"]'),
+    tp: inputByLabel(f, /^take profit( at)?\b(?!.*%)/i) || q('input[name="attachedOrders.0.price"]') || inputNear(f, /^take profit\b(?!.*%)/i),
+    sl: inputByLabel(f, /^stop loss( at)?\b(?!.*%)/i) || q('input[name="attachedOrders.1.price"]') || inputNear(f, /^stop loss\b(?!.*%)/i),
     submit,
   };
 }
 
 // What the form shows right now. Values are what Kraken rendered into the inputs, read back, not what we typed.
+export const isOn = (b) => !!b && (b.getAttribute("aria-selected") === "true" || b.getAttribute("aria-pressed") === "true" || b.getAttribute("aria-checked") === "true" || b.getAttribute("data-state") === "active" || b.getAttribute("data-state") === "on" || b.getAttribute("data-active") === "true");
 export function readForm(doc = document, loc = location) {
   const E = els(doc); if (!E) return null;
-  const sel = (b) => b && b.getAttribute("aria-selected") === "true";
+  const sel = (b) => isOn(b);
   const f = E.form; const ftext = txt(f);
   // Kraken's own P&L for the TP/SL: "Estimated P&L: +$a / -$b" (spot and futures, read live) or a "Loss $x" line (Prop)
   let loss = null, profit = null;

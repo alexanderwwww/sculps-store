@@ -38,3 +38,8 @@ I copy code without reading what it does, guess instead of checking, test a piec
 - Flip builds shipped unrun (5 builds) — run before sending.
 - Ultra build 113 shipped with a failed edit unnoticed — assert every edit landed.
 - Stripe/PayPal closed by a wrong-store account and a live $1 test (Oct) — payments checklist.
+
+## 2026-11-22 · Supercomputer autopilot: "a trader that cannot trade"
+- Built the cursor's form finder from the signed-OUT Kraken page (data-testids) and a stand-in of the Prop page, then shipped it. On his real signed-in Prop page it refused: "Kraken's order form is not on the page". Rule: a page the agent cannot see is unproven; find elements by what Alex SEES (visible words: Buy, Sell, Quantity, Take profit, Stop loss, "Long (buy)"), with ids only as a shortcut, and build a report path (refusal -> page outline -> daytrader /diag) BEFORE the first real run so the fix comes from evidence, not a second guess.
+- Said "the button is there" when he could not find it: say exactly WHERE (which tab, which box), the first time.
+- Spent his credits on tests that hard-code a build number; bumping the build broke them. Tests must not pin the build number.

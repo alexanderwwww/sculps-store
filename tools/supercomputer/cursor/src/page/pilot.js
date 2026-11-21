@@ -4,7 +4,7 @@
 // but the elements read.js names, and press() refuses withdraw / transfer / deposit / settings outright.
 import { checkOrder, limitsOf } from "../lib/guard.js";
 import { baseOfMarket, slugForMarket, pathFor, pageOf, fmtNum, isForbidden } from "../lib/parse.js";
-import { els, readForm, readAccount, positionsState, positionsTab, listOptions, openDialog, closeButtonFor, textOf } from "./read.js";
+import { els, readForm, outline, isOn, readAccount, positionsState, positionsTab, listOptions, openDialog, closeButtonFor, textOf } from "./read.js";
 import { setValue, press, pressTab, center, wait, until, Halted } from "./hands.js";
 
 const decimalsOf = (step) => { const s = String(step || ""); if (/e-(\d+)/i.test(s)) return +s.match(/e-(\d+)/i)[1]; const i = s.indexOf("."); return i < 0 ? 0 : s.length - i - 1; };
@@ -35,6 +35,7 @@ export function makePilot({ ui, send, store, limits: lim, nowMs = () => Date.now
   const refuse = (d, reasons) => {
     P.refusedAt[`${d.market}|${d.side}`] = nowMs();
     ui.say(`<span class="r">Refused</span> <span class="m">· ${reasons[0]}</span>`, { kind: "bad" });
+    if (/order form is not on the page|fields not found|could not be set/.test(reasons.join(" "))) report("error", { message: `page outline: ${outline(document, 1900)}`.slice(0, 1990) });
     report("error", { message: `cursor refused ${d.side} ${d.market} (${d.id}): ${reasons.join("; ")}` });
     return { orderId: null, placed: false, refused: reasons };
   };
@@ -66,9 +67,9 @@ export function makePilot({ ui, send, store, limits: lim, nowMs = () => Date.now
     // the bottom panel must show Positions: the guard needs it and the fill is read there
     const pt = positionsTab(doc); if (pt && !/--selected/.test(pt.className)) { await go(pt); pressTab(pt); await wait(300, P.isHalted); }
     const tab = d.side === "buy" ? E.buy : E.sell;
-    if (tab.getAttribute("aria-selected") !== "true") { await go(tab); press(tab); await wait(250, P.isHalted); }
+    if (!isOn(tab)) { await go(tab); press(tab); await wait(250, P.isHalted); }
     E = els(doc);
-    if (E.market.getAttribute("aria-selected") !== "true") { await go(E.market); press(E.market); await wait(300, P.isHalted); }
+    if (!isOn(E.market)) { await go(E.market); press(E.market); await wait(300, P.isHalted); }
     E = els(doc);
     let f = readForm(doc, loc);
     const unit = (f.qtyUnit || "").toUpperCase();

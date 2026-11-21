@@ -114,6 +114,10 @@ export default {
     if (u.pathname === "/api/state") { const s = await load(env); s.hasGrok = !!(await env.KV.get("xai_key")); s.rules = RULES; s.watch = WATCH; return json(s); }
     if (u.pathname === "/five") return new Response(FIVEPAGE, { headers: { "content-type": "text/html; charset=utf-8" } });
     if (u.pathname === "/api/five") return json((await env.KV.get("five3","json"))||{});
+    if (u.pathname === "/diag") { const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+      if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+      if (req.method === "POST") { const list = (await env.KV.get("diag", "json")) || []; list.unshift(JSON.parse(await req.text())); await env.KV.put("diag", JSON.stringify(list.slice(0, 10))); return new Response("{}", { headers: cors }); }
+      return new Response(JSON.stringify((await env.KV.get("diag", "json")) || []), { headers: { ...cors, "content-type": "application/json" } }); }
     if (u.pathname === "/api/px") { const out={}; await Promise.all(Object.keys(COINS).map(async k=>{ try{ out[k]=await ticker(k); }catch(e){} })); return json(out); }
     if (u.pathname === "/grok/brief") { const all=(await env.KV.get("poly","json"))||{}; const now=Math.floor(Date.now()/1000); const out={time_utc:new Date().toISOString(), round_ends_in_s:300-(now%300), coins:{}};
       for (const [k,v] of Object.entries(all)) out.coins[k]={price:v.px??null,price_to_beat:v.market?.strike??null,up_ask:v.market?.yesAsk??null,down_ask:v.market?.noAsk??null,open_bet:(v.open||[]).map(b=>({side:b.side==="yes"?"up":"down",bought:b.price,bid_now:b.bid??null})),balance:v.balance,last_10:(v.bets||[]).slice(-10).map(b=>({side:b.side==="yes"?"up":"down",pnl:b.pnl}))};
