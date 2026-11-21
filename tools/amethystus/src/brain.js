@@ -44,7 +44,7 @@ export function riskFact(limits, view, openN) {
   const r = riskCheck(limits, view, openN);
   const est = view.estimated ? " (est.)" : "";
   return { key: `risk-${r.ok}-${openN}-${Math.round(view.today)}`, ...r,
-    text: `today ${fmtUsd(view.today, true)}${est} · day stop ${fmtUsd(-limits.dayStopUsd)} · ${fmtUsd(r.roomFloor)} above ${fmtUsd(limits.officeFloor)} floor · risk ${fmtUsd(limits.riskUsd)}/trade · ${r.ok ? "OK" : "BLOCKED: " + r.block}` };
+    text: `${r.ok ? "OK" : "BLOCKED: " + r.block} · today ${fmtUsd(view.today, true)}${est} · day stop ${fmtUsd(-limits.dayStopUsd)} · ${fmtUsd(r.roomFloor)} to the ${fmtUsd(limits.officeFloor)} floor · risk ${fmtUsd(limits.riskUsd)}` };
 }
 
 // SIZE: stop stopAtr x ATR away; size so that stop + both fees cost at most the budget; capped by the market's leverage.
@@ -59,7 +59,7 @@ export function sizeFact(market, base, price, atr, limits, budget, equity) {
   const s = sizeFor(price, atr, limits, budget, equity, base);
   if (!s) return { key: `size-wait-${market}`, text: `${market}: waiting for price` };
   return { key: `size-${market}-${s.size.toPrecision(2)}`, ...s,
-    text: `${market}: stop ${fmtPrice(s.dist)} away (${limits.stopAtr}×ATR) → ${+s.size.toPrecision(3)} ${base} ≈ ${fmtUsd(s.notional)} · loses ${fmtUsd(s.risk)} at stop · ${s.lev}x cap` };
+    text: `${base}: ${+s.size.toPrecision(3)} ${base} ≈ ${fmtUsd(s.notional)} · stop ${fmtPrice(s.dist)} away loses ${fmtUsd(s.risk)} with fees` };
 }
 
 // CHART: predictPath result + the build-1 model's band for this read (null on markets the model never saw).
@@ -70,7 +70,7 @@ export function chartFact(market, pred, band) {
   const end = pred.points[pred.points.length - 1].price, chg = ((end - pred.from.price) / pred.from.price) * 100;
   const line = pred.direction === 0 || Math.abs(chg) < 0.005 ? "line flat" : `line ${chg > 0 ? "up" : "down"} ${Math.abs(chg).toFixed(2)}% in 1h`;
   const sure = band ? `${Math.round((band.valid?.hit ?? 0.5) * 100)}% sure, ${band.edge ? "EDGE" : "no edge after fees"}` : "model never tested here";
-  return { key: `chart-${market}-${pred.direction}-${lv ? lv.r : "x"}-${band?.edge}`, text: `${market} ${pred.timeframe}: ${line} → ${fib} · ${sure}`, edge: !!band?.edge, dir: pred.direction };
+  return { key: `chart-${market}-${pred.direction}-${lv ? lv.r : "x"}-${band?.edge}`, text: `${market.split(/[ /]/)[0]} ${pred.timeframe}: ${line} → ${fib} · ${sure}`, edge: !!band?.edge, dir: pred.direction };
 }
 
 export function newsFact(news, nowMs) {

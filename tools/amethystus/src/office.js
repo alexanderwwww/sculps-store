@@ -23,7 +23,7 @@ const AISLE1 = 140, AISLE2 = 207, HALL_X = 282, HAND_Y = 176;
 
 export function layout() {
   return DESKS.map((d, i) => {
-    const seat = { x: d.x + 34, y: d.y + 34 }, row2 = d.y > 120;
+    const seat = { x: d.x + 40, y: d.y + 34 }, row2 = d.y > 120;
     const route = [{ x: seat.x, y: row2 ? AISLE2 : AISLE1 }, { x: HALL_X, y: row2 ? AISLE2 : AISLE1 }, { x: HALL_X, y: HAND_Y }, { x: 312 + i * 14, y: HAND_Y }];
     return { ...d, seat, route, look: LOOKS[d.id], bubble: { x: d.x + 34, y: d.y - 13 } };
   });
@@ -156,18 +156,17 @@ function desk(ctx, d, data, env) {
   ctx.fillStyle = PAL.shadow; ctx.fillRect(x + 2, y + 26, w, 4);
   box(ctx, x, y, w, 16, PAL.deskTop); ctx.fillStyle = PAL.deskTop2; ctx.fillRect(x + 1, y + 12, w - 2, 3);
   box(ctx, x, y + 15, w, 12, PAL.deskFront); ctx.fillStyle = PAL.deskFront2; ctx.fillRect(x + 1, y + 24, w - 2, 2);
-  box(ctx, x + 3, y + 17, 12, 8, PAL.drawer, PAL.deskFront2); box(ctx, x + w - 15, y + 17, 12, 8, PAL.drawer, PAL.deskFront2);
-  px(ctx, x + 9, y + 20, PAL.trim); px(ctx, x + w - 9, y + 20, PAL.trim);
-  // brass name plate with the job
-  const tw = textWidth(d.job) + 4; box(ctx, x + w / 2 - tw / 2, y + 18, tw, 7, PAL.gold, PAL.trimDark); text(ctx, d.job, x + w / 2 - tw / 2 + 2, y + 19, PAL.ink);
+  box(ctx, x + w - 15, y + 17, 12, 8, PAL.drawer, PAL.deskFront2); px(ctx, x + w - 9, y + 20, PAL.trim);
+  // brass name plate with the job, on the left of the desk front (the worker sits right of centre)
+  const tw = textWidth(d.job) + 4; box(ctx, x + 3, y + 17, tw, 8, PAL.gold, PAL.trimDark); ctx.fillStyle = "#ffe08a"; ctx.fillRect(x + 4, y + 18, tw - 2, 1); text(ctx, d.job, x + 5, y + 19, PAL.ink);
   monitor(ctx, x + 5, y - 12, 28, 18, data.screens?.[0], env, true);
   monitor(ctx, x + 35, y - 12, 28, 18, data.screens?.[1], env, true);
   // keyboard, mouse, mug
-  box(ctx, x + 22, y + 8, 22, 5, "#d8d4e0", PAL.ink2); ctx.fillStyle = "#a9a4b6"; for (let i = 0; i < 5; i++) ctx.fillRect(x + 24 + i * 4, y + 10, 2, 1);
-  box(ctx, x + 48, y + 8, 4, 5, "#d8d4e0", PAL.ink2);
+  box(ctx, x + 29, y + 8, 22, 5, "#d8d4e0", PAL.ink2); ctx.fillStyle = "#a9a4b6"; for (let i = 0; i < 5; i++) ctx.fillRect(x + 31 + i * 4, y + 10, 2, 1);
+  box(ctx, x + 54, y + 8, 4, 5, "#d8d4e0", PAL.ink2);
   box(ctx, x + 8, y + 7, 5, 6, d.look.shirt, PAL.ink); px(ctx, x + 13, y + 9, PAL.ink);
-  if (d.id === "news") { box(ctx, x + 54, y + 3, 10, 8, PAL.white, PAL.grey); ctx.fillStyle = PAL.grey; ctx.fillRect(x + 56, y + 5, 6, 1); ctx.fillRect(x + 56, y + 7, 4, 1); }
-  if (d.id === "grok") { box(ctx, x + 54, y + 3, 9, 8, "#1d1d24", PAL.ink); text(ctx, "X", x + 57, y + 4, PAL.white); }
+  if (d.id === "news") { box(ctx, x + 16, y + 2, 10, 8, PAL.white, PAL.grey); ctx.fillStyle = PAL.grey; ctx.fillRect(x + 18, y + 4, 6, 1); ctx.fillRect(x + 18, y + 6, 4, 1); }
+  if (d.id === "grok") { box(ctx, x + 16, y + 2, 9, 8, "#1d1d24", PAL.ink); text(ctx, "X", x + 19, y + 3, PAL.white); }
 }
 function chair(ctx, cx, fy, color = PAL.chair, color2 = PAL.chair2) {
   box(ctx, cx - 7, fy - 9, 14, 8, color); ctx.fillStyle = color2; ctx.fillRect(cx - 5, fy - 8, 10, 2);
@@ -294,7 +293,7 @@ export function render(ctx, S) {
   const env = { t: S.t, off: S.office === "STOPPED", office: S.office, athensH: S.athensH, athensM: S.athensM, activity: S.activity || [0] };
   ctx.imageSmoothingEnabled = false;
   floor(ctx); wall(ctx, env); wallScreen(ctx, S.wall || {}, env);
-  serverRack(ctx, 404, 170, env);
+  serverRack(ctx, 406, 192, env);
   plant(ctx, 4, 64, 0); plant(ctx, 270, 62, Math.round(Math.sin(env.t * 0.9) * 0.6));
   chiefZone(ctx, env, S.chief || { notes: 0 });
   lounge(ctx, env);

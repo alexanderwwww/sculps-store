@@ -53,12 +53,12 @@ export function parseFutCandles(j, nowSec, tfSec) {
     .filter((b) => b.c > 0 && b.t + tfSec <= nowSec);
 }
 
-// 1m bars -> N-minute bars (aligned to N-minute boundaries; incomplete last bucket dropped).
+// 1m bars -> N-minute bars (aligned to N-minute boundaries; a bucket missing any minute, e.g. the first or last, is dropped).
 export function resample(bars, n) {
   const out = []; let cur = null;
   for (const b of bars) {
     const k = Math.floor(b.t / (60 * n)) * 60 * n;
-    if (!cur || cur.t !== k) { if (cur) out.push(cur); cur = { t: k, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v, k: 1 }; }
+    if (!cur || cur.t !== k) { if (cur && cur.k === n) out.push(cur); cur = { t: k, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v, k: 1 }; }
     else { cur.h = Math.max(cur.h, b.h); cur.l = Math.min(cur.l, b.l); cur.c = b.c; cur.v += b.v; cur.k++; }
   }
   if (cur && cur.k === n) out.push(cur);

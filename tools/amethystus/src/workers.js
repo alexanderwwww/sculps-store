@@ -6,7 +6,7 @@
 // walks at most once per cooldownSec, so the office never turns into a corridor.
 export const SPEED = 46;          // px per second
 export const HAND_SEC = 1.4;
-export const COOLDOWN_SEC = 9;
+export const COOLDOWN_SEC = 20;
 
 export function createWorker({ id, job, seat, route }) {
   // route: waypoints from the seat to the chief's desk front, seat excluded

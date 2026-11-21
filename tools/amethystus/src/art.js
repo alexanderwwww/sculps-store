@@ -40,10 +40,14 @@ G.W = "#.#" + "#.#" + "###" + "###" + "#.#";
 G["."] = "..." + "..." + "..." + "..." + ".#.";
 G[","] = "..." + "..." + "..." + ".#." + "#..";
 
-export function textWidth(s, scale = 1) { return String(s).length * 4 * scale - scale; }
+// wide glyphs (5 or 4 columns) where 3 columns cannot read: M, W, N
+const WIDE = { M: ["#...#", "##.##", "#.#.#", "#...#", "#...#"], W: ["#...#", "#...#", "#.#.#", "#.#.#", ".#.#."], N: ["#..#", "##.#", "#.##", "#..#", "#..#"] };
+const gw = (ch) => (WIDE[ch] ? WIDE[ch][0].length : 3);
+export function textWidth(s, scale = 1) { let w = 0; for (const ch of String(s).toUpperCase()) w += (gw(ch) + 1) * scale; return w - scale; }
 export function text(ctx, s, x, y, color, scale = 1) {
   ctx.fillStyle = color; let cx = Math.round(x);
   for (const ch0 of String(s).toUpperCase()) {
+    if (WIDE[ch0]) { const rows = WIDE[ch0]; rows.forEach((r, ry) => { for (let rx = 0; rx < r.length; rx++) if (r[rx] === "#") ctx.fillRect(cx + rx * scale, Math.round(y) + ry * scale, scale, scale); }); cx += (rows[0].length + 1) * scale; continue; }
     const g = G[ch0] ?? G["?"];
     for (let i = 0; i < 15; i++) if (g[i] === "#") ctx.fillRect(cx + (i % 3) * scale, Math.round(y) + Math.floor(i / 3) * scale, scale, scale);
     cx += 4 * scale;
