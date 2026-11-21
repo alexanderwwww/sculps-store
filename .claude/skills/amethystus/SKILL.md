@@ -8,3 +8,10 @@ description: amethystus — Alex's pixel-art AI trading office (GBA-era top-down
 - A whole mini office trades his Kraken wallet: each worker has a job (whales, news, chart/Fibonacci, risk, sizing, chief who decides). They read news and do all the work without being told twice.
 - Page + extension coexist: the office page shows the workers live; the Supercomputer extension on Kraken moves the glass cursor and trades while they work. Pause -> Alex trades by hand. Resume -> the cursor moves autonomously again.
 - Uses the whale engine (tools/supercomputer/engine) and the approved cursor/widget designs (tools/supercomputer/design-ref-*.png).
+
+## Strategy from Alex's reel (The Quant Room, instagram.com/reel/DebmXl_oEAd, 2026-11-21): "first candle rule" / 5-min FVG break
+1. At 9:30 New York (16:30 Athens; 15:30 Athens when the US is on summer time) take the FIRST 5-minute candle (9:30-9:35). Mark its high and low: the only levels for the day.
+2. Drop to the 1-minute chart. Wait for price to break through the high or the low WITH a fair value gap (a gap between candle wicks: candle 1 high < candle 3 low for a break up, or candle 1 low > candle 3 high for a break down). A wick or a close beyond the level is not enough.
+3. Wait for price to come back into that gap (retest), then an ENGULFING candle in the break direction. Enter on it.
+4. Stop beyond the retest swing; target fixed 3:1 reward to risk.
+- Claims ($100K a month) are marketing; the office backtests it on BTC/ETH/SOL/gold around the US open before trusting it. Alex: the office may trade this for him when he is not awake.
