@@ -17,6 +17,7 @@
 //               state     { state, by: "esc"|"widget"|"extension"|"page" }   (Esc on Kraken pauses the office too)
 //               fill      { decisionId, orderId, market, side: buy|sell, size, price, fee, ts }
 //               closed    { decisionId, market, pnl, fee, ts }                 (pnl = gross realized, USD)
+//               account   { equity, dayStartBalance?, ts }        (read by the cursor from the Kraken page; else the office estimates)
 //               fetched   { id, ok, status, body }
 //               error     { message }
 // Nothing the page shows as a trade or as profit comes from anywhere but ext "fill" / "closed" messages.
@@ -26,7 +27,7 @@ export const NS = "amethystus";
 export const V = 1;
 export const STATES = ["RUNNING", "PAUSED", "STOPPED"];
 export const PAGE_TYPES = ["hello", "state", "decision", "fetch"];
-export const EXT_TYPES = ["hello", "state", "fill", "closed", "fetched", "error"];
+export const EXT_TYPES = ["hello", "state", "fill", "closed", "account", "fetched", "error"];
 
 let seq = 0;
 export function envelope(from, type, payload = {}, { id, ts } = {}) {
@@ -89,6 +90,10 @@ export function validate(msg, from) {
       if (!isStr(p.market)) e.push("market");
       if (!isNum(p.pnl)) e.push("pnl");
       if (!(isNum(p.fee) && p.fee >= 0)) e.push("fee");
+      break;
+    case "account":
+      if (!pos(p.equity)) e.push("equity");
+      if (p.dayStartBalance != null && !pos(p.dayStartBalance)) e.push("dayStartBalance");
       break;
     case "fetched":
       if (!isStr(p.id)) e.push("fetch id");

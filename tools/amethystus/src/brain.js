@@ -2,77 +2,132 @@
 import { fmtPrice, fmtUsd } from "./data.js";
 import { fmt } from "../../supercomputer/engine/src/events.js";
 
-// Alex's limits (settings, rule 36): defaults from the supercomputer skill (his Kraken Prop $5K Advanced:
-// stop costs at most $10, daily loss $150, fees 0.04% per side). Changed in the Limits dialog.
-export const DEFAULT_LIMITS = { stopUsd: 10, dailyLossUsd: 150, feePerSide: 0.0004, stopAtr: 1.5, rewardRisk: 2, maxOpen: 1 };
+// Alex's hard limits (amethystus SKILL.md, 2026-11-21). Kraken Prop $5K Advanced: daily loss $150 from the balance at
+// 00:30 UTC, static max drawdown $150 (equity never touches $4,850), fees 0.04% a side. Office buffer: risk per trade
+// $10-15 incl. fees, stop for the day at -$50, never open a trade whose stop could push equity below $4,880.
+// All are settings (rule 36); the Limits dialog clamps riskUsd to 10..15 and never lets a floor go under Kraken's.
+export const DEFAULT_LIMITS = {
+  startBalance: 5000, dayStartBalance: 5000,
+  propDailyLossUsd: 150, propFloor: 4850,
+  riskUsd: 10, riskMinUsd: 10, riskMaxUsd: 15, dayStopUsd: 50, officeFloor: 4880,
+  feePerSide: 0.0004, stopAtr: 1.5, rewardRisk: 2, maxOpen: 1,
+  lev: { BTC: 10, ETH: 5, GOLD: 5, other: 2 },
+};
+export function clampLimits(l) {
+  const L = { ...DEFAULT_LIMITS, ...l, lev: { ...DEFAULT_LIMITS.lev, ...(l && l.lev) } };
+  L.riskUsd = Math.min(L.riskMaxUsd, Math.max(L.riskMinUsd, +L.riskUsd || L.riskMinUsd));
+  L.officeFloor = Math.max(L.propFloor, +L.officeFloor || DEFAULT_LIMITS.officeFloor);
+  L.dayStopUsd = Math.min(L.propDailyLossUsd, Math.max(1, +L.dayStopUsd || DEFAULT_LIMITS.dayStopUsd));
+  return L;
+}
 
-// CHART: predictPath result + the build-1 model's band for this read.
+// Equity: the cursor's reading of the Kraken page when the extension sends one, else start balance + real net.
+export function accountView(limits, ledger, account) {
+  const equity = account && account.equity > 0 ? account.equity : limits.startBalance + ledger.net;
+  const dayStart = account && account.dayStartBalance > 0 ? account.dayStartBalance : limits.dayStartBalance;
+  return { equity, dayStart, today: equity - dayStart, estimated: !(account && account.equity > 0) };
+}
+
+// RISK: how much the next trade may lose (fees included), or why none.
+export function riskCheck(limits, view, openN) {
+  const roomFloor = view.equity - limits.officeFloor;                       // to the office floor $4,880
+  const roomDay = limits.dayStopUsd + view.today;                           // to the office day stop -$50
+  const roomProp = view.equity - (view.dayStart - limits.propDailyLossUsd); // to Kraken's daily limit
+  const budget = Math.min(limits.riskUsd, roomFloor, roomProp);
+  let block = null;
+  if (view.today <= -limits.dayStopUsd) block = `day stop hit (${fmtUsd(view.today, true)})`;
+  else if (openN >= limits.maxOpen) block = `${openN} open, max ${limits.maxOpen}`;
+  else if (budget < limits.riskMinUsd) block = `only ${fmtUsd(Math.max(0, budget))} left above ${fmtUsd(limits.officeFloor)}`;
+  return { ok: !block, block, budget: Math.max(0, budget), roomFloor, roomDay, roomProp };
+}
+export function riskFact(limits, view, openN) {
+  const r = riskCheck(limits, view, openN);
+  const est = view.estimated ? " (est.)" : "";
+  return { key: `risk-${r.ok}-${openN}-${Math.round(view.today)}`, ...r,
+    text: `today ${fmtUsd(view.today, true)}${est} · day stop ${fmtUsd(-limits.dayStopUsd)} · ${fmtUsd(r.roomFloor)} above ${fmtUsd(limits.officeFloor)} floor · risk ${fmtUsd(limits.riskUsd)}/trade · ${r.ok ? "OK" : "BLOCKED: " + r.block}` };
+}
+
+// SIZE: stop stopAtr x ATR away; size so that stop + both fees cost at most the budget; capped by the market's leverage.
+export function sizeFor(price, atr, limits, budget = limits.riskUsd, equity = limits.startBalance, base = "") {
+  if (!(price > 0) || !(atr > 0) || !(budget > 0)) return null;
+  const dist = limits.stopAtr * atr, perUnit = dist + price * limits.feePerSide * 2;
+  const lev = limits.lev[base] ?? limits.lev.other;
+  const size = Math.min(budget / perUnit, (equity * lev) / price);
+  return { dist, size, notional: size * price, lev, risk: size * perUnit };
+}
+export function sizeFact(market, base, price, atr, limits, budget, equity) {
+  const s = sizeFor(price, atr, limits, budget, equity, base);
+  if (!s) return { key: `size-wait-${market}`, text: `${market}: waiting for price` };
+  return { key: `size-${market}-${s.size.toPrecision(2)}`, ...s,
+    text: `${market}: stop ${fmtPrice(s.dist)} away (${limits.stopAtr}×ATR) → ${+s.size.toPrecision(3)} ${base} ≈ ${fmtUsd(s.notional)} · loses ${fmtUsd(s.risk)} at stop · ${s.lev}x cap` };
+}
+
+// CHART: predictPath result + the build-1 model's band for this read (null on markets the model never saw).
 export function chartFact(market, pred, band) {
   if (!pred) return { key: `chart-wait-${market}`, text: `${market}: loading candles…` };
   const lv = pred.target;
-  const fib = lv ? `${lv.kind === "extend" ? "ext" : "fib"} ${lv.r} at ${fmtPrice(lv.price)}` : "no fib level in reach";
+  const fib = lv ? `${lv.kind === "extend" ? "ext" : "fib"} ${lv.r} ${fmtPrice(lv.price)}` : "no fib level in reach";
   const end = pred.points[pred.points.length - 1].price, chg = ((end - pred.from.price) / pred.from.price) * 100;
-  const line = pred.direction === 0 || Math.abs(chg) < 0.005 ? "line flat" : `line ${chg > 0 ? "up" : "down"} ${Math.abs(chg).toFixed(2)}%`;
-  const sure = band ? `${Math.round((band.valid?.hit ?? 0.5) * 100)}% sure, ${band.edge ? "EDGE" : "no edge after fees"}` : "model warming";
-  return { key: `chart-${market}-${pred.direction}-${lv ? lv.r : "x"}-${band?.edge}`, text: `${market} ${pred.timeframe}: ${line} to ${fib} · ${sure}`, edge: !!band?.edge, dir: pred.direction };
+  const line = pred.direction === 0 || Math.abs(chg) < 0.005 ? "line flat" : `line ${chg > 0 ? "up" : "down"} ${Math.abs(chg).toFixed(2)}% in 1h`;
+  const sure = band ? `${Math.round((band.valid?.hit ?? 0.5) * 100)}% sure, ${band.edge ? "EDGE" : "no edge after fees"}` : "model never tested here";
+  return { key: `chart-${market}-${pred.direction}-${lv ? lv.r : "x"}-${band?.edge}`, text: `${market} ${pred.timeframe}: ${line} → ${fib} · ${sure}`, edge: !!band?.edge, dir: pred.direction };
 }
 
 export function newsFact(news, nowMs) {
   const it = news && news.items && news.items[0];
-  if (!it) return { key: "news-none", text: news && news.error ? `news: ${news.error}` : "reading feeds…" };
+  if (!it) return { key: "news-none", text: news && news.error ? `news: ${news.error}` : "reading the feeds…" };
   const m = Math.max(0, Math.round((nowMs - it.t) / 60000));
-  return { key: `news-${it.title.slice(0, 40)}`, text: `“${it.title}” · ${it.source}, ${m < 60 ? `${m}m` : `${Math.round(m / 60)}h`} ago`, lean: news.lean };
+  return { key: `news-${it.title.slice(0, 40)}`, text: `“${it.title}” · ${it.source}, ${m < 60 ? `${m}m` : `${Math.round(m / 60)}h`} ago · ${news.label}`, lean: news.lean };
 }
 
-export function riskFact(limits, ledger, openN) {
-  const lossToday = Math.max(0, -ledger.net);
-  const ok = lossToday < limits.dailyLossUsd && openN < limits.maxOpen;
-  return { key: `risk-${ok}-${openN}-${Math.round(lossToday)}`, ok,
-    text: `stop max ${fmtUsd(limits.stopUsd)} · today ${fmtUsd(-lossToday)} of ${fmtUsd(-limits.dailyLossUsd)} · ${openN}/${limits.maxOpen} open · ${ok ? "OK" : "BLOCKED"}` };
-}
-
-// SIZE: a stop stopAtr x ATR away; size so that stop + both fees cost at most stopUsd.
-export function sizeFor(price, atr, limits) {
-  if (!(price > 0) || !(atr > 0)) return null;
-  const dist = limits.stopAtr * atr, perUnit = dist + price * limits.feePerSide * 2;
-  const size = limits.stopUsd / perUnit;
-  return { dist, size, notional: size * price };
-}
-export function sizeFact(market, price, atr, limits) {
-  const s = sizeFor(price, atr, limits);
-  if (!s) return { key: `size-wait-${market}`, text: `${market}: waiting for price` };
-  const base = market.split(/[\s/]/)[0];
-  return { key: `size-${market}-${s.size.toPrecision(2)}`, text: `stop ${fmtPrice(s.dist)} away (${limits.stopAtr}×ATR) → ${+s.size.toPrecision(3)} ${base} ≈ ${fmtUsd(s.notional)}`, ...s };
-}
-
-export function whaleFact(desk, nowMs, line) {
+export function whaleFact(desk, nowMs, line, onchain) {
   const e = desk.events[0];
-  if (e) return { key: `whale-${e.source}-${e.ts}-${e.side}`, text: line(e, nowMs) };
+  const tail = onchain ? "" : " · on-chain: engine not connected";
+  if (e) return { key: `whale-${e.source}-${e.ts}-${e.side}`, text: line(e, nowMs) + tail };
   const warm = desk.prints ? `read ${desk.prints.toLocaleString("en-US")} prints, none in the top 0.1% yet` : "connecting to the tape…";
-  return { key: "whale-none", text: desk.biggest ? `${warm} · biggest $${fmt(desk.biggest.sizeUsd)}` : warm };
+  return { key: "whale-none", text: (desk.biggest ? `${warm} · biggest $${fmt(desk.biggest.sizeUsd)}` : warm) + tail };
 }
 
-// The CHIEF. Trades only when every desk agrees AND the model has a measured edge after fees. Otherwise stands aside.
-// Returns the decision envelope payload for the extension: { id, market, side, size, stop, target, refPrice, why, ts }.
-export function chiefDecide({ office, market, price, pred, band, flow, news, risk, limits, nowMs }) {
-  const base = { id: `d${nowMs.toString(36)}`, market, side: "none", size: 0, stop: 0, target: 0, refPrice: price || 0, ts: nowMs };
-  const stand = (why) => ({ ...base, why });
+// GROK: the parsed "GROK {...}" call Alex pasted (supercomputer/src/lib/grok.js parse()). One vote, only while fresh.
+export const GROK_FRESH_MS = 15 * 60e3;
+export function grokVote(call, market, nowMs) {
+  if (!call || !call.at || nowMs - call.at > GROK_FRESH_MS) return 0;
+  if (call.coin && market && !market.toUpperCase().startsWith(String(call.coin).toUpperCase())) return 0;
+  const h = call.h5 || call.h15; return h === "up" ? 1 : h === "down" ? -1 : 0;
+}
+export function grokFact(call, nowMs) {
+  if (!call) return { key: "grok-none", text: "no xAI key · tap to copy my prompt, paste Grok's answer" };
+  const m = Math.round((nowMs - call.at) / 60000), stale = nowMs - call.at > GROK_FRESH_MS;
+  const p = call.p5 ?? call.p15; const h = call.h5 || call.h15;
+  return { key: `grok-${call.at}`, text: `GROK (pasted ${m}m ago${stale ? ", stale" : ""}): ${call.coin || ""} ${String(h).toUpperCase()}${p ? ` ${Math.round(p * 100)}%` : ""}${call.note ? ` · ${call.note}` : ""}` };
+}
+
+// The CHIEF. Trades only with a measured model edge after fees, risk OK, whales on the same side, and no opposing
+// majority among the other votes (news, GROK). Otherwise stands aside. Never breaks the limits above.
+// Returns the decision payload for the extension: { id, market, side, size, stop, target, refPrice, why, ts }.
+export function chiefDecide({ office, market, base, price, pred, band, flow, news, grok = 0, risk, limits, equity, nowMs }) {
+  const out = { id: `d${nowMs.toString(36)}`, market, side: "none", size: 0, stop: 0, target: 0, refPrice: price || 0, ts: nowMs };
+  const stand = (why) => ({ ...out, why });
   if (office === "STOPPED") return stand("office stopped");
   if (office === "PAUSED") return stand("paused · Alex trades by hand");
   if (!(price > 0) || !pred) return stand("waiting for the chart");
-  if (!band || !band.edge) return stand("stand aside · no measured edge after fees");
-  if (!pred.direction) return stand("stand aside · the line is flat");
-  if (!risk.ok) return stand("stand aside · risk says no");
+  if (!risk || !risk.ok) return stand(`stand aside · risk: ${risk ? risk.block : "not ready"}`);
+  if (!band) return stand("stand aside · model never tested on this market");
+  if (!band.edge) return stand("stand aside · no measured edge after fees");
+  const d = pred.direction;
+  if (!d) return stand("stand aside · the line is flat");
   if (!flow || !flow.n) return stand("stand aside · no whale moved on this market");
-  if (Math.sign(flow.net) !== pred.direction) return stand("stand aside · whales disagree with the chart");
-  if (news && news.lean && Math.sign(news.lean) === -pred.direction) return stand("stand aside · news leans the other way");
-  const s = sizeFor(price, pred.atr, limits); if (!s) return stand("stand aside · no size");
-  const side = pred.direction > 0 ? "buy" : "sell", d = pred.direction;
-  const stop = price - d * s.dist;
+  if (Math.sign(flow.net) !== d) return stand("stand aside · whales disagree with the chart");
+  const others = [Math.sign((news && news.lean) || 0), Math.sign(grok)].filter(Boolean);
+  if (others.filter((v) => v === -d).length > others.filter((v) => v === d).length) return stand("stand aside · news/GROK lean the other way");
+  const s = sizeFor(price, pred.atr, limits, risk.budget, equity, base); if (!s) return stand("stand aside · no size");
+  if (s.risk > risk.budget + 1e-9) return stand("stand aside · size breaks the risk budget");
+  const side = d > 0 ? "buy" : "sell", stop = price - d * s.dist;
   const tFib = pred.target && (pred.target.price - price) * d >= s.dist * limits.rewardRisk ? pred.target.price : null;
   const target = tFib ?? price + d * s.dist * limits.rewardRisk;
-  return { ...base, side, size: +s.size.toPrecision(4), stop, target,
-    why: `${side === "buy" ? "long" : "short"}: model edge ${Math.round(band.valid.hit * 100)}%, whales net $${fmt(Math.abs(flow.net))} ${d > 0 ? "buying" : "selling"}, stop ${fmtUsd(limits.stopUsd)}` };
+  const votes = `whales $${fmt(Math.abs(flow.net))}${grok ? `, GROK ${grok === d ? "agrees" : "disagrees"}` : ""}`;
+  return { ...out, side, size: +s.size.toPrecision(4), stop, target,
+    why: `${side === "buy" ? "long" : "short"} · model edge ${Math.round(band.valid.hit * 100)}% · ${votes} · risk ${fmtUsd(s.risk)}` };
 }
 
 export function decisionText(d) {

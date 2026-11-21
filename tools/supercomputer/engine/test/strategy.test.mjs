@@ -12,7 +12,7 @@ test("session opens follow each zone's DST", () => {
   assert.equal(iso(zoneToUtc("2026-12-01", "08:00", "Europe/London")), "2026-12-01T08:00");
   assert.equal(iso(zoneToUtc("2026-07-01", "09:00", "Asia/Tokyo")), "2026-07-01T00:00");
   // between the US and UK switches (US 8 Mar, UK 29 Mar 2026) NY opens one hour earlier relative to London
-  assert.equal((nyToUtc("2026-03-16", "09:30") - zoneToUtc("2026-03-16", "08:00", "Europe/London")) / 3600, 4.5);
+  assert.equal((nyToUtc("2026-03-16", "09:30") - zoneToUtc("2026-03-16", "08:00", "Europe/London")) / 3600, 5.5); // 6.5 h the rest of the winter
   assert.equal(VARIANTS.sessions.anchors("2026-07-01").length, 3); assert.equal(VARIANTS.hourly.anchors("2026-07-01").length, 24);
 });
 

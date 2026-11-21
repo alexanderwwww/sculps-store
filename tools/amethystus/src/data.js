@@ -82,3 +82,36 @@ export function ago(ms) {
 export function athens(ms) {
   return new Date(ms).toLocaleTimeString("en-GB", { timeZone: "Europe/Athens", hour: "2-digit", minute: "2-digit" });
 }
+
+// ---- hot movers, found live (rule 36): every Kraken USD spot pair, liquid only, ranked by today's move ----
+// AssetPairs {result:{<key>:{altname, wsname:"XBT/USD", quote:"ZUSD", base}}}; WS v2 uses "BTC/USD" (XBT->BTC, XDG->DOGE).
+export const v2Name = (ws) => String(ws || "").replace(/^XBT\//, "BTC/").replace(/^XDG\//, "DOGE/");
+export function parseAssetPairs(j) {
+  const out = [];
+  for (const [key, p] of Object.entries((j && j.result) || {})) {
+    if (!p.wsname || !/\/USD$/.test(p.wsname) || /\.d$/.test(key)) continue;
+    const ws = v2Name(p.wsname);
+    out.push({ key: ws.split("/")[0], label: ws.split("/")[0], name: ws, ws, rest: p.altname, restKey: key, fut: null, hl: null, hot: true });
+  }
+  return out;
+}
+// Ticker (all pairs) -> per REST key {last, open, volUsd, rangePct, changePct}
+export function parseAllTickers(j) {
+  const out = {};
+  for (const [k, v] of Object.entries((j && j.result) || {})) {
+    const last = +v.c[0], open = +v.o, lo = +v.l[1], hi = +v.h[1], volUsd = +v.v[1] * +v.p[1];
+    if (!(last > 0) || !(open > 0)) continue;
+    out[k] = { last, open, volUsd, rangePct: lo > 0 ? ((hi - lo) / lo) * 100 : 0, changePct: ((last - open) / open) * 100 };
+  }
+  return out;
+}
+// Liquid (24h volume >= minVolUsd) and alive (24h range >= minRangePct: drops stablecoins and pegged pairs without a list),
+// ranked by absolute move since today's open. The fixed daily markets are excluded.
+export function hotMovers(pairs, tickers, { minVolUsd = 5e6, minRangePct = 1, n = 3, exclude = [] } = {}) {
+  return pairs.filter((p) => !exclude.includes(p.key) && tickers[p.restKey])
+    .map((p) => ({ ...p, t: tickers[p.restKey] }))
+    .filter((p) => p.t.volUsd >= minVolUsd && p.t.rangePct >= minRangePct)
+    .sort((a, b) => Math.abs(b.t.changePct) - Math.abs(a.t.changePct))
+    .slice(0, n)
+    .map(({ t, ...p }) => ({ ...p, last: t.last, changePct: t.changePct, volUsd: t.volUsd }));
+}
