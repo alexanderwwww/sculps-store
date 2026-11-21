@@ -88,7 +88,7 @@ export function predictPath(candles, timeframe, opts = {}) {
   const end = P + w * (T - P);
   const tauN = Math.max(1e-6, tau * steps);
   const points = [];
-  for (let k = 1; k <= steps; k++) points.push({ t: last.t + tf * k + tf, price: P + (end - P) * (1 - Math.exp(-k / tauN)) / (1 - Math.exp(-steps / tauN)) * (1 - 0) });
-  // the last point equals `end` exactly; earlier points ease toward it
+  // point k is the close of the k-th future candle; the curve is normalized so the last point equals `end` exactly
+  for (let k = 1; k <= steps; k++) points.push({ t: last.t + tf * (k + 1), price: P + ((end - P) * (1 - Math.exp(-k / tauN))) / (1 - Math.exp(-steps / tauN)) });
   return { timeframe, from: { t: last.t + tf, price: P }, points, pUp: p, direction: dir, strength, target, swing, levels, atr: a, pull: w };
 }
