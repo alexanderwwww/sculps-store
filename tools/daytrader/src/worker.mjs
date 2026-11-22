@@ -174,6 +174,55 @@ async function runLearn(env) {
   L.done = [...L.open.filter((t) => t.v.every((v) => v.r !== undefined)), ...L.done].slice(0, 400); L.open = L.open.filter((t) => t.v.some((v) => v.r === undefined)).slice(-800);
   await env.KV.put("learn", JSON.stringify(L)); return L;
 }
+// The price machine (Alex, 23 Nov 2026: "predict the price, and as the Bitcoin days flow, you will see if your formula is correct,
+// and you're gonna keep correcting the formula … but we need a good call to enter. I don't want to lose money.")
+// Every hour, for BTC/ETH/SOL: a probability that price is higher in 4 hours, from trend, momentum, place in the 24h range, whale
+// flow and the hour. 4 hours later it checks itself and corrects its weights (online logistic regression). It only calls GOOD when it
+// is confident AND its own recent confident calls have been right at least 60% of the time over 50+ checks. First run learns 60 days back.
+const PRED_COINS = ["BTC", "ETH", "SOL"], PRED_H = 4, PRED_LR = 0.03;
+function predFeat(C, i, whale) { // C: 1h candles [t,o,h,l,c]; i: index of the last closed candle
+  const c = C[i][4], r = (k) => (c / C[i - k][4] - 1) * 100, day = C.slice(i - 23, i + 1), hi = Math.max(...day.map((x) => x[2])), lo = Math.min(...day.map((x) => x[3]));
+  const hr = new Date(C[i][0] + 3600e3).getUTCHours(), cl = (x) => Math.max(-3, Math.min(3, x));
+  return [1, cl(r(1)), cl(r(4) / 2), cl(r(24) / 4), hi > lo ? ((c - lo) / (hi - lo)) * 2 - 1 : 0, cl(whale), Math.sin((hr / 24) * 2 * Math.PI), Math.cos((hr / 24) * 2 * Math.PI)];
+}
+const sigm = (z) => 1 / (1 + Math.exp(-z)), dot = (w, x) => w.reduce((t, v, k) => t + v * x[k], 0);
+function predUpdate(m, x, y) { const p = sigm(dot(m.w, x)); for (let k = 0; k < m.w.length; k++) m.w[k] += PRED_LR * (y - p) * x[k]; }
+function predStats(log) {
+  const n = log.length, acc = (a) => (a.length ? a.filter((q) => (q.p > 0.5) === !!q.y).length / a.length : null), conf = log.filter((q) => Math.abs(q.p - 0.5) >= 0.12);
+  const c100 = conf.slice(0, 100), edge = c100.length ? c100.reduce((t, q) => t + (q.p > 0.5 ? 1 : -1) * q.move, 0) / c100.length - 0.1 : null;
+  return { checked: n, hit: acc(log), confident: conf.length, confidentHit: acc(c100), edgePctAfterFees: edge === null ? null : +edge.toFixed(3), trendHit: n ? log.filter((q) => q.tr === q.y).length / n : null };
+}
+async function runPredict(env) {
+  const P = (await env.KV.get("predict", "json")) || { m: {}, pend: [], log: {}, calls: [] }, now = Date.now();
+  const hourKey = Math.floor(now / 3600e3); if (P.hour === hourKey) return P; P.hour = hourKey;
+  const sig = (await env.KV.get("signals", "json")) || [];
+  for (const coin of PRED_COINS) { try {
+    const C = ((await hlInfo({ type: "candleSnapshot", req: { coin, interval: "1h", startTime: now - 62 * 86400e3, endTime: now } })) || []).filter((x) => x.T < now).map((x) => [x.t, +x.o, +x.h, +x.l, +x.c]);
+    if (C.length < 60) continue; const last = C.length - 1;
+    const m = (P.m[coin] ||= { w: [0, 0, 0, 0, 0, 0, 0, 0], trained: 0 }); const log = (P.log[coin] ||= []);
+    if (!m.trained) { // walk forward over the history: predict first, then learn, so the record it starts with is honest
+      for (let i = 30; i + PRED_H <= last; i++) { const x = predFeat(C, i, 0), p = sigm(dot(m.w, x)), y = C[i + PRED_H][4] > C[i][4] ? 1 : 0;
+        if (i > 200) log.unshift({ at: C[i][0] + 3600e3, p: +p.toFixed(3), y, tr: x[3] > 0 ? 1 : 0, move: +((C[i + PRED_H][4] / C[i][4] - 1) * 100).toFixed(2), bt: 1 }); predUpdate(m, x, y); }
+      m.trained = last; }
+    // grade the predictions whose 4 hours are over, and learn from them
+    for (const q of P.pend.filter((q) => q.coin === coin && now - q.at >= PRED_H * 3600e3)) {
+      const k = C.findIndex((x) => x[0] >= q.at + PRED_H * 3600e3 - 3600e3); if (k < 0) continue;
+      const y = C[k][4] > q.e ? 1 : 0; predUpdate(m, q.x, y); log.unshift({ at: q.at, p: q.p, y, tr: q.x[3] > 0 ? 1 : 0, move: +((C[k][4] / q.e - 1) * 100).toFixed(2) }); q.done = 1;
+    }
+    log.splice(1500);
+    const wh = sig.filter((s) => s.coin === coin && now - s.at < 2 * 3600e3).reduce((t, s) => t + (/Open Long|Close Short/.test(s.dir) ? 1 : -1) * s.usd, 0) / 5e6;
+    const x = predFeat(C, last, wh), p = sigm(dot(m.w, x)), st = predStats(log);
+    const good = Math.abs(p - 0.5) >= 0.12 && st.confident >= 50 && (st.confidentHit || 0) >= 0.6 && (st.edgePctAfterFees || 0) > 0.1;
+    P.pend.push({ coin, at: C[last][0] + 3600e3, e: C[last][4], x, p });
+    P.calls = [{ coin, at: now, price: C[last][4], up4h: +p.toFixed(3), side: p > 0.5 ? "long" : "short", good, whale: +wh.toFixed(2) }, ...(P.calls || []).filter((c) => c.coin !== coin)];
+  } catch (e) {} }
+  P.pend = P.pend.filter((q) => !q.done && now - q.at < 12 * 3600e3);
+  await env.KV.put("predict", JSON.stringify(P)); return P;
+}
+function predictBoard(P) {
+  return { calls: P.calls || [], stats: Object.fromEntries(Object.entries(P.log || {}).map(([c, l]) => [c, predStats(l)])), weights: Object.fromEntries(Object.entries(P.m || {}).map(([c, m]) => [c, m.w.map((v) => +v.toFixed(3))])),
+    features: ["bias", "ret1h", "ret4h/2", "ret24h/4", "place in 24h range", "whale flow 2h ($5M units)", "hour sin", "hour cos"], recent: Object.fromEntries(Object.entries(P.log || {}).map(([c, l]) => [c, l.slice(0, 6)])) };
+}
 function learnBoard(L) {
   const by = {}; for (const t of L.done) { const src = /^(random|trend)/.test(t.src) ? t.src : t.src.startsWith("Ninja") ? "Ninja" : t.src.replace(/ #\d+$/, "");
     for (const v of t.v) { const k = `${src} | stop ${v.sp * 100}% / target ${v.tp * 100}%`; const b = (by[k] ||= { n: 0, win: 0, r: 0 }); b.n++; b.win += v.r > 0; b.r += v.r; } }
@@ -318,7 +367,7 @@ function kv(env) {
 const withKV = env => (env.KV ? env : { ...env, KV: kv(env) });
 
 export default {
-  async scheduled(e, env0, ctx) { const env = withKV(env0); ctx.waitUntil((async()=>{ for(let i=0;i<6;i++){ try{ await runPoly(env); }catch(e){} if(i<5) await new Promise(r=>setTimeout(r,9000)); } })()); ctx.waitUntil(runFive(env)); ctx.waitUntil(runInsiders(env).catch(()=>{})); ctx.waitUntil(runSignals(env).catch(()=>{})); ctx.waitUntil(runTiers(env).catch(()=>{})); ctx.waitUntil(runBig(env).catch(()=>{})); if (new Date(e.scheduledTime).getUTCMinutes() % 5 === 0) ctx.waitUntil(runLearn(env).catch(()=>{})); if (new Date(e.scheduledTime).getUTCMinutes() % 5 === 0) ctx.waitUntil(run(env)); },
+  async scheduled(e, env0, ctx) { const env = withKV(env0); ctx.waitUntil((async()=>{ for(let i=0;i<6;i++){ try{ await runPoly(env); }catch(e){} if(i<5) await new Promise(r=>setTimeout(r,9000)); } })()); ctx.waitUntil(runFive(env)); ctx.waitUntil(runInsiders(env).catch(()=>{})); ctx.waitUntil(runSignals(env).catch(()=>{})); ctx.waitUntil(runTiers(env).catch(()=>{})); ctx.waitUntil(runBig(env).catch(()=>{})); if (new Date(e.scheduledTime).getUTCMinutes() % 5 === 0) ctx.waitUntil(runLearn(env).catch(()=>{})); ctx.waitUntil(runPredict(env).catch(()=>{})); if (new Date(e.scheduledTime).getUTCMinutes() % 5 === 0) ctx.waitUntil(run(env)); },
   async fetch(req, env0) {
     const env = withKV(env0);
     const u = new URL(req.url);
@@ -351,6 +400,7 @@ export default {
         const o2 = { id: o.id || `o${Date.now().toString(36)}`, state: "armed", at: Date.now(), ...o }; list.unshift(o2); await env.KV.put("office_orders", JSON.stringify(list.slice(0, 20))); return new Response(JSON.stringify(o2), { headers: cors }); }
       if (u.pathname === "/office/orders/fired" && req.method === "POST") { const f = JSON.parse(await req.text()); const l2 = list.map(x => x.id === f.id && x.state === "armed" ? { ...x, state: "fired", firedAt: Date.now(), firedPrice: f.price } : x); await env.KV.put("office_orders", JSON.stringify(l2)); return new Response(JSON.stringify(l2.find(x => x.id === f.id) || {}), { headers: cors }); }
       return new Response(JSON.stringify(list), { headers: cors }); }
+    if (u.pathname === "/predict") { const P = u.searchParams.get("run") ? await runPredict(env) : (await env.KV.get("predict","json")) || {}; return new Response(JSON.stringify(predictBoard(P), null, 1), { headers: { "access-control-allow-origin": "*", "content-type": "application/json" } }); }
     if (u.pathname === "/learn") { const L = u.searchParams.get("run") ? await runLearn(env) : (await env.KV.get("learn","json")) || { open: [], done: [] }; return new Response(JSON.stringify(learnBoard(L), null, 1), { headers: { "access-control-allow-origin": "*", "content-type": "application/json" } }); }
     if (u.pathname === "/signals") { const after=+u.searchParams.get("after")||0; const list=((await env.KV.get("signals","json"))||[]).filter(x=>x.at>after&&!String(x.coin).startsWith("@")&&x.usd>=(x.name==="Ninja"?1e5:5e5)); return new Response(JSON.stringify({now:Date.now(),signals:list}),{headers:{"access-control-allow-origin":"*","content-type":"application/json"}}); }
     if (u.pathname === "/insiders") return new Response(JSON.stringify({ list: (await env.KV.get("ins_list","json")), now: (await env.KV.get("ins_last","json")), events: (await env.KV.get("ins_events","json"))||[] }), { headers: { "access-control-allow-origin": "*", "content-type": "application/json" } });
