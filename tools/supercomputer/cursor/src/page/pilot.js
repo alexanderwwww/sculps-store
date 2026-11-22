@@ -117,6 +117,8 @@ export function makePilot({ ui, send, store, limits: lim, nowMs = () => Date.now
     const r = E.submit.getBoundingClientRect();
     await go(E.submit, `<span class="${d.side === "buy" ? "g" : "r"}">${sideWord(d.side)} ${base}</span> <span class="m">·</span> stop ${fmtNum(d.stop, 6)} <span class="m">·</span> target ${fmtNum(d.target, 6)}`, d.side === "buy" ? "long" : "short");
     ui.say(ui.pill.innerHTML, { kind: d.side === "buy" ? "long" : "short", at: { x: r.left - 6, y: r.bottom + 18 } });
+    // dry run: everything filled, guarded and shown on the button, nothing pressed (Alex: "go to the button and don't press it")
+    if (d.dry) { P.inFlight = null; return { orderId: null, placed: false, ready: true, numbers: g.numbers, form: readForm(doc, loc) }; }
     // the last read, right before the press
     if (P.isHalted()) throw new Halted();
     f = readForm(doc, loc); acct = readAccount(doc); g = checkOrder(d, f, acct, P.limits, { ...ctx(), phase: "submit" });

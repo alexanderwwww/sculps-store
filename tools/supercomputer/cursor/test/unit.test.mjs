@@ -209,3 +209,6 @@ test("an old tracked position that is not on the page does not count toward the 
   const g = run({ a: { equity: 4990 }, c: { open: [{ base: "ETH", side: "short", size: 50, entry: 1700, stop: 1800 }], positions: [] } });
   assert.ok(!g.reasons.some((r) => /all stops together/.test(r)), JSON.stringify(g.reasons));
 });
+test("Claude's own trade fields (agent, dry) pass the contract", () => {
+  const g = run({ d: { agent: true, dry: true, pct: 0 } }); assert.deepEqual(g.reasons, []);
+});

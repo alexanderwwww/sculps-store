@@ -51,6 +51,9 @@ async function agentRun(c) {
   if (c.type === "go") { const to = new URL(String(c.url || ""), location.href); if (to.host !== location.host) return { error: "go stays on Kraken" }; setTimeout(() => location.assign(to.href), 400); return { going: to.href }; }
   if (c.type === "trade") { // Alex (2026-11-22): "if you have control make it happen". Same road as the office's TEST 1%: pilot + money guard.
     if (!window.__scRun) return { error: "autopilot not on this page" };
+    // any Kraken market: {market:"SOL"} (or slug "sol-usd") switches the page first, then the same command is sent again
+    const want = String(c.slug || (c.market ? `${c.market}-usd` : "")).toLowerCase(), here = (location.pathname.match(/\/trade\/([^/?#]+)/) || [])[1];
+    if (want && here && want !== here) { const to = location.pathname.replace(/\/trade\/[^/?#]+/, `/trade/${want}`); setTimeout(() => location.assign(to), 300); return { navigating: to, note: "send the trade again once the page has loaded" }; }
     const f = readForm(document), px = f.price; if (!(px > 0)) return { error: "no market price on the page", ...agentDump() };
     // build 800: any size ("usd" notional, or "pct" of Available to trade up to 100) and any stop/target; defaults 1% / 2%
     const usdIn = c.usd == null ? null : +String(c.usd).replace(/[$,\s]/g, "");
@@ -59,7 +62,7 @@ async function agentRun(c) {
     const usd = usdIn > 0 ? Math.min(usdIn, avail > 0 ? avail * (1 - 2 * 0.0004 - 0.001) : usdIn) : avail * pct / 100 * (1 - 2 * 0.0004 - 0.001);
     if (!(usd > 0)) return { error: "size is 0: Available to trade is not readable right now", ...agentDump() };
     const sz = ((x) => { const e = Math.floor(Math.log10(x)) - 3; return +(Math.floor(x / 10 ** e + 1e-9) * 10 ** e).toPrecision(12); })(usd / px);
-    const d = { id: `a${Date.now().toString(36)}`, market: `${f.page.base}/USD`, side, size: sz, refPrice: px, agent: true, pct: usdIn > 0 ? 0 : pct, // a dollar size is final: the pilot must not redo it as a %
+    const d = { id: `a${Date.now().toString(36)}`, market: `${f.page.base}/USD`, side, size: sz, refPrice: px, agent: true, dry: !!c.dry, pct: usdIn > 0 ? 0 : pct, // a dollar size is final: the pilot must not redo it as a %
       stop: +(+c.stop > 0 ? +c.stop : side === "buy" ? px * 0.99 : px * 1.01).toPrecision(6), target: +(+c.target > 0 ? +c.target : side === "buy" ? px * 1.02 : px * 0.98).toPrecision(6),
       why: usdIn > 0 ? `$${Math.round(usd)} chosen by Claude for Alex` : `${pct}% of Available to trade, chosen by Claude for Alex`, ts: Date.now() };
     if (window.__scOn) { window.__scOn(); await new Promise((r) => setTimeout(r, 800)); } // Alex: "press the trade" — the line switches the autopilot on

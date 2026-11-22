@@ -87,3 +87,4 @@ description: supercomputer — Alex's eyes-only trading assistant: a Chrome exte
 - GMGN (Alex): meme trading is different — open the coin's chart, read it, play it fast through Instant Trade.
 - Build 801: fill types into chat boxes (contenteditable, e.g. Grok) and `read` {selector, last:true} returns an element's full text (Grok's last answer).
 - Build 803: click {point:[x,y], expect:"Buy"} clicks the element at a screen point only if it reads as expected (GMGN has many "Buy" buttons; quick-buys in lists spend money); links report href. Note: never name a command field "at" (the line stamps every command with at = time).
+- Build 850 (Kraken): trade {dry:true} fills everything, runs the guard, stops on the button and returns the numbers (nothing pressed); the same command without dry goes live. trade {market:"SOL"|slug} switches the Kraken market first (returns navigating; send again after load). Kraken trades only with the Kraken tab in front.
