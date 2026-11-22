@@ -16,3 +16,9 @@ Seen on 21-22 Nov 2026 (Athens time): short 500 ~60,210 → closed flat and re-s
 
 ## Not proven
 The research (amethystus SKILL.md, "Research verdict") found no rule that beats random after fees; this style is Alex's discretionary call. Trades in this style are armed at levels Alex agrees to (daytrader /office/orders), never fired blind.
+
+## Drifting on a funded / evaluation account (Alex 2026-11-22: "we don't have so much space to move as him")
+- Ninja's recent form is strong (+$9.4M in 30 days) and he scalps well; we copy the scalp, not his room (he runs 40x and eats liquidations).
+- Kraken Prop $5K evaluation ($150 to the line): risk $50 per scalp, so three tries; stop just above the spike high; take profit at 1.5-2x the risk; at most 2 losses a day, then stop for the day.
+- When: the New York window 16:30-19:00 Athens, where the day's top and bottom are made most often (359-day test: tops 53 and bottoms 48 in 16:00-17:59, vs about 15 for a normal two hours). Skip 06:00-10:00 Athens.
+- Signals: the widget's Ninja/Tier cards (build 12). A Ninja short at the session high is the cue to look, not an order.
