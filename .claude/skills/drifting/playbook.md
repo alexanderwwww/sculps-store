@@ -35,3 +35,8 @@
 - Kraken: the size is the risk, so the stop is tight and the setup is A+ (level + confirming candle + whale on the same side).
 - Whales: keep adding wallets to the radar (Tier list, insiders) and logging habits in whale-playbook; the learner scores them.
 - GMGN: small, steady scalps; the edge is being online all the time, not size.
+
+## GMGN cost math (22 Nov 23:10, Alex: "you are a calculator, calculate the fees, go from coin to coin, small profits each time")
+- Round trip cost on a meme ≈ GMGN fee ~1% in + ~1% out + token tax (MCAT 1%/1%) + priority/MEV fees ≈ 4-5% of the size.
+- So a scalp only pays above ~+6%: target +10% (≈ +5% net), stop −8% (≈ −12% net). Sell 100% at the target, then move
+  to the next coin that is moving; no bags, no averaging down.
