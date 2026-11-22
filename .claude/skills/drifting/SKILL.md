@@ -31,3 +31,14 @@ The research (amethystus SKILL.md, "Research verdict") found no rule that beats 
 - Scalp rule: follow Ninja's side (drifting), enter at market near his fresh entry, stop just past the last 15m swing, target
   1.5R. Risk about $8-10 per scalp on the $70 (sizes are read from the page before pressing; the Place Order text is read first).
 - Paper drifts stay on TradingView (CRYPTO:BTCUSD and SOLUSD shorts); scalps there go on a separate symbol so they never net.
+
+## The main job, for months (Alex 2026-11-22, 20:20 Athens)
+"keep trading paper … train, observe, eyes on whales and market is gonna be your main job for months."
+- Every session: read the whales (Ninja + Tier S/A/B/C on /signals, insiders, big positions) and the market, and keep paper
+  drifts and scalps running on his TradingView paper account, each one logged with the why and the lesson (scalp-log.md).
+- Real money stays small and one position at a time on his Hyperliquid (~$65) until the paper record proves an edge.
+- TradingView chart switch: the `go` command to /chart/<layout>/?symbol=CRYPTO%3A<SYM> (the symbol search box closes in a
+  background tab). Order ticket: click text "Trade", side [data-testid="side-control-sell"], click text "Market",
+  % balance (ETH: 1% ≈ 5.7 ETH), switches input[role="switch"] then :not(:checked), TP = first
+  input[inputmode="decimal"]:not([aria-label]), SL = the M ~ M selector in the supercomputer skill; read the
+  place-and-modify-button text before pressing.
