@@ -21,6 +21,7 @@ const common = { bundle: true, write: true, target: "chrome120", legalComments: 
 try {
   await build({ ...common, entryPoints: [join(HERE, "src/kraken.js")], outfile: join(out, "kraken.js"), format: "iife" });
   await build({ ...common, entryPoints: [join(HERE, "src/office.js")], outfile: join(out, "office.js"), format: "iife" });
+  await build({ ...common, entryPoints: [join(HERE, "src/anywhere.js")], outfile: join(out, "anywhere.js"), format: "iife" });
   await build({ ...common, entryPoints: [join(HERE, "src/background.js")], outfile: join(out, "background.js"), format: "esm" });
 } finally { rmSync(join(HERE, "src/config.js"), { force: true }); }
 const t = (a) => (test ? a : []);
@@ -33,6 +34,8 @@ const manifest = {
   content_scripts: [
     { matches: ["https://pro.kraken.com/*", ...t(["http://127.0.0.1/app/*", "http://127.0.0.1/prop/*"])], js: ["kraken.js"], run_at: "document_idle" },
     { matches: [`${OFFICE}/*`, ...t(["http://127.0.0.1/office/*"])], js: ["office.js"], run_at: "document_start" },
+    // Alex 2026-11-22: TradingView (paper trading) and Hyperliquid too: signal cards + the agent line, no autopilot pilot
+    { matches: ["https://www.tradingview.com/*", "https://app.hyperliquid.xyz/*"], js: ["anywhere.js"], run_at: "document_idle" },
   ],
   externally_connectable: { matches: [`${OFFICE}/*`, ...t(["http://127.0.0.1/*"])] },
   permissions: ["storage", "alarms", "downloads"],
