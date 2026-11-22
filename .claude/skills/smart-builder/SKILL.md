@@ -21,3 +21,9 @@ description: How to build Alex's tools practically, once, without dumb per-case 
 - Build 702 (2026-11-22): ping said `cursor: true` and Alex still saw nothing. The cursor existed but was drawn in Kraken's
   STOPPED look (grey, 55% opacity), invisible on TradingView's white chart. "The object exists" is not "he can see it":
   check computed opacity/filter and look at a screenshot of the real page before saying the cursor is there. Fixed in 703.
+- Build 703 / agent line (2026-11-22, first real Hyperliquid scalp): commands froze. (1) The glide awaited animation
+  frames, which Chrome stops in a tab not in front, so every later command hung and would all fire when Alex looked back.
+  Never make a step wait on frames or on the tab being visible: give every wait its own clock. (2) The queue was
+  read-modify-written from many requests: a shared queue lives inside ONE Durable Object, atomic, with a ttl so nothing
+  fires late. (3) A running Durable Object kept its old code after deploy for minutes: prove a deploy reached it (a `ver`
+  op) and name the object by code version.
