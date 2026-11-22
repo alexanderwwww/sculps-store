@@ -173,3 +173,4 @@ Not now: Nautilus (needs IBKR and a bigger build), Hummingbot (only if memecoin 
 
 ## Later notes
 - 2026-11-22 `smart-money-2026-11-22.md`: sweeps, FVG, BOS, funding, OI, top-trader, taker flow, large prints, NY ORB retest and Hyperliquid smart-wallet copying, 180 days, out of sample: nothing beat random after fees; $25 risk vs $71 to the floor ends the eval in 3 stops.
+- 2026-11-22 `insider-wallets-2026-11-22.md`: publicly labeled "insider" wallets (the 10 Oct 2025 Hyperliquid whale 0xb317, the Mar 2025 reserve whale, the alleged Trump-insider BTC shorter, a Hyperliquid ex-employee, WLFI treasury, Trump's wallet, Jump, Cumberland, DWF, Galaxy, Wintermute), event study vs random outside their famous trades: no wallet has an edge, copying them with the office bench loses (-0.106R, 1,213 trades). Watch-list only.
