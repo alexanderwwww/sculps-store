@@ -91,3 +91,12 @@ need to collect on all these waves" … "only way to gain".
   tight stop (~0.4%), the stop ALWAYS inside the liquidation price, re-set TP/SL after every size change.
 - Take the profit at the target every time, then the next wave: long or short, whichever way the last sweep/whale says.
 - Warned once (21:35): at 40x liquidation is ~1.25% away and fees are ~0.25R per scalp. He chose it; do it well.
+
+## The jobs, in order (Alex 2026-11-22, 21:55 Athens: "organize your jobs well")
+1. **Kraken Prop Advanced Eval 2 ($5,000, account WF8R-HEKB-Z2TX-FVRU): PASS IT — the priority.** Target +$450, daily
+   loss $150, max drawdown $150 static, 10x, fees 0.04%/side. Risk $25-50 per trade, ~1% stop / ~2% target (the tested
+   room), at most 2 losses a day. First trade 22 Nov 21:50: short 5% of available ($2,486), stop 61,328, target 59,506.
+2. Hyperliquid (real, ~$65): Alex's scalping mode — full margin, 40x, both sides, quick profits.
+3. TradingView paper: training and testing ideas.
+4. The learner (daytrader /learn): always on, no tokens.
+5. GMGN (1 SOL, memecoins): later, when Alex opens it; a separate brain from the serious trading.
