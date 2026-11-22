@@ -1,0 +1,193 @@
+{
+  "note": "Publicly labeled or widely reported 'insider' wallets. Every address has the public source that labels it. No private person was de-anonymized here: where a source printed a truncated address, it was resolved only against the public Hyperliquid leaderboard (stats-data.hyperliquid.xyz/Mainnet/leaderboard) and kept only when exactly one address matched both ends. bin/insider-wallets.mjs reads this list and writes the event study into 'study' and 'ranking'.",
+  "asOf": "2026-11-22",
+  "wallets": [
+    {
+      "id": "hl-1011-insider-whale",
+      "address": "0xb317d2bc2d3d2df5fa441b5bae0ab9d8b07283ae",
+      "chain": "hyperliquid",
+      "label": "\"Trump insider whale\" / BitcoinOG (1011short): ~$1.1B BTC+ETH shorts opened before the 10 Oct 2025 tariff post (20:50 UTC)",
+      "labeledBy": "Arkham (\"Trump insider whale\"), Lookonchain, analyst Eye (linked to ex-BitForex CEO Garrett Jin, who denies any Trump link)",
+      "category": "hyperliquid-insider-flagged",
+      "sources": [
+        "https://cointegrity.substack.com/p/the-biggest-insider-trade-ever-recorded",
+        "https://decrypt.co/344137/alleged-trump-insider-whale-denies-insider-trading-opens-new-340m-short",
+        "https://www.coinspeaker.com/trump-insider-whale-turns-bearish-closes-btc-eth-long-positions-at-10m-losses/amp/",
+        "https://www.theblock.co/post/374290/hyperliquid-whale-who-made-150-million-with-short-bet-opens-new-160-million-short"
+      ],
+      "studied": true
+    },
+    {
+      "id": "hl-reserve-50x-whale",
+      "address": "0xe4d31c2541a9ce596419879b1a46ffc7cd202c62",
+      "chain": "hyperliquid",
+      "label": "50x BTC+ETH long (~$200M) opened ~35 min before Trump's 2 Mar 2025 crypto-reserve post; closed 16 min after",
+      "labeledBy": "Lookonchain, Spot On Chain (\"0xe4d31c25\"), Cointelegraph (\"0xe4d…02c62\"); resolved on the HL leaderboard (one match)",
+      "category": "hyperliquid-insider-flagged",
+      "sources": [
+        "https://cointelegraph.com/news/trader-banks-nearly-7-million-from-trumps-crypto-reserve-announcement",
+        "https://www.theblock.co/post/344105/trader-makes-7-million-in-one-day-going-50x-long-bitcoin-ether-ahead-of-trumps-crypto-reserve-announcement",
+        "https://benzinga.com/content/44088009/mystery-trader-bets-200m-on-crypto-what-do-they-know-that-you-dont"
+      ],
+      "studied": true
+    },
+    {
+      "id": "hl-alleged-trump-insider-btc-short",
+      "address": "0x5d2f4460ac3514ada79f5d9838916e508ab39bb7",
+      "chain": "hyperliquid",
+      "label": "\"Alleged Trump insider\": BTC short at $96.5K on 22 Feb 2025, re-shorted near $94.4K; community tag after two calls came true",
+      "labeledBy": "Lookonchain (via CoinGape, 10 Mar 2025)",
+      "category": "hyperliquid-insider-flagged",
+      "sources": [
+        "https://coingape.com/trending/how-this-trump-insider-made-7-5m-on-the-trump-executive-order"
+      ],
+      "studied": true
+    },
+    {
+      "id": "hl-ex-employee-hype",
+      "address": "0x7ae4c156e542ff63bcb5e34f7808ebc376c41028",
+      "chain": "hyperliquid",
+      "label": "Wallet flagged as a 'Hyperliquid team wallet' shorting/selling HYPE (Nov 2025); Hyperliquid says it is an ex-employee fired in Q1 2024",
+      "labeledBy": "community member cobe.hype; Hyperliquid co-founder Iliensinc (Cointelegraph \"0x7ae4…1028\"); resolved on the HL leaderboard (one match)",
+      "category": "exchange-or-team-insider",
+      "sources": [
+        "https://cointelegraph.com/news/hyperliquid-hype-shorting-address-former-employee"
+      ],
+      "studied": true
+    },
+    {
+      "id": "wlfi-treasury",
+      "address": "0x5be9a4959308a0d0c7bc0870e319314d8d957dbb",
+      "chain": "ethereum",
+      "label": "World Liberty Financial main multisig (Gnosis Safe) — Trump-family DeFi project treasury",
+      "labeledBy": "Arkham research; Ithildin dossier; The Block",
+      "category": "trump-linked-entity",
+      "sources": [
+        "https://info.arkm.com/research/world-liberty-fi-moving-usdc",
+        "https://ithildin.pages.dev/dossiers/world-liberty-financial",
+        "https://www.theblock.co/news/defi/2025-02-03-trump-backed-world-liberty-financial-moves-its-sizable-eth-and-wbtc-holdings-to-coinbase-338667"
+      ],
+      "studied": true
+    },
+    {
+      "id": "donald-trump-eth",
+      "address": "0x94845333028b1204fbe14e1278fd4adde46b22ce",
+      "chain": "ethereum",
+      "label": "Donald Trump (NFT royalties wallet from his financial disclosure)",
+      "labeledBy": "Etherscan public name tag \"Donald Trump\"; Arkham",
+      "category": "politician",
+      "sources": [
+        "https://etherscan.io/address/0x94845333028b1204fbe14e1278fd4adde46b22ce",
+        "https://www.theblock.co/news/business/2023-08-16-trumps-crypto-millions-can-now-be-tracked-on-arkham-245773"
+      ],
+      "studied": true
+    },
+    {
+      "id": "jump-trading",
+      "address": "0xf584f8728b874a6a5c7a8d4d387c9aae9172d621",
+      "chain": "ethereum",
+      "label": "Jump Trading (market maker / fund)",
+      "labeledBy": "Etherscan public name tag \"Jump Trading\" (category Fund)",
+      "category": "market-maker",
+      "sources": ["https://etherscan.io/address/0xf584f8728b874a6a5c7a8d4d387c9aae9172d621"],
+      "studied": true
+    },
+    {
+      "id": "cumberland",
+      "address": "0xad6eaa735d9df3d7696fd03984379dae02ed8862",
+      "chain": "ethereum",
+      "label": "Cumberland (DRW market maker)",
+      "labeledBy": "Etherscan public name tag \"Cumberland: 0xad6...862\" (category Fund)",
+      "category": "market-maker",
+      "sources": ["https://etherscan.io/address/0xad6eaa735d9df3d7696fd03984379dae02ed8862"],
+      "studied": true
+    },
+    {
+      "id": "dwf-labs",
+      "address": "0xd4b69e8d62c880e9dd55d419d5e07435c3538342",
+      "chain": "ethereum",
+      "label": "DWF Labs (market maker)",
+      "labeledBy": "Etherscan public name tag \"DWF Labs: 0xD4B...342\" (category Fund)",
+      "category": "market-maker",
+      "sources": ["https://etherscan.io/address/0xd4b69e8d62c880e9dd55d419d5e07435c3538342"],
+      "studied": true
+    },
+    {
+      "id": "galaxy-digital",
+      "address": "0x15abb66ba754f05cbc0165a64a11cded1543de48",
+      "chain": "ethereum",
+      "label": "Galaxy Digital (fund / OTC desk)",
+      "labeledBy": "Etherscan public name tag \"Galaxy Digital: 0x15a...E48\" (Fund, Exchange)",
+      "category": "fund",
+      "sources": ["https://etherscan.io/address/0x15abb66ba754f05cbc0165a64a11cded1543de48"],
+      "studied": true
+    },
+    {
+      "id": "wintermute-4",
+      "address": "0xf8191d98ae98d2f7abdfb63a9b0b812b93c873aa",
+      "chain": "ethereum",
+      "label": "Wintermute 4 (market maker)",
+      "labeledBy": "Etherscan label page 'wintermute' (name tag \"Wintermute 4\")",
+      "category": "market-maker",
+      "sources": ["https://etherscan.io/accounts/label/wintermute"],
+      "studied": true
+    },
+    {
+      "id": "trump-media-btc",
+      "address": null,
+      "chain": "bitcoin",
+      "label": "Trump Media & Technology Group BTC treasury (Arkham entity; '2028 Convertible Notes Collateral' wallets)",
+      "labeledBy": "Arkham (addresses are shown only inside Arkham's app, not in any public text found)",
+      "category": "trump-linked-entity",
+      "sources": [
+        "https://info.arkm.com/announcements/trump-media-truth-social-is-now-on-arkham",
+        "https://decrypt.co/368752/trump-media-moves-over-200-million-bitcoin-losses-arkham",
+        "https://cointelegraph.com/news/trump-media-2628-btc-crypto-com-4261-btc-holdings"
+      ],
+      "studied": false,
+      "whyNot": "No address in public text; reported transfers (Dec 2025 ~2,000 BTC, May 2026 2,650 BTC, Aug 2026 2,628 BTC, 5 Nov 2026 4,259 BTC to Crypto.com) are 4 events: too few to test."
+    },
+    {
+      "id": "barron-trump",
+      "address": null,
+      "chain": null,
+      "label": "Barron Trump",
+      "labeledBy": "none: no public address attribution found (only an unconfirmed Arkham-flagged tie to the Solana $DJT memecoin)",
+      "category": "politician-family",
+      "sources": ["https://crypto.news/donald-trumps-crypto-ties-uncovered-these-5-tokens-could-rally-next/"],
+      "studied": false,
+      "whyNot": "No publicly attributed address. Not de-anonymized here by rule."
+    },
+    {
+      "id": "libra-cluster",
+      "address": null,
+      "chain": "solana",
+      "label": "$LIBRA insider cluster (Hayden Davis / Kelsier; token promoted by Argentina's President Milei): 8 wallets drained ~$87-107M in hours, Feb 2025",
+      "labeledBy": "Bubblemaps; Nansen; Chainalysis",
+      "category": "politician-promoted-token-insiders",
+      "sources": [
+        "https://blog.bubblemaps.io/the-libra-playbook-how-one-cluster-drained-87-million-in-a-single-hour/",
+        "https://blog.bubblemaps.io/how-hayden-davis-rugged-libra-for-100m-with-president-milei/",
+        "https://cointelegraph.com/news/libra-wallets-drain-liquidity-buy-solana"
+      ],
+      "studied": false,
+      "whyNot": "Insiders of their own launch: the edge was dumping a token they controlled. Nothing to copy on BTC/ETH/SOL; one event."
+    },
+    {
+      "id": "listing-front-runners",
+      "address": null,
+      "chain": "ethereum/solana/hyperliquid",
+      "label": "Wallets that bought before exchange listings: GNS before Binance (Feb 2024), BOME before Binance (Mar 2024), WIF 16 h before the Binance perp, LIT on Hyperliquid 1 h before the Robinhood listing (Kaiko, 2026)",
+      "labeledBy": "Lookonchain; Kaiko",
+      "category": "exchange-listing-insider",
+      "sources": [
+        "https://decrypt.co/121651/trader-makes-100k-front-running-token-listing-binance",
+        "https://www.theblock.co/news/markets/2024-03-18-binance-bome-insider-trading-283027",
+        "https://coinedition.com/wif-whale-buys-in-millions-before-binance-announcement/",
+        "https://cointelegraph.com/news/crypto-perps-volume-points-to-traders-front-running-robinhood-listings-kaiko"
+      ],
+      "studied": false,
+      "whyNot": "One-off wallets, each used once per listing; full addresses not in the public text. Small caps the office does not trade."
+    }
+  ]
+}
