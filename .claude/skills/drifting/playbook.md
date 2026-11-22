@@ -44,3 +44,9 @@
 ## Alex's top signal (22 Nov 23:45): "when we see the top of BTC, we're gonna see a long red candle"
 - The short only comes after a long red 5m candle at the high: body ≥ 2.5x the last hour's average (≥ $120 on BTC), close in
   its lower third, made within $40 of the 1h high. Stop above that candle's high; take profit in steps.
+
+### Top-candle test (22 Nov 2026, Hyperliquid 5m history, fees in)
+Long red 5m candle at the 1h high, short with the stop above the candle high:
+BTC 13 trades −0.55R (1.5R target) / −0.31R (2.5R); ETH 16 trades −0.23R / −0.16R; SOL 13 trades −0.24R / −0.01R.
+Verdict: not an edge on its own. Used only as the confirming candle inside a level + whale setup.
+The learner cron now forward-tests it (and the sweep-long) on every new 5m candle of BTC/ETH/SOL, scored on /learn.
