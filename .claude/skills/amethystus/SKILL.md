@@ -43,3 +43,9 @@ description: amethystus — Alex's pixel-art AI trading office (GBA-era top-down
 - "Insider" wallets (the 10 Oct 2025 Hyperliquid whale, the Mar 2025 reserve whale, WLFI, Trump, market makers): their famous trades are real, every other big move they made is noise (0 of 11 wallets with an edge; copying them -0.106R a trade). Watch-list only, never a trigger or a proven veto. Details: .claude/skills/trading-lab/insider-wallets-2026-11-22.md.
 - Fees: stops tighter than about 1% pay 0.16-0.36R per trade in fees. Any future rule needs wide stops.
 - Account room: ~$70-96 above the $4,850 limit. With no edge, the floor comes before +$250 about 77% of the time. Alex's order: only very sure trades. So nothing trades until a rule passes this test.
+
+## Insider watch (live since 2026-11-22)
+- https://daytrader.gardenbuddystore.workers.dev/insiders : every minute the daytrader cron reads the Hyperliquid insider wallets from the office's published proof/insider-wallets.json, plus any wallet the 24/7 watcher saw fill $1M+ that holds $25M+ ("new big wallet", with days since its last deposit). Events: funded again, position change of $5M+.
+- The 10 Oct 2025 whale (0xb317) is empty since its ETH long ($222.7M) was liquidated on 31 Jan 2026. Alex: "he changed wallet", so the new-big scanner is how a new one gets caught.
+- Information only, never an entry. Read it at every hourly check-in and tell Alex about any event in one line.
+- Grok reading X needs an xAI key pasted into the daytrader page (Grok box). Not there yet.
