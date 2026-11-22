@@ -35,8 +35,16 @@ while time.time() - t0 < max_min * 60:
             ch, tx, liq, mc = p.get("priceChange", {}), p.get("txns", {}), (p.get("liquidity") or {}).get("usd", 0), p.get("marketCap") or 0
             age_h = (time.time() * 1000 - (p.get("pairCreatedAt") or 0)) / 3.6e6
             m5, h1, h6 = ch.get("m5", 0), ch.get("h1", 0), ch.get("h6", 0); b, s = tx.get("m5", {}).get("buys", 0), tx.get("m5", {}).get("sells", 0)
-            # a deep dip that holds: down hard on the hour, the last 5 minutes green with more buyers, real liquidity, not brand new
-            if h1 <= -20 and 2 <= m5 <= 12 and b > s * 1.2 and liq >= 80_000 and 300_000 <= mc <= 30_000_000 and age_h >= 2:
+            # the tested rule (meme-scalp skill): price at least 35% under its 2-hour high, then two green 5m candles
+            if not (liq >= 80_000 and 300_000 <= mc <= 30_000_000 and age_h >= 2): continue
+            try:
+                o = json.load(urllib.request.urlopen(urllib.request.Request(f"https://api.geckoterminal.com/api/v2/networks/solana/pools/{p['pairAddress']}/ohlcv/minute?aggregate=5&limit=30", headers={"accept": "application/json", "user-agent": "scanner"}), timeout=20))
+                C = sorted((o.get("data") or {}).get("attributes", {}).get("ohlcv_list", [])); time.sleep(2.1)
+            except Exception: continue
+            if len(C) < 26: continue
+            C = C[:-1]  # closed candles only
+            hi = max(x[2] for x in C[-25:]); last, prev = C[-1], C[-2]
+            if last[4] <= hi * 0.65 and last[4] > last[1] and prev[4] > prev[1]:
                 print(json.dumps({"ca": ca, "sym": p["baseToken"]["symbol"], "price": p["priceUsd"], "mc": mc, "liq": round(liq), "m5": m5, "h1": h1, "h6": h6, "buys5": b, "sells5": s, "age_h": round(age_h, 1)}))
                 sys.exit(0)
     except SystemExit: raise
