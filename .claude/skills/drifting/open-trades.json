@@ -1,9 +1,9 @@
 [
   {
-    "name": "HL #1 BTC short 0.017 @60,801 (real)",
+    "name": "HL #1 BTC short 0.017 @60,801 (real), stop moved to 60,800",
     "coin": "BTC",
     "side": "short",
-    "stop": 61000,
+    "stop": 60800,
     "target": 60350
   },
   {
