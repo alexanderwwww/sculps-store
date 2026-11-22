@@ -33,7 +33,10 @@ function findByText(t) {
 let UI = null;
 function ui() {
   if (UI) return UI;
-  try { UI = new Overlay({ build: BUILD, onPause() {}, onResume() {}, onStop() {}, onStopClose() {}, withdrawUrl: () => location.href }); UI.$(".bar").style.display = "none"; }
+  // The Overlay starts in Kraken's STOPPED look (grey, 55% opacity, hidden), which vanished on TradingView's white chart
+  // (Alex 2026-11-22, build 702: "i dont see the cursor"). Off Kraken there is no autopilot to be stopped: the cursor is
+  // always the live blue glass one, shown from the first command.
+  try { UI = new Overlay({ build: BUILD, onPause() {}, onResume() {}, onStop() {}, onStopClose() {}, withdrawUrl: () => location.href }); UI.$(".bar").style.display = "none"; UI.cur.classList.remove("paused", "hidden"); }
   catch (e) { UI = null; report(`cursor did not start on ${HOST}: ${e && e.message}`); }
   return UI;
 }
