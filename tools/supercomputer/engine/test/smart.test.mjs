@@ -99,3 +99,19 @@ test("gold session follows CME hours in New York time (DST-correct)", () => {
   assert.equal(L.goldSession(u("2026-07-12T22:30:00Z")), true);   // Sun 18:30 NY (summer, UTC-4)
   assert.equal(L.goldSession(u("2026-11-17T22:30:00Z")), false);  // Tue 17:30 NY daily break
 });
+
+import * as OR from "../src/strategy/orbRetest.js";
+test("orb retest: decide() fires on exactly the backtest's fill minutes (live = backtest)", { skip: !have && "no cached bars" }, () => {
+  const b1 = JSON.parse(fs.readFileSync(path.join(cache, "bn-BTC-1m.json"), "utf8")).slice(0, 60 * 24 * 60);
+  const ctx = L.market(b1, "BTC"), v = { brk: "1m", stop: "wick", rr: 3 }, choice = { variant: OR.variantId(v), markets: ["BTC"] };
+  const { trades } = OR.backtest(ctx, v); assert.ok(trades.length >= 5, "need some trades");
+  for (const t of trades.slice(0, 6)) {
+    const d = OR.decide({ bars: b1.filter((b) => b.t < t.entryT), nowSec: t.entryT + 5, market: "BTC" }, choice);
+    assert.equal(d.action, "enter", `${new Date(t.entryT * 1000).toISOString()}: ${d.reason}`);
+    assert.equal(d.side, t.dir > 0 ? "buy" : "sell");
+    assert.ok(Math.abs(d.stopPrice - t.stop) < 1e-9);
+    const before = OR.decide({ bars: b1.filter((b) => b.t < t.entryT - 60), nowSec: t.entryT - 55, market: "BTC" }, choice);
+    assert.notEqual(before.action, "enter");
+  }
+  assert.equal(OR.decide({ bars: b1, market: "BTC" }, { variant: null }).action, "stand-aside");
+});
