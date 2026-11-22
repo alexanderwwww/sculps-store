@@ -1,0 +1,18 @@
+---
+name: drifting
+description: Alex's crypto trading style ("drifting"), copied from the whale he named Ninja (Hyperliquid 0x1f250df59a777d61cb8bd043c12970f3afe4f925). Load whenever the work touches how Alex trades crypto, where to short, Ninja, whale signals on the widget, or "drifting".
+---
+# drifting (Alex, 2026-11-22: "this is exactly my trading style … lock in that style")
+
+Ninja = Hyperliquid wallet 0x1f250df59a777d61cb8bd043c12970f3afe4f925 (~$6M account, 40x cross, BTC only, short-biased).
+Seen on 21-22 Nov 2026 (Athens time): short 500 ~60,210 → closed flat and re-shorted 02:00 → ADDED short at the low 59,059 (09:38, his worst trade) → squeeze → CLOSED all 1,000 at 59,793 (10:24, -$149K) → SHORTED 1,400 at the top of the pump 60,947 (14:15-14:34, his best trade) → took profit on 587 at 60,886 (17:48) → holding 1,000 short from 60,928, liquidation 70,086.
+
+## The style, as rules
+1. Short INTO green pumps at resistance (a fresh high of the bounce, a level that broke down before). Never short after a big red drop or at the low (that is what killed Ninja's #3 and Alex's first evaluation trades).
+2. Every trade has its stop above the pump high and a planned take-profit. Take part of the profit early (Ninja #6; Alex was +$158 on 22 Nov and gave it back with no target).
+3. If it squeezes against you, close fast, small loss, and re-short higher. Never let a squeeze reach the evaluation line or liquidation.
+4. Size so one loss never ends the account: on a $5K Kraken Prop evaluation ($150 room) risk about $70 per trade, so there are two shots.
+5. Big wallets are information, not orders: Ninja himself was -$117K on closed BTC trades that day.
+
+## Not proven
+The research (amethystus SKILL.md, "Research verdict") found no rule that beats random after fees; this style is Alex's discretionary call. Trades in this style are armed at levels Alex agrees to (daytrader /office/orders), never fired blind.
