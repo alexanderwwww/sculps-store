@@ -33,10 +33,22 @@ export function goldSession(tSec) {
   return h !== 17;
 }
 // Market open at tSec: the bar and the 5 before it are not all flat gap-fill, and GOLD is inside its session.
-export function isOpen(ctx, tSec) { const i = ctx.ix1.get(tSec); if (i == null || i < 5) return false; if (ctx.name === "GOLD" && !goldSession(tSec)) return false; for (let k = i - 5; k <= i; k++) if (ctx.b1[k].v > 0) return true; return false; }
+export function isOpen(ctx, tSec) { const i = ctx.ix1.get(tSec); if (i == null || i < 5) return false; if (ctx.name === "GOLD" && !goldSession(tSec)) return false;
+  if (ctx.name === "US100") { for (let k = i - 5; k <= i; k++) if (ctx.b1[k].h > ctx.b1[k].l || ctx.b1[k].c !== ctx.b1[k - 1].c) return true; return false; } // Kraken index candles carry no volume: open = the price moves
+  for (let k = i - 5; k <= i; k++) if (ctx.b1[k].v > 0) return true; return false; }
 // First 1m bar start at or after tSec.
 export const nextBar = (tSec) => Math.ceil(tSec / 60) * 60;
 
+// Structure stop used by every rule that has one: 0.1 x ATR(5m) beyond the level; closer than 0.5 x ATR is widened to
+// 0.5 x ATR; wider than 4 x ATR = no trade (null). Fixed before any test.
+export function structStop(ctx, t, dir, level) {
+  const a = atrAt(ctx, t); if (!(a > 0)) return null;
+  const px = ctx.b1[ctx.ix1.get(t)]?.o; if (px == null) return null;
+  let stop = level - dir * 0.1 * a; const risk = dir * (px - stop);
+  if (risk > 4 * a) return null;
+  if (risk < 0.5 * a) stop = px - dir * 0.5 * a;
+  return stop;
+}
 // One bracket trade. o: {stopAtr, rr, maxHoldMin} or an explicit {stopPrice} / {riskPct}; extra exit: {exitAt} (sec) closes
 // at the last 1m close before it (used for "exit when the wallet exits").
 export function trade(ctx, fillT, dir, o = {}) {

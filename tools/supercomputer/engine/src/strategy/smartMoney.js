@@ -8,7 +8,7 @@
 //   for that window, 24 of 2000 for the window before), so a row is used from T+5m+1m; Kraken funding stamped T is used
 //   from T+1m; cooldown: one signal per market per rule per hour (flow rules) / per day (funding).
 import { aggregate, index, zoneToUtc } from "./firstCandle.js";
-import { atrAt, market as labMarket } from "./lab.js";
+import { atrAt, structStop, market as labMarket } from "./lab.js";
 
 const DAY = 86400;
 const ymd = (t) => new Date(t * 1000).toISOString().slice(0, 10);
@@ -19,16 +19,6 @@ function atrSeries(bars, n = 14) {
   return out;
 }
 export function emaSeries(x, n) { const k = 2 / (n + 1), o = []; let e = null; for (const v of x) { e = e == null ? v : e + k * (v - e); o.push(e); } return o; }
-// structure stop with the fixed floor / cap; null = no trade
-function structStop(ctx, t, dir, level) {
-  const a = atrAt(ctx, t); if (!(a > 0)) return null;
-  let stop = level - dir * 0.1 * a;
-  const px = ctx.b1[ctx.ix1.get(t)]?.o; if (px == null) return null;
-  const risk = dir * (px - stop);
-  if (risk > 4 * a) return null;
-  if (risk < 0.5 * a) stop = px - dir * 0.5 * a;
-  return stop;
-}
 // trailing z-score of x[i] against x[i-n..i-1] (exclusive); null until n samples
 function rollingZ(x, n) {
   const z = new Array(x.length).fill(null); let s = 0, q = 0, k = 0;

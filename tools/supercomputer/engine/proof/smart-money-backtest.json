@@ -1,5 +1,5 @@
 {
- "made": "2026-11-22T02:21:00.360Z",
+ "made": "2026-11-22T02:34:19.053Z",
  "window": {
   "start": "2026-05-25T00:00:00.000Z",
   "split": "2026-08-23T00:00:00.000Z",
@@ -3559,6 +3559,315 @@
      "oos": -0.032,
      "oosN": 2491,
      "oosT": -1.25
+    }
+   ]
+  },
+  "big": {
+   "label": "Large taker prints (Binance aggTrades per taker order)",
+   "variants": 96,
+   "pick": "src=big,cut=250000,w=5,th=3,mode=fade,rr=3,br=wide,hold=1440",
+   "params": {
+    "src": "big",
+    "cut": 250000,
+    "w": 5,
+    "th": 3,
+    "mode": "fade",
+    "rr": 3,
+    "br": "wide",
+    "hold": 1440
+   },
+   "markets": [
+    "SOL"
+   ],
+   "verdict": "FAILS",
+   "inSamplePooledAllMarkets": {
+    "trades": 1146,
+    "perDay": 12.73,
+    "winRate": 0.382,
+    "avgNetR": 0.039,
+    "avgGrossR": 0.115,
+    "avgFeeR": 0.076,
+    "tStat": 0.9,
+    "netR": 44.73,
+    "maxDrawdownR": 58.27,
+    "avgRiskPct": 1.529,
+    "usdAt25": 1125,
+    "maxDrawdownUsdAt25": 1270,
+    "usdPerTradeSd": 34.1
+   },
+   "inSample": {
+    "trades": 431,
+    "perDay": 4.79,
+    "winRate": 0.432,
+    "avgNetR": 0.173,
+    "avgGrossR": 0.232,
+    "avgFeeR": 0.059,
+    "tStat": 2.38,
+    "netR": 74.54,
+    "maxDrawdownR": 11.68,
+    "avgRiskPct": 1.77,
+    "usdAt25": 1781,
+    "maxDrawdownUsdAt25": 283,
+    "usdPerTradeSd": 35.5
+   },
+   "outOfSample": {
+    "trades": 366,
+    "perDay": 4.07,
+    "winRate": 0.369,
+    "avgNetR": -0.074,
+    "avgGrossR": -0.021,
+    "avgFeeR": 0.052,
+    "tStat": -1.04,
+    "netR": -26.95,
+    "maxDrawdownR": 35.12,
+    "avgRiskPct": 1.884,
+    "usdAt25": -640,
+    "maxDrawdownUsdAt25": 834,
+    "usdPerTradeSd": 32.1
+   },
+   "randomOutOfSample": {
+    "trades": 1830,
+    "perDay": 4.07,
+    "winRate": 0.378,
+    "avgNetR": -0.02,
+    "avgGrossR": 0.033,
+    "avgFeeR": 0.052,
+    "tStat": -0.6,
+    "netR": -36.24,
+    "maxDrawdownR": 129.02,
+    "avgRiskPct": 1.884,
+    "usdAt25": -827,
+    "maxDrawdownUsdAt25": 3030,
+    "usdPerTradeSd": 33.3
+   },
+   "outOfSampleAccountReplay": {
+    "taken": 113,
+    "pnlUsd": -371.98,
+    "maxDrawdownUsd": 408.47,
+    "minEquity": 4553.67,
+    "floorBreach": {
+     "day": "2026-08-30",
+     "eq": 4870.98
+    },
+    "tradingDays": 75,
+    "greenDays": 34,
+    "worstDayUsd": -75.03,
+    "bestDayUsd": 69.15
+   },
+   "perMarketOutOfSample": {
+    "BTC": {
+     "inSample": {
+      "trades": 349,
+      "perDay": 3.88,
+      "winRate": 0.338,
+      "avgNetR": -0.084,
+      "avgGrossR": 0.015,
+      "avgFeeR": 0.099,
+      "tStat": -1.1,
+      "netR": -29.46,
+      "maxDrawdownR": 59.19,
+      "avgRiskPct": 1.198,
+      "usdAt25": -667,
+      "maxDrawdownUsdAt25": 1356,
+      "usdPerTradeSd": 32.4
+     },
+     "outOfSample": {
+      "trades": 356,
+      "perDay": 3.96,
+      "winRate": 0.404,
+      "avgNetR": -0.013,
+      "avgGrossR": 0.076,
+      "avgFeeR": 0.089,
+      "tStat": -0.17,
+      "netR": -4.61,
+      "maxDrawdownR": 29.76,
+      "avgRiskPct": 1.174,
+      "usdAt25": -85,
+      "maxDrawdownUsdAt25": 662,
+      "usdPerTradeSd": 31.9
+     },
+     "chosen": false
+    },
+    "ETH": {
+     "inSample": {
+      "trades": 366,
+      "perDay": 4.07,
+      "winRate": 0.366,
+      "avgNetR": -0.001,
+      "avgGrossR": 0.071,
+      "avgFeeR": 0.072,
+      "tStat": -0.01,
+      "netR": -0.34,
+      "maxDrawdownR": 28.22,
+      "avgRiskPct": 1.561,
+      "usdAt25": 11,
+      "maxDrawdownUsdAt25": 649,
+      "usdPerTradeSd": 33.8
+     },
+     "outOfSample": {
+      "trades": 368,
+      "perDay": 4.09,
+      "winRate": 0.372,
+      "avgNetR": -0.074,
+      "avgGrossR": -0.008,
+      "avgFeeR": 0.066,
+      "tStat": -1.05,
+      "netR": -27.33,
+      "maxDrawdownR": 41.56,
+      "avgRiskPct": 1.544,
+      "usdAt25": -614,
+      "maxDrawdownUsdAt25": 970,
+      "usdPerTradeSd": 31.7
+     },
+     "chosen": false
+    },
+    "SOL": {
+     "inSample": {
+      "trades": 431,
+      "perDay": 4.79,
+      "winRate": 0.432,
+      "avgNetR": 0.173,
+      "avgGrossR": 0.232,
+      "avgFeeR": 0.059,
+      "tStat": 2.38,
+      "netR": 74.54,
+      "maxDrawdownR": 11.68,
+      "avgRiskPct": 1.77,
+      "usdAt25": 1781,
+      "maxDrawdownUsdAt25": 283,
+      "usdPerTradeSd": 35.5
+     },
+     "outOfSample": {
+      "trades": 366,
+      "perDay": 4.07,
+      "winRate": 0.369,
+      "avgNetR": -0.074,
+      "avgGrossR": -0.021,
+      "avgFeeR": 0.052,
+      "tStat": -1.04,
+      "netR": -26.95,
+      "maxDrawdownR": 35.12,
+      "avgRiskPct": 1.884,
+      "usdAt25": -640,
+      "maxDrawdownUsdAt25": 834,
+      "usdPerTradeSd": 32.1
+     },
+     "chosen": true
+    },
+    "XRP": {
+     "inSample": {
+      "trades": 0
+     },
+     "outOfSample": {
+      "trades": 0
+     },
+     "chosen": false
+    },
+    "GOLD": {
+     "inSample": {
+      "trades": 0
+     },
+     "outOfSample": {
+      "trades": 0
+     },
+     "chosen": false
+    },
+    "ADA": {
+     "inSample": {
+      "trades": 0
+     },
+     "outOfSample": {
+      "trades": 0
+     },
+     "chosen": false
+    },
+    "AVAX": {
+     "inSample": {
+      "trades": 0
+     },
+     "outOfSample": {
+      "trades": 0
+     },
+     "chosen": false
+    },
+    "DOGE": {
+     "inSample": {
+      "trades": 0
+     },
+     "outOfSample": {
+      "trades": 0
+     },
+     "chosen": false
+    },
+    "LINK": {
+     "inSample": {
+      "trades": 0
+     },
+     "outOfSample": {
+      "trades": 0
+     },
+     "chosen": false
+    },
+    "LTC": {
+     "inSample": {
+      "trades": 0
+     },
+     "outOfSample": {
+      "trades": 0
+     },
+     "chosen": false
+    },
+    "SUI": {
+     "inSample": {
+      "trades": 0
+     },
+     "outOfSample": {
+      "trades": 0
+     },
+     "chosen": false
+    }
+   },
+   "variantsPositiveOutOfSample": "0/96",
+   "top5InSample": [
+    {
+     "v": "src=big,cut=250000,w=5,th=3,mode=fade,rr=3,br=wide,hold=1440",
+     "is": 0.039,
+     "isN": 1146,
+     "oos": -0.054,
+     "oosN": 1090,
+     "oosT": -1.3
+    },
+    {
+     "v": "src=big,cut=250000,w=15,th=3,mode=follow,rr=3,br=wide,hold=1440",
+     "is": 0.031,
+     "isN": 676,
+     "oos": -0.038,
+     "oosN": 594,
+     "oosT": -0.69
+    },
+    {
+     "v": "src=big,cut=1000000,w=15,th=3,mode=follow,rr=3,br=wide,hold=1440",
+     "is": 0.023,
+     "isN": 601,
+     "oos": -0.057,
+     "oosN": 569,
+     "oosT": -1
+    },
+    {
+     "v": "src=big,cut=1000000,w=15,th=2,mode=follow,rr=3,br=wide,hold=1440",
+     "is": 0.02,
+     "isN": 1049,
+     "oos": -0.028,
+     "oosN": 1018,
+     "oosT": -0.62
+    },
+    {
+     "v": "src=big,cut=250000,w=15,th=3,mode=follow,rr=2,br=wide,hold=1440",
+     "is": 0.011,
+     "isN": 676,
+     "oos": -0.015,
+     "oosN": 594,
+     "oosT": -0.3
     }
    ]
   }
