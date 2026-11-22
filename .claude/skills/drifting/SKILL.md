@@ -42,3 +42,9 @@ The research (amethystus SKILL.md, "Research verdict") found no rule that beats 
   % balance (ETH: 1% ≈ 5.7 ETH), switches input[role="switch"] then :not(:checked), TP = first
   input[inputmode="decimal"]:not([aria-label]), SL = the M ~ M selector in the supercomputer skill; read the
   place-and-modify-button text before pressing.
+
+## Next (Alex 2026-11-22, 20:35 Athens): "keep scalping, I wanna add more on the portfolio later, we start day trading tomorrow"
+- Keep scalping now (real Hyperliquid one at a time, paper on TradingView). He will add more money to the Hyperliquid
+  account later: size follows the account read on the page (80% of available, risk read from the stop), never a fixed number.
+- Day trading starts 23 Nov 2026: each morning a plan (overnight whale moves, the day's levels, the half-day high/low
+  window 16:00-19:00 Athens) is sent to him before the US session, then trades run on Ninja's side all day.
