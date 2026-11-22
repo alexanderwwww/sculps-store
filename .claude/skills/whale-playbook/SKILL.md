@@ -13,7 +13,7 @@ with the evidence. A habit seen once is a note; seen three times it becomes a ru
 - Takes partial profit into a flush, not at a target: 22 Nov 20:08, covered 74 BTC at 60,581 inside the sweep candle
   (−3.5% of the position), kept the rest. Seen 1×.
 
-## Tier S #2: the cover-and-flip trader
+## Tier S #2 (0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00): alt-basket shorter that times BTC
 - Covers shorts into the drop in slices: 22 Nov 19:04–19:14, closed 13 + 20 + 16 + 22 + 86 + 32 BTC short at
   60,918 → 60,764 as BTC fell.
 - Buys the sweep of the lows and flips long: 22 Nov 20:07–20:08, closed 70 BTC short at 60,679, then opened 99 + 106
@@ -22,6 +22,20 @@ with the evidence. A habit seen once is a note; seen three times it becomes a ru
 - Read: when Tier S #2 flips, the drop is probably done for now; protect shorts (move stops to break-even). We did this
   on HL #1 at 21:06.
 
-## Tier S multi (0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00): the alt-basket shorter
-- Holds shorts across ~30 alts at once (BTC $20M, SOL $14M from 72.26, ETH $11.7M from 1,687.9, DOGE $3.4M, XRP $3.4M,
-  …) with a few small longs (TRX, ZRO, ARB, JUP, SUI). A slow macro bear bet, not a timing signal. 22 Nov 2026.
+- Same wallet holds a short basket across ~30 alts (22 Nov: SOL $14M from 72.26, ETH $11.7M from 1,687.9, DOGE $3.4M,
+  XRP $3.4M, …, small longs in TRX, ZRO, ARB, JUP, SUI): a slow macro bear bet on alts while it trades BTC both ways.
+  (Corrected 22 Nov 21:30: first written as two whales; /signals shows Tier S #2 = 0xecb63….)
+
+## Does copying pay? Tested 22 Nov 2026 (copytest.py, 50 days of real fills, 15m candles, taker fees both ways)
+Ninja, 75 bursts of opens >= $3M on BTC/ETH/SOL/XRP, entered at the close of the burst's 15m candle:
+| Stop / target | Win | Net per trade |
+|---|---|---|
+| 0.5% / 1% | 25% | −0.47R |
+| 1% / 2% | 30% | −0.20R |
+| 1% / 3% | 25% | −0.11R |
+| **2% / 4%** | **45%** | **+0.31R** (+22.9R total) |
+But in the same 50 days BTC fell 28%, ETH 36%, SOL 41%, XRP 38%, and RANDOM shorts with 2% / 4% made +0.54R per trade
+(Ninja's side mix at random times: +0.14R). So the profit came from the trend, not from Ninja's timing: copying his
+bursts did no better than shorting at random in a crash. Tier S #2 and Tier A #10 had too few big opens to test.
+Lessons: (1) tight stops lose to fees and noise, give trades room (2%); (2) the side matters far more than the entry;
+(3) a whale is a read on the side, not a timing signal; (4) nothing here is "for sure": re-test before sizing up.

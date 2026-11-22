@@ -62,3 +62,13 @@ The research (amethystus SKILL.md, "Research verdict") found no rule that beats 
 - whale-playbook/SKILL.md: what each whale does, with evidence. Add every new habit the moment it's seen.
 - sweep-fvg/SKILL.md: the sweep + gap entry, tested: timing only, never the reason.
 - drifting/scalp-log.md: every trade with its why and its lesson.
+
+## Technique, from the tests (22 Nov 2026; Alex: "perfect your technique, find the major positions that are for sure and drop size there; paper or real, the movement is the same")
+- Side first: trade with the higher-timeframe trend (50 days to 22 Nov: BTC −28%, alts −36 to −41%). Whales confirm the
+  side; they did not improve timing (whale-playbook copytest).
+- Room: stop about 2% from entry, target about 2× that. 0.3–1% stops lost after fees on every coin tested
+  (sweep-fvg backtest and copytest). Size comes from the stop: size = risk ÷ stop distance, so a wide stop means a
+  smaller position for the same risk (on the ~$65 Hyperliquid account: about $8 risk → ~$400 notional with a 2% stop).
+- "For sure" does not exist in the data. Size goes up only on a setup whose tested net is clearly above random
+  (e.g. > +0.3R over 50+ trades and above the random baseline in the same period). None has passed yet; keep testing
+  combinations (trend filter + whale burst + sweep) and write each result here.
