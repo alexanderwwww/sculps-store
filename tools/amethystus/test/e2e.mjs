@@ -47,7 +47,7 @@ try {
   const esc = (s) => s.replace(/&/g, "&amp;");
   if (st.news.title) ok(rss.includes(st.news.title) || rss.includes(esc(st.news.title)) || rss.includes(st.news.title.slice(0, 30)), `NEWS headline is in ${st.src}'s live feed: "${st.news.title}"`);
   else ok(!!st.newsLine, `no relevant headline in the last 12 h, and SOCIAL says so: ${st.newsLine}`);
-  ok(/^(Hyperliquid|Kraken|Kraken Fut) .* (BOUGHT|SOLD) .* · \d+[smh] ago/.test(st.whales) || /prints, none in the top 0\.1% yet|connecting/.test(st.whales), `WHALES says something real: ${st.whales}`);
+  ok(/^(Hyperliquid|Kraken|Kraken Fut|BTC chain|ETH chain|XRP Ledger) .* (BOUGHT|SOLD|SENT TO EXCHANGE|WITHDREW|MOVED) .* · \d+[smh] ago/.test(st.whales) || /prints, none in the top 0\.1% yet|connecting/.test(st.whales), `WHALES says something real: ${st.whales}`);
   ok(/online watcher|on-chain: engine not connected/.test(st.whales), `on-chain source named honestly: ${st.whales.slice(-60)}`);
   ok(st.decision.side === "none" && /no measured edge|never tested|no whale|risk/.test(st.decision.why), `CHIEF stands aside with a reason (no band has an edge): ${st.decision.why}`);
   ok(st.link.connected === false, "no extension: the page says so");
