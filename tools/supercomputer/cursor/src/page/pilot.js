@@ -114,6 +114,7 @@ export function makePilot({ ui, send, store, limits: lim, nowMs = () => Date.now
     if (P.isHalted()) throw new Halted();
     f = readForm(doc, loc); acct = readAccount(doc); g = checkOrder(d, f, acct, P.limits, { ...ctx(), phase: "submit" });
     if (!g.ok) return refuse(d, g.reasons);
+    if (g.numbers.notes && g.numbers.notes.length) send("error", { message: `note on ${sideWord(d.side)} ${base} (${d.id}), trading anyway: ${g.numbers.notes.join("; ")}`.slice(0, 1990) });
     ui.ripple(d.side); press(E.submit);
     P.pending = { decision: d, base, at: nowMs(), numbers: g.numbers }; store.setPending(P.pending);
     // Kraken may ask to confirm: only a dialog that names this market and side is confirmed

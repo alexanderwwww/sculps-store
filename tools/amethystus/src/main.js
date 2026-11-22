@@ -158,6 +158,10 @@ async function loadNews() {
   S.newsAt = Date.now();
 }
 
+// trades per day, Athens date (Alex: "2-3 trades per day thats the market now")
+const athensDay = () => new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Athens" });
+function tradesToday() { try { const t = JSON.parse(localStorage.getItem("amethystus.trades") || "{}"); return t.day === athensDay() ? t.n : 0; } catch { return 0; } }
+function countTrade() { try { localStorage.setItem("amethystus.trades", JSON.stringify({ day: athensDay(), n: tradesToday() + 1 })); } catch {} }
 // ---------------- the office thinks: once a second ----------------
 const JOBS = Object.fromEntries(DESKS.map((d) => [d.id, d.job]));
 function decide() {
@@ -175,10 +179,11 @@ function decide() {
     grok: grokFact(S.grok, now),
   };
   // the CHIEF looks at every market the office trades (daily + hot) and takes the first that passes every desk
-  const all = S.markets.concat(S.hot);
+  const all = S.markets.concat(S.hot).filter((m) => (S.limits.trade || ["BTC", "SOL", "GOLD"]).includes(m.key)); // Alex: btc sol gold
   const cands = all.map((m) => chiefDecide({ office: S.office, market: m.name, base: m.key, price: S.tick[m.key]?.last, pred: S.pred[m.key], band: S.band[m.key],
     flow: desk.flow(m.key, now), news: m.key === sel.key ? S.news : null, grok: grokVote(S.grok, m.key, now), risk, limits: S.limits, equity: view.equity, available: S.account?.available ?? null, nowMs: now }));
-  const d = cands.find((c) => c.side !== "none") || cands[all.indexOf(sel)] || cands[0];
+  let d = cands.find((c) => c.side !== "none") || cands[all.indexOf(sel)] || cands[0];
+  if (d && d.side !== "none" && tradesToday() >= (S.limits.maxTradesDay || 3)) d = { ...d, side: "none", why: `${tradesToday()} trades today, max ${S.limits.maxTradesDay || 3}` };
   S.decision = d; S.view = view; S.facts = f;
   for (const id of Object.keys(f)) S.lines[id] = f[id];
   S.lines.chief = { key: `${d.market}|${d.side}|${d.why}`, text: d.side === "none" ? `${sel.key}: ${d.why}.` : `${decisionText(d)} · ${d.why}` };
@@ -197,6 +202,7 @@ const link = new Link({
   onMessage: (m) => {
     if (m.type === "state") setOffice(m.payload.state, m.payload.by || "extension", false);
     if (m.type === "fill" || m.type === "closed") { S.ledger = applyExt(S.ledger, m); SND.note(); }
+    if (m.type === "fill") countTrade();
     if (m.type === "account") S.account = { ...m.payload, at: Date.now() };
     if (m.type === "error") S.errors.push(`ext: ${m.payload.message}`);
     if (m.type === "error") fetch("https://daytrader.gardenbuddystore.workers.dev/diag", { method: "POST", body: JSON.stringify({ at: Date.now(), message: m.payload.message }) }).catch(() => {}); // report reaches Claude, Alex reads nothing
@@ -326,7 +332,7 @@ $("#ticker").addEventListener("click", (e) => {
 });
 
 // ---------------- dialogs: LIMITS and GROK ----------------
-const FIELDS = [["riskUsd", "Risk per trade (fees in), $10-15"], ["dayStopUsd", "Stop for the day at -$"], ["officeFloor", "Never below equity $"], ["startBalance", "Start balance $"],
+const FIELDS = [["riskUsd", "Risk per trade (fees in), $10-25"], ["dayStopUsd", "Stop for the day at -$"], ["officeFloor", "Never below equity $"], ["startBalance", "Start balance $"],
   ["dayStartBalance", "Balance at 02:30 Athens $"], ["stopAtr", "Stop distance, × ATR"], ["rewardRisk", "Target, × risk"]];
 function openLimits() {
   const dlg = $("#dlg-limits");

@@ -102,8 +102,8 @@ const refusals = [
   ["button on the other side", { f: { submit: { trade: true, side: "sell", base: "BTC", enabled: true } } }, /button says sell/],
   ["button for another market", { f: { submit: { trade: true, side: "buy", base: "GOLD", enabled: true } } }, /button says GOLD/],
   ["button disabled", { f: { submit: { trade: true, side: "buy", base: "BTC", enabled: false } } }, /disabled/],
-  ["loss over $15 with fees", { d: { size: 0.05 }, f: { qty: 0.05, loss: 15 } }, /loss at the stop \$1\d\.\d\d incl\. fees > \$15/],
-  ["Kraken's loss over $15", { f: { loss: 15.2 } }, /> \$15/],
+  ["loss over $15 with fees", { d: { size: 0.05 }, f: { qty: 0.05, loss: 15 }, L: { riskMaxUsd: 15 } }, /loss at the stop \$1\d\.\d\d incl\. fees > \$15/],
+  ["Kraken's loss over $15", { f: { loss: 15.2 }, L: { riskMaxUsd: 15 } }, /> \$15/],
   ["Kraken's loss disagrees with the quantity", { f: { loss: 0.6 } }, /does not match the quantity/],
   ["equity not readable", { a: { equity: null } }, /equity not readable/],
   ["stop would break the $4,880 floor", { a: { equity: 4893, dayStartBalance: 4900 } }, /< \$4880/],
@@ -113,14 +113,19 @@ const refusals = [
   ["over Available to trade", { a: { available: 100 } }, /margin \$240.00 > available \$100.00/],
   ["Available to trade not readable", { a: { available: null } }, /Available to trade" not readable/],
 ];
-for (const [name, patch, re] of refusals) test(`guard refuses: ${name}`, () => {
-  const g = run(patch); assert.equal(g.ok, false, name); assert.ok(g.reasons.some((r) => re.test(r)), `${name}: ${JSON.stringify(g.reasons)}`);
+// Alex 2026-11-22: "trades dont have restriction … you just need to be well positioned". Risk checks only note; positioning refuses.
+const NOTES = new Set(["positions not readable", "stale order", "no market price", "price moved since the decision", "Kraken shows no loss", "loss over $15 with fees", "Kraken's loss over $15", "Kraken's loss disagrees with the quantity", "equity not readable", "stop would break the $4,880 floor", "office day stop hit", "Kraken daily loss", "over the market's leverage", "over Available to trade", "Available to trade not readable"]);
+for (const [name, patch, re] of refusals) test(NOTES.has(name) ? `guard notes but trades: ${name}` : `guard refuses: ${name}`, () => {
+  const g = run(patch);
+  if (NOTES.has(name) && name !== "no market price") { assert.equal(g.ok, true, `${name}: ${JSON.stringify(g.reasons)}`); assert.ok((g.numbers.notes || []).some((r) => re.test(r)), `${name}: ${JSON.stringify(g.numbers.notes)}`); return; }
+  if (name === "no market price") { assert.ok((g.numbers.notes || []).some((r) => re.test(r))); return; } // the USD quantity then cannot be read: positioning decides
+  assert.equal(g.ok, false, name); assert.ok(g.reasons.some((r) => re.test(r)), `${name}: ${JSON.stringify(g.reasons)}`);
 });
 test("settings can never loosen the hard limits", () => {
   const L = limitsOf({ riskMaxUsd: 50, officeFloor: 4000, propDailyLossUsd: 500, dayStopUsd: 400, maxOpen: 5 });
-  assert.equal(L.riskMaxUsd, 15); assert.equal(L.officeFloor, 4850); assert.equal(L.propDailyLossUsd, 150); assert.equal(L.dayStopUsd, 150); assert.equal(L.maxOpen, 1);
+  assert.equal(L.riskMaxUsd, 25); assert.equal(L.officeFloor, 4850); assert.equal(L.propDailyLossUsd, 150); assert.equal(L.dayStopUsd, 150); assert.equal(L.maxOpen, 1);
   assert.equal(limitsOf({}).officeFloor, 4880);
-  assert.equal(run({ d: { size: 0.05 }, f: { qty: 0.05, loss: 15 }, L: { riskMaxUsd: 100 } }).ok, false);
+  assert.equal(run({ d: { size: 0.05 }, f: { qty: 0.05, loss: 15 }, L: { riskMaxUsd: 100 } }).ok, true); // over $15 is a note now
 });
 test("coinQty and worstLoss", () => {
   assert.equal(coinQty({ qty: 0.5, qtyUnit: "GOLD", price: 3500 }, "GOLD"), 0.5);
@@ -138,8 +143,8 @@ test("Alex's sizing: $15 / stop distance fits the guard; one cent more risk does
   const f = { ...F(), page: { kind: "prop", base: "GOLD" }, qty: size, qtyUnit: "GOLD", price, tp: 3508, sl: stop, loss: size * 4, lev: 5, submit: { trade: true, side: "buy", base: "GOLD", enabled: true } };
   const g = checkOrder(d, f, A(), {}, { ...C(), inFlightId: "g1" }); assert.deepEqual(g.reasons, []);
   assert.ok(g.numbers.worst <= 15 && g.numbers.worst > 14.99);
-  const big = checkOrder({ ...d, size: size * 1.01 }, { ...f, qty: size * 1.01, loss: size * 1.01 * 4 }, A(), {}, { ...C(), inFlightId: "g1" });
-  assert.equal(big.ok, false);
+  const big = checkOrder({ ...d, size: size * 1.01 }, { ...f, qty: size * 1.01, loss: size * 1.01 * 4 }, A(), { riskMaxUsd: 15 }, { ...C(), inFlightId: "g1" });
+  assert.equal(big.ok, true); assert.ok(big.numbers.notes.some((r) => /> \$15/.test(r))); // over $15 is a note now
 });
 
 // ---------------- the contract (amethystus/src/contract.js v1) ----------------

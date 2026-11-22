@@ -5,16 +5,19 @@ import { fmt } from "../../supercomputer/engine/src/events.js";
 // Alex's hard limits (amethystus SKILL.md, 2026-11-21). Kraken Prop $5K Advanced: daily loss $150 from the balance at
 // 00:30 UTC, static max drawdown $150 (equity never touches $4,850), fees 0.04% a side. Office buffer: risk per trade
 // $10-15 incl. fees, stop for the day at -$50, never open a trade whose stop could push equity below $4,880.
-// All are settings (rule 36); the Limits dialog clamps riskUsd to 10..15 and never lets a floor go under Kraken's.
+// All are settings (rule 36); the Limits dialog clamps riskUsd to 10..25 and never lets a floor go under Kraken's.
 export const DEFAULT_LIMITS = {
   startBalance: 5000, dayStartBalance: 5000,
   propDailyLossUsd: 150, propFloor: 4850,
-  riskUsd: 15, riskMinUsd: 10, riskMaxUsd: 15, dayStopUsd: 50, officeFloor: 4880,
+  // Alex 2026-11-22: "risk max 25 dollars, positions max out leverage or 80 percent, 2-3 trades per day, btc sol gold"
+  riskUsd: 25, riskMinUsd: 10, riskMaxUsd: 25, dayStopUsd: 75, officeFloor: 4880, maxTradesDay: 3, posPct: 80, trade: ["BTC", "SOL", "GOLD"],
   feePerSide: 0.0004, stopAtr: 1.5, rewardRisk: 2, maxOpen: 1,
   lev: { BTC: 10, ETH: 5, GOLD: 5, other: 2 },
 };
 export function clampLimits(l) {
-  const L = { ...DEFAULT_LIMITS, ...l, lev: { ...DEFAULT_LIMITS.lev, ...(l && l.lev) } };
+  // v2 = Alex's 2026-11-22 numbers: limits saved before them take the new risk, day stop, trades/day, size and markets
+  const old = !(l && l.v === 2) ? { riskUsd: DEFAULT_LIMITS.riskUsd, dayStopUsd: DEFAULT_LIMITS.dayStopUsd, maxTradesDay: DEFAULT_LIMITS.maxTradesDay, posPct: DEFAULT_LIMITS.posPct, trade: DEFAULT_LIMITS.trade } : {};
+  const L = { ...DEFAULT_LIMITS, ...l, ...old, v: 2, riskMaxUsd: DEFAULT_LIMITS.riskMaxUsd, riskMinUsd: DEFAULT_LIMITS.riskMinUsd, lev: { ...DEFAULT_LIMITS.lev, ...(l && l.lev) } };
   L.riskUsd = Math.min(L.riskMaxUsd, Math.max(L.riskMinUsd, +L.riskUsd || L.riskMinUsd));
   L.officeFloor = Math.max(L.propFloor, +L.officeFloor || DEFAULT_LIMITS.officeFloor);
   L.dayStopUsd = Math.min(L.propDailyLossUsd, Math.max(1, +L.dayStopUsd || DEFAULT_LIMITS.dayStopUsd));
@@ -48,13 +51,13 @@ export function riskFact(limits, view, openN) {
 }
 
 // SIZE: stop stopAtr x ATR away; size so that stop + both fees cost at most the budget; capped by the market's leverage.
-// Alex 2026-11-21: big leverage is fine, the stop caps the loss at $15 (fees in): size = risk / stop distance, capped by
+// Alex 2026-11-21: big leverage is fine, the stop caps the loss at $25 (fees in, raised 2026-11-22): size = risk / stop distance, capped by
 // the market's max leverage and by Kraken's shown "Available to trade" (margin = notional / leverage), when the cursor reads it.
 export function sizeFor(price, atr, limits, budget = limits.riskUsd, equity = limits.startBalance, base = "", available = null) {
   if (!(price > 0) || !(atr > 0) || !(budget > 0)) return null;
   const dist = limits.stopAtr * atr, perUnit = dist + price * limits.feePerSide * 2;
   const lev = limits.lev[base] ?? limits.lev.other;
-  const size = Math.min(budget / perUnit, (equity * lev) / price, available > 0 ? (available * lev) / price : Infinity);
+  const size = Math.min(budget / perUnit, (equity * lev) / price, available > 0 ? (available * (limits.posPct ?? 80) / 100) / price : Infinity); // "Available to trade" already includes the leverage
   return { dist, size, notional: size * price, lev, risk: size * perUnit };
 }
 export function sizeFact(market, base, price, atr, limits, budget, equity) {

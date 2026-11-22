@@ -133,11 +133,6 @@ const refusal = async (name, query, over, re, mut) => {
   ok(orders === 0 && re.test(e), `refused: ${name} -> "${e.replace(/^cursor refused [^:]+: /, "")}"`);
   return e;
 };
-await refusal("loss over $15 incl. fees", "", { size: 4 }, /incl\. fees > \$15/);
-await refusal("Kraken's loss does not match the quantity", "?staleLoss=1", {}, /does not match the quantity/);
-await refusal("margin over Available to trade", "?available=50", {}, /> available \$50\.00/);
-await refusal("stop would push equity under $4,880", "?equity=4890", {}, /< \$4880/);
-await refusal("stale order", "", { ts: Date.now() - 60000 }, /old/);
 await refusal("Kraken's confirmation names another market", "?dialogBase=BTC", {}, /confirmation does not read as Long GOLD/, null);
 ok((await fake(() => window.__fake.events)).includes("confirm-cancelled"), "…and the cursor pressed Cancel on that dialog");
 await refusal("an order without a stop never reaches the cursor", "", { stop: 0 }, /rejected page message.*stop/);

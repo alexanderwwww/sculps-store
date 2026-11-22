@@ -14,20 +14,24 @@ const NOW = 1795300000000;
 
 test("limits are clamped to Alex's numbers", () => {
   const c = clampLimits({ riskUsd: 40, officeFloor: 4000, dayStopUsd: 500 });
-  assert.equal(c.riskUsd, 15); assert.equal(c.officeFloor, 4850); assert.equal(c.dayStopUsd, 150);
-  assert.equal(clampLimits({ riskUsd: 2 }).riskUsd, 10);
-  assert.equal(L0.officeFloor, 4880); assert.equal(L0.dayStopUsd, 50); assert.equal(L0.propFloor, 4850); assert.equal(L0.feePerSide, 0.0004);
+  assert.equal(c.riskUsd, 25); assert.equal(c.officeFloor, 4850);
+  assert.equal(clampLimits({ v: 2, riskUsd: 40, dayStopUsd: 500 }).dayStopUsd, 150); assert.equal(clampLimits({ v: 2, riskUsd: 40 }).riskUsd, 25);
+  assert.equal(clampLimits({ v: 2, riskUsd: 2 }).riskUsd, 10);
+  assert.equal(clampLimits({ riskUsd: 15, riskMaxUsd: 15 }).riskUsd, 25, "limits saved before 2026-11-22 take the new $25");
+  assert.equal(L0.maxTradesDay, 3); assert.equal(L0.posPct, 80); assert.deepEqual(L0.trade, ["BTC", "SOL", "GOLD"]);
+  assert.equal(L0.officeFloor, 4880); assert.equal(L0.dayStopUsd, 75); assert.equal(L0.propFloor, 4850); assert.equal(L0.feePerSide, 0.0004);
 });
 
 test("risk: day stop at -$50, never a stop that could reach $4,880, never two open", () => {
   assert.equal(riskCheck(L0, view(5000), 0).ok, true);
-  assert.equal(riskCheck(L0, view(5000), 0).budget, 15);
-  assert.match(riskCheck(L0, view(4950), 0).block, /day stop/);
-  assert.equal(riskCheck(L0, view(4951), 0).ok, true);
+  assert.equal(riskCheck(L0, view(5000), 0).budget, 25);
+  assert.match(riskCheck(L0, view(4925), 0).block, /day stop/);
+  assert.equal(riskCheck(L0, view(4926), 0).ok, true);
   // a new day after losses: equity 4,888 -> only $8 above the floor: below the $10 minimum risk, blocked
   assert.match(riskCheck(L0, view(4888, 4888), 0).block, /left above/);
-  assert.equal(riskCheck(L0, view(4895, 4895), 0).budget, 15, "Alex 2026-11-21: $15 risk per trade by default");
-  assert.equal(riskCheck(clampLimits({ riskUsd: 10 }), view(4895, 4895), 0).budget, 10);
+  assert.equal(riskCheck(L0, view(4895, 4895), 0).budget, 15, "only $15 room to the floor");
+  assert.equal(riskCheck(L0, view(5000, 5000), 0).budget, 25, "Alex 2026-11-22: $25 risk per trade");
+  assert.equal(riskCheck(clampLimits({ v: 2, riskUsd: 10 }), view(4895, 4895), 0).budget, 10);
   assert.equal(riskCheck(clampLimits({ riskUsd: 15 }), view(4892, 4892), 0).budget, 12, "budget shrinks to the room above the floor");
   assert.match(riskCheck(L0, view(5000), 1).block, /open/);
   const est = accountView(L0, newLedger(), null); assert.equal(est.equity, 5000); assert.equal(est.estimated, true);
@@ -53,7 +57,7 @@ test("CHIEF stands aside on every missing piece, and says why", () => {
   const cases = [
     [{ office: "STOPPED" }, /stopped/], [{ office: "PAUSED" }, /Alex trades by hand/], [{ pred: null }, /waiting/],
     [{ band: null }, /never tested/], [{ band: { edge: false, valid: { hit: 0.55 } } }, /no measured edge/],
-    [{ risk: riskCheck(L0, view(4940), 0) }, /day stop/], [{ flow: { net: 0, n: 0 } }, /no whale/],
+    [{ risk: riskCheck(L0, view(4920), 0) }, /day stop/], [{ flow: { net: 0, n: 0 } }, /no whale/],
   ];
   for (const [o, re] of cases) { const d = chiefDecide(base(o)); assert.equal(d.side, "none"); assert.match(d.why, re); assert.deepEqual(validate(envelope("page", "decision", d), "page"), []); }
   const b = base(); assert.notEqual(b.pred.direction, 0, "fixture gives a direction");
@@ -66,7 +70,7 @@ test("CHIEF trades only when everything agrees, inside the limits, as a valid or
   assert.equal(d.side, b.pred.direction > 0 ? "buy" : "sell");
   assert.deepEqual(validate(envelope("page", "decision", d), "page"), []);
   const dist = Math.abs(d.refPrice - d.stop), loss = d.size * (dist + d.refPrice * L0.feePerSide * 2);
-  assert.ok(loss <= 15 + 0.01, `loss at stop ${loss}`);
+  assert.ok(loss <= 25 + 0.01, `loss at stop ${loss}`);
   assert.ok(5000 - loss >= L0.officeFloor);
   assert.ok(Math.abs(d.target - d.refPrice) >= dist * L0.rewardRisk - 1e-6, "target at least 2R");
   // one news vote against is outvoted by GROK for: still trades
@@ -97,6 +101,6 @@ test("size = $15 / stop distance, capped by leverage and by Kraken's Available t
   const L = clampLimits({});
   const s = sizeFor(3500, 2, L, 15, 5000, "GOLD"); // stop 3 away: 15 / (3 + 2.8) = 2.586 GOLD, notional $9,052 < 5x equity
   assert.ok(Math.abs(s.risk - 15) < 1e-9 && s.size > 2.5);
-  const capped = sizeFor(3500, 2, L, 15, 5000, "GOLD", 1000); // only $1,000 available at 5x: notional <= $5,000
-  assert.ok(Math.abs(capped.notional - 5000) < 1e-6 && capped.risk < 15);
+  const capped = sizeFor(3500, 2, L, 15, 5000, "GOLD", 1000); // Alex 2026-11-22: at most 80% of Available to trade (it already includes leverage)
+  assert.ok(Math.abs(capped.notional - 800) < 1e-6 && capped.risk < 15);
 });
