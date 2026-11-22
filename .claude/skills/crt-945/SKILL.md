@@ -1,0 +1,31 @@
+---
+name: crt-945
+description: The CRT 9:45 one-trade-a-day setup (previous 4H candle range, sweep, back inside, trade at 09:46 New York = 16:46 Athens) from the reel Alex sent 23 Nov 2026, tested, with the daily call script. Load for day trading, "one trade per day", CRT, 9:45, the daily BTC or gold call.
+---
+# CRT 9:45, one trade a day (Alex, 23 Nov 2026: "Learn how to do this. And you gonna do it everyday. Only one trade per day on
+# daytrading. That's it. Also on Bitcoin one trade per day … the sure one, without slip, without guessing, without bugs.
+# Cause you will either gonna win or you gonna stop loss.")
+
+## The reel (Instagram, "CRT Overlay 2 by TheTimeless1", comment-for-access funnel = marketing)
+Previous 4H candle's high and low. On the 2m chart: if price takes the low first, bias long; if it takes the high, bias short.
+Enter only after 09:45 New York (the 09:46 candle), target the far side of the 4H candle, stop beyond the sweep. In and out in ~15 min.
+
+## Test (backtest.py, Yahoo 2m, ~19 sessions per market, costs in)
+| rule | NQ | ES | Gold | BTC |
+|---|---|---|---|---|
+| exactly as the reel | −0.14R | −0.41R | −0.09R | −0.34R |
+| + 09:45 close back INSIDE the 4H range | −0.13R (6) | **+0.23R (7)** | **+0.23R (6)** | **+0.79R (7)** |
+Verdict: the reel's version loses. The sweep **that closes back inside the range** (the real Candle Range Theory idea) is
+positive on ES, gold and BTC, but on 6–7 trades only: not proven. So it runs every weekday, paper first, one trade, and every
+result is logged below until 20+ trades decide it.
+
+## Daily routine (scheduled weekdays 16:46 Athens)
+1. `python3 .claude/skills/crt-945/today.py PF_XBTUSD PF_XAUUSD` (Kraken's own candles). `call` null = no trade today, say why.
+2. A call: paper trade it on TradingView at once (same entry/stop/target), and send Alex the Kraken call in chat:
+   side, entry, stop, target, R, size = his risk room ÷ stop distance. Kraken is Alex's (he places it himself).
+3. Win or stop, nothing in between, no moving the stop. One trade per day, then done.
+4. Log the result in the table below.
+
+## Results log
+| date | market | side | R |
+|---|---|---|---|
