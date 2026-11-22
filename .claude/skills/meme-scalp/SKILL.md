@@ -22,3 +22,9 @@ does not exist in this data; the cost is the enemy, not the entry.
 3. One click each way, prepared before the entry (the MCAT exit cost ~10% because the sell took minutes).
 4. Log every trade (drifting/scalp-log.md GMGN section); rerun backtest.py weekly with more pools before sizing up.
 5. G1 (MCAT, 22 Nov): chased a +15% bounce in a dumping coin with 1%/1% tax: −40% net. That is what rule 1-2 forbid.
+
+## Alex's exit (22 Nov 23:40): "take 10%, 20%, 30%, 40% … if you can take 10,000% do it" — tested the same night
+Ladder: sell 25% at +10%, 25% at +20%, 25% at +40%, rest on a 20% trailing stop; stop −10%, moved to break-even after the
+first step. On the same 26 pools: deep dip −4.4%/trade (19), momentum −2.7% (128), random −4.3% (357). The ladder catches
+runners (best +36% net) but the 5% round trip still decides. Used live as Alex's exit, at the smallest size, on deep dips
+only, with 0%-tax coins; the scalp log decides after 30 trades.

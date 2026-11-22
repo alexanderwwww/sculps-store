@@ -29,6 +29,19 @@ def sim(C, i, tp, sl, hold=24):
         if l <= e * (1 - sl): return -sl - COST
         if h >= e * (1 + tp): return tp - COST
     return C[min(len(C) - 1, i + hold)][4] / e - 1 - COST
+def ladder(C, i, sl=0.10, steps=((0.10, 0.25), (0.20, 0.25), (0.40, 0.25)), trail=0.20, hold=72):
+    # Alex: take profit in steps (10%, 20%, 40% …), let the rest run with a trailing stop (a 10,000% runner stays in)
+    e = C[i + 1][1] if i + 1 < len(C) else None
+    if not e: return None
+    left, got, peak, stop, k0 = 1.0, 0.0, e, e * (1 - sl), i + 1
+    nxt = list(steps)
+    for k in range(k0, min(len(C), k0 + hold)):
+        t, o, h, l, c, v = C[k]
+        if l <= stop: return got + left * (stop / e - 1) - COST
+        while nxt and h >= e * (1 + nxt[0][0]): g, f = nxt.pop(0); got += f * g; left -= f; stop = max(stop, e)  # after the first step the stop goes to break-even
+        peak = max(peak, h)
+        if not nxt: stop = max(stop, peak * (1 - trail))
+    return got + left * (C[min(len(C) - 1, k0 + hold - 1)][4] / e - 1) - COST
 RULES = {
   "dip-and-hold (1h -20%, 5m green, vol up)": lambda C, i: C[i][4] < C[i - 12][4] * 0.80 and C[i][4] > C[i][1] * 1.02 and C[i][5] > statistics.mean(x[5] for x in C[i - 12:i]) and C[i - 1][4] > C[i - 1][1] * 0.0,
   "deep dip -35% then 2 green 5m": lambda C, i: C[i][4] < max(x[2] for x in C[i - 24:i]) * 0.65 and C[i][4] > C[i][1] and C[i - 1][4] > C[i - 1][1],
@@ -51,9 +64,14 @@ for addr, name, liq in pools:
                 for e in EXITS:
                     x = sim(C, i, *e)
                     if x is not None: res[(r, e)].append(x)
+                x = ladder(C, i)
+                if x is not None: res.setdefault((r, "ladder"), []).append(x)
                 i += 12  # one trade per hour per coin per rule
             else: i += 1
 print(f"{n} pools, cost {COST*100:.0f}% round trip")
+for r in RULES:
+    x = res.get((r, "ladder"), [])
+    if x: print(f"{r:45s} LADDER 10/20/40% + trail 20%, stop -10% -> break-even: {len(x):4d} trades, win {sum(1 for v in x if v>0)/len(x):4.0%}, avg {statistics.mean(x)*100:+5.1f}% net, best {max(x)*100:+.0f}%")
 for r in RULES:
     for e in EXITS:
         x = res[(r, e)]
