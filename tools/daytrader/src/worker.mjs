@@ -26,6 +26,49 @@ async function runKalshi(env){
     const rets=c.slice(1).map((x,i)=>Math.log(x.c/c[i].c)); const vol=Math.sqrt(rets.reduce((a,r)=>a+r*r,0)/Math.max(1,rets.length));
     const p5=c.length>5?c[c.length-6].c:px; await kalshiTick(k,s,{getJSON,price:px,vol1m:vol,move5:(px-p5)/p5,nowSec:now}); s.px=px; s.err=null; }catch(e){ s.err=String(e.message||e); } s.last=now; all[k]=s; }));
   await env.KV.put("kalshi",JSON.stringify(all)); return all; }
+// Insider watch (Alex 2026-11-22: "watch him always on long positions"). The list is read live from the office's published
+// proof file (rule 36). Every minute: each Hyperliquid wallet's account value and positions; a change of $5M+ or a dead
+// wallet coming back to life is recorded as an event. Information only, never an entry.
+const INSIDERS_URL = "https://supercomputer-office.gardenbuddystore.workers.dev/supercomputer/engine/proof/insider-wallets.json";
+async function hlInfo(body){ const r=await fetch("https://api.hyperliquid.xyz/info",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}); if(!r.ok) throw new Error("hl "+r.status); return r.json(); }
+async function runInsiders(env){
+  let list=(await env.KV.get("ins_list","json"))||null;
+  if(!list||Date.now()-list.at>3600e3){ try{ const j=await (await fetch(INSIDERS_URL)).json(); list={at:Date.now(),w:(j.wallets||[]).filter(w=>w.address&&w.chain==="hyperliquid").map(w=>({a:w.address,label:String(w.label||"").slice(0,80)}))}; await env.KV.put("ins_list",JSON.stringify(list)); }catch(e){ if(!list) return; } }
+  const last=(await env.KV.get("ins_last","json"))||{}, events=(await env.KV.get("ins_events","json"))||[];
+  // Alex: "he changed wallet ... scan the market for those people". Any Hyperliquid wallet the 24/7 watcher saw fill $1M+
+  // is checked once; if it holds $25M+ it joins the watch as "new big", with how fresh the wallet is.
+  const big=(await env.KV.get("ins_big","json"))||[]; let after=+(await env.KV.get("ins_after"))||0;
+  try{
+    const ev=await (await fetch(`https://supercomputer-watcher.gardenbuddystore.workers.dev/events?source=hyperliquid&after=${after}&limit=200`)).json();
+    const seen=new Set([...list.w.map(w=>w.a),...big.map(w=>w.a)]); const cand=[];
+    for(const e of ev.events||[]){ after=Math.max(after,+e.id||0); if(e.sizeUsd>=1e6&&e.wallet&&!seen.has(e.wallet)&&!cand.includes(e.wallet)) cand.push(e.wallet); }
+    await env.KV.put("ins_after",String(after));
+    for(const a of cand.slice(0,8)){ try{
+      const c=await hlInfo({type:"clearinghouseState",user:a}); const ps=(c.assetPositions||[]).map(p=>p.position).filter(q=>+q.positionValue>0);
+      const tot=ps.reduce((t,q)=>t+(+q.positionValue),0); if(tot<25e6) continue;
+      let fresh=""; try{ const l=await hlInfo({type:"userNonFundingLedgerUpdates",user:a,startTime:Date.now()-30*86400e3}); const dep=l.find(x=>x.delta&&x.delta.type==="deposit"); if(dep) fresh=` · deposit ${Math.round((Date.now()-dep.time)/86400e3)}d ago`; }catch(e){}
+      const top=ps.sort((x,y)=>y.positionValue-x.positionValue).slice(0,3).map(q=>`${+q.szi>0?"LONG":"SHORT"} ${q.coin} $${(q.positionValue/1e6).toFixed(1)}M`).join(", ");
+      big.unshift({a,label:`new big wallet${fresh}`,at:Date.now()}); events.unshift({at:Date.now(),a,label:"new big wallet",m:`${top} (account $${(c.marginSummary.accountValue/1e6).toFixed(1)}M${fresh})`});
+    }catch(e){} }
+  }catch(e){}
+  await env.KV.put("ins_big",JSON.stringify(big.slice(0,25)));
+  for(const w of [...list.w,...big.slice(0,25)]){ try{
+    const c=await hlInfo({type:"clearinghouseState",user:w.a});
+    const pos={}; for(const p of c.assetPositions||[]){ const q=p.position; pos[q.coin]={side:+q.szi>0?"long":"short",usd:Math.round(+q.positionValue)}; }
+    const now={value:Math.round(+c.marginSummary.accountValue),pos}, before=last[w.a];
+    if(before){
+      const say=(m)=>events.unshift({at:Date.now(),a:w.a,label:w.label,m});
+      if(before.value<1e6&&now.value>=1e6) say(`funded again: account $${(now.value/1e6).toFixed(1)}M`);
+      for(const k of new Set([...Object.keys(before.pos),...Object.keys(now.pos)])){
+        const b=before.pos[k]||{usd:0,side:null}, n=now.pos[k]||{usd:0,side:null};
+        const bs=b.side==="short"?-b.usd:b.usd, ns=n.side==="short"?-n.usd:n.usd;
+        if(Math.abs(ns-bs)>=5e6) say(`${k}: ${b.side?`${b.side} $${(b.usd/1e6).toFixed(1)}M`:"none"} -> ${n.side?`${n.side} $${(n.usd/1e6).toFixed(1)}M`:"closed"}`);
+      }
+    }
+    last[w.a]=now;
+  }catch(e){} }
+  await env.KV.put("ins_last",JSON.stringify(last)); await env.KV.put("ins_events",JSON.stringify(events.slice(0,50)));
+}
 async function runFive(env){
   const all=(await env.KV.get("five3","json"))||{}; const now=Math.floor(Date.now()/1000);
   await Promise.all(Object.keys(COINS).map(async k=>{ const s=all[k]||freshFive(); try{ const [cs,px]=await Promise.all([candles(k),ticker(k)]); const c=cs.filter(x=>x.t+60<=now).slice(-70); const live=Math.floor(now/60)*60; if(px>0&&(!c.length||c.at(-1).t<live)) c.push({t:live,o:c.at(-1)?.c??px,c:px,h:px,l:px}); fiveTick(s,c,now); s.err=null; }catch(e){ s.err=String(e.message||e); } all[k]=s; }));
@@ -106,7 +149,7 @@ function kv(env) {
 const withKV = env => (env.KV ? env : { ...env, KV: kv(env) });
 
 export default {
-  async scheduled(e, env0, ctx) { const env = withKV(env0); ctx.waitUntil((async()=>{ for(let i=0;i<6;i++){ try{ await runPoly(env); }catch(e){} if(i<5) await new Promise(r=>setTimeout(r,9000)); } })()); ctx.waitUntil(runFive(env)); if (new Date(e.scheduledTime).getUTCMinutes() % 5 === 0) ctx.waitUntil(run(env)); },
+  async scheduled(e, env0, ctx) { const env = withKV(env0); ctx.waitUntil((async()=>{ for(let i=0;i<6;i++){ try{ await runPoly(env); }catch(e){} if(i<5) await new Promise(r=>setTimeout(r,9000)); } })()); ctx.waitUntil(runFive(env)); ctx.waitUntil(runInsiders(env).catch(()=>{})); if (new Date(e.scheduledTime).getUTCMinutes() % 5 === 0) ctx.waitUntil(run(env)); },
   async fetch(req, env0) {
     const env = withKV(env0);
     const u = new URL(req.url);
@@ -122,6 +165,7 @@ export default {
       if (u.pathname === "/agent/result" && req.method === "POST") { res.unshift({ at: Date.now(), ...JSON.parse(await req.text()) }); await env.KV.put("agentr", JSON.stringify(res.slice(0, 20))); return new Response("{}", { headers: cors }); }
       if (u.pathname === "/agent/results") return new Response(JSON.stringify({ seen: +(await env.KV.get("agentseen")) || 0, results: res }), { headers: cors });
       return new Response("{}", { status: 404, headers: cors }); }
+    if (u.pathname === "/insiders") return new Response(JSON.stringify({ list: (await env.KV.get("ins_list","json")), now: (await env.KV.get("ins_last","json")), events: (await env.KV.get("ins_events","json"))||[] }), { headers: { "access-control-allow-origin": "*", "content-type": "application/json" } });
     if (u.pathname === "/diag") { const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
       if (req.method === "OPTIONS") return new Response(null, { headers: cors });
       if (req.method === "POST") { const list = (await env.KV.get("diag", "json")) || []; list.unshift(JSON.parse(await req.text())); await env.KV.put("diag", JSON.stringify(list.slice(0, 10))); return new Response("{}", { headers: cors }); }
