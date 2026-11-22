@@ -1,3 +1,4 @@
+// ΑΠΟΛΛΩΝ
 // The drawn glass cursor + the bottom-left widget, in one closed-off shadow root. pointer-events: none everywhere
 // except the widget itself, so Alex's own mouse keeps working on Kraken. Look: tools/supercomputer/design-ref-cursor.png
 // (6 states) and design-ref-widget.png (bar + clean-profit card), both approved by Alex.

@@ -1,3 +1,4 @@
+// ΑΠΟΛΛΩΝ
 // Content script on pro.kraken.com: the drawn glass cursor, the widget, Esc, and the pilot. It acts only on the two
 // trade pages (/app/trade/<x> and /prop/account/<id>/trade/<x>); on any other Kraken page it does nothing at all.
 import { CONFIG } from "./config.js";

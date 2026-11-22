@@ -1,3 +1,4 @@
+// ΑΠΟΛΛΩΝ
 // The in-page cursor executor (engine/src/executor/executor.js interface) and the pilot that runs one CHIEF order
 // through Kraken's own form: side tab -> Market -> quantity -> TP/SL -> re-read -> guard -> Long/Short -> fill.
 // Every step checks the halt flag; Esc / Pause / Stop set it and the next frame stops. Nothing here clicks anything

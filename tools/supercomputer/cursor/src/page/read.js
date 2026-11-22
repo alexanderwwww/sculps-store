@@ -1,3 +1,4 @@
+// ΑΠΟΛΛΩΝ
 // Reads Kraken's page. Selectors are the ones found on the REAL pro.kraken.com order form (STATUS.md); label text is
 // used next to them so a moved field is found by what it says, not by position.
 import { num, qtyUnit, sideOf, parseSubmit, parsePnl, parseLossLine, parseLeverage, pageOf, parsePositions, isForbidden } from "../lib/parse.js";

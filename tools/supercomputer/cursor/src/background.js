@@ -1,3 +1,4 @@
+// ΑΠΟΛΛΩΝ
 // Service worker: the switchboard between the office page (amethystus, contract v1) and the Kraken tab(s).
 //   office port(s)  <- content script relay (office.js) or chrome.runtime.connect from the page (externally_connectable)
 //   kraken port(s)  <- kraken.js on pro.kraken.com trade pages

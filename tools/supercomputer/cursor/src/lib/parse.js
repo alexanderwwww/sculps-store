@@ -1,3 +1,4 @@
+// ΑΠΟΛΛΩΝ
 // Pure text parsers for what Kraken Pro shows. No DOM here, so every one is unit-tested.
 // Shapes come from the REAL pro.kraken.com order form (opened signed out, 2026-11-21, see STATUS.md and proof/):
 //   tabs   [data-testid=buy-tab] "Buy" | "Long", [data-testid=sell-tab] "Sell" | "Short" (aria-selected="true" = active)

@@ -1,3 +1,4 @@
+// ΑΠΟΛΛΩΝ
 // The guard: the last word before the cursor presses Kraken's Long/Short button. Pure, so every refusal is unit-tested.
 // It re-reads what the FORM shows (never what we typed) and refuses unless it is exactly the CHIEF's order and the
 // money limits hold. Limits (amethystus SKILL.md + Alex 2026-11-21): loss per trade <= $15 INCLUDING fees, fees 0.04%
