@@ -48,3 +48,9 @@ The research (amethystus SKILL.md, "Research verdict") found no rule that beats 
   account later: size follows the account read on the page (80% of available, risk read from the stop), never a fixed number.
 - Day trading starts 23 Nov 2026: each morning a plan (overnight whale moves, the day's levels, the half-day high/low
   window 16:00-19:00 Athens) is sent to him before the US session, then trades run on Ninja's side all day.
+
+## Alex's coin preferences
+- No Dogecoin (Alex 2026-11-22: "so fucking stupid is the Dogecoin … I hate Dogecoin"). The P5 DOGE paper short was the
+  last; never pick DOGE again. BTC, SOL, ETH, XRP and gold are fine.
+- Big paper size is fine (Alex: "when the size is 500, 500 down is nothing"): judge a big position by its stop, not by
+  the first wiggle.
