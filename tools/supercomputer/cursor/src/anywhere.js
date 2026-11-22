@@ -7,9 +7,10 @@ import { startSignals } from "./page/signals.js";
 import { Overlay } from "./page/overlay.js";
 import { setValue, press } from "./page/hands.js";
 import { CONFIG } from "./config.js";
+import { startLine } from "./page/line.js";
 const BUILD = CONFIG.build;
 
-const AGENT = "https://daytrader.gardenbuddystore.workers.dev/agent";
+
 const HOST = location.host;
 const txt = (e) => (e.innerText || e.textContent || e.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim();
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -77,16 +78,10 @@ function miniBar() {
   r.querySelector(".x").addEventListener("click", () => { h.remove(); try { localStorage.setItem("sc-mini-hidden", "1"); } catch {} });
   try { if (localStorage.getItem("sc-mini-hidden") === "1") h.remove(); } catch {}
 }
-let SIG = null; const DONE = new Set();
+let SIG = null;
 if (!window.__scAnywhere && window.top === window) {
   window.__scAnywhere = true;
   try { SIG = startSignals(); } catch {}
   try { miniBar(); } catch {}
-  setInterval(async () => { // the same line on every tab (Alex: "the same cursor works on every tab and you just command it")
-    try {
-      const c = await (await fetch(`${AGENT}/next?host=${encodeURIComponent(HOST)}&build=${BUILD}`)).json(); if (!c || DONE.has(c.id)) return; DONE.add(c.id); // each command runs once
-      let out; try { out = await run(c); } catch (e) { out = { error: String((e && e.message) || e) }; }
-      await fetch(`${AGENT}/result`, { method: "POST", body: JSON.stringify({ id: c.id, type: c.type, host: HOST, ...out }) });
-    } catch {}
-  }, 2000);
+  startLine({ host: HOST, build: BUILD, run }); // the same line on every tab (Alex: "the same cursor works on every tab and you just command it")
 }

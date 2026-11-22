@@ -8,13 +8,13 @@ import { makePilot } from "./page/pilot.js";
 import { openDialog, applyMap, els, readForm, readAccount, outline, isOn } from "./page/read.js";
 import { setValue, press } from "./page/hands.js";
 import { startSignals } from "./page/signals.js";
+import { startLine } from "./page/line.js";
 const MAP_URL = "https://supercomputer-office.gardenbuddystore.workers.dev/cursor-map.json";
 const loadMap = () => fetch(MAP_URL + "?t=" + Date.now()).then((r) => r.json()).then(applyMap).catch(() => {});
 loadMap(); setInterval(loadMap, 60000);
 
 // Agent line (Alex, 2026-11-22): Claude reads this page and prepares the form from the cloud. It can NEVER press
 // the Buy/Sell submit button: real orders come only from the office, through the pilot and its money guard.
-const AGENT = "https://daytrader.gardenbuddystore.workers.dev/agent";
 const agentDump = () => ({ url: location.pathname, form: readForm(document), account: readAccount(document), outline: outline(document, 12000) });
 async function agentRun(c) {
   const E = els(document);
@@ -59,13 +59,7 @@ async function agentRun(c) {
 }
 // Whale signals (Ninja + Tier wallets) as Apple-style cards and a strip of squares; information only.
 let SIG = null; if (/\/trade\//.test(location.pathname)) { try { SIG = startSignals(); } catch {} }
-if (/\/trade\//.test(location.pathname)) setInterval(async () => {
-  try {
-    const c = await (await fetch(`${AGENT}/next?host=pro.kraken.com&build=${CONFIG.build}`)).json(); if (!c) return;
-    let out; try { out = await agentRun(c); } catch (e) { out = { error: String(e && e.message || e) }; }
-    await fetch(`${AGENT}/result`, { method: "POST", body: JSON.stringify({ id: c.id, type: c.type, ...out }) });
-  } catch {}
-}, 2000);
+if (/\/trade\//.test(location.pathname)) startLine({ host: "pro.kraken.com", build: CONFIG.build, run: agentRun }); // pushed, works in a background tab
 
 if (!window.__scAutopilot) {
   window.__scAutopilot = true;

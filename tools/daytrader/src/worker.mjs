@@ -191,20 +191,38 @@ export class Store {
     return new Response("{}", { status: 400 });
   }
 }
-// The agent line (Alex 2026-11-22: "no bugs, fix all, sharp machine"). Its own Durable Object, so every step is atomic:
-// a command is delivered once, to the newest build of the right host, and never late (older than its ttl, default 30 s,
-// it is dropped). Before this the queue was read-modify-written from several requests and commands were lost.
-// A running Durable Object keeps its old code after a deploy (proven 2026-11-22: the Store and this Line both answered with
-// the previous code for minutes after wrangler deploy, because the tabs poll every 2 s and the object never goes idle).
-// So each code change bumps LINE_VER, and the line lives in the object named for that version: new code, fresh object.
-const LINE_VER = 4;
+// The agent line (Alex 2026-11-22: "no bugs, fix all, sharp machine"). Its own Durable Object, so every step is atomic.
+// Tabs hold a WebSocket to it and commands are PUSHED the moment they arrive: a background tab answers at once (Chrome runs
+// a hidden tab's timers about once a minute, so polling alone left commands to expire). Tabs without a socket still poll.
+// A command goes to the newest build of its host (latest connection on a tie), once, and is dropped after its ttl (30 s).
+// A running Durable Object keeps its old code after a deploy (proven 2026-11-22), so every change to this class bumps
+// LINE_VER and the line lives in the object named for that version.
+const LINE_VER = 5;
 export class Line {
-  constructor(state) { this.st = state.storage; }
+  constructor(state) { this.state = state; this.st = state.storage; try { state.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); } catch {} }
   async j(k, d) { const v = await this.st.get(k); return v === undefined ? d : v; }
+  pick(host) { // the newest build's socket for this host, latest connection on a tie
+    let best = null, bb = null;
+    for (const ws of this.state.getWebSockets(host)) { const a = ws.deserializeAttachment() || {}; if (!bb || a.build > bb.build || (a.build === bb.build && a.at > bb.at)) { best = ws; bb = a; } }
+    return best;
+  }
+  async deliver(host) { // push every live queued command for this host down its socket
+    const ws = this.pick(host); if (!ws) return 0; const now = Date.now();
+    const q = await this.j("q", []), keep = []; let n = 0;
+    for (const c of q) { if (now - c.at >= (c.ttl || 30) * 1000) continue; if (c.host === host) { try { ws.send(JSON.stringify(c)); n++; continue; } catch {} } keep.push(c); }
+    if (n || keep.length !== q.length) await this.st.put("q", keep); return n;
+  }
   async fetch(req) {
+    if (req.headers.get("Upgrade") === "websocket") {
+      const u = new URL(req.url), host = u.searchParams.get("host") || "pro.kraken.com", build = +u.searchParams.get("build") || 0;
+      const pair = new WebSocketPair(), [client, server] = Object.values(pair);
+      this.state.acceptWebSocket(server, [host]); server.serializeAttachment({ host, build, at: Date.now() });
+      await this.st.put("seen:" + host, Date.now()); await this.deliver(host);
+      return new Response(null, { status: 101, webSocket: client });
+    }
     const { op, host, build, val } = await req.json(), now = Date.now();
     if (op === "ver") return Response.json({ ver: LINE_VER });
-    if (op === "push") { const q = await this.j("q", []); q.push(val); await this.st.put("q", q.slice(-50)); return Response.json({ ok: true }); }
+    if (op === "push") { const q = await this.j("q", []); q.push(val); await this.st.put("q", q.slice(-50)); const pushed = await this.deliver(val.host); return Response.json({ ok: true, pushed: pushed > 0 }); }
     if (op === "next") {
       const mx = await this.j("max:" + host, { build: 0, at: 0 }), stale = now - mx.at > 120e3;
       if (build < mx.build && !stale) return Response.json({ c: null, older: true });
@@ -213,11 +231,22 @@ export class Line {
       const c = i >= 0 ? live.splice(i, 1)[0] : null; if (c || live.length !== q.length) await this.st.put("q", live);
       return Response.json({ c });
     }
-    if (op === "result") { const r = await this.j("r", []); r.unshift(val); await this.st.put("r", r.slice(0, 40)); return Response.json({ ok: true }); }
-    if (op === "results") return Response.json({ results: await this.j("r", []), seen: await this.j("seen:pro.kraken.com", 0), seenTV: await this.j("seen:www.tradingview.com", 0), seenHL: await this.j("seen:app.hyperliquid.xyz", 0) });
+    if (op === "result") { await this.result(val); return Response.json({ ok: true }); }
+    if (op === "results") {
+      const live = {}; for (const ws of this.state.getWebSockets()) { const a = ws.deserializeAttachment() || {}; (live[a.host] = live[a.host] || []).push(a.build); }
+      return Response.json({ results: await this.j("r", []), live, seen: await this.j("seen:pro.kraken.com", 0), seenTV: await this.j("seen:www.tradingview.com", 0), seenHL: await this.j("seen:app.hyperliquid.xyz", 0) });
+    }
     return Response.json({ error: "unknown op " + op }, { status: 400 });
   }
+  async result(val) { const r = await this.j("r", []); r.unshift(val); await this.st.put("r", r.slice(0, 40)); }
+  async webSocketMessage(ws, msg) {
+    const a = ws.deserializeAttachment() || {}; await this.st.put("seen:" + a.host, Date.now());
+    let v = null; try { v = JSON.parse(msg); } catch {} if (v && v.id) await this.result({ at: Date.now(), ...v });
+  }
+  async webSocketClose(ws, code) { try { ws.close(code === 1005 ? 1000 : code); } catch {} }
+  async webSocketError() {}
 }
+
 function kv(env) {
   const stub = env.STORE.get(env.STORE.idFromName("main"));
   const call = b => stub.fetch("https://store/", { method: "POST", body: JSON.stringify(b) }).then(r => r.json());
@@ -247,6 +276,7 @@ export default {
       if (u.pathname === "/agent/result" && req.method === "POST") { await L({ op: "result", val: { at: Date.now(), ...JSON.parse(await req.text()) } }); return out({}); }
       if (u.pathname === "/agent/results") return out(await L({ op: "results" }));
       if (u.pathname === "/agent/ver") return out(await L({ op: "ver" }));
+      if (u.pathname === "/agent/ws") return line.fetch(new Request("https://line/ws" + u.search, req));
       return new Response("{}", { status: 404, headers: cors }); }
     // Armed orders for the office (Alex 2026-11-22: "set it at 62" / "lets try"). The office polls, fires once when the
     // price condition is met, and reports back. Open CORS (rule 34).
