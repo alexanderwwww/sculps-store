@@ -83,3 +83,11 @@ The research (amethystus SKILL.md, "Research verdict") found no rule that beats 
   trig_01GNzJ45HaWKiBn372sDfeXp), the 09:12 morning plan, and one-off jobs (gold at 01:02).
 - On a wake: read /learn and the positions in one query each, act, reply in one or two lines. Never re-read big files or
   re-run backtests that the learner already covers.
+
+## Alex's scalping mode, latest (22 Nov 2026, 21:35 Athens) — overrides the 2% / 4% room rule for the real Hyperliquid account
+"go for full money and full leverage and scalp" … "scalp both long and short and always take profits, at this stage we
+need to collect on all these waves" … "only way to gain".
+- Real Hyperliquid: the whole available margin at max leverage (BTC 40x), both directions, quick take-profit (~0.8%),
+  tight stop (~0.4%), the stop ALWAYS inside the liquidation price, re-set TP/SL after every size change.
+- Take the profit at the target every time, then the next wave: long or short, whichever way the last sweep/whale says.
+- Warned once (21:35): at 40x liquidation is ~1.25% away and fees are ~0.25R per scalp. He chose it; do it well.
