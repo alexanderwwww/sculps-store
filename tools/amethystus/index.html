@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>SUPERCOMPUTER office</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,23 +11,52 @@
 </head>
 <body>
 <div class="harness-banner">TEST HARNESS · fake extension · nothing here is a real trade</div>
-<main id="stage">
-  <canvas id="office" aria-label="The SUPERCOMPUTER office: seven desks, the chief, the live wall chart"></canvas>
-  <div id="overlay">
-    <nav id="ticker" class="ov" aria-label="Markets"></nav>
-    <div id="wall-labels"></div>
-    <div id="statusline" class="ov"></div>
-    <div id="menubox" class="ov win">
-      <div id="menu" role="menu"></div>
-      <div class="rule"></div>
-      <div class="np-label">Net profit</div>
-      <div id="netprofit">$0.00</div>
+<div id="backdrop"></div>
+<main id="world">
+  <section id="stage" class="room" data-room="office">
+    <canvas id="office" aria-label="The SUPERCOMPUTER office: seven desks, the chief, the live wall chart"></canvas>
+    <div id="overlay">
+      <nav id="ticker" class="ov" aria-label="Markets"></nav>
+      <div id="wall-labels"></div>
+      <div id="statusline" class="ov"></div>
+      <div id="menubox" class="ov win">
+        <div id="menu" role="menu"></div>
+        <div class="rule"></div>
+        <div class="np-label">Net profit</div>
+        <div id="netprofit">$0.00</div>
+      </div>
+      <div id="dialog" class="ov win"><p><b id="dlg-who"></b><span id="dlg-text"></span></p><i class="more">▼</i></div>
+      <div id="hits"></div>
     </div>
-    <div id="dialog" class="ov win"><p><b id="dlg-who"></b><span id="dlg-text"></span></p><i class="more">▼</i></div>
-    <div id="hits"></div>
-  </div>
+  </section>
+  <section id="radar-room" class="room" data-room="radar">
+    <canvas id="radar" aria-label="RADAR: where the big money moves, live"></canvas>
+    <div class="room-tag">RADAR · BIG MONEY</div>
+  </section>
+  <section id="home-room" class="room" data-room="home">
+    <canvas id="home" aria-label="HOME: Alex and Perla"></canvas>
+    <div class="room-tag">HOME</div>
+  </section>
+  <section id="board" class="win panel" aria-label="Radar board">
+    <header><b>RADAR</b><span id="board-meta">reading the top 100 Hyperliquid wallets…</span></header>
+    <div class="grid">
+      <div class="cell"><h3 class="up">BIGGEST LONGS</h3><ol id="b-longs"></ol></div>
+      <div class="cell"><h3 class="dn">BIGGEST SHORTS</h3><ol id="b-shorts"></ol></div>
+      <div class="cell"><h3>LONG vs SHORT</h3><ol id="b-split"></ol></div>
+      <div class="cell"><h3 class="gold">MONEY MOVING</h3><ol id="b-moving"></ol></div>
+    </div>
+  </section>
+  <section id="house" class="win panel" aria-label="Home">
+    <div class="cam"><canvas id="cam" width="128" height="112"></canvas><span id="cam-cap">HOME CAM</span></div>
+    <div class="house-side">
+      <p id="who-alex"><b>ALEX</b> <span></span></p>
+      <p id="who-perla"><b>PERLA</b> <span></span></p>
+      <div id="buttons"></div>
+    </div>
+  </section>
 </main>
 <div id="foot"><span id="link"></span><span id="build"></span><span id="clock"></span></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <dialog id="dlg-limits" class="win">
   <form method="dialog">

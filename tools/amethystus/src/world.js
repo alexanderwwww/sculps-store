@@ -177,6 +177,7 @@ export function personAt(who, t, events) {
     const from = here.moving ? (here.transit ? { room: here.room, x: here.x, y: here.y, transit: true, next: here.next, remain: here.remain } : { room: here.room, x: here.x, y: here.y, next: here.next }) : pt(here.node);
     w = walkFrom(from, n, c); node = n;
   }
+  const fin = actAt(who, t, events); if (spec(who, fin.act).node === node) cur = fin; // e.g. couch -> together when she sits down next to him
   const now = walkAt(w, t), sp = spec(who, cur.act);
   return { who, act: cur.act, ev: cur.ev || null, since: cur.start, room: now.room, x: now.x, y: now.y, moving: now.moving, transit: !!now.transit,
     dir: now.moving ? now.dir : sp.dir || "down", pose: now.moving ? (now.transit ? "transit" : "walk") : sp.pose, step: now.dist / SPEED, arrivedAt: now.moving ? null : t };

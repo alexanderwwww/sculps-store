@@ -4,6 +4,7 @@ import FIVEPAGE from "./five.html";
 import { fiveTick, freshFive } from "./five.mjs";
 import { kalshiTick, freshK } from "./kalshi.mjs";
 import { polyTick, freshP } from "./poly.mjs";
+import { topAccounts, positionsOf, flowsBetween, aggregate, BATCH, houseAction, houseEvents } from "./big.mjs";
 
 const COINS = { BTC: "BTC-USD", ETH: "ETH-USD", SOL: "SOL-USD" };
 async function candles(coin){ const r=await fetch(`https://api.exchange.coinbase.com/products/${COINS[coin]}/candles?granularity=60`,{headers:{"user-agent":"daytrader"}}); if(!r.ok) throw new Error("coinbase "+r.status); return (await r.json()).map(([t,l,h,o,c])=>({t,o,c,h,l})).sort((a,b)=>a.t-b.t); }
@@ -68,6 +69,20 @@ async function runInsiders(env){
     last[w.a]=now;
   }catch(e){} }
   await env.KV.put("ins_last",JSON.stringify(last)); await env.KV.put("ins_events",JSON.stringify(events.slice(0,50)));
+}
+// Big money for the office RADAR room (tools/amethystus): the top 100 Hyperliquid accounts by account value (leaderboard,
+// re-read every 6 h as a stream), 20 of them read per minute (each every 5 min), flows = changes of $2M+. Info only.
+async function runBig(env){
+  let lb=await env.KV.get("bp_lb","json");
+  if(!lb||Date.now()-lb.at>6*3600e3){ try{ const r=await fetch("https://stats-data.hyperliquid.xyz/Mainnet/leaderboard"); if(!r.ok) throw new Error("lb "+r.status); const w=await topAccounts(r.body); if(w.length){ lb={at:Date.now(),w}; await env.KV.put("bp_lb",JSON.stringify(lb)); } }catch(e){ if(!lb) return; } }
+  const acc=(await env.KV.get("bp_acc","json"))||{}; let flows=(await env.KV.get("bp_flows","json"))||[];
+  let i=+(await env.KV.get("bp_i"))||0; if(i>=lb.w.length) i=0;
+  const batch=lb.w.slice(i,i+BATCH); await env.KV.put("bp_i",String((i+BATCH)%lb.w.length)); const now=Date.now();
+  await Promise.all(batch.map(async x=>{ try{ const c=await hlInfo({type:"clearinghouseState",user:x.a}); const p=positionsOf(c); const before=acc[x.a]; if(before) flows=flowsBetween(x.a,before.p,p,now).concat(flows); acc[x.a]={at:now,v:Math.round(+(c.marginSummary&&c.marginSummary.accountValue)||x.v),p}; }catch(e){} }));
+  const keep=new Set(lb.w.map(x=>x.a)); for(const a of Object.keys(acc)) if(!keep.has(a)) delete acc[a];
+  flows=flows.sort((a,b)=>b.at-a.at).slice(0,60);
+  await env.KV.put("bp_acc",JSON.stringify(acc)); await env.KV.put("bp_flows",JSON.stringify(flows));
+  await env.KV.put("bp_out",JSON.stringify(aggregate(acc,flows,{at:now,leaderboardAt:lb.at,accounts:lb.w.length})));
 }
 async function runFive(env){
   const all=(await env.KV.get("five3","json"))||{}; const now=Math.floor(Date.now()/1000);
@@ -149,7 +164,7 @@ function kv(env) {
 const withKV = env => (env.KV ? env : { ...env, KV: kv(env) });
 
 export default {
-  async scheduled(e, env0, ctx) { const env = withKV(env0); ctx.waitUntil((async()=>{ for(let i=0;i<6;i++){ try{ await runPoly(env); }catch(e){} if(i<5) await new Promise(r=>setTimeout(r,9000)); } })()); ctx.waitUntil(runFive(env)); ctx.waitUntil(runInsiders(env).catch(()=>{})); if (new Date(e.scheduledTime).getUTCMinutes() % 5 === 0) ctx.waitUntil(run(env)); },
+  async scheduled(e, env0, ctx) { const env = withKV(env0); ctx.waitUntil((async()=>{ for(let i=0;i<6;i++){ try{ await runPoly(env); }catch(e){} if(i<5) await new Promise(r=>setTimeout(r,9000)); } })()); ctx.waitUntil(runFive(env)); ctx.waitUntil(runInsiders(env).catch(()=>{})); ctx.waitUntil(runBig(env).catch(()=>{})); if (new Date(e.scheduledTime).getUTCMinutes() % 5 === 0) ctx.waitUntil(run(env)); },
   async fetch(req, env0) {
     const env = withKV(env0);
     const u = new URL(req.url);
@@ -175,6 +190,14 @@ export default {
       if (u.pathname === "/office/orders/fired" && req.method === "POST") { const f = JSON.parse(await req.text()); const l2 = list.map(x => x.id === f.id && x.state === "armed" ? { ...x, state: "fired", firedAt: Date.now(), firedPrice: f.price } : x); await env.KV.put("office_orders", JSON.stringify(l2)); return new Response(JSON.stringify(l2.find(x => x.id === f.id) || {}), { headers: cors }); }
       return new Response(JSON.stringify(list), { headers: cors }); }
     if (u.pathname === "/insiders") return new Response(JSON.stringify({ list: (await env.KV.get("ins_list","json")), now: (await env.KV.get("ins_last","json")), events: (await env.KV.get("ins_events","json"))||[] }), { headers: { "access-control-allow-origin": "*", "content-type": "application/json" } });
+    if (u.pathname === "/bigpositions") return new Response((await env.KV.get("bp_out"))||JSON.stringify({at:null,longs:[],shorts:[],coins:[],wallets:[],flows:[],totals:{long:0,short:0}}), { headers: { "access-control-allow-origin": "*", "content-type": "application/json", "cache-control": "no-store" } });
+    // The couple's buttons (Alex's office screen and Perla's phone link): a tiny shared queue, visual only. Open CORS (rule 34).
+    if (u.pathname.startsWith("/house/")) { const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "content-type": "application/json", "cache-control": "no-store" };
+      if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+      const list = (await env.KV.get("house_ev", "json")) || [];
+      if (u.pathname === "/house/action" && req.method === "POST") { let b = {}; try { b = JSON.parse(await req.text()); } catch (e) {} const r = houseAction(list, b); if (r.error) return new Response(JSON.stringify(r), { status: 400, headers: cors }); await env.KV.put("house_ev", JSON.stringify(r.list)); return new Response(JSON.stringify({ ok: true, event: r.ev, now: Date.now() }), { headers: cors }); }
+      if (u.pathname === "/house/events") return new Response(JSON.stringify(houseEvents(list, +u.searchParams.get("after") || 0)), { headers: cors });
+      return new Response(JSON.stringify({ error: "not found" }), { status: 404, headers: cors }); }
     if (u.pathname === "/diag") { const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
       if (req.method === "OPTIONS") return new Response(null, { headers: cors });
       if (req.method === "POST") { const list = (await env.KV.get("diag", "json")) || []; list.unshift(JSON.parse(await req.text())); await env.KV.put("diag", JSON.stringify(list.slice(0, 10))); return new Response("{}", { headers: cors }); }
