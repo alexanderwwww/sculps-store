@@ -19,3 +19,8 @@ Every scalp: time (Athens), side, size, entry, stop, target, why (whale read), r
 
 | 2 | 22 Nov 21:31 | Short BTC | 0.0082 ($498, margin $24.9 of $65.5) | 60,695 | 61,945 (2%) | 58,300 (4%) | trend side (BTC −28% in 50 days), Ninja 2,000+ BTC short; room per the copytest (2% / 4% was the only positive setting) | open: risk −$10.2, target +$19.6 | the form's TP/SL did NOT attach (position showed "-- / --"); set them in the position's TP/SL box. Always read the TP/SL column after a fill. |
 | 2b | 22 Nov 21:40 | Short BTC, Alex: "full money and full leverage and scalp" | +0.034 → 0.0422 BTC, 40x cross, margin $64 of $65.5, liq 61,449 | 60,692 avg | 60,930 (0.39%) | 60,200 (0.81%) | same short, sized to the whole account | open: −$10 / +$20.8 before $2.3 fees | old stop 61,945 sat beyond liquidation after the add: re-set TP/SL on every size change (cancel in the position box, then type the new ones) |
+
+## GMGN (real, memes; bankroll 0.288 SOL)
+| # | Opened | Coin | Size | Entry | Exit plan | Why | Result | Lesson |
+|---|---|---|---|---|---|---|---|---|
+| G1 | 22 Nov 22:55 | Moon Cat MCAT (BzPyyYCT…hWMi, $519K, liq $119K) | 0.052 SOL | $0.0005193 | half at +25%, all at −15% or a −12% 5m drop | #1 trending; −15% 5m dip then +15% bounce with 257 buys vs 155 sells | open | GMGN's Buy button reads "Buy 0.052 ($3.65)"; click by point with that exact text |
