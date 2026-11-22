@@ -69,7 +69,17 @@ async function run(c) {
     let e = c.selector ? document.querySelector(c.selector) : null;
     if (!e && c.label) { const l = findByText(c.label); const box = l && (l.closest("div") || l.parentElement); e = box && (box.querySelector("input") || box.parentElement?.querySelector("input")); }
     if (!e) return { error: `no input for ${c.selector || c.label}`, controls: controls(120) };
-    await glide(e, c.label || String(c.value)); setValue(e, String(c.value)); await wait(400); return { filled: describe(e) };
+    await glide(e, c.label || String(c.value));
+    if (e.isContentEditable) { // chat boxes (Grok, ChatGPT…): select what is there and insert, the way the editor expects typing
+      e.focus(); const sel = getSelection(), r = document.createRange(); r.selectNodeContents(e); sel.removeAllRanges(); sel.addRange(r);
+      if (!document.execCommand("insertText", false, String(c.value))) e.textContent = String(c.value); e.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: String(c.value) }));
+    } else setValue(e, String(c.value));
+    await wait(400); return { filled: { ...describe(e), value: (e.isContentEditable ? e.innerText : e.value || "").slice(0, 200) } };
+  }
+  if (c.type === "read") { // the whole text of an element (Grok's last answer): {selector, last:true, max}
+    const all = [...document.querySelectorAll(c.selector || "main")].filter(visible), e = c.last ? all[all.length - 1] : all[0];
+    if (!e) return { error: `no "${c.selector}" on the page`, count: 0 };
+    return { count: all.length, text: (e.innerText || e.textContent || "").slice(0, +c.max || 8000) };
   }
   if (c.type === "say") { SIG && SIG.say(String(c.text || "")); return { ok: !!SIG }; }
   return { error: `unknown command ${c.type} here (${HOST})` };
