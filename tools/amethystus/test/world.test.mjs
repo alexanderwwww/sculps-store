@@ -2,7 +2,7 @@
 // shows the same thing. Driven over hours of simulated time (rule 2: a test drives the loop).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { NODES, ACTS, MEALS, path, worldAt, personAt, scheduleAct, delivery, deliveries, courierAt, foodOnTable, islandFood, describe,
+import { NODES, ACTS, MEALS, BUTTONS, EVENT_DUR, path, worldAt, personAt, scheduleAct, buttonAt, delivery, deliveries, courierAt, foodOnTable, islandFood, describe,
   SPEED, MEAL_DUR, COURIER_WALK, FOOD_AFTER } from "../src/world.js";
 
 const T0 = 1795330000; // seconds, a fixed day
@@ -99,4 +99,38 @@ test("arrived means standing on the plan's place", () => {
     if (p.act !== "eat" && p.act !== "together") assert.equal(scheduleAct(who, t).act, p.act);
   }
   assert.ok(deliveries(T0, T0 + 86400).length > 0);
+});
+
+// ---------------- the couple's buttons ----------------
+const deskMoment = () => { let t = T0; while (!worldAt(t).atDesk || !worldAt(t - 3).atDesk) t += 10; return t; };
+
+test("a button: Alex at his desk leaves work, walks home through the doors and cuddles with Perla; then free will again", () => {
+  const t = deskMoment(), ev = [{ id: "e1", at: t, who: "perla", action: "cuddle" }];
+  const w0 = worldAt(t + 0.5, ev); assert.equal(w0.alex.act, "together"); assert.equal(w0.alex.room, "office"); assert.equal(w0.alex.pose, "walk"); assert.equal(w0.atDesk, false);
+  let transit = false, couple = null;
+  for (let s = 1; s < EVENT_DUR.cuddle; s += 0.5) { const w = worldAt(t + s, ev); if (w.alex.transit) transit = true; if (w.couple) { couple = w.couple; break; } }
+  assert.ok(transit); assert.ok(couple); assert.equal(couple.mode, "cuddle"); assert.equal(couple.label, "cuddling on the couch");
+  const k = worldAt(t + 20, [{ id: "k", at: t, who: "alex", action: "kiss" }]); if (k.couple) assert.equal(k.couple.kiss, true);
+  assert.notEqual(personAt("alex", t + EVENT_DUR.cuddle + 400, ev).mode, "cuddle");
+});
+
+test("buttons: the right people, the latest press wins, makeup is Perla's, she stays home whatever is pressed", () => {
+  assert.ok(!BUTTONS.alex.includes("makeup") && BUTTONS.perla.includes("makeup") && BUTTONS.perla.includes("skincare"));
+  const ev = [{ id: "m", at: T0, who: "perla", action: "makeup" }];
+  assert.equal(buttonAt("perla", T0 + 5, ev).action, "makeup"); assert.equal(buttonAt("alex", T0 + 5, ev), null);
+  const two = [{ id: "a", at: T0, who: "alex", action: "movies" }, { id: "b", at: T0 + 10, who: "perla", action: "kiss" }];
+  assert.equal(buttonAt("alex", T0 + 12, two).action, "kiss"); assert.equal(buttonAt("alex", T0 + 10 + EVENT_DUR.kiss + 1, two).action, "movies");
+  const all = BUTTONS.perla.map((a, i) => ({ id: `x${i}`, at: T0 + i * 40, who: "perla", action: a }));
+  for (let t = T0; t < T0 + 900; t += 1) assert.equal(personAt("perla", t, all).room, "home");
+  const sl = worldAt(T0 + 200, [{ id: "s", at: T0, who: "alex", action: "sleep" }]); assert.equal(sl.sleep, true); assert.equal(sl.alex.pose, "bed");
+});
+
+test("ORDER FOOD: a delivery right now, a meal different from the one before it, eaten on the couch", () => {
+  let d = null; for (let w = Math.floor(T0 / 1200); !d; w++) d = delivery(w);
+  const at = d.at + MEAL_DUR + FOOD_AFTER + 30, ev = [{ id: "order-1", at, who: "perla", action: "food" }];
+  const list = deliveries(at, at, ev), mine = list.find((x) => x.id === "order-1");
+  assert.ok(mine); assert.notEqual(mine.meal.id, d.meal.id, "not the same as the last delivery");
+  const c = courierAt(at + 1, ev); assert.ok(c && c.bag); assert.equal(foodOnTable(at + COURIER_WALK + 5, ev).id, mine.meal.id);
+  let ate = null; for (let s = 0; s < MEAL_DUR; s++) { const w = worldAt(at + s, ev); if (w.couple) { ate = w; break; } }
+  assert.ok(ate); assert.equal(ate.couple.mode, "eat"); assert.equal(ate.couple.label, mine.meal.label);
 });

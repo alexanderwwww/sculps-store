@@ -30,6 +30,9 @@ const VIEWS = [
   { name: "phone", vp: [390, 844], full: true, at: "w.atDesk && w.perla.act === 'tiktok' && !w.perla.moving" },
   { name: "phone-perla", q: "&who=perla", vp: [390, 844], full: true, at: "w.couple && w.couple.mode === 'eat' && w.food" },
   { name: "phone-perla-top", q: "&who=perla", vp: [390, 844], at: "w.perla.act === 'skincare' && !w.perla.moving && w.island" },
+  // a button pressed on the other screen (played locally, ?house=off): the toast, Alex leaving his desk, then the cuddle
+  { name: "button-walk-home", q: "&house=off", vp: [1920, 1080], at: "w.atDesk", late: { who: "perla", action: "cuddle", ago: 1.2 } },
+  { name: "button-cuddle", q: "&house=off&who=perla", vp: [390, 844], at: "w.atDesk", late: { who: "alex", action: "cuddle", ago: 40 } },
 ];
 const allErrors = [];
 for (const v of VIEWS) {
@@ -43,13 +46,14 @@ for (const v of VIEWS) {
   await page.waitForTimeout(10000); // live data, radar read, desks typing
   const found = await page.evaluate(async ({ at, ahead }) => {
     const m = await import("./src/world.js"), ok = new Function("w", `return !!(${at})`), lead = ahead ?? 3;
-    for (let off = 0; off < 4 * 86400e3; off += 1000) { const t = (Date.now() + off) / 1000; if ([0, lead].every((d) => ok(m.worldAt(t + d)))) { window.__clock.offset = off; return off; } }
+    for (let off = 0; off < 4 * 86400e3; off += 1000) { const t = (Date.now() + window.__house.offset + off) / 1000; if ([0, lead].every((d) => ok(m.worldAt(t + d, window.__house.events)))) { window.__clock.offset = off; return off; } }
     return null;
   }, { at: v.at, ahead: v.ahead });
   if (found == null) errs.push(`no moment found for ${v.at}`);
+  if (v.late) await page.evaluate((e) => { const H = window.__house; H.loadedAt = 0; H.inject({ id: `late-${e.action}`, at: (Date.now() + H.offset + window.__clock.offset) - e.ago * 1000, who: e.who, action: e.action }); }, v.late);
   await page.waitForTimeout(1500);
   await page.screenshot({ path: path.join(out, `${v.name}.png`), fullPage: !!v.full });
-  const st = await page.evaluate(() => { const S = window.__office, w = S.world; return { alex: `${w.alex.room} ${w.alex.act} ${w.alex.pose}`, perla: `${w.perla.room} ${w.perla.act} ${w.perla.pose}`, couple: w.couple && w.couple.label, food: w.food && w.food.id, island: w.island, courier: !!w.courier, cam: w.cam && w.cam.caption, who: [document.querySelector("#who-alex span").textContent, document.querySelector("#who-perla span").textContent], radar: S.radar.ok ? `${S.radar.read} read` : "no data", errors: S.errors.slice(0, 5), scroll: [document.documentElement.scrollWidth, innerWidth], buttons: document.querySelectorAll("button.hb").length }; });
+  const st = await page.evaluate(() => { const S = window.__office, w = S.world; return { alex: `${w.alex.room} ${w.alex.act} ${w.alex.pose}`, perla: `${w.perla.room} ${w.perla.act} ${w.perla.pose}`, couple: w.couple && w.couple.label, food: w.food && w.food.id, island: w.island, courier: !!w.courier, cam: w.cam && w.cam.caption, who: [document.querySelector("#who-alex span").textContent, document.querySelector("#who-perla span").textContent], radar: S.radar.ok ? `${S.radar.read} read` : "no data", errors: S.errors.slice(0, 5), scroll: [document.documentElement.scrollWidth, innerWidth], buttons: [...document.querySelectorAll("button.hb")].filter((b) => { const r = b.getBoundingClientRect(); return r.width > 20 && r.bottom <= innerHeight + scrollY && r.right <= innerWidth; }).length, toast: document.querySelector("#toast.show")?.textContent || null }; });
   console.log(v.name, JSON.stringify(st), errs.length ? `ERRORS: ${errs.slice(0, 5).join(" | ")}` : "no console errors");
   allErrors.push(...errs);
   await ctx.close();

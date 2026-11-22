@@ -1,7 +1,8 @@
-// ALEX (the CHIEF) and PERLA: where they are and what they are doing, as a PURE function of the clock. Free will is a
-// seeded schedule (the same seed on every screen), so Alex's screen and Perla's phone show the same people in the same
-// places. Food deliveries are part of it: now and then a courier comes in the front door with a different meal, it
-// lands on the coffee table and they eat it on the couch. Visual only: nothing here touches trading.
+// ALEX (the CHIEF) and PERLA: where they are and what they are doing, as a PURE function of the clock and of the
+// couple's button presses. Free will is a seeded schedule (the same seed on every screen), so Alex's screen and Perla's
+// phone show the same people in the same places. Food deliveries are part of it: now and then a courier comes in the
+// front door with a different meal, it lands on the coffee table and they eat it on the couch (ORDER FOOD calls one
+// now). A button press overrides the schedule for its duration. Visual only: nothing here touches trading.
 //
 // The world is three rooms (office, radar, home), each in its own 384x256 units. Rooms are joined by door-to-door
 // corridors (off screen, CORRIDOR seconds), so the layout on screen (side by side, stacked on a phone) never matters.
@@ -74,8 +75,16 @@ export const ACTS = {
   together: { alex: { node: "h_couchA", pose: "couple" }, perla: { node: "h_couchP", pose: "couple" }, label: "on the couch together" },
   eat:      { alex: { node: "h_couchA", pose: "couple" }, perla: { node: "h_couchP", pose: "couple" }, label: "eating" },
 };
-// what the two of them do together on the couch, chosen per slot
+// what the two of them do together on the couch, chosen per slot (or by a button)
 export const COUCH_MODES = [["tv", "watching TV together", 4.5], ["movies", "movie night", 2.5], ["cuddle", "cuddling on the couch", 2], ["nap", "napping on the couch", 1]];
+const MODE_LABEL = { ...Object.fromEntries(COUCH_MODES.map(([m, l]) => [m, l])), kiss: "kissing" };
+
+// ---------------- the couple's buttons (Alex's screen and Perla's phone, shared through the daytrader /house queue) ----
+export const BUTTONS = { alex: ["cuddle", "food", "nap", "sleep", "kiss", "movies"], perla: ["cuddle", "food", "nap", "sleep", "kiss", "movies", "makeup", "skincare"] };
+export const EVENT_DUR = { cuddle: 90, kiss: 25, nap: 150, sleep: 240, movies: 180, makeup: 60, skincare: 60 }; // food: MEAL_DUR (below)
+const BUTTON_ACT = { cuddle: { alex: "together", perla: "together", mode: "cuddle" }, kiss: { alex: "together", perla: "together", mode: "kiss" },
+  nap: { alex: "together", perla: "together", mode: "nap" }, movies: { alex: "together", perla: "together", mode: "movies" },
+  sleep: { alex: "nap", perla: "sleep" }, makeup: { perla: "makeup" }, skincare: { perla: "skincare" } };
 
 // ---------------- food deliveries (from refs/v2/house-props-labeled.png) ----------------
 // items: prop keys in art/v2/people.json; label: what the portrait says while they eat
@@ -127,13 +136,37 @@ export function delivery(w) {
   if (mealCache.size > 4000) mealCache.clear();
   mealCache.set(w, d); return d;
 }
-// deliveries whose time overlaps [t0, t1]
-export function deliveries(t0, t1) {
+// ORDER FOOD: a delivery right now, a meal different from the last one delivered before it
+const orderCache = new Map();
+function ordered(events) {
+  const food = (events || []).filter((e) => e.action === "food").sort((a, b) => a.at - b.at);
+  const key = food.map((e) => e.id).join(","); if (orderCache.has(key)) return orderCache.get(key);
+  const out = [];
+  for (const e of food) {
+    const before = clockDeliveries(e.at - MEAL_WIN * 80, e.at - 1e-6).concat(out).filter((d) => d.at < e.at).sort((a, b) => b.at - a.at)[0];
+    let i = Math.floor(hash("order", e.id) * MEALS.length); if (before && MEALS[i].id === before.meal.id) i = (i + 1) % MEALS.length;
+    out.push({ id: e.id, at: e.at, meal: MEALS[i], ordered: e.who });
+  }
+  if (orderCache.size > 50) orderCache.clear();
+  orderCache.set(key, out); return out;
+}
+function clockDeliveries(t0, t1) {
   const out = [];
   for (let w = Math.floor((t0 - MEAL_DUR - FOOD_AFTER) / MEAL_WIN); w * MEAL_WIN <= t1; w++) { const d = delivery(w); if (d && d.at <= t1 && d.at + MEAL_DUR + FOOD_AFTER >= t0) out.push(d); }
   return out;
 }
-const mealAt = (t) => deliveries(t, t).find((d) => d.at <= t && t < d.at + MEAL_DUR) || null;
+// deliveries (the clock's and the ordered ones) whose time overlaps [t0, t1]
+export function deliveries(t0, t1, events) {
+  return clockDeliveries(t0, t1).concat(ordered(events).filter((d) => d.at <= t1 && d.at + MEAL_DUR + FOOD_AFTER >= t0)).sort((a, b) => a.at - b.at);
+}
+const latest = (list) => list.sort((a, b) => b.at - a.at)[0] || null;
+const mealAt = (t, events) => latest(deliveries(t, t, events).filter((d) => d.at <= t && t < d.at + MEAL_DUR));
+// the latest button press still running that concerns this person (food is a delivery, above)
+export function buttonAt(who, t, events) {
+  let best = null;
+  for (const e of events || []) { const d = EVENT_DUR[e.action], m = BUTTON_ACT[e.action]; if (!d || !m || !m[who] || e.at > t || t >= e.at + d) continue; if (!best || e.at > best.at) best = e; }
+  return best;
+}
 
 const pickCache = new Map();
 function pick(who, s) {
@@ -155,18 +188,22 @@ export function scheduleAct(who, t) {
   if (who === "alex" && act === "couch" && scheduleAct("perla", t).act === "together") act = "together"; // she sat down next to him
   return { act, start: s * SLOT };
 }
-// a delivery overrides the schedule: both go to the couch to eat
-export function actAt(who, t) {
-  const d = mealAt(t);
-  return d ? { act: "eat", start: d.at, meal: d.meal } : scheduleAct(who, t);
+// a delivery or a button press overrides the schedule (the later one wins): both go to the couch to eat, or do what
+// the button says
+export function actAt(who, t, events) {
+  const d = mealAt(t, events), e = buttonAt(who, t, events);
+  if (e && (!d || e.at > d.at)) { const m = BUTTON_ACT[e.action]; return { act: m[who], start: e.at, mode: m.mode || null, ev: e }; }
+  if (d) return { act: "eat", start: d.at, meal: d.meal, ev: null };
+  return scheduleAct(who, t);
 }
 export const spec = (who, act) => (ACTS[act] && ACTS[act][who]) || ACTS.together[who];
 
 // change points of a person's plan in (t0, t]
-function changes(who, t0, t) {
+function changes(who, t0, t, events) {
   const out = [];
   for (let j = Math.floor(t0 / SLOT) + 1; j * SLOT <= t; j++) if (isStart(who, j)) out.push(j * SLOT);
-  for (const d of deliveries(t0, t)) for (const c of [d.at, d.at + MEAL_DUR]) if (c > t0 && c <= t) out.push(c);
+  for (const d of deliveries(t0, t, events)) for (const c of [d.at, d.at + MEAL_DUR]) if (c > t0 && c <= t) out.push(c);
+  for (const e of events || []) { const d = EVENT_DUR[e.action]; if (d) for (const c of [e.at, e.at + d]) if (c > t0 && c <= t) out.push(c); }
   return [...new Set(out)].sort((a, b) => a - b);
 }
 
@@ -195,27 +232,27 @@ export function walkAt(w, t) {
 }
 
 // one person at time t: replay the last LOOK seconds of their plan
-export function personAt(who, t) {
+export function personAt(who, t, events) {
   const t0 = t - LOOK;
-  let cur = actAt(who, t0), node = spec(who, cur.act).node;
+  let cur = actAt(who, t0, events), node = spec(who, cur.act).node;
   let w = { t: t0, pts: [pt(node)] };
-  for (const c of changes(who, t0, t)) {
-    const a = actAt(who, c), n = spec(who, a.act).node;
+  for (const c of changes(who, t0, t, events)) {
+    const a = actAt(who, c, events), n = spec(who, a.act).node;
     cur = a;
     if (n === node) continue;
     const here = walkAt(w, c);
     const from = here.moving ? (here.transit ? { room: here.room, x: here.x, y: here.y, transit: true, next: here.next, remain: here.remain } : { room: here.room, x: here.x, y: here.y, next: here.next }) : pt(here.node);
     w = walkFrom(from, n, c); node = n;
   }
-  const fin = actAt(who, t); if (spec(who, fin.act).node === node) cur = fin; // e.g. couch -> together when she sits down next to him
+  const fin = actAt(who, t, events); if (spec(who, fin.act).node === node) cur = fin; // e.g. couch -> together when she sits down next to him
   const now = walkAt(w, t), sp = spec(who, cur.act);
-  return { who, act: cur.act, meal: cur.meal || null, since: cur.start, room: now.room, x: now.x, y: now.y, moving: now.moving, transit: !!now.transit,
+  return { who, act: cur.act, meal: cur.meal || null, mode: cur.mode || null, ev: cur.ev || null, since: cur.start, room: now.room, x: now.x, y: now.y, moving: now.moving, transit: !!now.transit,
     dir: now.moving ? now.dir : sp.dir || "down", pose: now.moving ? (now.transit ? "transit" : "walk") : sp.pose, step: now.dist / SPEED };
 }
 
 // the courier of the latest delivery: in through the front door with the bag, hands it over by the kitchen, back out
-export function courierAt(t) {
-  const d = deliveries(t, t).filter((x) => x.at <= t).sort((a, b) => b.at - a.at)[0]; if (!d) return null;
+export function courierAt(t, events) {
+  const d = latest(deliveries(t, t, events).filter((x) => x.at <= t)); if (!d) return null;
   const pts = COURIER_PATH.map(pt), dt = t - d.at, L = COURIER_WALK;
   if (dt < L) return { ...walkAt({ t: d.at, pts }, t), bag: true, meal: d.meal };
   if (dt < L + HAND_SEC) return { room: "home", x: NODES.h_k1[1], y: NODES.h_k1[2], dir: "left", moving: false, bag: true, handing: true, meal: d.meal };
@@ -223,8 +260,8 @@ export function courierAt(t) {
   return null;
 }
 // the meal on the coffee table (from the hand-over until a minute after they finish), else null
-export function foodOnTable(t) {
-  const d = deliveries(t, t).find((x) => t >= x.at + COURIER_WALK + 1 && t < x.at + MEAL_DUR + FOOD_AFTER);
+export function foodOnTable(t, events) {
+  const d = latest(deliveries(t, t, events).filter((x) => t >= x.at + COURIER_WALK + 1 && t < x.at + MEAL_DUR + FOOD_AFTER));
   return d ? d.meal : null;
 }
 // the kitchen island sometimes has something on it too (10-minute windows)
@@ -235,15 +272,17 @@ export function islandFood(t) {
 
 // ---------------- the whole scene at time t ----------------
 const COUPLE = new Set(["together", "eat"]);
-export function worldAt(t) {
-  const alex = personAt("alex", t), perla = personAt("perla", t);
+export function worldAt(t, events = []) {
+  const alex = personAt("alex", t, events), perla = personAt("perla", t, events);
   const arrived = (p) => !p.moving;
   let couple = null;
   if (COUPLE.has(alex.act) && COUPLE.has(perla.act) && arrived(alex) && arrived(perla) && alex.room === "home" && perla.room === "home") {
     let mode, label;
+    const pressed = [alex, perla].filter((p) => p.mode).sort((a, b) => b.since - a.since)[0];
     if (perla.act === "eat" || alex.act === "eat") { mode = "eat"; label = (perla.meal || alex.meal).label; }
+    else if (pressed) { mode = pressed.mode; label = MODE_LABEL[mode]; }
     else { [mode, label] = weighted(hash("couch", Math.floor(alex.since / SLOT)), COUCH_MODES.map((m) => [m, m[2]])); }
-    const win = Math.floor(t / 12), kiss = (mode === "tv" || mode === "cuddle" || mode === "movies") && hash("kiss", win) < 0.35 && t - win * 12 < 3.5;
+    const win = Math.floor(t / 12), kiss = mode === "kiss" || ((mode === "tv" || mode === "cuddle" || mode === "movies") && hash("kiss", win) < 0.35 && t - win * 12 < 3.5);
     couple = { mode, label, kiss, frame: Math.floor(t / (kiss ? 0.9 : 2.2)) % 2 };
   }
   for (const p of [alex, perla]) if (p.pose === "couple" && !couple) p.pose = "sit_back"; // waiting for the other one
@@ -263,7 +302,7 @@ export function worldAt(t) {
   if (smoke >= 0) cam = { kind: "smoke", frame: smoke, caption: "ALEX · SMOKE BREAK" };
   return {
     t, alex, perla, couple, atDesk, smoke, cam, sleep,
-    courier: courierAt(t), food: foodOnTable(t), island: islandFood(t),
+    courier: courierAt(t, events), food: foodOnTable(t, events), island: islandFood(t),
     movie: couple?.mode === "movies", nap: couple?.mode === "nap",
     tv: (alex.room === "home" && arrived(alex) && (alex.act === "couch" || COUPLE.has(alex.act))) || (arrived(perla) && (perla.act === "tiktok" || COUPLE.has(perla.act))),
   };
@@ -274,7 +313,8 @@ export function describe(p, w) {
   if (p.pose === "transit") return "walking between rooms";
   if (p.moving) return `on the way to ${WHERE[p.act] || "the couch"}`;
   if (w && w.couple && (p.act === "together" || p.act === "eat")) return w.couple.label;
-  if (p.act === "eat") return `waiting for Alex · ${p.meal.label}`;
+  if (p.act === "eat") return `waiting for ${p.who === "alex" ? "Perla" : "Alex"} · ${p.meal.label}`;
+  if (p.act === "together") return `waiting for ${p.who === "alex" ? "Perla" : "Alex"} on the couch`;
   if (p.act === "nap" && w && w.sleep) return "sleeping, Perla next to him";
   return ACTS[p.act]?.label || p.act;
 }

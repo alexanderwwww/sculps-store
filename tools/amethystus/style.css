@@ -137,3 +137,17 @@ body.harness .harness-banner { display: block; position: fixed; top: 0; left: 50
 .wl.title { color: #e6e4ff; font-size: calc(4.4px * var(--s)); }
 .wl.last { color: #fff; }
 body.phone .room-tag { font-size: 9px; padding: 1px 4px; left: 4px; top: 4px; opacity: 0.85; }
+
+/* the couple's buttons: one compact pixel row along the bottom of the HOME room (both screens, all visible at once) */
+#buttons { position: absolute; left: 0; right: 0; bottom: 6px; display: flex; justify-content: center; gap: 4px; padding: 0 6px; pointer-events: none; }
+.hb { pointer-events: auto; display: flex; align-items: center; gap: 4px; font: 600 11px var(--pixel); letter-spacing: 0.02em; color: #fff; background: rgba(18,12,26,0.86);
+  border: 2px solid #e9e6f5; border-radius: 5px; padding: 3px 7px; cursor: pointer; box-shadow: inset 0 -2px 0 rgba(0,0,0,0.5), 0 0 0 1px #000; white-space: nowrap; touch-action: manipulation; }
+.hb .e { font-size: 12px; line-height: 1; }
+.hb:hover { border-color: var(--pink); background: rgba(58,22,58,0.92); }
+.hb:active, .hb.sent { transform: translateY(1px); background: #5a1f50; border-color: var(--pink); }
+body.phone #buttons { gap: 3px; padding: 0 4px; bottom: 4px; }
+body.phone .hb { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 1px; padding: 3px 0 2px; font-size: 7px; letter-spacing: 0; min-height: 40px; justify-content: center; }
+body.phone .hb .e { font-size: 15px; }
+#toast { position: fixed; left: 50%; top: 14px; transform: translate(-50%, -160%); z-index: 20; font: 600 16px var(--text); color: #fff; background: #1b0f22;
+  border: 2px solid var(--pink); border-radius: 8px; padding: 7px 14px; box-shadow: 0 0 0 2px #000, 0 6px 24px rgba(255,95,162,0.35); transition: transform 0.35s cubic-bezier(.2,1.4,.4,1); pointer-events: none; white-space: nowrap; opacity: 0; }
+#toast.show { transform: translate(-50%, 0); opacity: 1; }

@@ -1,7 +1,7 @@
 // SUPERCOMPUTER office (folder: amethystus). Wires live public data -> desks -> CHIEF -> extension, and draws it
 // on Alex's approved office picture.
 import { W, H, layout, render, loadArt, WALL_LABELS, usePeople, img } from "./office.js";
-import { worldAt, describe } from "./world.js";
+import { worldAt, describe, BUTTONS } from "./world.js";
 import { renderHome } from "./home.js";
 import { renderRadar } from "./radarview.js";
 import { usePeopleArt, drawPerson, sprite as foodSprite } from "./people.js";
@@ -465,7 +465,7 @@ function frame(now) {
     sub: pred ? wallSub(pred) : "",
     candles: B?.b5 || [], pred, note: S.barsErr?.[sel.key] ? "NEEDS THE RELAY" : "LOADING",
   };
-  const WD = worldAt(worldNow()); S.world = WD;
+  const WD = worldAt(worldNow(), HOUSE.events); S.world = WD;
   drawRoom(rooms.office, (c) => render(c, { t: T, office: S.office, activity: S.activity, layout: L, desks: deskData, wall, workers: S.workers, speaker: S.speaker,
     chief: { notes: S.notes, reading: WD.atDesk ? S.chiefReading : 0, side: S.decision?.side, present: WD.atDesk, smoke: WD.smoke },
     people: [WD.alex, WD.perla].filter((p) => p.room === "office"),
@@ -488,10 +488,51 @@ async function loadRooms() {
     fetch("art/v2/people.json").then((r) => r.json()), img("art/v2/cam.png"), fetch("art/v2/cam.json").then((r) => r.json()), img("art/v2/walkers.png"), fetch("art/v2/walkers.json").then((r) => r.json())]);
   Object.assign(ART, { radar, home, cam, cm }); usePeople(people, pm); usePeopleArt(people, pm, walkers, wm);
 }
-// The world clock: Alex and Perla's free will is a pure function of it, so every screen (Alex's, Perla's phone) shows
-// the same thing. Pure NPCs, no buttons (Alex, 2026-11-22). __clock.offset lets the screenshots visit a given moment.
+// The world clock: Alex and Perla's free will is a pure function of it and of the couple's button presses, so every
+// screen (Alex's, Perla's phone) shows the same thing. __clock.offset lets the screenshots visit a given moment.
 const CLOCK = { offset: 0 }; window.__clock = CLOCK;
-const worldNow = () => (Date.now() + CLOCK.offset) / 1000;
+const worldNow = () => (Date.now() + HOUSE.offset + CLOCK.offset) / 1000;
+// The couple's buttons: a shared queue on the daytrader worker (POST /house/action, GET /house/events?after=), polled
+// every 2.5 s; its answers also sync the clock to the worker's. Visual only: never trading, decide() or the extension.
+const HOUSE_URL = Q.get("house") === "off" ? null : (Q.get("house") || "https://daytrader.gardenbuddystore.workers.dev");
+const HOUSE = { events: [], last: 0, offset: 0, synced: false, seen: new Set(), loadedAt: Date.now() };
+window.__house = HOUSE;
+const BTN = { cuddle: ["❤", "CUDDLE"], food: ["🍕", "FOOD"], nap: ["💤", "NAP"], sleep: ["🌙", "SLEEP"], kiss: ["💋", "KISS"], movies: ["🍿", "MOVIE"], makeup: ["💄", "MAKEUP"], skincare: ["✨", "SKIN"] };
+const SAYS = { cuddle: "cuddle? ❤", food: "food is coming 🍕", nap: "nap time? 💤", sleep: "come to bed 🌙", kiss: "kiss 💋", movies: "movie night 🍿", makeup: "doing her makeup 💄", skincare: "skincare time ✨" };
+const NAME = { alex: "Alex", perla: "Perla" };
+function addEvents(list) {
+  for (const e of list || []) {
+    if (!e || !e.id || HOUSE.seen.has(e.id)) continue;
+    HOUSE.seen.add(e.id); HOUSE.events.push({ ...e, at: e.at / 1000 }); HOUSE.last = Math.max(HOUSE.last, e.at);
+    if (e.who !== ME && e.at > HOUSE.loadedAt - 20000) { toast(`${NAME[e.who] || e.who}: ${SAYS[e.action] || e.action}`); SND.chime(); }
+  }
+  HOUSE.events = HOUSE.events.filter((e) => e.at > worldNow() - 3600).slice(-60);
+}
+HOUSE.inject = (e) => addEvents([e]); // tests and screenshots: play an event without the network
+async function pollHouse() {
+  if (!HOUSE_URL) return;
+  const t0 = Date.now();
+  try {
+    const j = await (await fetch(`${HOUSE_URL}/house/events?after=${HOUSE.last}`, { cache: "no-store", signal: AbortSignal.timeout(8000) })).json(), t1 = Date.now();
+    if (j.now) { const off = j.now - (t0 + t1) / 2; HOUSE.offset = HOUSE.synced ? HOUSE.offset * 0.8 + off * 0.2 : off; HOUSE.synced = true; }
+    addEvents(j.events);
+  } catch {}
+}
+async function press(action) {
+  if (!HOUSE_URL) { addEvents([{ id: `local-${Date.now()}`, at: Date.now() + HOUSE.offset, who: ME, action }]); return; }
+  try {
+    const j = await (await fetch(`${HOUSE_URL}/house/action`, { method: "POST", body: JSON.stringify({ who: ME, action }), signal: AbortSignal.timeout(8000) })).json();
+    if (j.event) addEvents([j.event]); else toast(j.error || "The house did not answer.");
+  } catch { toast("The house did not answer. Try again."); }
+}
+// small pixel buttons along the bottom of the HOME room, all visible at once (his screen and her phone)
+$("#buttons").innerHTML = BUTTONS[ME].map((a) => `<button class="hb" data-a="${a}" title="${SAYS[a]}"><span class="e">${BTN[a][0]}</span><span class="l">${BTN[a][1]}</span></button>`).join("");
+$("#buttons").addEventListener("click", (e) => { const b = e.target.closest(".hb"); if (!b) return; b.classList.add("sent"); setTimeout(() => b.classList.remove("sent"), 700); SND.select(); press(b.dataset.a); });
+function toast(msg) {
+  const el = $("#toast"); el.textContent = msg;
+  const r = rooms.home.el.getBoundingClientRect(); el.style.left = `${r.left + r.width / 2}px`; el.style.top = `${Math.min(innerHeight - 60, Math.max(8, r.top + 10))}px`; // over the home, where it happens
+  el.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove("show"), 4500);
+}
 let lastHouseText = "";
 function houseText(WD) {
   const a = describe(WD.alex, WD), p = describe(WD.perla, WD), k = a + "|" + p; if (k === lastHouseText) return; lastHouseText = k;
@@ -544,6 +585,7 @@ async function boot() {
   S.barsErr = {};
   renderMenu(); renderStatus(); renderLink(); renderTicker(); fit();
   await Promise.all([loadArt(), loadRooms()]).catch((e) => S.errors.push(e.message));
+  pollHouse(); setInterval(pollHouse, 2500);
   pollRadar(); setInterval(pollRadar, 60e3);
   link.start();
   const health = async () => { try { const r = await fetch("/relay/health"); if (!r.ok) return; const j = await r.json(); S.relay = true; if (j.engine && !S.watcherOn) startEngineStream(); else if (j.engineStarting && !S.watcherOn) setTimeout(health, 15000); } catch {} };

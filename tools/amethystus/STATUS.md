@@ -1,14 +1,15 @@
-# SUPERCOMPUTER office (amethystus) · STATUS, build 4 (v2: three rooms), 2026-11-22
+# SUPERCOMPUTER office (amethystus) · STATUS, build 5 (v2: three rooms), 2026-11-22
 
-Not deployed (the office worker `supercomputer-office` still serves build 3). The daytrader worker IS deployed with the
-two new endpoints the page reads (`/bigpositions`, `/house/*`); its previous version, to go back to: `0518643c-db92-4ddf-9d6a-21175562d199`.
+Build 4 is live (the coordinator deployed it). Build 5 (this) is NOT deployed: Perla stays home, food deliveries,
+the couple's buttons made small and moved onto the HOME room. The daytrader worker serves `/bigpositions` and `/house/*`
+(its version before them, to go back to: `0518643c-db92-4ddf-9d6a-21175562d199`).
 
 ## The screen
 All three rooms at once, full screen. On a computer: the OFFICE big on the left, RADAR over HOME on the right, the
-radar board and the home panel under the office (fills 1920x1080 and 1440x900; letterboxed only on very wide or tall
-windows, over a blurred copy of the office). On a phone the rooms stack full width and the page scrolls; Perla's link
-(`?who=perla`) starts with HOME and her buttons. Pixels stay crisp and even at any size: each room is drawn at an
-integer multiple of its art (768x512) and the browser smooths that down to the box.
+radar board and the portrait panel under the office (fills 1920x1080 and 1440x900; letterboxed only on very wide or
+tall windows, over a blurred copy of the office). On a phone the rooms stack full width and the page scrolls; Perla's
+link (`?who=perla`) starts with HOME. Pixels stay crisp at any size: each room is drawn at an integer multiple of its
+art (768x512) and the browser smooths that down to the box.
 
 ## OFFICE (Alex's office-v2 picture, everything that worked in build 3 still works)
 - New art: Chrome Hearts gothic office (office-v2) and the v2 sheet (long-haired CHIEF). The room is snapped to 768x512
@@ -39,46 +40,61 @@ integer multiple of its art (768x512) and the browser smooths that down to the b
 
 ## HOME (Alex's purple house map) and the couple
 - ALEX and PERLA live by free will: a seeded schedule (20 s slots, the same seed on every screen, the clock synced to
-  the worker's), so Alex's screen and Perla's phone show the same people in the same places. They walk along paths and
-  through doors between the rooms (corridors are 4 s off screen).
-- Alex: his desk about a third of the time, the radar screens/table, the radar lounge, TV on the couch, kitchen, fridge, his room.
-- Perla: TikTok on the couch (phone glow + the TikTok close-up), skincare and makeup at the vanity (mirror lights,
-  sparkles, her 4 vanity frames), stretching, kitchen, fridge, bedroom, the radar lounge with the snacks, visiting Alex
-  at his desk (hearts). When Alex is on the couch she often joins him: the couple from behind, watching TV, kissing now
-  and then.
+  the worker's), so Alex's screen and Perla's phone show the same people in the same places.
+- ALEX goes everywhere: his desk about a third of the time, the radar screens and table, the radar lounge, TV on the
+  couch, kitchen, fridge, his room, a nap in bed. He walks door to door between the rooms (4 s corridors off screen).
+- PERLA stays at HOME, always (Alex): TikTok on the couch (phone glow + the TikTok close-up), skincare and makeup at the
+  vanity (mirror lights, sparkles, her vanity frames), stretching, kitchen, fridge, bedroom. When Alex sits on the couch
+  she often joins him (watching TV, movie night with popcorn, cuddling, napping; a kiss now and then); when he naps she
+  often lies down next to him (the bedroom dims).
+- FOOD, part of their free will: in about 45% of 20-minute windows a courier comes in the front door with a bag, hands
+  it over by the kitchen and leaves; the meal lands on the coffee table and both come to the couch to eat it. Always a
+  different meal from the one before (pizza night: pizza + sodas; BBQ night: BBQ tray + fries; cheese and charcuterie
+  + pretzels; movie snacks: popcorn, chips, candy; donuts and brownies; hot chocolate and cookies; fries and sodas), cut
+  from refs/v2/house-props-labeled.png. The plates stay a minute after they finish. The kitchen island has something on
+  it about half the time (cookies, donuts, brownies, candy jar, a pizza box, hot chocolate, nuts).
 - Fireplace breathes and sparks, the tree twinkles, candles flicker, the TV glows when someone watches.
-- Buttons, on both screens (Perla's link adds MAKEUP and SKINCARE): CUDDLE (couch, hearts), ORDER FOOD (a courier walks
-  in the front door with a bag, food appears on the coffee table and stays 5 min; in-game only, never a real order),
-  NAP (couch, Zz), SLEEP (both in bed, heads on the pillows, the bedroom dims), KISS (kiss frames, hearts), MOVIES
-  (couch, a movie glow that changes colour, popcorn). If Alex is at the office he gets up and walks home first. The
-  other screen gets a toast ("Perla: cuddle? ❤") and a chime when SOUND is on.
-- The queue: daytrader `POST /house/action {who, action}`, `GET /house/events?after=ts` (last 50, CORS open), polled
-  every 2.5 s. Visual only: nothing in it reaches trading, the extension link, `decide()` or armed orders.
-- The CAM window (home panel): her close-ups (TikTok, vanity), his smoke break, the couple; otherwise it follows Perla.
+- The couple's buttons (Alex changed his mind twice; latest: keep them, small, on the HOME room): one compact pixel row
+  along the bottom of the home view, all visible at once: CUDDLE, FOOD, NAP, SLEEP, KISS, MOVIE on both screens, plus
+  MAKEUP and SKIN on Perla's link. A press overrides free will for a while (cuddle 90 s, kiss 25 s, nap 150 s, sleep 240
+  s, movie 180 s, makeup/skincare 60 s, food = a delivery right now, a different meal from the last). If Alex is at the
+  office he gets up and walks home first. The other screen gets a toast over the home ("Perla: cuddle? ❤") and a chime
+  when SOUND is on. Queue: daytrader `POST /house/action {who, action}`, `GET /house/events?after=ts` (last 50, CORS
+  open), polled every 2.5 s. Seen working live: Alex's presses on build 4 (08:31-08:36 Athens) showed on this page.
+  Visual only: nothing in it reaches trading, the extension link, `decide()` or armed orders.
+- The portrait (CAM) under the office: her close-ups (TikTok, vanity), his smoke break, the couple (with the meal in
+  the corner when they eat: "ALEX + PERLA · PIZZA NIGHT"), else it follows Perla around the house. Beside it, in words,
+  what each of them is doing.
 
 ## Proof (run here)
-- `node --test test/*.test.mjs`: 47 pass (art, world: 12 h of free will, buttons, courier, smoke; radar shaping; the
-  old brain/contract/data/workers tests). `node --test tools/daytrader/test/big.test.mjs`: 6 pass (leaderboard stream
-  on split chunks, positions, flows, aggregate, house queue).
-- The worker endpoints were run locally (`wrangler dev`, scheduled runs: 60 accounts read from the real leaderboard),
-  then deployed and read live: `/bigpositions` 100 of 100 accounts read; `/house/action` rejects bad input;
-  `/insiders`, `/office/orders`, `/api/five` still answer 200.
-- `node test/shoot-v2.mjs`: every view opened in Chromium against live data, no console errors.
-- Frame time in headless Chromium: 16.7 ms at 1920x1080 (dpr 1); 1440x900 at dpr 2 median 16.7 ms.
+- `node --test test/*.test.mjs`: 52 pass, including world.js over 12-24 h of simulated time: Perla never leaves home,
+  Alex reaches all three rooms, deliveries 15-40 a day and never the same meal twice in a row, courier in and out, food
+  on the table, both eat on the couch, island food, sleep together, smoke only at the desk, the buttons (walk home,
+  cuddle, latest press wins, makeup is Perla's, she stays home whatever is pressed, ORDER FOOD = a different meal).
+- `node --test tools/daytrader/test/big.test.mjs`: 6 pass.
+- `node test/e2e.mjs`: 37/37 against live data (trading functions unchanged); its whale check now accepts every venue
+  and verb the online watcher reports (an ETH-chain "SENT TO EXCHANGE" line failed the old Kraken/Hyperliquid-only check).
+- `node test/shoot-v2.mjs shots/v2`: 13 views in Chromium against live data, no console errors; it moves the world
+  clock to a moment that shows each view and counts the buttons on screen (6 on his, 8 on hers, all visible).
 
 ## Screenshots (`shots/v2/`, deviceScaleFactor 1)
-office.png (1920x1080, Alex at his desk, Perla doing makeup) · office-smoke.png (his smoke break) · radar.png
-(1440x900) · home.png (1920, movie night) · cuddle.png (mid-action) · toast-walk-home.png (1920: "Perla: cuddle? ❤",
-Alex leaving his desk) · food.png (courier at the couch, food on the table) · sleep.png · phone.png (Alex's screen,
-390x844, whole page) · phone-perla.png (her link, whole page) · phone-perla-top.png (her first screen, makeup CAM).
+office.png (1920x1080, Alex at his desk, Perla doing makeup) · office-smoke.png · radar.png (1440x900, Alex reading the
+radar screens) · home.png (1920, movie night) · delivery.png (1920, the courier coming in with the bag, Alex walking to
+the couch) · food.png (1920, pizza night on the couch, pizza and sodas on the table) · food-charcuterie.png (1440, and a
+pizza box on the kitchen island) · sleep.png (1440) · button-walk-home.png (1920: "Perla: cuddle? ❤", Alex leaving his
+desk, the buttons on the home room) · phone.png (Alex, 390x844, whole page) · phone-perla.png (her link, whole page,
+pizza night) · phone-perla-top.png (her first screen: home with her 8 buttons, skincare portrait) · button-cuddle.png
+(her phone: "Alex: cuddle? ❤", cuddling on the couch).
 
 ## Not done / not proven
-- Not deployed (the office); Alex reviews the screenshots first. `deploy/build.sh` packs v2 (8.2 MB) when it is time.
+- Build 5 is not deployed; Alex reviews the screenshots first. `deploy/build.sh` packs it (about 8 MB).
 - The old room switcher idea (tabs, keys 1/2/3, remember the room) was replaced by Alex's "all three at once".
 - Big money flows: none yet on a quiet Sunday morning (no wallet moved $2M+ between two reads); the screen says so.
 - People are not perfect top-down: the couch "from behind" frames sit on the long couch section (the map's couch is
   ambiguous); some walks cut a corner through furniture; the courier is the office sheet's CHART character, a little
   chibi next to Alex and Perla.
+- On a phone the button row covers the bottom of the bedroom (the bed and their heads stay visible).
+- No wine sprite on the props sheet, so the charcuterie comes with pretzels, not wine.
 - Smoking uses Alex's sheet frames, so during the 7 s break the CHIEF's face is Alex's sprite (no beard), then the
   painted CHIEF again.
 - On a phone the office is 390 px wide: everything is there, text is small (pinch to zoom works).

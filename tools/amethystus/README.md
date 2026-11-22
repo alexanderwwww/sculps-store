@@ -1,7 +1,7 @@
 # SUPERCOMPUTER office (folder `amethystus`)
 
-**v2 (build 4): three rooms on one screen** (OFFICE, RADAR, HOME) from Alex's v2 ChatGPT art in `refs/v2`, with ALEX and
-PERLA living between them (free will, clock-seeded so every screen matches) and the couple's buttons. Perla's phone
+**v2 (build 5): three rooms on one screen** (OFFICE, RADAR, HOME) from Alex's v2 ChatGPT art in `refs/v2`, with ALEX and
+PERLA (she stays home) living by free will, clock-seeded so every screen matches, food deliveries, and the couple's small buttons on the HOME room. Perla's phone
 link: `?who=perla`. What each room does: STATUS.md. The office below works exactly as before.
 
 A living pixel-art trading office: Alex's approved picture (`refs/office-approved.png`, his, made in ChatGPT) with
@@ -58,7 +58,7 @@ Extension side, to build later: content script on the office page relaying envel
 
 ## Tests
 ```
-node --test test/*.test.mjs        # 47 unit tests: parsing, contract + ledger + Link, workers, brain, art/layout, world (free will, buttons), radar
+node --test test/*.test.mjs        # 52 unit tests: parsing, contract + ledger + Link, workers, brain, art/layout, world (free will, food, buttons), radar
 node test/e2e.mjs shots            # Chromium + live data: prices vs Kraken, headline vs its feed, menu, contract, ledger, screenshots
 node test/shoot-v2.mjs shots/v2    # the three rooms at 1920x1080, 1440x900 and a phone, the couple's actions, console errors
 ```
