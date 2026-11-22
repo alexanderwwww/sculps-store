@@ -185,6 +185,14 @@ HP = np.asarray(Image.open(ref('v2', 'house-props.png')).convert('RGB')).astype(
 PROPS = {'bag': ((962, 938, 1024, 1008), 0.3), 'strawberries': ((643, 943, 718, 1002), 0.34), 'hearts': ((883, 943, 952, 1003), 0.32),
          'popcorn': ((563, 858, 634, 930), 0.36), 'cake': ((638, 864, 708, 930), 0.32), 'cocoa': ((570, 945, 632, 1005), 0.3)}
 for k, (b, s) in PROPS.items(): people.add(f'prop.{k}', shrink(cut(HP, b, bg=(253, 253, 253)), s))
+# the food that gets delivered (SNACKS & FOOD on house-props-labeled.png): boxes found on the sheet, scaled so a pizza
+# box is about the size of the coffee table's own popcorn bowl
+LP = np.asarray(Image.open(ref('v2', 'house-props-labeled.png')).convert('RGB')).astype(int)
+FOOD = {'pizza': ((12, 787, 114, 881), 0.3), 'bbq': ((111, 788, 210, 856), 0.3), 'fries': ((219, 794, 258, 840), 0.3), 'bowl': ((267, 794, 336, 843), 0.3),
+        'popcorn': ((345, 787, 406, 852), 0.3), 'chips': ((416, 788, 521, 846), 0.28), 'cookies': ((531, 792, 598, 841), 0.3), 'donuts': ((607, 788, 672, 837), 0.3),
+        'brownies': ((680, 787, 739, 843), 0.3), 'sodas': ((19, 890, 112, 933), 0.28), 'candy': ((276, 855, 357, 924), 0.28), 'candyjar': ((367, 863, 411, 919), 0.3),
+        'charcuterie': ((421, 852, 551, 924), 0.3), 'pretzels': ((560, 853, 591, 919), 0.3), 'nuts': ((596, 877, 643, 919), 0.3), 'cocoa': ((648, 855, 746, 918), 0.28)}
+for k, (b, s) in FOOD.items(): people.add(f'food.{k}', shrink(cut(LP, b, fringe=1), s))
 print('people', people.save('people'))
 
 # ---------------- CAM close-ups (half source size) ----------------

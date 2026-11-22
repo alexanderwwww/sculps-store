@@ -1,6 +1,7 @@
 // HOME: Alex's house at Christmas (art/v2/home.png, his purple house map). Fireplace and candles breathe, the tree
-// twinkles, the TV glows when someone watches (a movie glow on movie night), the bedroom dims when they sleep,
-// food appears on the coffee table when it is delivered. People come from world.js; drawing from people.js.
+// twinkles, the TV glows when someone watches (a movie glow on movie night), the bedroom dims when they sleep, a
+// delivered meal sits on the coffee table while they eat, the kitchen island sometimes has food on it.
+// People come from world.js; drawing from people.js.
 import { W, H } from "./scene.js";
 import { NODES } from "./world.js";
 import { drawPerson, drawCouple, drawCourier, sprite, hearts, zzz, sparkles, phoneGlow } from "./people.js";
@@ -15,7 +16,8 @@ const TREE = []; { // lights on the tree: deterministic points inside its triang
   while (TREE.length < 30) { const v = r(), y = 37 + v * 40, half = 2 + v * 17, x = 80 + (r() * 2 - 1) * half; TREE.push([x, y, r()]); }
 }
 const BULBS = [[254, 117], [258.5, 116.5], [263.5, 116.5], [268.5, 116.5], [273, 117], [253, 122], [253, 127], [253, 132], [253, 137], [274, 122], [274, 127], [274, 132], [274, 137]];
-const FOOD = [["prop.strawberries", 104, 120], ["prop.hearts", 143, 120], ["prop.cake", 124, 121]];
+// where a meal's dishes go on the coffee table (front edge, bottom-centre anchors), by how many dishes there are
+const TABLE = { 1: [123], 2: [111, 135], 3: [105, 122, 139] }, TABLE_Y = 121.5, ISLAND = [256, 75];
 
 function poly(ctx, pts) { ctx.beginPath(); ctx.moveTo(...pts[0]); for (const p of pts.slice(1)) ctx.lineTo(...p); ctx.closePath(); }
 
@@ -40,13 +42,14 @@ export function renderHome(ctx, BG, S) {
     ctx.fillStyle = cone; ctx.fillRect(36, 40, 110, 110);
   }
   // vanity bulbs when she sits there
-  const atVanity = w.perla.room === "home" && !w.perla.moving && (w.perla.act === "skincare" || w.perla.act === "makeup");
+  const atVanity = !w.perla.moving && (w.perla.act === "skincare" || w.perla.act === "makeup");
   for (const [x, y] of BULBS) { const a = atVanity ? 0.35 + 0.2 * Math.sin(t * 3 + x) : 0.1; ctx.fillStyle = `rgba(255,235,190,${a})`; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
   flames(ctx, CANDLES, t, false);
-  // food on the coffee table; popcorn for the movie
-  if (w.food) for (const [k, x, y] of FOOD) sprite(ctx, k, x, y);
-  if (w.movie) sprite(ctx, "prop.popcorn", 134, 113);
+  // the delivered meal on the coffee table; popcorn for a movie; something on the kitchen island now and then
+  if (w.food) { const xs = TABLE[w.food.items.length] || TABLE[3]; w.food.items.slice(0, 3).forEach((k, i) => sprite(ctx, `food.${k}`, xs[i], TABLE_Y)); }
+  else if (w.movie) sprite(ctx, "food.popcorn", 134, TABLE_Y);
+  if (w.island) sprite(ctx, `food.${w.island}`, ISLAND[0], ISLAND[1]);
   // people, back to front
   const list = [];
   for (const p of [w.alex, w.perla]) if (p.room === "home" && !(w.couple && (p.pose === "couple"))) list.push({ y: p.y, draw: () => drawPerson(ctx, p, t), p });
@@ -55,9 +58,10 @@ export function renderHome(ctx, BG, S) {
   list.sort((a, b) => a.y - b.y).forEach((o) => o.draw());
   // effects
   const [cx, cy] = [NODES.h_couch[1], NODES.h_couch[2] - 20];
-  if (w.couple && w.couple.mode !== "nap") hearts(ctx, cx, cy, t, w.couple.kiss || w.couple.mode === "kiss" || w.couple.mode === "cuddle" ? 5 : 2);
+  if (w.couple && w.couple.mode !== "nap" && w.couple.mode !== "eat") hearts(ctx, cx, cy, t, w.couple.kiss || w.couple.mode === "cuddle" ? 5 : 2);
+  if (w.couple && w.couple.mode === "eat") sparkles(ctx, 122, 112, t, 4, 12);
   if (w.nap) zzz(ctx, cx + 6, cy - 2, t);
-  if (w.perla.room === "home" && w.perla.act === "tiktok" && !w.perla.moving && !w.couple) phoneGlow(ctx, w.perla.x + 1, w.perla.y - 11, t);
+  if (w.perla.act === "tiktok" && !w.perla.moving && !w.couple) phoneGlow(ctx, w.perla.x + 1, w.perla.y - 11, t);
   if (atVanity) sparkles(ctx, 264, 128, t, 6, 10);
   // the bedroom dims while they sleep (the lamps keep a glow)
   if (w.sleep) {

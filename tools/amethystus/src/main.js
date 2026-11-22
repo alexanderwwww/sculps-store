@@ -1,10 +1,10 @@
 // SUPERCOMPUTER office (folder: amethystus). Wires live public data -> desks -> CHIEF -> extension, and draws it
 // on Alex's approved office picture.
 import { W, H, layout, render, loadArt, WALL_LABELS, usePeople, img } from "./office.js";
-import { worldAt, describe, BUTTONS } from "./world.js";
+import { worldAt, describe } from "./world.js";
 import { renderHome } from "./home.js";
 import { renderRadar } from "./radarview.js";
-import { usePeopleArt, drawPerson, hearts } from "./people.js";
+import { usePeopleArt, drawPerson, sprite as foodSprite } from "./people.js";
 import { shapeRadar, fmtM, fmtPx, shortAddr } from "./radar.js";
 import { TICKER, STATUS, MENU, DIALOG, DESKS, CHIEF } from "./scene.js";
 import { createWorker, note as giveNote, tick, COOLDOWN_SEC } from "./workers.js";
@@ -21,7 +21,7 @@ import { FEEDS, parseRss, read as newsRead } from "../../supercomputer/src/lib/n
 import { prompt as grokPrompt, parse as grokParse } from "../../supercomputer/src/lib/grok.js";
 import * as SND from "./sound.js";
 
-export const BUILD = "4";
+export const BUILD = "5";
 const Q = new URLSearchParams(location.search);
 const $ = (s) => document.querySelector(s);
 const store = {
@@ -410,15 +410,15 @@ function fit() {
     const b = Math.min(vw / (384 * (r + 1)), (vh - footH) / 512), a = r * b, Wd = 384 * (a + b), Hd = 512 * b;
     Object.assign(world.style, { width: `${Wd}px`, height: `${Hd}px`, marginTop: `${Math.max(0, (vh - footH - Hd) / 2)}px` });
     sizeRoom(rooms.office, 0, 0, a); sizeRoom(rooms.radar, 384 * a, 0, b); sizeRoom(rooms.home, 384 * a, 256 * b, b);
-    const py = 256 * a + 5, ph = Hd - py, pw = 384 * a - 5, hw = Math.min(Math.max(310, pw * 0.4), 470);
+    const py = 256 * a + 5, ph = Hd - py, pw = 384 * a - 5, hw = Math.min(Math.max(300, pw * 0.36), 440);
     Object.assign(board.style, { left: "0px", top: `${py}px`, width: `${pw - hw - 5}px`, height: `${ph}px` });
     Object.assign(house.style, { left: `${pw - hw}px`, top: `${py}px`, width: `${hw}px`, height: `${ph}px` });
-    board.style.setProperty("--cols", pw - hw > 900 ? 4 : 2); house.style.setProperty("--camw", `${Math.max(84, Math.min(150, (ph - 30) * 0.5))}px`); house.style.setProperty("--bcols", hw < 400 ? 2 : 3);
+    board.style.setProperty("--cols", pw - hw > 900 ? 4 : 2); house.style.setProperty("--camw", `${Math.max(84, Math.min(190, ph - 34, hw * 0.46))}px`);
     scale = a;
   } else { // a phone: the rooms stacked, full width, the page scrolls; Perla's link starts at home
     const s = vw / 384, gap = 8, order = ME === "perla" ? ["home", "house", "office", "radar", "board"] : ["office", "radar", "home", "house", "board"];
     let y = 0; Object.assign(world.style, { width: `${vw}px`, marginTop: "0px" });
-    board.style.setProperty("--cols", 2); house.style.setProperty("--camw", "120px"); house.style.setProperty("--bcols", ME === "perla" ? 2 : 3);
+    board.style.setProperty("--cols", 2); house.style.setProperty("--camw", "150px");
     for (const id of order) {
       if (rooms[id]) { sizeRoom(rooms[id], 0, y, s); y += H * s + gap; continue; }
       const el = id === "house" ? house : board; Object.assign(el.style, { left: "0px", top: `${y}px`, width: `${vw}px`, height: "auto" });
@@ -465,11 +465,11 @@ function frame(now) {
     sub: pred ? wallSub(pred) : "",
     candles: B?.b5 || [], pred, note: S.barsErr?.[sel.key] ? "NEEDS THE RELAY" : "LOADING",
   };
-  const WD = worldAt(worldNow(), HOUSE.events); S.world = WD;
+  const WD = worldAt(worldNow()); S.world = WD;
   drawRoom(rooms.office, (c) => render(c, { t: T, office: S.office, activity: S.activity, layout: L, desks: deskData, wall, workers: S.workers, speaker: S.speaker,
     chief: { notes: S.notes, reading: WD.atDesk ? S.chiefReading : 0, side: S.decision?.side, present: WD.atDesk, smoke: WD.smoke },
     people: [WD.alex, WD.perla].filter((p) => p.room === "office"),
-    drawPeople: (c2, list) => { for (const p of list) { drawPerson(c2, p, T); if (p.who === "perla" && p.act === "visit" && !p.moving && WD.atDesk) hearts(c2, p.x - 2, p.y - 30, T, 2, 6); } } }));
+    drawPeople: (c2, list) => { for (const p of list) drawPerson(c2, p, T); } }));
   if (ART.radar) drawRoom(rooms.radar, (c) => renderRadar(c, ART.radar, { t: T, radar: S.radar, world: WD }));
   if (ART.home) drawRoom(rooms.home, (c) => renderHome(c, ART.home, { t: T, world: WD }));
   drawCam(WD); houseText(WD);
@@ -488,54 +488,17 @@ async function loadRooms() {
     fetch("art/v2/people.json").then((r) => r.json()), img("art/v2/cam.png"), fetch("art/v2/cam.json").then((r) => r.json()), img("art/v2/walkers.png"), fetch("art/v2/walkers.json").then((r) => r.json())]);
   Object.assign(ART, { radar, home, cam, cm }); usePeople(people, pm); usePeopleArt(people, pm, walkers, wm);
 }
-// The couple's buttons: a shared queue on the daytrader worker (POST /house/action, GET /house/events?after=). Every
-// screen plays the same events on the same server-synced clock, so Alex's screen and Perla's phone match. Visual only.
-const HOUSE_URL = Q.get("house") === "off" ? null : (Q.get("house") || "https://daytrader.gardenbuddystore.workers.dev");
-const HOUSE = { events: [], last: 0, offset: 0, synced: false, seen: new Set(), loadedAt: Date.now() };
-window.__house = HOUSE;
-const worldNow = () => (Date.now() + HOUSE.offset) / 1000;
-const BTN = { cuddle: ["❤", "CUDDLE"], food: ["🍕", "ORDER FOOD"], nap: ["💤", "NAP"], sleep: ["🌙", "SLEEP"], kiss: ["💋", "KISS"], movies: ["🍿", "MOVIES"], makeup: ["💄", "MAKEUP"], skincare: ["✨", "SKINCARE"] };
-const SAYS = { cuddle: "cuddle? ❤", food: "food is coming 🍕", nap: "nap time? 💤", sleep: "come to bed 🌙", kiss: "kiss 💋", movies: "movie night 🍿", makeup: "doing her makeup 💄", skincare: "skincare time ✨" };
-const NAME = { alex: "Alex", perla: "Perla" };
-function addEvents(list) {
-  for (const e of list || []) {
-    if (!e || !e.id || HOUSE.seen.has(e.id)) continue;
-    HOUSE.seen.add(e.id); HOUSE.events.push({ ...e, at: e.at / 1000 }); HOUSE.last = Math.max(HOUSE.last, e.at);
-    if (e.who !== ME && e.at > HOUSE.loadedAt - 20000) { toast(`${NAME[e.who] || e.who}: ${SAYS[e.action] || e.action}`); SND.chime(); }
-  }
-  HOUSE.events = HOUSE.events.filter((e) => e.at > worldNow() - 3600).slice(-60);
-}
-HOUSE.inject = (e) => addEvents([e]); // tests and screenshots: play an event without the network
-async function pollHouse() {
-  if (!HOUSE_URL) return;
-  const t0 = Date.now();
-  try {
-    const j = await (await fetch(`${HOUSE_URL}/house/events?after=${HOUSE.last}`, { cache: "no-store", signal: AbortSignal.timeout(8000) })).json(), t1 = Date.now();
-    if (j.now) { const off = j.now - (t0 + t1) / 2; HOUSE.offset = HOUSE.synced ? HOUSE.offset * 0.8 + off * 0.2 : off; HOUSE.synced = true; }
-    addEvents(j.events);
-  } catch {}
-}
-async function press(action) {
-  if (!HOUSE_URL) { addEvents([{ id: `local-${Date.now()}`, at: Date.now() + HOUSE.offset, who: ME, action }]); return; }
-  try {
-    const j = await (await fetch(`${HOUSE_URL}/house/action`, { method: "POST", body: JSON.stringify({ who: ME, action }), signal: AbortSignal.timeout(8000) })).json();
-    if (j.event) addEvents([j.event]); else toast(j.error || "The house did not answer.");
-  } catch { toast("The house did not answer. Try again."); }
-}
-$("#buttons").innerHTML = BUTTONS[ME].map((a) => `<button class="hb" data-a="${a}"><span class="e">${BTN[a][0]}</span>${BTN[a][1]}</button>`).join("");
-$("#buttons").addEventListener("click", (e) => { const b = e.target.closest(".hb"); if (!b) return; b.classList.add("sent"); setTimeout(() => b.classList.remove("sent"), 700); SND.select(); press(b.dataset.a); });
-function toast(msg) {
-  const el = $("#toast"); el.textContent = msg;
-  if (document.body.classList.contains("phone")) { el.style.left = "50%"; el.style.top = "14px"; }
-  else { const r = rooms.home.el.getBoundingClientRect(); el.style.left = `${r.left + r.width / 2}px`; el.style.top = `${r.top + 14}px`; } // over the home, where it happens
-  el.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove("show"), 4500); }
+// The world clock: Alex and Perla's free will is a pure function of it, so every screen (Alex's, Perla's phone) shows
+// the same thing. Pure NPCs, no buttons (Alex, 2026-11-22). __clock.offset lets the screenshots visit a given moment.
+const CLOCK = { offset: 0 }; window.__clock = CLOCK;
+const worldNow = () => (Date.now() + CLOCK.offset) / 1000;
 let lastHouseText = "";
 function houseText(WD) {
-  const a = describe(WD.alex), p = describe(WD.perla), k = a + "|" + p; if (k === lastHouseText) return; lastHouseText = k;
+  const a = describe(WD.alex, WD), p = describe(WD.perla, WD), k = a + "|" + p; if (k === lastHouseText) return; lastHouseText = k;
   $("#who-alex span").textContent = a; $("#who-perla span").textContent = p;
 }
-// the CAM: a close-up from their own sheet when there is one (TikTok, vanity, smoke break, the couple), else it
-// follows Perla around the world
+// the CAM: a close-up from their own sheet when there is one (TikTok, vanity, smoke break, the couple, with the meal
+// in the corner when they eat), else it follows Perla around the house
 const camCtx = $("#cam").getContext("2d");
 function drawCam(WD) {
   const c = camCtx, cw = 128, ch = 112; c.imageSmoothingEnabled = false; c.fillStyle = "#120c1c"; c.fillRect(0, 0, cw, ch);
@@ -543,11 +506,12 @@ function drawCam(WD) {
   const f = WD.cam && ART.cm && ART.cm[`${WD.cam.kind}.${WD.cam.frame}`];
   if (f) { const [sx, sy, sw, sh] = f, s = Math.min(1.2, (cw - 6) / sw, (ch - 4) / sh); c.drawImage(ART.cam, sx, sy, sw, sh, Math.round((cw - sw * s) / 2), Math.round(ch - sh * s), sw * s, sh * s); cap = WD.cam.caption; }
   else {
-    const p = WD.perla.pose === "transit" ? WD.alex : WD.perla, r = rooms[p.pose === "transit" ? "home" : p.room] || rooms.home;
+    const p = WD.perla, r = rooms.home;
     const ux = Math.max(0, Math.min(W - 64, p.x - 32)), uy = Math.max(0, Math.min(H - 56, p.y - 40)), k2 = 2 * r.k;
     if (r.k) c.drawImage(r.cv, ux * k2, uy * k2, 64 * k2, 56 * k2, 0, 0, cw, ch);
-    cap = p.pose === "transit" ? "CAM · BETWEEN ROOMS" : `CAM · ${p.who.toUpperCase()} · ${p.room.toUpperCase()}`;
+    cap = "CAM · PERLA · HOME";
   }
+  if (WD.cam && WD.cam.meal) { c.save(); c.setTransform(2.2, 0, 0, 2.2, 0, 0); WD.cam.meal.items.slice(0, 2).forEach((k, i) => foodSprite(c, `food.${k}`, 12 + i * 15, 50)); c.restore(); }
   c.fillStyle = "rgba(0,0,0,0.18)"; for (let y = 0; y < ch; y += 3) c.fillRect(0, y, cw, 1);
   if (Math.floor(T * 1.2) % 2) { c.fillStyle = "#ff3b4f"; c.beginPath(); c.arc(8, 8, 3, 0, Math.PI * 2); c.fill(); }
   const el = $("#cam-cap"); if (el.textContent !== cap) el.textContent = cap;
@@ -580,7 +544,6 @@ async function boot() {
   S.barsErr = {};
   renderMenu(); renderStatus(); renderLink(); renderTicker(); fit();
   await Promise.all([loadArt(), loadRooms()]).catch((e) => S.errors.push(e.message));
-  pollHouse(); setInterval(pollHouse, 2500);
   pollRadar(); setInterval(pollRadar, 60e3);
   link.start();
   const health = async () => { try { const r = await fetch("/relay/health"); if (!r.ok) return; const j = await r.json(); S.relay = true; if (j.engine && !S.watcherOn) startEngineStream(); else if (j.engineStarting && !S.watcherOn) setTimeout(health, 15000); } catch {} };

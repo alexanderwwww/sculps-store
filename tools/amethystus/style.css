@@ -102,27 +102,18 @@ body.phone #foot { position: static; height: auto; padding: 10px 8px 18px; }
 #board li .bar u { background: var(--green); } #board li .bar s { background: var(--red); }
 #board li.muted { color: #8d88b8; }
 
-/* HOME panel: the CAM, where they are, and the couple's buttons */
-#house { padding: 8px; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 6px 10px; }
+/* HOME panel: the portrait (CAM) and what Alex and Perla are doing */
+#house { padding: 8px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px 12px; }
 #house .cam { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 #cam { width: var(--camw, 128px); height: auto; aspect-ratio: 128 / 112; image-rendering: pixelated; border: 2px solid var(--white); border-radius: 5px; background: #120c1c; }
 #cam-cap { font: 600 9px var(--pixel); color: var(--pink); letter-spacing: 0.04em; text-align: center; max-width: var(--camw, 128px); }
 .house-side { min-width: 0; display: flex; flex-direction: column; gap: 5px; justify-content: center; }
-.house-side p { margin: 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #d7d3f2; }
+.house-side p { margin: 0; font-size: 14px; line-height: 1.25; color: #d7d3f2; }
 .house-side p b { font: 700 10px var(--pixel); color: var(--gold); margin-right: 4px; }
 #who-perla b { color: var(--pink); }
-#buttons { grid-column: 1 / -1; min-height: 0; display: grid; grid-template-columns: repeat(var(--bcols, 3), minmax(0, 1fr)); grid-auto-rows: minmax(30px, 1fr); gap: 6px; }
-.hb { font: 600 14px var(--text); letter-spacing: 0.03em; color: var(--white); background: #1a1622; border: 2px solid #e9e6f5; border-radius: 6px; padding: 6px 4px;
-  cursor: pointer; box-shadow: inset 0 -3px 0 rgba(0,0,0,0.45), 0 0 0 1px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; touch-action: manipulation; }
-.hb:hover { border-color: var(--pink); color: #fff; background: #2a1830; }
-.hb:active, .hb.sent { transform: translateY(1px); background: #3a1a3a; border-color: var(--pink); box-shadow: inset 0 2px 0 rgba(0,0,0,0.45); }
-.hb .e { margin-right: 4px; }
-body.phone .hb { font-size: 15px; padding: 12px 6px; min-height: 48px; }
-body.phone #buttons { grid-auto-rows: auto; }
 
-#toast { position: fixed; left: 50%; top: 14px; transform: translate(-50%, -140%); z-index: 20; font: 600 16px var(--text); color: #fff; background: #1b0f22;
-  border: 2px solid var(--pink); border-radius: 8px; padding: 8px 16px; box-shadow: 0 0 0 2px #000, 0 6px 24px rgba(255,95,162,0.35); transition: transform 0.35s cubic-bezier(.2,1.4,.4,1); pointer-events: none; white-space: nowrap; }
-#toast.show { transform: translate(-50%, 0); }
+
+
 #foot .ok { color: var(--green); }
 
 dialog.win { padding: 18px 22px; max-width: min(560px, 92vw); color: var(--white); font-size: 15px; }

@@ -20,5 +20,3 @@ export function blip(pitch = 0) { const n = performance.now(); if (n - last < 45
 export function select() { tone(880, 0.05, "square", 0.03); tone(1320, 0.06, "square", 0.025, 0.05); }
 export function note() { tone(523, 0.07, "triangle", 0.05); tone(784, 0.09, "triangle", 0.045, 0.07); }
 export function alarm() { tone(330, 0.12, "square", 0.04); tone(247, 0.16, "square", 0.04, 0.12); }
-// the couple's buttons: a little rising chime when the other one presses something
-export function chime() { tone(784, 0.09, "triangle", 0.045); tone(988, 0.09, "triangle", 0.045, 0.09); tone(1319, 0.16, "triangle", 0.04, 0.18); }
