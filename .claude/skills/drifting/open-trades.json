@@ -33,5 +33,12 @@
     "side": "short",
     "stop": 0.9335,
     "target": 0.919
+  },
+  {
+    "name": "Paper P5 DOGE short 7.11M @0.0551 (big)",
+    "coin": "DOGE",
+    "side": "short",
+    "stop": 0.05565,
+    "target": 0.0543
   }
 ]

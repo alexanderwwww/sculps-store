@@ -12,3 +12,4 @@ Every scalp: time (Athens), side, size, entry, stop, target, why (whale read), r
 | P2 | 22 Nov | Short CRYPTO:SOLUSD | 434.72 | 70.513 | 71.60 | 68.60 | Tier S short 200K SOL | open | — |
 | P3 | 22 Nov 20:20 | Short CRYPTO:ETHUSD | 23.1444 | 1,712.14 | 1,726 | 1,690 | Tier S short 5,855 ETH; below the 19:00 breakdown, stop above the 4h high 1,723.7 | open | — |
 | P4 | 22 Nov 20:40 | Short CRYPTO:XRPUSD | 52,744 | 0.92800 | 0.9335 | 0.9190 | at the 4h high, Tier S short $3.4M XRP; shown live to Alex and Perla | open | — |
+| P5 | 22 Nov 20:50 | Short CRYPTO:DOGEUSD (big, 40%) | 7,113,108 | ~0.05509 | 0.05565 | 0.05430 | Tier S short $3.4M DOGE; under the 4h high 0.055556; made for Alex's video | open | — |
