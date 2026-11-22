@@ -4,6 +4,7 @@
 // the whale signal cards and the agent line, so Claude can read the page and drive the paper-trading panel step by step
 // (click by words, fill an input, read back). Commands are addressed by host, so a Kraken command never lands here.
 import { startSignals } from "./page/signals.js";
+import { Overlay } from "./page/overlay.js";
 import { setValue, press } from "./page/hands.js";
 import { CONFIG } from "./config.js";
 const BUILD = CONFIG.build;
@@ -27,6 +28,19 @@ function findByText(t) {
   const all = [...document.querySelectorAll('button,[role="button"],[role="tab"],[role="switch"],[role="option"],[role="menuitem"],label,a,span,div')].filter(visible);
   return all.find((e) => txt(e).toLowerCase() === want && e.children.length <= 3) || all.find((e) => txt(e).toLowerCase().startsWith(want) && e.children.length <= 3) || null;
 }
+// Alex: "there is no cursor, the most important part": the same glass cursor as on Kraken glides to every control
+// before it is pressed or typed into, with a label pill. Only the cursor layer is used here (no autopilot bar).
+let UI = null;
+function ui() {
+  if (UI) return UI;
+  try { UI = new Overlay({ build: BUILD, onPause() {}, onResume() {}, onStop() {}, onStopClose() {}, withdrawUrl: () => location.href }); UI.$(".bar").style.display = "none"; } catch { UI = null; }
+  return UI;
+}
+async function glide(e, label) {
+  const u = ui(); if (!u || !e) return;
+  const r = e.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2;
+  try { await u.moveTo(x, y); if (label) u.say(label); } catch {}
+}
 async function run(c) {
   if (c.type === "ping") return { ok: true, host: HOST, url: location.pathname + location.search };
   if (c.type === "controls") return { url: location.pathname, controls: controls(+c.max || 250) };
@@ -34,13 +48,14 @@ async function run(c) {
   if (c.type === "click") {
     const e = c.selector ? document.querySelector(c.selector) : findByText(c.text);
     if (!e) return { error: `no "${c.text || c.selector}" on the page`, controls: controls(120) };
+    await glide(e, c.label || txt(e).slice(0, 40)); const sell = /sell|short/i.test(txt(e)); if (UI && /place-and-modify|side-control/.test(e.getAttribute("data-name") || "")) UI.ripple(sell ? "sell" : "buy");
     press(e); await wait(+c.wait || 500); return { clicked: describe(e), controls: controls(120) };
   }
   if (c.type === "fill") { // by CSS selector, or by the visible label text next to an input
     let e = c.selector ? document.querySelector(c.selector) : null;
     if (!e && c.label) { const l = findByText(c.label); const box = l && (l.closest("div") || l.parentElement); e = box && (box.querySelector("input") || box.parentElement?.querySelector("input")); }
     if (!e) return { error: `no input for ${c.selector || c.label}`, controls: controls(120) };
-    setValue(e, String(c.value)); await wait(400); return { filled: describe(e) };
+    await glide(e, c.label || String(c.value)); setValue(e, String(c.value)); await wait(400); return { filled: describe(e) };
   }
   if (c.type === "say") { SIG && SIG.say(String(c.text || "")); return { ok: !!SIG }; }
   return { error: `unknown command ${c.type} here (${HOST})` };
