@@ -28,3 +28,14 @@ Ladder: sell 25% at +10%, 25% at +20%, 25% at +40%, rest on a 20% trailing stop;
 first step. On the same 26 pools: deep dip −4.4%/trade (19), momentum −2.7% (128), random −4.3% (357). The ladder catches
 runners (best +36% net) but the 5% round trip still decides. Used live as Alex's exit, at the smallest size, on deep dips
 only, with 0%-tax coins; the scalp log decides after 30 trades.
+
+## How Alex trades memes (23 Nov 2026, 01:25 Athens; this is the method, it replaces "buy from Trending")
+> "You don't go on the trending and you buy like that. You go on the trenches and then you see what's moving. And if something
+> is interesting and is a good meme and you make extensive research and you see the chart is good, only then you're gonna trade.
+> You can do this all the time until you make small profits."
+1. **Source = GMGN Trenches** (`/?chain=sol`), never a blind buy off Trending. `tools/supercomputer/trenches.py` follows every
+   coin there each minute and wakes Claude when one is MOVING (market cap at least doubled in ~10 min, past $30K, buyers ahead of sellers, real 5m volume).
+2. **Research before any buy:** the meme itself (is it funny, is there a story or a narrative today), X/website from DexScreener,
+   GMGN token page (top 10 holders %, dev holding/sold, bundles/insiders, LP, mint/freeze), live buys vs sells.
+3. **Chart has to be good:** a run, then a pullback that holds, then buyers back. Never the top of the candle.
+4. Size 0.052 SOL, take profit in steps (+10/20/30/40%, let a runner run), fees ~5% round trip in mind. Every trade reported in chat.
