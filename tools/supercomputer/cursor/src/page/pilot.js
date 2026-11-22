@@ -3,7 +3,7 @@
 // Every step checks the halt flag; Esc / Pause / Stop set it and the next frame stops. Nothing here clicks anything
 // but the elements read.js names, and press() refuses withdraw / transfer / deposit / settings outright.
 import { checkOrder, limitsOf } from "../lib/guard.js";
-import { baseOfMarket, slugForMarket, pathFor, pageOf, fmtNum, isForbidden } from "../lib/parse.js";
+import { baseOfMarket, slugForMarket, pathFor, pageOf, fmtNum, isForbidden, num } from "../lib/parse.js";
 import { els, readForm, outline, isOn, readAccount, positionsState, positionsTab, listOptions, openDialog, closeButtonFor, textOf } from "./read.js";
 import { setValue, press, pressTab, center, wait, until, Halted } from "./hands.js";
 
@@ -73,6 +73,8 @@ export function makePilot({ ui, send, store, limits: lim, nowMs = () => Date.now
     E = els(doc);
     let f = readForm(doc, loc);
     const unit = (f.qtyUnit || "").toUpperCase();
+    // TEST orders from the office: size = pct% of Kraken's own "Available to trade" (Alex: "use 1% from the bar")
+    if (d.pct > 0) { const av = readAccount(doc).available, px = f.price || d.refPrice; if (!(av > 0) || !(px > 0)) return refuse(d, ["cannot read Available to trade for the 1% test"]); d.size = +((av * d.pct / 100) / px).toPrecision(4); }
     let qtyText;
     if (unit === base || (unit === "XBT" && base === "BTC") || (base === "GOLD" && /^(XAU|OZ)$/.test(unit))) qtyText = fmtIn(E.qty, d.size, true);
     else if (unit === "USD" && (f.price > 0 || d.refPrice > 0)) { if (!(f.price > 0)) f.price = d.refPrice; qtyText = (Math.floor(d.size * f.price * 100) / 100).toFixed(2); }
@@ -87,6 +89,9 @@ export function makePilot({ ui, send, store, limits: lim, nowMs = () => Date.now
     if (!E.tp || !E.sl) return refuse(d, ["TP/SL price fields not found"]);
     await go(E.tp, `<span class="dot"></span>target ${fmtNum(d.target, 6)}`); setValue(E.tp, fmtIn(E.tp, d.target)); await wait(200, P.isHalted);
     await go(E.sl, `<span class="dot"></span>stop ${fmtNum(d.stop, 6)}`); setValue(E.sl, fmtIn(E.sl, d.stop)); await wait(600, P.isHalted);
+    // Kraken reformats as you type; read every field back and re-type until it shows exactly what was meant (max 3)
+    for (let i = 0; i < 3; i++) { E = els(doc); const want = [[E.tp, +fmtIn(E.tp, d.target)], [E.sl, +fmtIn(E.sl, d.stop)]].filter(([el, v]) => el && Math.abs(num(el.value) - v) > 1e-9);
+      if (!want.length) break; for (const [el, v] of want) { setValue(el, String(v)); await wait(400, P.isHalted); } }
 
     // read back what KRAKEN shows, then the guard
     const ctx = () => ({ state: P.state, inFlightId: P.inFlight, positions: positionsState(doc), nowMs: nowMs() });

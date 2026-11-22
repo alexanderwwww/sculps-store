@@ -285,9 +285,9 @@ function testTrade() {
   if (!(price > 0)) { S.lines.chief = { key: "test-wait", text: "TEST: waiting for a live price." }; say("chief"); return; }
   if (S.office !== "RUNNING") setOffice("RUNNING");
   const usd = Math.round(0.01 * (S.account?.equity || 4951)); // Alex: 1% of the account, smaller orders get refused
-  const d = { id: `t${now.toString(36)}`, market: m.name, side: "buy", size: +(usd / price).toPrecision(4), stop: +(price * 0.99).toPrecision(6), target: +(price * 1.02).toPrecision(6), refPrice: price, why: `TEST trade 1% ($${usd}) asked by Alex`, ts: now };
+  const d = { id: `t${now.toString(36)}`, market: m.name, side: "buy", size: +(usd / price).toPrecision(4), stop: +(price * 0.99).toPrecision(6), target: +(price * 1.02).toPrecision(6), refPrice: price, pct: 1, why: `TEST trade 1% of Available to trade, asked by Alex`, ts: now };
   link.send("decision", d); S.testUntil = now + 90000; S.lastSentKey = null;
-  S.lines.chief = { key: d.id, text: `TEST: buying $${usd} of ${m.key} at ${price}, stop ${d.stop}, target ${d.target}.` }; say("chief");
+  S.lines.chief = { key: d.id, text: `TEST: buying 1% of Available to trade in ${m.key} at ${price}, stop ${d.stop}, target ${d.target}.` }; say("chief");
 }
 
 // ---------------- the menu window: ▶ RUN / PAUSE / STOP, then LIMITS · GROK · SOUND ----------------

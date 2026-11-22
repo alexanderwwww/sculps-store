@@ -59,7 +59,10 @@ export function parsePnl(x) {
 }
 export function parseLossLine(text) {
   const m = String(text || "").replace(/[−]/g, "-").match(/(?<!stop\s?)\b(?:est\.?\s*)?loss\b:?\s*(-?\s*\$\s*-?[\d,]+(?:\.\d+)?)/i);
-  return m ? Math.abs(num(m[1])) : null;
+  if (m) return Math.abs(num(m[1]));
+  // Prop: "Loss -0.01 % -0.70 USD"
+  const p = String(text || "").replace(/[−]/g, "-").match(/\bloss\b\s*-?\s*[\d.]+\s*%\s*(-?\s*[\d,]+(?:\.\d+)?)\s*usd/i);
+  return p ? Math.abs(num(p[1])) : null;
 }
 
 // "GOLD 5x" | "10x" -> 5 | 10
