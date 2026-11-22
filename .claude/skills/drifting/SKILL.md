@@ -108,3 +108,8 @@ need to collect on all these waves" … "only way to gain".
   order and the autopilot reported it as sent).
 
 - **Range-low/high scalps on HL wait for one 5m candle that closes back in the trade's direction.** A zone touch alone is not an entry (23 Nov 2026: long at 60,929 on the touch, stopped −$6 four minutes later).
+
+## Jobs from 23 Nov 2026, 00:30 Athens (Alex: "You can give me advice for Kraken, but I will do it alone … focus on Hyperliquid and meme coins")
+- **Kraken: Alex trades it himself.** Claude places NO Kraken orders. Advice only, when he asks or when a full setup (level + confirming candle + whale) appears.
+- **Claude's jobs: Hyperliquid scalps and GMGN memes**, real money, one standard: level + confirming 5m close + whale/trend on the same side, with the trend.
+- Positions Alex opens himself are his: never touched unless he says so; Claude watches them and warns near liquidation.
