@@ -7,6 +7,7 @@ import { Overlay } from "./page/overlay.js";
 import { makePilot } from "./page/pilot.js";
 import { openDialog, applyMap, els, readForm, readAccount, outline, isOn } from "./page/read.js";
 import { setValue, press } from "./page/hands.js";
+import { startSignals } from "./page/signals.js";
 const MAP_URL = "https://supercomputer-office.gardenbuddystore.workers.dev/cursor-map.json";
 const loadMap = () => fetch(MAP_URL + "?t=" + Date.now()).then((r) => r.json()).then(applyMap).catch(() => {});
 loadMap(); setInterval(loadMap, 60000);
@@ -38,6 +39,10 @@ async function agentRun(c) {
     press(b); await new Promise((r) => setTimeout(r, 600)); return agentDump();
   }
   if (c.type === "fill") { const el = document.querySelector(c.selector); if (!el) return { error: `no ${c.selector}` }; setValue(el, String(c.value)); await new Promise((r) => setTimeout(r, 600)); return agentDump(); }
+  if (c.type === "say") { if (SIG) SIG.say(String(c.text || "")); return { ok: !!SIG }; }
+  if (c.type === "query") { // read-only look at the page, so a new feature is built from evidence (rule 12)
+    return { url: location.pathname, els: [...document.querySelectorAll(c.selector || "canvas")].slice(0, +c.max || 30).map((e) => { const r = e.getBoundingClientRect(); return { tag: e.tagName.toLowerCase(), id: e.id || null, cls: String(e.className || "").slice(0, 120), text: (e.innerText || e.textContent || "").replace(/\s+/g, " ").trim().slice(0, 160), rect: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)], src: e.getAttribute && (e.getAttribute("src") || null), sameOrigin: e.tagName === "IFRAME" ? (() => { try { return !!e.contentDocument; } catch { return false; } })() : undefined }; }) };
+  }
   if (c.type === "on") { if (window.__scOn) window.__scOn(); return { ok: true }; }
   if (c.type === "trade") { // Alex (2026-11-22): "if you have control make it happen". Same road as the office's TEST 1%: pilot + money guard.
     if (!window.__scRun) return { error: "autopilot not on this page" };
@@ -52,6 +57,8 @@ async function agentRun(c) {
   }
   return { error: `unknown command ${c.type}` };
 }
+// Whale signals (Ninja + Tier wallets) as Apple-style cards and a strip of squares; information only.
+let SIG = null; if (/\/trade\//.test(location.pathname)) { try { SIG = startSignals(); } catch {} }
 if (/\/trade\//.test(location.pathname)) setInterval(async () => {
   try {
     const c = await (await fetch(`${AGENT}/next`)).json(); if (!c) return;

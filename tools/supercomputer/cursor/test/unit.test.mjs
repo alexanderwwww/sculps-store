@@ -192,3 +192,15 @@ test("exit price estimate for a closed position", () => {
   const S = { side: "short", entry: 100, stop: 102, target: 96 };
   assert.equal(exitPrice(S, 95), 96); assert.equal(exitPrice(S, 102.4), 102); assert.equal(exitPrice(S, 99), 99);
 });
+
+// whale signals (Ninja + Tier wallets) on the Kraken page: plain words for Hyperliquid fill directions
+import { verb, headline, details } from "../src/page/signals.js";
+test("signals: fills read as plain words and the square shows the exact size", () => {
+  assert.equal(verb("Open Short").word, "SHORT"); assert.equal(verb("Close Short").word, "CLOSED SHORT");
+  assert.equal(verb("Open Long").side, "long"); assert.equal(verb("Long > Short").word, "FLIP SHORT");
+  const s = { name: "Ninja", dir: "Open Short", coin: "BTC", sz: 1400, px: 60947.14, usd: 85326000, at: Date.UTC(2026, 10, 22, 12, 30), pnl: 0, now: { coin: "BTC", side: "short", sz: 1000, entry: 60928, liq: 70086, usd: 60900000 } };
+  assert.equal(headline(s), "Ninja SHORT 1,400 BTC @ 60,947");
+  const d = Object.fromEntries(details(s));
+  assert.equal(d.Size, "1,400 BTC"); assert.equal(d.Value, "$85.3M"); assert.equal(d.Time, "14:30 Athens"); assert.equal(d["Wiped out at"], "70,086");
+  const c = Object.fromEntries(details({ ...s, dir: "Close Short", sz: 587, pnl: 36000 })); assert.equal(c["Closed PnL"], "+$36K");
+});

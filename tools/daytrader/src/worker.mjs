@@ -84,6 +84,43 @@ async function runBig(env){
   await env.KV.put("bp_acc",JSON.stringify(acc)); await env.KV.put("bp_flows",JSON.stringify(flows));
   await env.KV.put("bp_out",JSON.stringify(aggregate(acc,flows,{at:now,leaderboardAt:lb.at,accounts:lb.w.length})));
 }
+// Named wallets (Alex 2026-11-22: "name him Ninja … show me when they enter, like dev buy / dev sell"). Every minute
+// each named wallet's new Hyperliquid fills become signals with exact side, size and price; the widget and the office read
+// GET /signals?after=<ms>. Names live in KV "sig_named" (editable), Ninja is the default.
+const NAMED_DEFAULT = [{ a: "0x1f250df59a777d61cb8bd043c12970f3afe4f925", name: "Ninja" }];
+// Tiers (Alex: "give the others names like Tier A, Tier B, Tier C, depending on how good they are, Tier S"): the top 40
+// leaderboard accounts by value are graded every 6 h on their own all-time Hyperliquid PnL (info "portfolio"), 10 per
+// minute. S >= $100M, A >= $25M, B >= $5M, C > $0; losers are not named. The 15 best join Ninja in "sig_named".
+function tierOf(pnl){ return pnl>=100e6?"S":pnl>=25e6?"A":pnl>=5e6?"B":pnl>0?"C":null; }
+function namedFrom(graded, ninja=NAMED_DEFAULT, n=15){
+  const out=[...ninja], seen=new Set(ninja.map(x=>x.a)), count={};
+  for(const g of [...graded].filter(g=>tierOf(g.pnl)&&!seen.has(g.a)).sort((x,y)=>y.pnl-x.pnl).slice(0,n)){ const t=tierOf(g.pnl); count[t]=(count[t]||0)+1; out.push({a:g.a,name:`Tier ${t} #${count[t]}`,tier:t,pnl:Math.round(g.pnl),month:Math.round(g.month||0)}); }
+  return out;
+}
+async function runTiers(env){
+  const lb=await env.KV.get("bp_lb","json"); if(!lb||!lb.w) return;
+  let st=(await env.KV.get("tier_state","json"))||{at:0,todo:[],graded:[]};
+  if(!st.todo.length&&Date.now()-st.at<6*3600e3) return;
+  if(!st.todo.length){ st={at:0,todo:lb.w.slice(0,40).map(x=>x.a),graded:[]}; }
+  for(const a of st.todo.splice(0,10)){ try{ const pf=Object.fromEntries(await hlInfo({type:"portfolio",user:a})); const last=(k)=>{ const h=pf[k]&&pf[k].pnlHistory; return h&&h.length?+h[h.length-1][1]:0; }; st.graded.push({a,pnl:last("allTime"),month:last("month")}); }catch(e){} }
+  if(!st.todo.length){ st.at=Date.now(); await env.KV.put("sig_named",JSON.stringify(namedFrom(st.graded))); }
+  await env.KV.put("tier_state",JSON.stringify(st));
+}
+async function runSignals(env){
+  const named=(await env.KV.get("sig_named","json"))||NAMED_DEFAULT; const since=(await env.KV.get("sig_since","json"))||{}; const sig=(await env.KV.get("signals","json"))||[];
+  for(const w of named){ try{
+    const from=since[w.a]||Date.now()-5*60e3;
+    const fills=(await hlInfo({type:"userFillsByTime",user:w.a,startTime:from+1,aggregateByTime:true}))||[];
+    if(!fills.length) continue;
+    const groups={}; for(const f of fills){ const k=`${f.coin}|${f.dir}`; const g=(groups[k]||={coin:f.coin,dir:f.dir,sz:0,n:0,t:0,pnl:0}); g.sz+=+f.sz; g.n+=(+f.sz)*(+f.px); g.t=Math.max(g.t,f.time); g.pnl+=+(f.closedPnl||0); }
+    let pos=null; try{ const c=await hlInfo({type:"clearinghouseState",user:w.a}); pos=(c.assetPositions||[]).map(p=>p.position).map(q=>({coin:q.coin,side:+q.szi>0?"long":"short",sz:Math.abs(+q.szi),entry:+q.entryPx,liq:q.liquidationPx?+q.liquidationPx:null,usd:Math.round(+q.positionValue)})); }catch(e){}
+    for(const g of Object.values(groups)){ const px=g.n/g.sz; const p=pos&&pos.find(x=>x.coin===g.coin);
+      sig.unshift({at:g.t,name:w.name,a:w.a,coin:g.coin,dir:g.dir,sz:+g.sz.toFixed(4),px:Math.round(px*100)/100,usd:Math.round(g.n),pnl:Math.round(g.pnl),now:p||null}); }
+    since[w.a]=Math.max(...fills.map(f=>f.time));
+  }catch(e){} }
+  sig.sort((x,y)=>y.at-x.at);
+  await env.KV.put("sig_since",JSON.stringify(since)); await env.KV.put("signals",JSON.stringify(sig.slice(0,100)));
+}
 async function runFive(env){
   const all=(await env.KV.get("five3","json"))||{}; const now=Math.floor(Date.now()/1000);
   await Promise.all(Object.keys(COINS).map(async k=>{ const s=all[k]||freshFive(); try{ const [cs,px]=await Promise.all([candles(k),ticker(k)]); const c=cs.filter(x=>x.t+60<=now).slice(-70); const live=Math.floor(now/60)*60; if(px>0&&(!c.length||c.at(-1).t<live)) c.push({t:live,o:c.at(-1)?.c??px,c:px,h:px,l:px}); fiveTick(s,c,now); s.err=null; }catch(e){ s.err=String(e.message||e); } all[k]=s; }));
@@ -164,7 +201,7 @@ function kv(env) {
 const withKV = env => (env.KV ? env : { ...env, KV: kv(env) });
 
 export default {
-  async scheduled(e, env0, ctx) { const env = withKV(env0); ctx.waitUntil((async()=>{ for(let i=0;i<6;i++){ try{ await runPoly(env); }catch(e){} if(i<5) await new Promise(r=>setTimeout(r,9000)); } })()); ctx.waitUntil(runFive(env)); ctx.waitUntil(runInsiders(env).catch(()=>{})); ctx.waitUntil(runBig(env).catch(()=>{})); if (new Date(e.scheduledTime).getUTCMinutes() % 5 === 0) ctx.waitUntil(run(env)); },
+  async scheduled(e, env0, ctx) { const env = withKV(env0); ctx.waitUntil((async()=>{ for(let i=0;i<6;i++){ try{ await runPoly(env); }catch(e){} if(i<5) await new Promise(r=>setTimeout(r,9000)); } })()); ctx.waitUntil(runFive(env)); ctx.waitUntil(runInsiders(env).catch(()=>{})); ctx.waitUntil(runSignals(env).catch(()=>{})); ctx.waitUntil(runTiers(env).catch(()=>{})); ctx.waitUntil(runBig(env).catch(()=>{})); if (new Date(e.scheduledTime).getUTCMinutes() % 5 === 0) ctx.waitUntil(run(env)); },
   async fetch(req, env0) {
     const env = withKV(env0);
     const u = new URL(req.url);
@@ -189,6 +226,7 @@ export default {
         const o2 = { id: o.id || `o${Date.now().toString(36)}`, state: "armed", at: Date.now(), ...o }; list.unshift(o2); await env.KV.put("office_orders", JSON.stringify(list.slice(0, 20))); return new Response(JSON.stringify(o2), { headers: cors }); }
       if (u.pathname === "/office/orders/fired" && req.method === "POST") { const f = JSON.parse(await req.text()); const l2 = list.map(x => x.id === f.id && x.state === "armed" ? { ...x, state: "fired", firedAt: Date.now(), firedPrice: f.price } : x); await env.KV.put("office_orders", JSON.stringify(l2)); return new Response(JSON.stringify(l2.find(x => x.id === f.id) || {}), { headers: cors }); }
       return new Response(JSON.stringify(list), { headers: cors }); }
+    if (u.pathname === "/signals") { const after=+u.searchParams.get("after")||0; const list=((await env.KV.get("signals","json"))||[]).filter(x=>x.at>after); return new Response(JSON.stringify({now:Date.now(),signals:list}),{headers:{"access-control-allow-origin":"*","content-type":"application/json"}}); }
     if (u.pathname === "/insiders") return new Response(JSON.stringify({ list: (await env.KV.get("ins_list","json")), now: (await env.KV.get("ins_last","json")), events: (await env.KV.get("ins_events","json"))||[] }), { headers: { "access-control-allow-origin": "*", "content-type": "application/json" } });
     if (u.pathname === "/bigpositions") return new Response((await env.KV.get("bp_out"))||JSON.stringify({at:null,longs:[],shorts:[],coins:[],wallets:[],flows:[],totals:{long:0,short:0}}), { headers: { "access-control-allow-origin": "*", "content-type": "application/json", "cache-control": "no-store" } });
     // The couple's buttons (Alex's office screen and Perla's phone link): a tiny shared queue, visual only. Open CORS (rule 34).
