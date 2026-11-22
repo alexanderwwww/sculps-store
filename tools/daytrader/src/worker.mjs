@@ -146,6 +146,18 @@ async function runLearn(env) {
     const coin = LEARN_COINS[Math.floor(Math.random() * LEARN_COINS.length)]; add("random", coin, Math.random() < 0.5 ? "long" : "short", "random side");
     const d = await hlInfo({ type: "candleSnapshot", req: { coin, interval: "1d", startTime: now - 8 * 864e5, endTime: now } }).catch(() => []);
     if (d && d.length > 6) add("trend 7d", coin, +d[d.length - 1].c < +d[d.length - 8 > 0 ? d.length - 8 : 0].c ? "short" : "long", "side of the 7-day move"); }
+  // Alex's ideas, trained forever (22 Nov 2026): "the top shows a long red candle" (short) and the sweep of the lows that
+  // snaps back (long), checked on every new closed 5m candle of BTC, ETH and SOL
+  L.lastIdea ||= {};
+  for (const coin of ["BTC", "ETH", "SOL"]) { try {
+    const c = (await hlInfo({ type: "candleSnapshot", req: { coin, interval: "5m", startTime: now - 3 * 3600e3, endTime: now } })) || [];
+    const C = c.filter((x) => x.T < now).map((x) => ({ t: x.t, o: +x.o, h: +x.h, l: +x.l, c: +x.c })); if (C.length < 30) continue;
+    const k = C[C.length - 1]; if (L.lastIdea[coin] === k.t) continue; L.lastIdea[coin] = k.t;
+    const prev = C.slice(-13, -1), avg = prev.reduce((t, x) => t + Math.abs(x.c - x.o), 0) / prev.length, top = Math.max(...C.slice(-13).map((x) => x.h));
+    if (k.c < k.o && k.o - k.c >= 2.5 * avg && k.c - k.l <= (k.h - k.l) / 3 && k.h >= top - top * 0.0007) add("top-candle", coin, "short", "long red 5m candle at the 1h high");
+    const low = Math.min(...C.slice(-25, -1).map((x) => x.l));
+    if (k.l < low && k.c > low) add("sweep-long", coin, "long", "5m swept the 2h low and closed back above");
+  } catch {} }
   const byCoin = {}; for (const t of L.open) (byCoin[t.coin] ||= []).push(t);
   for (const [coin, list] of Object.entries(byCoin)) {
     const from = Math.min(...list.map((t) => t.chk || t.at));
