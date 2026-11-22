@@ -114,6 +114,14 @@ export default {
     if (u.pathname === "/api/state") { const s = await load(env); s.hasGrok = !!(await env.KV.get("xai_key")); s.rules = RULES; s.watch = WATCH; return json(s); }
     if (u.pathname === "/five") return new Response(FIVEPAGE, { headers: { "content-type": "text/html; charset=utf-8" } });
     if (u.pathname === "/api/five") return json((await env.KV.get("five3","json"))||{});
+    if (u.pathname.startsWith("/agent/")) { const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "content-type": "application/json" };
+      if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+      const q = (await env.KV.get("agentq", "json")) || [], res = (await env.KV.get("agentr", "json")) || [];
+      if (u.pathname === "/agent/cmd" && req.method === "POST") { const c = { id: Date.now().toString(36), ...JSON.parse(await req.text()) }; q.push(c); await env.KV.put("agentq", JSON.stringify(q.slice(-20))); return new Response(JSON.stringify(c), { headers: cors }); }
+      if (u.pathname === "/agent/next") { await env.KV.put("agentseen", String(Date.now())); const c = q.shift() || null; if (c) await env.KV.put("agentq", JSON.stringify(q)); return new Response(JSON.stringify(c), { headers: cors }); }
+      if (u.pathname === "/agent/result" && req.method === "POST") { res.unshift({ at: Date.now(), ...JSON.parse(await req.text()) }); await env.KV.put("agentr", JSON.stringify(res.slice(0, 20))); return new Response("{}", { headers: cors }); }
+      if (u.pathname === "/agent/results") return new Response(JSON.stringify({ seen: +(await env.KV.get("agentseen")) || 0, results: res }), { headers: cors });
+      return new Response("{}", { status: 404, headers: cors }); }
     if (u.pathname === "/diag") { const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
       if (req.method === "OPTIONS") return new Response(null, { headers: cors });
       if (req.method === "POST") { const list = (await env.KV.get("diag", "json")) || []; list.unshift(JSON.parse(await req.text())); await env.KV.put("diag", JSON.stringify(list.slice(0, 10))); return new Response("{}", { headers: cors }); }

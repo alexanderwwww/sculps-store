@@ -4,10 +4,40 @@ import { CONFIG } from "./config.js";
 import { pageOf } from "./lib/parse.js";
 import { Overlay } from "./page/overlay.js";
 import { makePilot } from "./page/pilot.js";
-import { openDialog, applyMap } from "./page/read.js";
+import { openDialog, applyMap, els, readForm, readAccount, outline, isOn } from "./page/read.js";
+import { setValue, press } from "./page/hands.js";
 const MAP_URL = "https://supercomputer-office.gardenbuddystore.workers.dev/cursor-map.json";
 const loadMap = () => fetch(MAP_URL + "?t=" + Date.now()).then((r) => r.json()).then(applyMap).catch(() => {});
 loadMap(); setInterval(loadMap, 60000);
+
+// Agent line (Alex, 2026-11-22): Claude reads this page and prepares the form from the cloud. It can NEVER press
+// the Buy/Sell submit button: real orders come only from the office, through the pilot and its money guard.
+const AGENT = "https://daytrader.gardenbuddystore.workers.dev/agent";
+const agentDump = () => ({ url: location.pathname, form: readForm(document), account: readAccount(document), outline: outline(document, 12000) });
+async function agentRun(c) {
+  const E = els(document);
+  if (c.type === "ping") return { ok: true, url: location.pathname, build: CONFIG.build };
+  if (c.type === "dump") return agentDump();
+  if (!E) return { error: "order form not found", ...agentDump() };
+  if (c.type === "prep") {
+    if (E.market && !isOn(E.market)) press(E.market);
+    await new Promise((r) => setTimeout(r, 300));
+    const e1 = els(document), tab = c.side === "sell" ? e1.sell : e1.buy; if (tab && !isOn(tab)) press(tab);
+    await new Promise((r) => setTimeout(r, 300));
+    const e2 = els(document); if (e2.tpslLabel && !(e2.tpslBox && e2.tpslBox.checked)) press(e2.tpslLabel);
+    await new Promise((r) => setTimeout(r, 600));
+    return agentDump();
+  }
+  if (c.type === "type") { const el = E[c.field]; if (!el || !["qty", "tp", "sl"].includes(c.field)) return { error: `no field ${c.field}` }; setValue(el, String(c.value)); await new Promise((r) => setTimeout(r, 600)); return agentDump(); }
+  return { error: `unknown command ${c.type}` };
+}
+if (/\/trade\//.test(location.pathname)) setInterval(async () => {
+  try {
+    const c = await (await fetch(`${AGENT}/next`)).json(); if (!c) return;
+    let out; try { out = await agentRun(c); } catch (e) { out = { error: String(e && e.message || e) }; }
+    await fetch(`${AGENT}/result`, { method: "POST", body: JSON.stringify({ id: c.id, type: c.type, ...out }) });
+  } catch {}
+}, 2000);
 
 if (!window.__scAutopilot) {
   window.__scAutopilot = true;
