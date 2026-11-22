@@ -4,7 +4,7 @@
 // The radar table sweeps and lights a blip per big position. Two analysts sit at the desks.
 import { W, H } from "./scene.js";
 import { text, textWidth } from "./art.js";
-import { drawPerson, sprite } from "./people.js";
+import { drawPerson, sprite, drawWalker } from "./people.js";
 import { hash } from "./world.js";
 import { flames } from "./office.js";
 
@@ -112,6 +112,24 @@ function radarTable(ctx, R, t) {
   ctx.restore();
 }
 
+// The meme team (Alex 2026-11-22: "put a team on the radar area, some meme coin traders"). Three traders at their own
+// desk in the bottom-right corner, with a small screen. It shows real GMGN data once that is connected (S.memes);
+// until then it says so, never invented numbers.
+export const MEME_TEAM = [{ row: "scan", tag: "SNIPE", x: 316, y: 204, dir: "up" }, { row: "social", tag: "HYPE", x: 331, y: 210, dir: "up" }, { row: "grok", tag: "DEGEN", x: 346, y: 204, dir: "up" }];
+const MEME_SCREEN = { x: 306, y: 160, w: 50, h: 20 };
+function memeDesk(ctx, S, t) {
+  const { x, y, w, h } = MEME_SCREEN, m = S.memes;
+  ctx.fillStyle = "#2a1d3a"; ctx.fillRect(x + w / 2 - 1, y + h, 2, 4); // stand
+  ctx.fillStyle = "rgba(8,6,24,0.92)"; ctx.beginPath(); ctx.roundRect(x, y, w, h, 2); ctx.fill();
+  ctx.strokeStyle = "rgba(190,110,255,0.6)"; ctx.lineWidth = 0.5; ctx.stroke();
+  text(ctx, "MEMES", x + 3, y + 2, "#c77dff");
+  if (!m || !m.length) { text(ctx, "GMGN", x + 3, y + 9, WHITE); text(ctx, "SOON", x + 3, y + 15, DIM); }
+  else m.slice(0, 2).forEach((c, i) => { const col = c.chg >= 0 ? UP : DN; text(ctx, String(c.sym).slice(0, 5), x + 3, y + 9 + i * 6, WHITE); right(ctx, `${c.chg >= 0 ? "+" : ""}${Math.round(c.chg)}%`, x + w - 3, y + 9 + i * 6, col); });
+  for (let i = 0; i < 3; i++) { const blink = (Math.floor(t * 3 + i) % 3) === 0; ctx.fillStyle = blink ? "#3ee07a" : "#1d5c38"; ctx.fillRect(x + w - 16 + i * 4, y + 3, 2, 2); }
+  for (const p of MEME_TEAM) { drawWalker(ctx, p.row, p.x, p.y, p.dir, t, p.x / 50); const tw = textWidth(p.tag);
+    ctx.fillStyle = "rgba(8,6,24,0.8)"; ctx.fillRect(p.x - tw / 2 - 1, p.y + 2, tw + 2, 7); text(ctx, p.tag, p.x - tw / 2, p.y + 3, "#c77dff"); }
+}
+
 export function renderRadar(ctx, BG, S) {
   const t = S.t, R = S.radar, w = S.world;
   ctx.imageSmoothingEnabled = false;
@@ -120,6 +138,7 @@ export function renderRadar(ctx, BG, S) {
   centerScreen(ctx, R, t);
   for (const k of Object.keys(SIDES)) sideScreen(ctx, k, R, t);
   radarTable(ctx, R, t);
+  memeDesk(ctx, S, t);
   ANALYSTS.forEach(([x, y], i) => sprite(ctx, `analyst.${i}`, x, y - (Math.floor(t * 2 + i * 0.6) % 2) * 0.5));
   for (const p of [w.alex, w.perla].filter((p) => p.room === "radar").sort((a, b) => a.y - b.y)) drawPerson(ctx, p, t);
 }

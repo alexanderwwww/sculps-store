@@ -26,6 +26,12 @@ export function drawPerson(ctx, p, t) {
   if (p.pose === "sit_side") { sprite(ctx, `${who}.${p.dir}.1`, x, y, 0.6); return; }
   if (p.pose === "bed") { sprite(ctx, `${who}.head`, x, y + 6); return; }
 }
+// any office walker (art/v2/walkers.png row by name) standing or idling anywhere, e.g. the radar's meme team
+export function drawWalker(ctx, rowName, x, y, dir = "down", t = 0, bob = 0) {
+  if (!WALK || !WM) return false; const [cw, ch] = WM.cell, row = WM.rows.indexOf(rowName); if (row < 0) return false;
+  const di = { up: 0, down: 1, left: 2, right: 3 }[dir] ?? 1, f = 1, yy = y - (Math.floor(t * 2 + bob) % 2) * 0.5;
+  shadow(ctx, x, y, 10); ctx.drawImage(WALK, (di * 3 + f) * cw, row * ch, cw, ch, x - cw / 4, yy - ch / 2, cw / 2, ch / 2); return true;
+}
 export function drawCouple(ctx, x, y, c) { if (c) sprite(ctx, `couple.${c.kiss ? 2 + c.frame : c.frame}`, x, y); }
 export function drawCourier(ctx, c, t) {
   if (!c || c.transit || !WALK || !WM) return;

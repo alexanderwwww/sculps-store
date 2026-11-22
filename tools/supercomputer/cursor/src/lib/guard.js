@@ -109,6 +109,10 @@ export function checkOrder(decision, form, account, limits = DEFAULT_LIMITS, ctx
     else {
       nums.equityAtStop = eq - w.worst;
       if (eq - w.worst < L.officeFloor) note(`the stop would leave equity $${(eq - w.worst).toFixed(2)} < $${L.officeFloor}`);
+      // Alex (2026-11-22): "on Kraken it doesn't matter if you lose 150 per day. If you lose 150 in general, you lose the
+      // account." The one hard money rule: on a prop account a stop that could take equity past start - $150 is refused.
+      const death = (+L.propStartUsd || 5000) - (+L.propMaxLossUsd || 150);
+      if (form && form.page && form.page.kind === "prop" && eq - w.worst < death + 5) no(`the stop would take equity to $${(eq - w.worst).toFixed(2)}: the account dies at $${death}`);
       if (account.dayStartBalance > 0) {
         const today = eq - account.dayStartBalance;
         if (today <= -L.dayStopUsd) note(`day stop hit (${today.toFixed(2)})`);

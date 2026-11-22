@@ -78,3 +78,10 @@ description: supercomputer — Alex's eyes-only trading assistant: a Chrome exte
 - Symbol: click #header-toolbar-symbol-search, fill input[role="searchbox"], click the result row by its exact text ([data-role="list-item"]).
 - Switches toggle: read their checked state first. Gold (OANDA:XAUUSD) rejects market orders when the market is closed (weekend).
 - Positions: query "tr, [role=\"row\"]" and read rows with Short/Long.
+- Build 800 (2026-11-22): Kraken line on every Kraken page; Kraken `trade` takes {side, usd | pct ≤100, stop, target};
+  Kraken `go` (same host); the guard REFUSES on a prop account any stop that could take equity below start − $150
+  (Alex: "if you lose 150 in general, you lose the account"; propStartUsd/propMaxLossUsd limits). Anywhere `key` takes a
+  chord {keys:["Space","q"]} for GMGN instant-trade hotkeys (Space + Q/W/E/R/A/S/D/F); the GMGN Instant window presets
+  (0.01618 / 0.1 / 0.5 / 1 SOL, Sell 10/25/50/100%) are also clickable by text. Synthetic keys are untrusted events:
+  prove on his GMGN tab once before relying on them; clicks are the fallback.
+- GMGN (Alex): meme trading is different — open the coin's chart, read it, play it fast through Instant Trade.

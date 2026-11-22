@@ -50,7 +50,13 @@ async function glide(e, label) {
 async function run(c) {
   if (c.type === "ping") { const u = ui(); const cs = u && getComputedStyle(u.cur); return { ok: true, build: BUILD, host: HOST, url: location.pathname + location.search, cursor: !!u, seen: !!cs && +cs.opacity > 0.9 && !/grayscale/.test(cs.filter), tabInFront: !document.hidden }; }
   if (c.type === "go") { const to = new URL(String(c.url || ""), location.href); setTimeout(() => location.assign(to.href), 400); return { going: to.href }; } // any page, same tab
-  if (c.type === "key") { const t = document.activeElement || document.body; for (const type of ["keydown", "keyup"]) t.dispatchEvent(new KeyboardEvent(type, { key: c.key || "Escape", code: c.key || "Escape", bubbles: true, cancelable: true })); return { key: c.key || "Escape", on: describe(t) }; }
+  if (c.type === "key") { // one key {key:"Escape"} or a hotkey chord {keys:["Space","q"]} (GMGN instant trade: Space + Q/W/E/R/A/S/D/F)
+    const t = document.activeElement && document.activeElement !== document.body ? document.activeElement : document.body;
+    const ks = (Array.isArray(c.keys) ? c.keys : [c.key || "Escape"]).map((k) => { const s = String(k); const key = /^space$/i.test(s) ? " " : s.length === 1 ? s.toLowerCase() : s;
+      const code = key === " " ? "Space" : /^[a-z]$/.test(key) ? `Key${key.toUpperCase()}` : /^[0-9]$/.test(key) ? `Digit${key}` : s; return { key, code }; });
+    const ev = (type, k) => t.dispatchEvent(new KeyboardEvent(type, { key: k.key, code: k.code, bubbles: true, cancelable: true, composed: true }));
+    for (const k of ks) ev("keydown", k); await wait(+c.hold || 80); for (const k of [...ks].reverse()) ev("keyup", k);
+    return { keys: ks.map((k) => k.code), on: describe(t) }; }
   if (c.type === "controls") return { url: location.pathname, controls: controls(+c.max || 250) };
   if (c.type === "query") return { url: location.pathname, els: [...document.querySelectorAll(c.selector || "input")].slice(0, +c.max || 40).map(describe) };
   if (c.type === "click") {
