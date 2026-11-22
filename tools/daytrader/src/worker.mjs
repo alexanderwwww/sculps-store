@@ -128,6 +128,43 @@ async function runFive(env){
   await Promise.all(Object.keys(COINS).map(async k=>{ const s=all[k]||freshFive(); try{ const [cs,px]=await Promise.all([candles(k),ticker(k)]); const c=cs.filter(x=>x.t+60<=now).slice(-70); const live=Math.floor(now/60)*60; if(px>0&&(!c.length||c.at(-1).t<live)) c.push({t:live,o:c.at(-1)?.c??px,c:px,h:px,l:px}); fiveTick(s,c,now); s.err=null; }catch(e){ s.err=String(e.message||e); } all[k]=s; }));
   await env.KV.put("five3",JSON.stringify(all)); return all; }
 
+// The learner (Alex 2026-11-22: "keep learning, never stop, your machine should always run; find a way to save credits").
+// Runs in the cron, no Claude involved: every whale open burst >= $1M becomes a forward test (same side, entered at the
+// live price when seen), and every 2 hours a random-side test and a trend-side test start as the bar to beat. Each test
+// runs three stop/target pairs to the end on real 5m candles with taker fees both ways. GET /learn is the scoreboard.
+const LEARN_VARS = [[0.01, 0.02], [0.02, 0.04], [0.03, 0.06]], LEARN_COST = 0.0011, LEARN_COINS = ["BTC", "ETH", "SOL", "XRP"];
+async function runLearn(env) {
+  const L = (await env.KV.get("learn", "json")) || { since: Date.now(), lastBase: 0, open: [], done: [] }, now = Date.now();
+  const mids = await hlInfo({ type: "allMids" }); const add = (src, coin, side, note) => { const e = +mids[coin]; if (e) L.open.push({ src, coin, side, at: now, e, note, v: LEARN_VARS.map(([sp, tp]) => ({ sp, tp })) }); };
+  for (const g of ((await env.KV.get("signals", "json")) || []).filter((x) => x.at > L.since && /^Open (Long|Short)$/.test(x.dir) && x.usd >= 1e6 && !String(x.coin).startsWith("@")).reverse())
+    add(g.name, g.coin, /Long/.test(g.dir) ? "long" : "short", `${g.name} ${g.dir} $${(g.usd / 1e6).toFixed(1)}M @${g.px}`);
+  L.since = Math.max(L.since, ...((await env.KV.get("signals", "json")) || []).map((x) => x.at));
+  if (now - L.lastBase > 2 * 3600e3) { L.lastBase = now;
+    const coin = LEARN_COINS[Math.floor(Math.random() * LEARN_COINS.length)]; add("random", coin, Math.random() < 0.5 ? "long" : "short", "random side");
+    const d = await hlInfo({ type: "candleSnapshot", req: { coin, interval: "1d", startTime: now - 8 * 864e5, endTime: now } }).catch(() => []);
+    if (d && d.length > 6) add("trend 7d", coin, +d[d.length - 1].c < +d[d.length - 8 > 0 ? d.length - 8 : 0].c ? "short" : "long", "side of the 7-day move"); }
+  const byCoin = {}; for (const t of L.open) (byCoin[t.coin] ||= []).push(t);
+  for (const [coin, list] of Object.entries(byCoin)) {
+    const from = Math.min(...list.map((t) => t.chk || t.at));
+    const c = (await hlInfo({ type: "candleSnapshot", req: { coin, interval: "5m", startTime: from, endTime: now } }).catch(() => [])) || [];
+    for (const t of list) { const s = t.side === "long" ? 1 : -1;
+      for (const v of t.v) { if (v.r !== undefined) continue; const stop = t.e * (1 - s * v.sp), tgt = t.e * (1 + s * v.tp);
+        for (const k of c) { if (k.t + 3e5 <= (t.chk || t.at)) continue; const h = +k.h, l = +k.l;
+          if ((s === 1 && l <= stop) || (s === -1 && h >= stop)) { v.r = +(-1 - LEARN_COST / v.sp).toFixed(3); v.end = k.t; break; }
+          if ((s === 1 && h >= tgt) || (s === -1 && l <= tgt)) { v.r = +(v.tp / v.sp - LEARN_COST / v.sp).toFixed(3); v.end = k.t; break; } }
+        if (v.r === undefined && now - t.at > 7 * 864e5) { const m = +mids[coin]; v.r = +((s * (m - t.e) / t.e) / v.sp - LEARN_COST / v.sp).toFixed(3); v.end = now; v.expired = true; } }
+      t.chk = c.length ? c[c.length - 1].t : t.chk; }
+  }
+  L.done = [...L.open.filter((t) => t.v.every((v) => v.r !== undefined)), ...L.done].slice(0, 400); L.open = L.open.filter((t) => t.v.some((v) => v.r === undefined)).slice(-300);
+  await env.KV.put("learn", JSON.stringify(L)); return L;
+}
+function learnBoard(L) {
+  const by = {}; for (const t of L.done) { const src = /^(random|trend)/.test(t.src) ? t.src : t.src.startsWith("Ninja") ? "Ninja" : t.src.replace(/ #\d+$/, "");
+    for (const v of t.v) { const k = `${src} | stop ${v.sp * 100}% / target ${v.tp * 100}%`; const b = (by[k] ||= { n: 0, win: 0, r: 0 }); b.n++; b.win += v.r > 0; b.r += v.r; } }
+  const board = Object.entries(by).map(([k, b]) => ({ test: k, trades: b.n, win: Math.round((100 * b.win) / b.n) + "%", netR: +(b.r / b.n).toFixed(2) })).sort((a, b) => a.test.localeCompare(b.test));
+  return { since: L.done.length ? new Date(Math.min(...L.done.map((t) => t.at))).toISOString() : null, open: L.open.length, closed: L.done.length, board, last: L.done.slice(0, 8).map((t) => ({ src: t.src, coin: t.coin, side: t.side, note: t.note, r: t.v.map((v) => v.r) })) };
+}
+
 const KEY = "state";
 async function load(env) { return (await env.KV.get(KEY, "json")) || fresh(); }
 const save = (env, s) => env.KV.put(KEY, JSON.stringify(s));
@@ -259,7 +296,7 @@ function kv(env) {
 const withKV = env => (env.KV ? env : { ...env, KV: kv(env) });
 
 export default {
-  async scheduled(e, env0, ctx) { const env = withKV(env0); ctx.waitUntil((async()=>{ for(let i=0;i<6;i++){ try{ await runPoly(env); }catch(e){} if(i<5) await new Promise(r=>setTimeout(r,9000)); } })()); ctx.waitUntil(runFive(env)); ctx.waitUntil(runInsiders(env).catch(()=>{})); ctx.waitUntil(runSignals(env).catch(()=>{})); ctx.waitUntil(runTiers(env).catch(()=>{})); ctx.waitUntil(runBig(env).catch(()=>{})); if (new Date(e.scheduledTime).getUTCMinutes() % 5 === 0) ctx.waitUntil(run(env)); },
+  async scheduled(e, env0, ctx) { const env = withKV(env0); ctx.waitUntil((async()=>{ for(let i=0;i<6;i++){ try{ await runPoly(env); }catch(e){} if(i<5) await new Promise(r=>setTimeout(r,9000)); } })()); ctx.waitUntil(runFive(env)); ctx.waitUntil(runInsiders(env).catch(()=>{})); ctx.waitUntil(runSignals(env).catch(()=>{})); ctx.waitUntil(runTiers(env).catch(()=>{})); ctx.waitUntil(runBig(env).catch(()=>{})); if (new Date(e.scheduledTime).getUTCMinutes() % 5 === 0) ctx.waitUntil(runLearn(env).catch(()=>{})); if (new Date(e.scheduledTime).getUTCMinutes() % 5 === 0) ctx.waitUntil(run(env)); },
   async fetch(req, env0) {
     const env = withKV(env0);
     const u = new URL(req.url);
@@ -287,6 +324,7 @@ export default {
         const o2 = { id: o.id || `o${Date.now().toString(36)}`, state: "armed", at: Date.now(), ...o }; list.unshift(o2); await env.KV.put("office_orders", JSON.stringify(list.slice(0, 20))); return new Response(JSON.stringify(o2), { headers: cors }); }
       if (u.pathname === "/office/orders/fired" && req.method === "POST") { const f = JSON.parse(await req.text()); const l2 = list.map(x => x.id === f.id && x.state === "armed" ? { ...x, state: "fired", firedAt: Date.now(), firedPrice: f.price } : x); await env.KV.put("office_orders", JSON.stringify(l2)); return new Response(JSON.stringify(l2.find(x => x.id === f.id) || {}), { headers: cors }); }
       return new Response(JSON.stringify(list), { headers: cors }); }
+    if (u.pathname === "/learn") { const L = u.searchParams.get("run") ? await runLearn(env) : (await env.KV.get("learn","json")) || { open: [], done: [] }; return new Response(JSON.stringify(learnBoard(L), null, 1), { headers: { "access-control-allow-origin": "*", "content-type": "application/json" } }); }
     if (u.pathname === "/signals") { const after=+u.searchParams.get("after")||0; const list=((await env.KV.get("signals","json"))||[]).filter(x=>x.at>after&&!String(x.coin).startsWith("@")&&x.usd>=(x.name==="Ninja"?1e5:5e5)); return new Response(JSON.stringify({now:Date.now(),signals:list}),{headers:{"access-control-allow-origin":"*","content-type":"application/json"}}); }
     if (u.pathname === "/insiders") return new Response(JSON.stringify({ list: (await env.KV.get("ins_list","json")), now: (await env.KV.get("ins_last","json")), events: (await env.KV.get("ins_events","json"))||[] }), { headers: { "access-control-allow-origin": "*", "content-type": "application/json" } });
     if (u.pathname === "/bigpositions") return new Response((await env.KV.get("bp_out"))||JSON.stringify({at:null,longs:[],shorts:[],coins:[],wallets:[],flows:[],totals:{long:0,short:0}}), { headers: { "access-control-allow-origin": "*", "content-type": "application/json", "cache-control": "no-store" } });

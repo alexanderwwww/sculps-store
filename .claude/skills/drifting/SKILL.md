@@ -72,3 +72,14 @@ The research (amethystus SKILL.md, "Research verdict") found no rule that beats 
 - "For sure" does not exist in the data. Size goes up only on a setup whose tested net is clearly above random
   (e.g. > +0.3R over 50+ trades and above the random baseline in the same period). None has passed yet; keep testing
   combinations (trend filter + whale burst + sweep) and write each result here.
+
+## The machine that always runs, and how it saves credits (Alex 2026-11-22: "keep learning, never stop, your machine should always run, find a way to save credits")
+- The learning runs on Cloudflare, not in Claude: the daytrader worker cron (runLearn, every 5 min) turns every whale open
+  burst >= $1M into a forward test at the live price, plus a random-side and a 7-day-trend-side test every 2 hours, each
+  run on real 5m candles with fees at stops/targets 1/2%, 2/4%, 3/6%. GET https://daytrader.gardenbuddystore.workers.dev/learn
+  is the scoreboard. No tokens spent while it learns.
+- Stops and targets live on the exchanges (Hyperliquid TP/SL orders, TradingView brackets), so nothing needs a watcher
+  that wakes Claude; the background eyes.py is off. Claude wakes only for: the 3-hourly lean check-in (trigger
+  trig_01GNzJ45HaWKiBn372sDfeXp), the 09:12 morning plan, and one-off jobs (gold at 01:02).
+- On a wake: read /learn and the positions in one query each, act, reply in one or two lines. Never re-read big files or
+  re-run backtests that the learner already covers.
