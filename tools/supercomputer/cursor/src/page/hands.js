@@ -20,6 +20,11 @@ export function setValue(el, value) {
   el.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerType: "mouse" }));
   el.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
   try { el.select(); } catch {}
+  // First the whole number at once (Kraken's price boxes reformat while typing and ate digits key by key: "59500" became
+  // "595.0" on 22 Nov 2026). If the box then holds the number, done; otherwise type it key by key.
+  const same = () => { const a = parseFloat(String(el.value).replace(/[^0-9.\-]/g, "")), b = parseFloat(v.replace(/[^0-9.\-]/g, "")); return isNaN(b) ? el.value === v : Math.abs(a - b) <= Math.abs(b) * 1e-9 + 1e-12; };
+  set.call(el, v); el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: v })); el.dispatchEvent(new Event("change", { bubbles: true }));
+  if (same()) return true;
   // type it the way a keyboard does: one character at a time, each with key + beforeinput + input
   set.call(el, "");
   el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "deleteContentBackward" }));

@@ -50,12 +50,12 @@ async function agentRun(c) {
     const f = readForm(document), px = f.price; if (!(px > 0)) return { error: "no market price on the page", ...agentDump() };
     // build 800: any size ("usd" notional, or "pct" of Available to trade up to 100) and any stop/target; defaults 1% / 2%
     const side = c.side === "sell" ? "sell" : "buy", pct = +c.pct > 0 ? Math.min(+c.pct, 100) : 1, usd = +c.usd > 0 ? +c.usd : (readAccount(document).available || 0) * pct / 100;
-    const d = { id: `a${Date.now().toString(36)}`, market: `${f.page.base}/USD`, side, size: +(usd / px).toPrecision(4), refPrice: px, pct,
+    const d = { id: `a${Date.now().toString(36)}`, market: `${f.page.base}/USD`, side, size: +(usd / px).toPrecision(4), refPrice: px, pct: +c.usd > 0 ? 0 : pct, // a dollar size is final: the pilot must not redo it as a %
       stop: +(+c.stop > 0 ? +c.stop : side === "buy" ? px * 0.99 : px * 1.01).toPrecision(6), target: +(+c.target > 0 ? +c.target : side === "buy" ? px * 1.02 : px * 0.98).toPrecision(6),
       why: `TEST ${pct}% of Available to trade, run by Claude for Alex`, ts: Date.now() };
     if (window.__scOn) { window.__scOn(); await new Promise((r) => setTimeout(r, 800)); } // Alex: "press the trade" — the line switches the autopilot on
     const r = await window.__scRun(d);
-    return { decision: d, result: r === null ? "autopilot is not running (press the dot on the widget) or this market was refused under a minute ago" : r, ...agentDump() };
+    return { got: { usd: c.usd, pct: c.pct, stop: c.stop, target: c.target }, decision: d, result: r === null ? "autopilot is not running (press the dot on the widget) or this market was refused under a minute ago" : r, ...agentDump() };
   }
   return { error: `unknown command ${c.type}` };
 }

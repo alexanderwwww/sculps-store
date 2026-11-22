@@ -100,3 +100,9 @@ need to collect on all these waves" … "only way to gain".
 3. TradingView paper: training and testing ideas.
 4. The learner (daytrader /learn): always on, no tokens.
 5. GMGN (1 SOL, memecoins): later, when Alex opens it; a separate brain from the serious trading.
+
+## Kraken eval: size, and only when sure (Alex 2026-11-22 22:15: "it's not worth to do 1% on Kraken, you need size. Trade on Kraken only when you are sure about the move.")
+- No small test orders on Kraken. A Kraken trade is a real-size trade (risk about $50-70, e.g. $5,000-7,000 notional
+  with a ~1% stop) taken only on the best setup of the day; the guard still refuses any stop that could reach $4,850.
+- Every Kraken order is confirmed from the Positions table; "placed" alone means nothing (22 Nov: Kraken rejected an
+  order and the autopilot reported it as sent).
