@@ -1,6 +1,37 @@
 [
-  {"name": "HL #1 BTC short 0.017 @60,801 (real)", "coin": "BTC", "side": "short", "stop": 61000, "target": 60350},
-  {"name": "Paper P1 BTC short 0.7695 @61,208", "coin": "BTC", "side": "short", "stop": 61800, "target": 59800},
-  {"name": "Paper P2 SOL short 434.7 @70.513", "coin": "SOL", "side": "short", "stop": 71.6, "target": 68.6},
-  {"name": "Paper P3 ETH short 23.14 @1,712.14", "coin": "ETH", "side": "short", "stop": 1726, "target": 1690}
+  {
+    "name": "HL #1 BTC short 0.017 @60,801 (real)",
+    "coin": "BTC",
+    "side": "short",
+    "stop": 61000,
+    "target": 60350
+  },
+  {
+    "name": "Paper P1 BTC short 0.7695 @61,208",
+    "coin": "BTC",
+    "side": "short",
+    "stop": 61800,
+    "target": 59800
+  },
+  {
+    "name": "Paper P2 SOL short 434.7 @70.513",
+    "coin": "SOL",
+    "side": "short",
+    "stop": 71.6,
+    "target": 68.6
+  },
+  {
+    "name": "Paper P3 ETH short 23.14 @1,712.14",
+    "coin": "ETH",
+    "side": "short",
+    "stop": 1726,
+    "target": 1690
+  },
+  {
+    "name": "Paper P4 XRP short 52,744 @0.928",
+    "coin": "XRP",
+    "side": "short",
+    "stop": 0.9335,
+    "target": 0.919
+  }
 ]
