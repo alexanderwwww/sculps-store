@@ -35,3 +35,10 @@ description: amethystus — Alex's pixel-art AI trading office (GBA-era top-down
 - Cursor (build 10): risk checks are NOTES, never refusals; it refuses only when badly positioned (wrong side/market/size, TP/SL not showing the meant prices, one position open). Agent line commands: ping, dump, page, prep, type, click, fill, on, trade.
 - First live order from the agent line: Long BTC $492.40 at 60,080, stop 59,479, target 61,282 (1% test).
 - Equity header button is still not read (note only); fix through the online map key `headerMoney` once its exact text is seen.
+
+## Research verdict (2026-11-22, Athens morning) — read before adding any rule to the CHIEF
+- The CHIEF's 5m/15m model has NO band with an edge after fees (model.json horizons 5 and 15: every band edge=false). So the office stands aside on every market; it has never traded on its own.
+- Tested out of sample on 180 days of 1m data, 11 markets, fees in, vs random: copying smart Hyperliquid wallets, liquidity sweeps, fair value gaps, break of structure, funding extremes, open interest, Binance top traders, taker imbalance, large prints, NY opening-range retest 1:3. None beats random. Details: .claude/skills/trading-lab/smart-money-2026-11-22.md.
+- Smart wallets rarely move together (15% of opens), and the first-half winners did not stay winners. One wallet kept winning (0x278d…989a) but gives 0.5 signals a day: watch, do not trade.
+- Fees: stops tighter than about 1% pay 0.16-0.36R per trade in fees. Any future rule needs wide stops.
+- Account room: ~$70-96 above the $4,850 limit. With no edge, the floor comes before +$250 about 77% of the time. Alex's order: only very sure trades. So nothing trades until a rule passes this test.
