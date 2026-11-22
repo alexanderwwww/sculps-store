@@ -61,7 +61,7 @@ async function agentRun(c) {
 let SIG = null; if (/\/trade\//.test(location.pathname)) { try { SIG = startSignals(); } catch {} }
 if (/\/trade\//.test(location.pathname)) setInterval(async () => {
   try {
-    const c = await (await fetch(`${AGENT}/next`)).json(); if (!c) return;
+    const c = await (await fetch(`${AGENT}/next?host=pro.kraken.com&build=${CONFIG.build}`)).json(); if (!c) return;
     let out; try { out = await agentRun(c); } catch (e) { out = { error: String(e && e.message || e) }; }
     await fetch(`${AGENT}/result`, { method: "POST", body: JSON.stringify({ id: c.id, type: c.type, ...out }) });
   } catch {}

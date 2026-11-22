@@ -215,7 +215,13 @@ export default {
       if (req.method === "OPTIONS") return new Response(null, { headers: cors });
       const q = (await env.KV.get("agentq", "json")) || [], res = (await env.KV.get("agentr", "json")) || [];
       if (u.pathname === "/agent/cmd" && req.method === "POST") { const c = { id: Date.now().toString(36), ...JSON.parse(await req.text()) }; q.push(c); await env.KV.put("agentq", JSON.stringify(q.slice(-20))); return new Response(JSON.stringify(c), { headers: cors }); }
-      if (u.pathname === "/agent/next") { const host = u.searchParams.get("host") || "pro.kraken.com"; await env.KV.put(host === "pro.kraken.com" ? "agentseen" : `agentseen:${host}`, String(Date.now()));
+      if (u.pathname === "/agent/next") { const host = u.searchParams.get("host") || "pro.kraken.com", build = +u.searchParams.get("build") || 0;
+        // Only the newest copy answers (Alex 2026-11-22: an old build left installed kept taking commands): a poller older
+        // than the newest build seen for this host in the last 2 minutes gets nothing.
+        const mk = `agentmax:${host}`, mx = (await env.KV.get(mk, "json")) || { build: 0, at: 0 };
+        if (build >= mx.build || Date.now() - mx.at > 120e3) await env.KV.put(mk, JSON.stringify({ build: Math.max(build, Date.now() - mx.at > 120e3 ? 0 : mx.build), at: Date.now() }));
+        else return new Response("null", { headers: cors });
+        await env.KV.put(host === "pro.kraken.com" ? "agentseen" : `agentseen:${host}`, String(Date.now()));
         const i = q.findIndex(x => (x.host || "pro.kraken.com") === host); const c = i >= 0 ? q.splice(i, 1)[0] : null; if (c) await env.KV.put("agentq", JSON.stringify(q)); return new Response(JSON.stringify(c), { headers: cors }); }
       if (u.pathname === "/agent/result" && req.method === "POST") { res.unshift({ at: Date.now(), ...JSON.parse(await req.text()) }); await env.KV.put("agentr", JSON.stringify(res.slice(0, 20))); return new Response("{}", { headers: cors }); }
       if (u.pathname === "/agent/results") return new Response(JSON.stringify({ seen: +(await env.KV.get("agentseen")) || 0, seenTV: +(await env.KV.get("agentseen:www.tradingview.com")) || 0, seenHL: +(await env.KV.get("agentseen:app.hyperliquid.xyz")) || 0, results: res }), { headers: cors });

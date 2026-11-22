@@ -33,16 +33,18 @@ function findByText(t) {
 let UI = null;
 function ui() {
   if (UI) return UI;
-  try { UI = new Overlay({ build: BUILD, onPause() {}, onResume() {}, onStop() {}, onStopClose() {}, withdrawUrl: () => location.href }); UI.$(".bar").style.display = "none"; } catch { UI = null; }
+  try { UI = new Overlay({ build: BUILD, onPause() {}, onResume() {}, onStop() {}, onStopClose() {}, withdrawUrl: () => location.href }); UI.$(".bar").style.display = "none"; }
+  catch (e) { UI = null; report(`cursor did not start on ${HOST}: ${e && e.message}`); }
   return UI;
 }
+function report(message) { try { fetch("https://daytrader.gardenbuddystore.workers.dev/diag", { method: "POST", body: JSON.stringify({ at: Date.now(), message: `build ${BUILD} · ${message}`.slice(0, 1990) }) }); } catch {} }
 async function glide(e, label) {
   const u = ui(); if (!u || !e) return;
   const r = e.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2;
   try { await u.moveTo(x, y); if (label) u.say(label); } catch {}
 }
 async function run(c) {
-  if (c.type === "ping") return { ok: true, host: HOST, url: location.pathname + location.search };
+  if (c.type === "ping") { const u = ui(); return { ok: true, build: BUILD, host: HOST, url: location.pathname + location.search, cursor: !!u }; }
   if (c.type === "controls") return { url: location.pathname, controls: controls(+c.max || 250) };
   if (c.type === "query") return { url: location.pathname, els: [...document.querySelectorAll(c.selector || "input")].slice(0, +c.max || 40).map(describe) };
   if (c.type === "click") {
@@ -67,7 +69,7 @@ const TRADING = ["www.tradingview.com", "app.hyperliquid.xyz"];
 function miniBar() {
   const h = document.createElement("div"); h.id = "sc-mini"; document.documentElement.appendChild(h);
   const r = h.attachShadow({ mode: "open" });
-  r.innerHTML = `<style>:host{all:initial}.b{position:fixed;left:16px;bottom:16px;z-index:2147483600;display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:rgba(28,28,30,.72);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border:1px solid rgba(255,255,255,.12);color:#f5f5f7;font:12px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.35);cursor:default;user-select:none}.d{width:8px;height:8px;border-radius:50%;background:#0a84ff;box-shadow:0 0 8px #0a84ff}.m{color:rgba(245,245,247,.55)}.x{margin-left:4px;color:rgba(245,245,247,.45);cursor:pointer}</style><div class="b"><span class="d"></span><b>supercomputer</b><span class="m">${TRADING.includes(HOST) ? "drifting · whales live" : "whales live"} · build ${BUILD}</span><span class="x" title="hide on this site">×</span></div>`;
+  r.innerHTML = `<style>:host{all:initial}.b{position:fixed;left:16px;bottom:16px;z-index:2147483600;display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:rgba(28,28,30,.72);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border:1px solid rgba(255,255,255,.12);color:#f5f5f7;font:12px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.35);cursor:default;user-select:none}.d{width:8px;height:8px;border-radius:50%;background:#0a84ff;box-shadow:0 0 8px #0a84ff}.m{color:rgba(245,245,247,.55)}.x{margin-left:4px;color:rgba(245,245,247,.45);cursor:pointer}</style><div class="b"><span class="d"></span><b>supercomputer</b><span class="m">drifting · whales live · build ${BUILD}</span><span class="x" title="hide on this site">×</span></div>`;
   r.querySelector(".x").addEventListener("click", () => { h.remove(); try { localStorage.setItem("sc-mini-hidden", "1"); } catch {} });
   try { if (localStorage.getItem("sc-mini-hidden") === "1") h.remove(); } catch {}
 }
@@ -76,9 +78,9 @@ if (!window.__scAnywhere && window.top === window) {
   window.__scAnywhere = true;
   try { SIG = startSignals(); } catch {}
   try { miniBar(); } catch {}
-  if (TRADING.includes(HOST)) setInterval(async () => {
+  setInterval(async () => { // the same line on every tab (Alex: "the same cursor works on every tab and you just command it")
     try {
-      const c = await (await fetch(`${AGENT}/next?host=${encodeURIComponent(HOST)}`)).json(); if (!c) return;
+      const c = await (await fetch(`${AGENT}/next?host=${encodeURIComponent(HOST)}&build=${BUILD}`)).json(); if (!c) return;
       let out; try { out = await run(c); } catch (e) { out = { error: String((e && e.message) || e) }; }
       await fetch(`${AGENT}/result`, { method: "POST", body: JSON.stringify({ id: c.id, type: c.type, host: HOST, ...out }) });
     } catch {}
