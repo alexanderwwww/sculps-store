@@ -19,6 +19,8 @@ Verdict: the reel's version loses. The sweep **that closes back inside the range
 positive on ES, gold and BTC, but on 6–7 trades only: not proven. So it runs every weekday, paper first, one trade, and every
 result is logged below until 20+ trades decide it.
 
+> Alex, 23 Nov: "After the 9:45 … when the candle closes, that's how we do it. We don't risk it. That's the point of the whole move." The close back inside is the rule, not an option.
+
 ## Daily routine (scheduled weekdays 16:46 Athens)
 0. `python3 .claude/skills/crt-945/hours.py` (today's busiest hours) and look at the TradingView chart of BTC, ETH, SOL, gold.
 1. `python3 .claude/skills/crt-945/today.py PF_XBTUSD PF_ETHUSD PF_SOLUSD PF_XAUUSD` (Kraken's own candles). `call` null = no trade today, say why.
