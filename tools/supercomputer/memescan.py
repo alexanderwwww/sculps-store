@@ -23,11 +23,24 @@ while time.time() - t0 < max_min * 60:
         line({"type": "go", "url": "/trend?chain=sol"}); time.sleep(8)
         els = line({"type": "query", "selector": 'a[href*="/sol/token/"]', "max": 60}).get("els", [])
         cas = []
+        # GMGN's /trend page in a background tab only lists the Trenches sidebar (minutes-old $5K coins), so the real
+        # trending list comes from GeckoTerminal's Solana trending pools (23 Nov 2026: the scanner saw 0 tradable coins for hours)
+        for pg in (1, 2, 3):
+            try:
+                for d in http(f"https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?page={pg}").get("data", []):
+                    ca = d["relationships"]["base_token"]["data"]["id"].split("_", 1)[1]
+                    if ca not in cas and ca not in skip: cas.append(ca)
+                time.sleep(2.1)
+            except Exception: pass
         for e in els:
             ca = (e.get("href") or "").split("/sol/token/")[-1].split("?")[0]
             if ca and ca not in cas and ca not in skip: cas.append(ca)
-        pairs = http("https://api.dexscreener.com/latest/dex/tokens/" + ",".join(cas[:30])).get("pairs") or [] if cas else []
+        pairs = []
+        for i in range(0, min(len(cas), 90), 30):
+            try: pairs += http("https://api.dexscreener.com/latest/dex/tokens/" + ",".join(cas[i:i + 30])).get("pairs") or []
+            except Exception: pass
         best = {}
+        print(f"{time.strftime('%H:%M')} scanning {len(cas)} coins, {len(pairs)} pairs", file=sys.stderr, flush=True)
         for p in pairs:
             ca = p["baseToken"]["address"]
             if (p.get("liquidity") or {}).get("usd", 0) > (best.get(ca, {}).get("liquidity") or {}).get("usd", 0): best[ca] = p
