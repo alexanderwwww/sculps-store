@@ -17,8 +17,9 @@
 //     candleSnapshot {req:{coin,interval,startTime,endTime}} -> [{t,T,s,i,o,c,h,l,v,n}], only the 5000 most recent candles
 //       (xyz:XYZ100 1h starts 2026-04-27). Used only for the HIP-3 markets (xyz:*), which Binance does not list.
 //   Blockscout eth.blockscout.com/api (Etherscan-compatible, no key; api.etherscan.io answers "Missing/Invalid API Key")
-//     module=account&action=tokentx|txlist|txlistinternal&address&page&offset=5000&sort=desc -> {message:"OK", result:[{timeStamp,
-//       from,to,value,contractAddress,tokenSymbol,tokenDecimal,hash,isError?}]}. Page 2 works. Wallets receive spam tokens with real
+//     module=account&action=tokentx|txlist|txlistinternal&address&page=1&offset=5000&sort=desc&endblock -> {message, result:[{timeStamp,
+//       blockNumber,from,to,value,contractAddress,tokenSymbol,tokenDecimal,hash (internal rows: transactionHash + index),isError}]}.
+//       page x offset must be <= 10000, so paging is by endblock. tokentx rows carry no log index. Wallets receive spam tokens with real
 //       names ("TESLA AI", fake "LINK"), so a token counts only if eth.blockscout.com/api/v2/tokens/<contract> gives it a market cap
 //       >= $100M and its Binance price agrees with blockscout's exchange_rate within 15%.
 //   Binance archive data.binance.vision/data/futures/um/{monthly|daily}/klines/<S>/5m/<S>-5m-<YYYY-MM[-DD]>.zip
@@ -123,7 +124,7 @@ async function bsPages(action, a, maxPages) {
     const j = await getJson(`${BS}?module=account&action=${action}&address=${a}&page=1&offset=5000&sort=desc&startblock=0&endblock=${end}`);
     if (!Array.isArray(j.result)) { if (/no (transactions|token transfers)|not found/i.test(j.message || "")) break; throw new Error(`${action} ${a}: ${JSON.stringify(j).slice(0, 200)}`); }
     pages++;
-    for (const x of j.result) { const k = `${x.hash}|${x.logIndex ?? ""}|${x.traceId ?? ""}|${x.contractAddress}|${x.from}|${x.to}|${x.value}`; if (!seen.has(k)) { seen.add(k); out.push(x); } }
+    for (const x of j.result) { const k = `${x.hash ?? x.transactionHash}|${x.index ?? ""}|${x.contractAddress}|${x.from}|${x.to}|${x.value}`; if (!seen.has(k)) { seen.add(k); out.push(x); } }
     if (j.result.length < 5000) break;
     const last = j.result[j.result.length - 1];
     if (+last.timeStamp * 1000 < START_MS) break;
@@ -135,10 +136,10 @@ async function bsPages(action, a, maxPages) {
 }
 async function fetchEVM(w) {
   const a = w.address, f = `evm-${a}.json`; if (load(f)) return log(`evm ${w.id}: cached`);
-  const tok = await bsPages("tokentx", a, 8), tx = await bsPages("txlist", a, 4), itx = await bsPages("txlistinternal", a, 4);
+  const tok = await bsPages("tokentx", a, 8), tx = await bsPages("txlist", a, 4), itx = await bsPages("txlistinternal", a, 8);
   const lower = a.toLowerCase(), keep = (x) => +x.timeStamp * 1000 >= START_MS && (x.from?.toLowerCase() === lower || x.to?.toLowerCase() === lower) && x.from?.toLowerCase() !== x.to?.toLowerCase();
   const tokens = tok.rows.filter(keep).map((x) => ({ t: +x.timeStamp, c: x.contractAddress.toLowerCase(), sym: x.tokenSymbol, dec: +x.tokenDecimal, v: x.value, from: x.from.toLowerCase(), to: x.to.toLowerCase(), h: x.hash }));
-  const eth = [...tx.rows, ...itx.rows].filter((x) => keep(x) && x.isError !== "1" && x.value !== "0").map((x) => ({ t: +x.timeStamp, c: "eth", sym: "ETH", dec: 18, v: x.value, from: x.from.toLowerCase(), to: x.to.toLowerCase(), h: x.hash }));
+  const eth = [...tx.rows, ...itx.rows].filter((x) => keep(x) && x.isError !== "1" && x.value !== "0").map((x) => ({ t: +x.timeStamp, c: "eth", sym: "ETH", dec: 18, v: x.value, from: x.from.toLowerCase(), to: x.to.toLowerCase(), h: x.hash ?? x.transactionHash }));
   const span = (r) => (r.length ? `${day(+r[r.length - 1].timeStamp)}..${day(+r[0].timeStamp)}` : "-");
   save(f, { a, fetched: new Date().toISOString(), coverage: { tokentx: { n: tok.rows.length, span: span(tok.rows), truncated: tok.truncated }, txlist: { n: tx.rows.length, span: span(tx.rows), truncated: tx.truncated }, internal: { n: itx.rows.length, span: span(itx.rows), truncated: itx.truncated } }, transfers: [...tokens, ...eth].sort((x, y) => x.t - y.t) });
   log(`evm ${w.id}: tokentx ${tok.rows.length} ${span(tok.rows)}${tok.truncated ? " TRUNCATED" : ""}, txlist ${tx.rows.length}, internal ${itx.rows.length}, kept ${tokens.length + eth.length} since ${day(START_MS / 1000)}`);
@@ -189,6 +190,13 @@ async function bnBars(S, months) {
   }
   c.bars = [...map.values()].sort((x, y) => x[0] - y[0]); save(f, c); log(`px ${S}: ${c.bars.length} 5m bars, months ${c.months.length}`); return c;
 }
+const unitOf = (S_) => (S_.startsWith("1000000") ? 1e6 : S_.startsWith("1000") ? 1e3 : 1);
+async function bnLastClose(S_) { // close of the newest published daily 5m file (yesterday or the day before)
+  const all = load("bn-last.json") || {}; if (all[S_] !== undefined) return all[S_];
+  let last = null;
+  for (const back of [1, 2, 3]) { const d = day(NOW_S - back * 86400); if (await zipLines(`https://data.binance.vision/data/futures/um/daily/klines/${S_}/5m/${S_}-5m-${d}.zip`, (line) => { last = +line.split(",")[4]; })) break; }
+  all[S_] = last; save("bn-last.json", all); return last;
+}
 async function hlBars(coin) {
   const f = `px-HL-${coin.replace(/[^a-zA-Z0-9]/g, "_")}.json`, c = load(f); if (c) return c;
   const j = await info({ type: "candleSnapshot", req: { coin, interval: "1h", startTime: START_MS, endTime: Date.now() } }, 20);
@@ -231,8 +239,12 @@ async function study() {
     devs.sort((a, b) => a - b); const med = devs.length ? devs[Math.floor(devs.length / 2)] : null;
     if (med != null && med < 0.03) hlMap.set(f.coin, sym); else { hlMap.set(f.coin, null); dropped.push(`${f.coin}->${sym} (${med == null ? "no candles at its fill times" : "median price gap " + (med * 100).toFixed(1) + "%"})`); }
   }
-  // the same check for ERC-20s: Binance's last close against blockscout's exchange_rate
-  for (const [c, m] of metaOk) { if (c === "eth") continue; const s = S.get(m.S); const last = s && s.c.length ? s.c[s.c.length - 1] : null; if (!last || Math.abs(last / m.px - 1) > 0.15) { dropped.push(`${m.sym}(${c.slice(0, 10)})->${m.S} (binance ${last} vs blockscout ${m.px})`); metaOk.delete(c); } }
+  // the same check for ERC-20s: Binance's close of the last published day against blockscout's exchange_rate (both are "now";
+  // 1000PEPEUSDT quotes 1000 tokens, so the Binance price is divided by that unit)
+  for (const [c, m] of metaOk) {
+    if (c === "eth") continue; const last = await bnLastClose(m.S), unit = unitOf(m.S);
+    if (!last || Math.abs(last / unit / m.px - 1) > 0.15) { dropped.push(`${m.sym}(${c.slice(0, 10)})->${m.S} (binance ${last == null ? "n/a" : last / unit} vs blockscout ${m.px})`); metaOk.delete(c); }
+  }
   if (dropped.length) log(`markets left out: ${dropped.join("; ")}`);
   // Hyperliquid coin -> its price series (xyz:* = HL's own 1h candles, the rest = Binance 5m after the collision check)
   const hlSeries = (coin) => { if (hlMap.has(coin) && hlMap.get(coin) == null) return null; return S.get(coin.startsWith("xyz:") ? coin : bnSymbol(coin, symSet)) || null; };
@@ -253,7 +265,7 @@ async function study() {
     } else {
       const tokOk = (x) => metaOk.get(x.c)?.S || null;
       r.coverage = { ...d.coverage, tokensKept: [...new Set(d.transfers.map((x) => metaOk.get(x.c)?.S).filter(Boolean))] };
-      const pxOf = (S_, t) => (S.get(S_) ? closeBefore(S.get(S_), t) : null);
+      const pxOf = (S_, t) => { const p = S.get(S_) ? closeBefore(S.get(S_), t) : null; return p == null ? null : p / unitOf(S_); }; // USD per token
       for (const min of THRESH) runs.push(["transfers", min, transferEvents(w, d.transfers, tokOk, pxOf, min)]);
     }
     const so = (coin) => (w.chain === "hyperliquid" ? hlSeries(coin) : S.get(coin) || null);
@@ -281,33 +293,44 @@ async function study() {
     const c = best?.s.h["24h"] || {}, c4 = best?.s.h["4h"] || {}, c1 = best?.s.h["1h"] || {};
     return { id: w.id, address: w.address, label: w.label, source: best?.k, events: best?.s.events || 0, independent: best?.s.independent || 0, excess1hBp: c1.excessIndBp ?? null, t1h: c1.tInd ?? null, excess4hBp: c4.excessIndBp ?? null, t4h: c4.tInd ?? null, excess24hBp: c.excessIndBp ?? null, t24h: c.tInd ?? null, hit24h: c.hit ?? null, baseHit24h: c.baseHit ?? null, famousEvents: best?.f.events || 0, famous24hBp: best?.f.h["24h"]?.avgBp ?? null, verdict: verdict(best?.s) };
   }).sort((a, b) => ({ EDGE: 0, WEAK: 1, NONE: 2, "TOO FEW": 3 }[a.verdict] - { EDGE: 0, WEAK: 1, NONE: 2, "TOO FEW": 3 }[b.verdict]) || (b.t24h ?? -99) - (a.t24h ?? -99) || b.independent - a.independent);
-  const copy = copyTest(forCopy);
+  const copy = await copyTest(forCopy);
   for (const w of LIST.wallets) if (results[w.id]) w.study = results[w.id];
   LIST.officeCopy = copy;
   LIST.pooled = pooledOut; LIST.ranking = ranking; LIST.droppedMarkets = dropped; LIST.studyRun = new Date().toISOString();
   fs.writeFileSync(listFile, JSON.stringify(LIST, null, 1));
   log("\nRANKING"); for (const x of ranking) log(`${x.verdict.padEnd(8)} ${x.id.padEnd(34)} ${String(x.source).padEnd(16)} ev ${String(x.events).padStart(5)} ind ${String(x.independent).padStart(4)} | 1h ${x.excess1hBp} (t ${x.t1h}) 4h ${x.excess4hBp} (t ${x.t4h}) 24h ${x.excess24hBp} (t ${x.t24h}) hit ${x.hit24h} vs ${x.baseHit24h}`);
-  log(`\nOFFICE COPY (lab.js wide bracket, ${copy.window}): ${JSON.stringify(copy.copy)} | random ${JSON.stringify(copy.random)}`);
+  log(`\nOFFICE COPY (lab.js, ${copy.bracket}): ${JSON.stringify(copy.copy)} | random ${JSON.stringify(copy.random)}`);
   log("\nPOOLED"); for (const [k, v] of Object.entries(pooledOut)) log(`${k.padEnd(46)} ev ${v.all.events} ind ${v.all.independent} | ${["1h", "4h", "24h"].map((h) => `${h} ${v.all.h[h]?.excessIndBp}bp t ${v.all.h[h]?.tInd}`).join(" | ")} | add-only 24h ${v.add.h["24h"]?.excessIndBp}bp t ${v.add.h["24h"]?.tInd}`);
 }
 
-// ---------- copy the "add" events with the office's own bench (src/strategy/lab.js), where the 1m cache covers them ----------
+// ---------- copy the "add" events with the office's own bench (src/strategy/lab.js) ----------
 // Same fills, fees and random baseline as proof/smart-money-backtest.json: next 1m open after the event (already +60 s), fee
-// 0.04%/side, the "wide" bracket every family pick ended on (stop 6 x ATR5m, 3R, 24 h), matched random entries (5 seeds).
-// The 1m cache (bin/fetch-binance.mjs) holds 180 days of 11 markets, so only events inside that window can be copied.
-function copyTest(evs) {
-  const base = path.join(dir, ".cache"), ctx = {}, symOf = {};
-  for (const f of fs.readdirSync(base)) { const m = f.match(/^bn-([A-Z]+)-1m\.json$/); if (!m) continue; symOf[m[1] === "GOLD" ? "XAUUSDT" : `${m[1]}USDT`] = m[1]; }
-  const used = [...new Set(evs.map((e) => symOf[e.sym]).filter(Boolean))];
-  for (const m of used) ctx[m] = L.market(JSON.parse(fs.readFileSync(path.join(base, `bn-${m}-1m.json`), "utf8")), m);
-  const lo = Math.min(...Object.values(ctx).map((c) => c.b1[0].t)), hi = Math.max(...Object.values(ctx).map((c) => c.b1[c.b1.length - 1].t)) - 86400;
-  const byW = new Map(); for (const e of evs) { const m = symOf[e.sym]; if (!m || e.t < lo || e.t > hi) continue; const k = e.w; if (!byW.has(k)) byW.set(k, []); byW.get(k).push({ ...e, coin: m }); }
-  const trades = [], inWin = [...byW.values()].reduce((a, l) => a + l.length, 0);
-  for (const [w, list] of byW) for (const e of independent(list)) { const t = L.trade(ctx[e.coin], L.nextBar(e.t), e.dir, { stopAtr: 6, rr: 3, maxHoldMin: 1440 }); if (t) trades.push({ ...t, market: e.coin, wallet: w }); }
-  log(`office copy: ${evs.length} add events >= $1M, ${inWin} inside the 1m cache window ${day(lo)}..${day(hi)}, ${trades.length} copied`);
-  const days = (hi - lo) / 86400, rnd = []; for (let s = 1; s <= 5; s++) rnd.push(...L.randomLike(ctx, trades, s * 7919, { stopAtr: 6 }));
-  const perWallet = Object.fromEntries([...new Set(trades.map((t) => t.wallet))].map((w) => [w, L.summary(trades.filter((t) => t.wallet === w), days)]));
-  return { window: lo === Infinity ? "none" : `${day(lo)}..${day(hi)}`, markets: used, copy: L.summary(trades, days), random: L.summary(rnd, days * 5), perWallet };
+// 0.04%/side, the "wide" bracket every family pick ended on (stop 6 x ATR5m, 3R, 24 h), matched random entries (5 seeds, same
+// UTC day). The 180-day 1m cache does not reach back to these wallets' big moves, so the 1m bars of the day before, the day of
+// and the day after each event are read from the Binance archive (daily/klines/<S>/1m, same columns as the 5m files).
+async function bn1m(S, days) {
+  const f = `m1-${S}.json`, c = load(f) || { days: [], bars: [] }, have = new Set(c.days), map = new Map(c.bars.map((b) => [b.t, b]));
+  let added = 0;
+  for (const d of [...days].sort()) {
+    if (have.has(d) || Date.parse(d) / 1000 > NOW_S - 2 * 86400) continue;
+    await zipLines(`https://data.binance.vision/data/futures/um/daily/klines/${S}/1m/${S}-1m-${d}.zip`, (line) => { const x = line.split(","); const t = +x[0] / 1000; map.set(t, { t, o: +x[1], h: +x[2], l: +x[3], c: +x[4], v: +x[5] }); });
+    c.days.push(d); added++;
+  }
+  if (added) { c.bars = [...map.values()].sort((x, y) => x.t - y.t); save(f, c); log(`1m ${S}: +${added} days, ${c.days.length} days cached`); }
+  return c.bars;
+}
+async function copyTest(evs) {
+  const byW = new Map(); for (const e of evs) { if (!e.sym) continue; if (!byW.has(e.w)) byW.set(e.w, []); byW.get(e.w).push(e); }
+  const picks = [...byW.entries()].flatMap(([w, list]) => independent(list.map((e) => ({ ...e, coin: e.sym }))).map((e) => ({ ...e, wallet: w })));
+  const need = new Map(); for (const e of picks) { if (!need.has(e.sym)) need.set(e.sym, new Set()); for (const k of [-1, 0, 1]) need.get(e.sym).add(day(e.t + k * 86400)); }
+  const ctx = {}; for (const [S_, days] of need) { const b = await bn1m(S_, days); if (b.length) ctx[S_] = L.market(b, S_); }
+  const trades = [];
+  for (const e of picks) { const c = ctx[e.sym]; if (!c) continue; const t = L.trade(c, L.nextBar(e.t), e.dir, { stopAtr: 6, rr: 3, maxHoldMin: 1440 }); if (t) trades.push({ ...t, market: e.sym, wallet: e.wallet }); }
+  log(`office copy: ${evs.length} add events >= $1M, ${picks.length} independent, ${trades.length} copied`);
+  const span = trades.length ? (Math.max(...trades.map((t) => t.entryT)) - Math.min(...trades.map((t) => t.entryT))) / 86400 : 0, rnd = [];
+  for (let s = 1; s <= 5; s++) rnd.push(...L.randomLike(ctx, trades, s * 7919));
+  const perWallet = Object.fromEntries([...new Set(trades.map((t) => t.wallet))].map((w) => [w, L.summary(trades.filter((t) => t.wallet === w), span)]));
+  return { bracket: "stop 6 x ATR5m, 3R, 24 h, fee 0.04%/side", events: picks.length, copy: L.summary(trades, span), random: L.summary(rnd, span * 5), perWallet };
 }
 
 if (stage === "fetch" || stage === "all") {
