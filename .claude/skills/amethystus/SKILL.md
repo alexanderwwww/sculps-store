@@ -49,3 +49,10 @@ description: amethystus — Alex's pixel-art AI trading office (GBA-era top-down
 - The 10 Oct 2025 whale (0xb317) is empty since its ETH long ($222.7M) was liquidated on 31 Jan 2026. Alex: "he changed wallet", so the new-big scanner is how a new one gets caught.
 - Information only, never an entry. Read it at every hourly check-in and tell Alex about any event in one line.
 - Grok reading X needs an xAI key pasted into the daytrader page (Grok box). Not there yet.
+
+## The BTC short plan (Alex, 2026-11-22, "let's do all together for real, then we long them when it is time")
+- Thesis: Alex's read, the 2021-22 double top repeating on BTC (same -52% first leg; 3 candles then 6). Leg 2 started Oct 2026 (2 of 6 red monthly candles done) -> end ~March 2027, low $30Ks. Not a tested edge; his call.
+- Kraken Prop $5K eval: armed order btc-short-62k on daytrader /office/orders: short 0.0173 BTC when BTC >= 62,000, stop 67,000, target 32,800 (+$505 passes the eval; stop costs ~$89 of the $96.72 room). Fires only while the office tab, the extension and a Kraken trade tab are open.
+- Own money ($500, his broker): sell limit 62,000, isolated 10x, stop 67,000, take profit 32,800 (~ -$400 / +$2,350). Pyramid: second $500 at 10x when BTC breaks 55,000, its stop 61,000; then move the first stop to 62,000.
+- Then: $100K Kraken Prop with the first payout, same trade at $3,000 risk.
+- Later: the long at the bottom zone ($28-33K, spring 2027), armed the same way when Alex says it is time.
