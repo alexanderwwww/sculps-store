@@ -145,7 +145,8 @@ function miniBar() {
 let SIG = null;
 if (!window.__scAnywhere && window.top === window) {
   window.__scAnywhere = true;
-  try { SIG = startSignals(); } catch {}
-  try { miniBar(); } catch {}
+  // Whale cards and the mini bar only on the trading sites (Alex, 23 Nov 2026: "take the whale notifications off my YouTube
+  // screen"). The agent line stays on every tab.
+  if (/(^|\.)(tradingview\.com|hyperliquid\.xyz|kraken\.com)$/.test(HOST)) { try { SIG = startSignals(); } catch {} try { miniBar(); } catch {} }
   startLine({ host: HOST, build: BUILD, run }); // the same line on every tab (Alex: "the same cursor works on every tab and you just command it")
 }
