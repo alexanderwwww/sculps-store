@@ -24,3 +24,7 @@ Every scalp: time (Athens), side, size, entry, stop, target, why (whale read), r
 | # | Opened | Coin | Size | Entry | Exit plan | Why | Result | Lesson |
 |---|---|---|---|---|---|---|---|---|
 | G1 | 22 Nov 22:55 | Moon Cat MCAT (BzPyyYCT…hWMi, $519K, liq $119K) | 0.052 SOL | $0.0005193 | half at +25%, all at −15% or a −12% 5m drop | #1 trending; −15% 5m dip then +15% bounce with 257 buys vs 155 sells | open | GMGN's Buy button reads "Buy 0.052 ($3.65)"; click by point with that exact text |
+
+- 22 Nov 22:54: HL #2b stopped at 60,949 by Ninja's $70M cover spike: −$12.0 − $1.2 fees = −$13.2. Lesson: a whale cover spike runs 40x stops; at 40x the stop must sit beyond the obvious liquidity (60,950-61,000), or skip.
+- 22 Nov 23:05-23:25: paper profits taken: BTC P1 +$468, SOL P2 +$107, XRP P4 +$21. DOGE P5 (−$1,004) and ETH P3 (−$197) left on their stops. Lesson (Alex): take profits; the paper book was +$2K and gave most back.
+- G1 MCAT: sold 23:20 at about −40% net (0.052 → ~0.033 SOL): entered a +15% bounce in a dumping coin; fees+tax+slippage ~10% round trip. Lesson (Alex): memes are a frenzy chart, buy only deep dips that hold, never chase a bounce; skip MCAT.
