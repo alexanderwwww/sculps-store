@@ -5,6 +5,8 @@
 // (click by words, fill an input, read back). Commands are addressed by host, so a Kraken command never lands here.
 import { startSignals } from "./page/signals.js";
 import { setValue, press } from "./page/hands.js";
+import { CONFIG } from "./config.js";
+const BUILD = CONFIG.build;
 
 const AGENT = "https://daytrader.gardenbuddystore.workers.dev/agent";
 const HOST = location.host;
@@ -44,11 +46,22 @@ async function run(c) {
   return { error: `unknown command ${c.type} here (${HOST})` };
 }
 
+// Alex: "the widget will be available everywhere … you will be able to drift everywhere". The whale cards and the mini bar
+// show on every page; the agent line (click/fill) only answers on the trading sites, so no other page can be driven.
+const TRADING = ["www.tradingview.com", "app.hyperliquid.xyz"];
+function miniBar() {
+  const h = document.createElement("div"); h.id = "sc-mini"; document.documentElement.appendChild(h);
+  const r = h.attachShadow({ mode: "open" });
+  r.innerHTML = `<style>:host{all:initial}.b{position:fixed;left:16px;bottom:16px;z-index:2147483600;display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:rgba(28,28,30,.72);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border:1px solid rgba(255,255,255,.12);color:#f5f5f7;font:12px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.35);cursor:default;user-select:none}.d{width:8px;height:8px;border-radius:50%;background:#0a84ff;box-shadow:0 0 8px #0a84ff}.m{color:rgba(245,245,247,.55)}.x{margin-left:4px;color:rgba(245,245,247,.45);cursor:pointer}</style><div class="b"><span class="d"></span><b>supercomputer</b><span class="m">${TRADING.includes(HOST) ? "drifting · whales live" : "whales live"} · build ${BUILD}</span><span class="x" title="hide on this site">×</span></div>`;
+  r.querySelector(".x").addEventListener("click", () => { h.remove(); try { localStorage.setItem("sc-mini-hidden", "1"); } catch {} });
+  try { if (localStorage.getItem("sc-mini-hidden") === "1") h.remove(); } catch {}
+}
 let SIG = null;
-if (!window.__scAnywhere) {
+if (!window.__scAnywhere && window.top === window) {
   window.__scAnywhere = true;
   try { SIG = startSignals(); } catch {}
-  setInterval(async () => {
+  try { miniBar(); } catch {}
+  if (TRADING.includes(HOST)) setInterval(async () => {
     try {
       const c = await (await fetch(`${AGENT}/next?host=${encodeURIComponent(HOST)}`)).json(); if (!c) return;
       let out; try { out = await run(c); } catch (e) { out = { error: String((e && e.message) || e) }; }

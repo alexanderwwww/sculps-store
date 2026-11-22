@@ -114,7 +114,9 @@ async function runSignals(env){
     if(!fills.length) continue;
     const groups={}; for(const f of fills){ const k=`${f.coin}|${f.dir}`; const g=(groups[k]||={coin:f.coin,dir:f.dir,sz:0,n:0,t:0,pnl:0}); g.sz+=+f.sz; g.n+=(+f.sz)*(+f.px); g.t=Math.max(g.t,f.time); g.pnl+=+(f.closedPnl||0); }
     let pos=null; try{ const c=await hlInfo({type:"clearinghouseState",user:w.a}); pos=(c.assetPositions||[]).map(p=>p.position).map(q=>({coin:q.coin,side:+q.szi>0?"long":"short",sz:Math.abs(+q.szi),entry:+q.entryPx,liq:q.liquidationPx?+q.liquidationPx:null,usd:Math.round(+q.positionValue)})); }catch(e){}
-    for(const g of Object.values(groups)){ const px=g.n/g.sz; const p=pos&&pos.find(x=>x.coin===g.coin);
+    // only perps (spot pairs are "@123") and only moves that matter: Ninja $100K+, tier wallets $500K+
+    const minUsd=w.name==="Ninja"?1e5:5e5;
+    for(const g of Object.values(groups)){ if(String(g.coin).startsWith("@")||g.n<minUsd) continue; const px=g.n/g.sz; const p=pos&&pos.find(x=>x.coin===g.coin);
       sig.unshift({at:g.t,name:w.name,a:w.a,coin:g.coin,dir:g.dir,sz:+g.sz.toFixed(4),px:Math.round(px*100)/100,usd:Math.round(g.n),pnl:Math.round(g.pnl),now:p||null}); }
     since[w.a]=Math.max(...fills.map(f=>f.time));
   }catch(e){} }
@@ -227,7 +229,7 @@ export default {
         const o2 = { id: o.id || `o${Date.now().toString(36)}`, state: "armed", at: Date.now(), ...o }; list.unshift(o2); await env.KV.put("office_orders", JSON.stringify(list.slice(0, 20))); return new Response(JSON.stringify(o2), { headers: cors }); }
       if (u.pathname === "/office/orders/fired" && req.method === "POST") { const f = JSON.parse(await req.text()); const l2 = list.map(x => x.id === f.id && x.state === "armed" ? { ...x, state: "fired", firedAt: Date.now(), firedPrice: f.price } : x); await env.KV.put("office_orders", JSON.stringify(l2)); return new Response(JSON.stringify(l2.find(x => x.id === f.id) || {}), { headers: cors }); }
       return new Response(JSON.stringify(list), { headers: cors }); }
-    if (u.pathname === "/signals") { const after=+u.searchParams.get("after")||0; const list=((await env.KV.get("signals","json"))||[]).filter(x=>x.at>after); return new Response(JSON.stringify({now:Date.now(),signals:list}),{headers:{"access-control-allow-origin":"*","content-type":"application/json"}}); }
+    if (u.pathname === "/signals") { const after=+u.searchParams.get("after")||0; const list=((await env.KV.get("signals","json"))||[]).filter(x=>x.at>after&&!String(x.coin).startsWith("@")&&x.usd>=(x.name==="Ninja"?1e5:5e5)); return new Response(JSON.stringify({now:Date.now(),signals:list}),{headers:{"access-control-allow-origin":"*","content-type":"application/json"}}); }
     if (u.pathname === "/insiders") return new Response(JSON.stringify({ list: (await env.KV.get("ins_list","json")), now: (await env.KV.get("ins_last","json")), events: (await env.KV.get("ins_events","json"))||[] }), { headers: { "access-control-allow-origin": "*", "content-type": "application/json" } });
     if (u.pathname === "/bigpositions") return new Response((await env.KV.get("bp_out"))||JSON.stringify({at:null,longs:[],shorts:[],coins:[],wallets:[],flows:[],totals:{long:0,short:0}}), { headers: { "access-control-allow-origin": "*", "content-type": "application/json", "cache-control": "no-store" } });
     // The couple's buttons (Alex's office screen and Perla's phone link): a tiny shared queue, visual only. Open CORS (rule 34).

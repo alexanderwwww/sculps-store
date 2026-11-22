@@ -35,7 +35,7 @@ const manifest = {
     { matches: ["https://pro.kraken.com/*", ...t(["http://127.0.0.1/app/*", "http://127.0.0.1/prop/*"])], js: ["kraken.js"], run_at: "document_idle" },
     { matches: [`${OFFICE}/*`, ...t(["http://127.0.0.1/office/*"])], js: ["office.js"], run_at: "document_start" },
     // Alex 2026-11-22: TradingView (paper trading) and Hyperliquid too: signal cards + the agent line, no autopilot pilot
-    { matches: ["https://www.tradingview.com/*", "https://app.hyperliquid.xyz/*"], js: ["anywhere.js"], run_at: "document_idle" },
+    { matches: ["<all_urls>"], exclude_matches: ["https://pro.kraken.com/*", `${OFFICE}/*`], js: ["anywhere.js"], run_at: "document_idle" },
   ],
   externally_connectable: { matches: [`${OFFICE}/*`, ...t(["http://127.0.0.1/*"])] },
   permissions: ["storage", "alarms", "downloads"],
