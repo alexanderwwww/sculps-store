@@ -112,7 +112,8 @@ const proof = { made: new Date().toISOString(), window: { start: new Date(START 
   plainCopyAll150: plain ? { inSample: plain.sIs, outOfSample: plain.sOos } : null,
   moveTogether: { opens: allEv.length, withSecondWalletWithin60m: together },
   variantsPositiveOutOfSample: `${posOos}/${results.length}`,
-  top10InSample: ok.slice(0, 10).map((r) => ({ v: vid(r.v), is: r.sIs, oos: r.sOos })) };
+  top10InSample: ok.slice(0, 10).map((r) => ({ v: vid(r.v), is: r.sIs, oos: r.sOos })),
+  allVariants: results.map((r) => ({ v: vid(r.v), wallets: r.set.length, isN: r.sIs.trades || 0, isR: r.sIs.avgNetR ?? null, oosN: r.sOos.trades || 0, oosR: r.sOos.avgNetR ?? null, oosT: r.sOos.tStat ?? null, oosPerDay: r.sOos.perDay ?? 0 })) };
 fs.writeFileSync(path.join(dir, "proof", "smart-wallets-backtest.json"), JSON.stringify(proof, null, 1));
 const choiceFile = path.join(dir, "state", "smart-wallets.json");
 if (verdict === "SURVIVES") {
@@ -121,6 +122,8 @@ if (verdict === "SURVIVES") {
     pooledOutOfSample: sO, randomOutOfSample: sR, wallets: perWallet.map((w) => ({ address: w.address, why: `first-half perp PnL $${w.firstHalfPerpPnlUsd}, first-half copies ${w.copyInSample.trades} at ${w.copyInSample.avgNetR}R`, oos: w.copyOutOfSample })) }, null, 1));
   console.log(`wrote ${choiceFile}`);
 } else {
-  fs.writeFileSync(choiceFile, JSON.stringify({ made: proof.made, verdict, variant: null, reason: `best first-half wallet-copy variant (${vid(best.v)}) did not survive the second half: ${sO.trades} trades, ${sO.avgNetR}R, t=${sO.tStat}, random ${sR.avgNetR}R` }, null, 1));
+  fs.writeFileSync(choiceFile, JSON.stringify({ made: proof.made, verdict, variant: null, reason: `best first-half wallet-copy variant (${vid(best.v)}) did not survive the second half: ${sO.trades} trades, ${sO.avgNetR}R, t=${sO.tStat}, random ${sR.avgNetR}R`,
+    // WATCH ONLY, NOT TRADABLE: the wallets the first half picked, with what they did after. decide() ignores them while variant is null.
+    watchOnly: perWallet.map((w) => ({ address: w.address, why: `first-half perp PnL $${w.firstHalfPerpPnlUsd}; first-half copies ${w.copyInSample.trades} at ${w.copyInSample.avgNetR}R`, ownRealizedSecondHalfUsd: w.ownRealizedUsd.oos, copyOutOfSample: w.copyOutOfSample })) }, null, 1));
   console.log(`no survivor; wrote stand-aside ${choiceFile}`);
 }
