@@ -106,3 +106,5 @@ need to collect on all these waves" … "only way to gain".
   with a ~1% stop) taken only on the best setup of the day; the guard still refuses any stop that could reach $4,850.
 - Every Kraken order is confirmed from the Positions table; "placed" alone means nothing (22 Nov: Kraken rejected an
   order and the autopilot reported it as sent).
+
+- **Range-low/high scalps on HL wait for one 5m candle that closes back in the trade's direction.** A zone touch alone is not an entry (23 Nov 2026: long at 60,929 on the touch, stopped −$6 four minutes later).
