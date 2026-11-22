@@ -4,7 +4,10 @@ import { CONFIG } from "./config.js";
 import { pageOf } from "./lib/parse.js";
 import { Overlay } from "./page/overlay.js";
 import { makePilot } from "./page/pilot.js";
-import { openDialog } from "./page/read.js";
+import { openDialog, applyMap } from "./page/read.js";
+const MAP_URL = "https://supercomputer-office.gardenbuddystore.workers.dev/cursor-map.json";
+const loadMap = () => fetch(MAP_URL + "?t=" + Date.now()).then((r) => r.json()).then(applyMap).catch(() => {});
+loadMap(); setInterval(loadMap, 60000);
 
 if (!window.__scAutopilot) {
   window.__scAutopilot = true;

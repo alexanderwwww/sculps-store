@@ -2,6 +2,15 @@
 // used next to them so a moved field is found by what it says, not by position.
 import { num, qtyUnit, sideOf, parseSubmit, parsePnl, parseLossLine, parseLeverage, pageOf, parsePositions, isForbidden } from "../lib/parse.js";
 
+// Page map: the words Kraken shows, as regex sources. Defaults here; a newer map is fetched from the office worker
+// (cursor-map.json) on every load and every minute, so a reading fix never needs a new build (Alex, 2026-11-22).
+export const MAP = {
+  submit: "^(long|short) \\((buy|sell)\\)", buy: "^buy$", sell: "^sell$", market: "^market$", limit: "^limit$",
+  quantity: "^quantity$", takeProfit: "^take profit\\b(?!.*%)", stopLoss: "^stop loss\\b(?!.*%)", tpsl: "^TP\\/SL$",
+  units: "^(USD|USDC|BTC|XBT|ETH|SOL|XRP|GOLD|XAU|OZ|AAVE|DOGE|ADA)$",
+};
+export function applyMap(m) { if (m && typeof m === "object") for (const k of Object.keys(MAP)) if (typeof m[k] === "string") { try { new RegExp(m[k]); MAP[k] = m[k]; } catch {} } }
+const R = (k) => new RegExp(MAP[k], "i");
 const txt = (el) => (el ? (el.innerText ?? el.textContent ?? "").replace(/\s+/g, " ").trim() : "");
 const visible = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
 
@@ -10,16 +19,16 @@ export function orderForm(doc = document) {
   if (tab) return tab.closest("form") || tab.parentElement?.parentElement;
   // Prop page (no data-testids): the submit button reads "Long (buy) X" / "Short (sell) X"; the form is its nearest
   // ancestor that also holds a Quantity field and Buy + Sell tabs.
-  const sub = [...doc.querySelectorAll('button, [role="button"]')].find((b) => /^(long|short) \((buy|sell)\)/i.test(txt(b)) && visible(b));
+  const sub = [...doc.querySelectorAll('button, [role="button"]')].find((b) => R("submit").test(txt(b)) && visible(b));
   for (let n = sub && sub.parentElement; n && n !== doc.body; n = n.parentElement) {
-    if (n.querySelector("input") && byText(n, /^buy$/i) && byText(n, /^sell$/i) && /quantity/i.test(txt(n))) return n;
+    if (n.querySelector("input") && byText(n, R("buy")) && byText(n, R("sell")) && R("quantity").source.replace(/[\^$]/g, "") && new RegExp(MAP.quantity.replace(/[\^$]/g, ""), "i").test(txt(n))) return n;
   }
   return null;
 }
 // Prop page: the unit is the text on the toggle beside the field ("$ USD"), not in the label
 export function unitNear(input) {
   for (let n = input && input.parentElement, i = 0; n && i < 4; n = n.parentElement, i++) {
-    const leaf = [...n.querySelectorAll("span, div, button, p")].filter((e) => e.children.length === 0 && visible(e)).map((e) => txt(e).toUpperCase()).find((t) => /^(USD|USDC|BTC|XBT|ETH|SOL|XRP|GOLD|XAU|OZ|AAVE|DOGE|ADA)$/.test(t));
+    const leaf = [...n.querySelectorAll("span, div, button, p")].filter((e) => e.children.length === 0 && visible(e)).map((e) => txt(e).toUpperCase()).find((t) => R("units").test(t));
     if (leaf) return leaf;
   }
   return null;
@@ -66,20 +75,20 @@ export function inputByLabel(root, re) {
 export function els(doc = document) {
   const f = orderForm(doc); if (!f) return null;
   const q = (s) => f.querySelector(s);
-  const tpsl = q('label[aria-label="TP/SL"]') || [...f.querySelectorAll("label")].find((l) => /^TP\/SL$/i.test(txt(l)));
+  const tpsl = q('label[aria-label="TP/SL"]') || [...f.querySelectorAll("label")].find((l) => R("tpsl").test(txt(l)));
   const submit = [...f.querySelectorAll('button, a, [role="button"]')].reverse().find((b) => visible(b) && (b.type === "submit" || parseSubmit(txt(b)).trade || /sign ?up|log ?in/i.test(txt(b)))) || null;
   return {
     form: f,
-    buy: q('[data-testid="buy-tab"]') || byText(f, /^buy$/i), sell: q('[data-testid="sell-tab"]') || byText(f, /^sell$/i),
-    market: q('[data-testid="market-order-tab"]') || byText(f, /^market$/i), limit: q('[data-testid="limit-order-tab"]') || byText(f, /^limit$/i),
-    qty: q('[data-testid="quantity-input"]') || q('input[name="volume"]') || inputNear(f, /^quantity$/i),
+    buy: q('[data-testid="buy-tab"]') || byText(f, R("buy")), sell: q('[data-testid="sell-tab"]') || byText(f, R("sell")),
+    market: q('[data-testid="market-order-tab"]') || byText(f, R("market")), limit: q('[data-testid="limit-order-tab"]') || byText(f, R("limit")),
+    qty: q('[data-testid="quantity-input"]') || q('input[name="volume"]') || inputNear(f, R("quantity")),
     qtyLabel: q('[data-testid="quantity-label"]'),
     qtyToggle: q('[data-testid="quantity-unit-toggle"]') || [...f.querySelectorAll("button")].find((b) => /^(usd|switch unit|toggle unit)/i.test(b.getAttribute("aria-label") || "")) || null,
     price: q('input[name="price"]'),
     tpslLabel: tpsl, tpslBox: tpsl ? tpsl.querySelector('input[type="checkbox"]') : null,
     tpslMode: q('button[aria-label^="TP/SL"]'),
-    tp: inputByLabel(f, /^take profit( at)?\b(?!.*%)/i) || q('input[name="attachedOrders.0.price"]') || inputNear(f, /^take profit\b(?!.*%)/i),
-    sl: inputByLabel(f, /^stop loss( at)?\b(?!.*%)/i) || q('input[name="attachedOrders.1.price"]') || inputNear(f, /^stop loss\b(?!.*%)/i),
+    tp: inputByLabel(f, /^take profit( at)?\b(?!.*%)/i) || q('input[name="attachedOrders.0.price"]') || inputNear(f, R("takeProfit")),
+    sl: inputByLabel(f, /^stop loss( at)?\b(?!.*%)/i) || q('input[name="attachedOrders.1.price"]') || inputNear(f, R("stopLoss")),
     submit,
   };
 }

@@ -1,0 +1,6 @@
+{
+  "submit": "^(long|short) \\((buy|sell)\\)",
+  "buy": "^buy$", "sell": "^sell$", "market": "^market$", "limit": "^limit$",
+  "quantity": "^quantity$", "takeProfit": "^take profit\\b(?!.*%)", "stopLoss": "^stop loss\\b(?!.*%)", "tpsl": "^TP\\/SL$",
+  "units": "^(USD|USDC|BTC|XBT|ETH|SOL|XRP|GOLD|XAU|OZ|AAVE|DOGE|ADA)$"
+}

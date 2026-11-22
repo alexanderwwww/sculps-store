@@ -4,6 +4,7 @@ set -e
 cd "$(dirname "$0")"
 rm -rf public && mkdir -p public/amethystus public/supercomputer/engine
 cp -r ../index.html ../style.css ../src ../art public/amethystus/
+cp ../cursor-map.json public/cursor-map.json
 cp -r ../../supercomputer/src public/supercomputer/
 [ -d ../../supercomputer/model ] && cp -r ../../supercomputer/model public/supercomputer/
 cp -r ../../supercomputer/engine/src public/supercomputer/engine/
