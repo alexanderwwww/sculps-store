@@ -18,6 +18,7 @@ async function agentRun(c) {
   const E = els(document);
   if (c.type === "ping") return { ok: true, url: location.pathname, build: CONFIG.build };
   if (c.type === "dump") return agentDump();
+  if (c.type === "page") return { url: location.pathname, account: readAccount(document), outline: outline(document, +c.max || 30000, true) };
   if (!E) return { error: "order form not found", ...agentDump() };
   if (c.type === "prep") {
     if (E.market && !isOn(E.market)) press(E.market);
@@ -29,13 +30,14 @@ async function agentRun(c) {
     return agentDump();
   }
   if (c.type === "type") { const el = E[c.field]; if (!el || !["qty", "tp", "sl"].includes(c.field)) return { error: `no field ${c.field}` }; setValue(el, String(c.value)); await new Promise((r) => setTimeout(r, 600)); return agentDump(); }
-  if (c.type === "click") { // a tab or switch in the order form, by its exact words; never a submit button
-    if (/^(long|short)\b|place order|confirm|submit/i.test(c.text || "")) return { error: "the line does not press submit buttons" };
-    const want = String(c.text || "").trim().toLowerCase();
-    const b = [...(E.form || document).querySelectorAll('button,[role="tab"],[role="option"],label')].find((x) => (x.innerText || x.textContent || "").replace(/\s+/g, " ").trim().toLowerCase() === want);
-    if (!b) return { error: `no "${c.text}" in the order form`, ...agentDump() };
-    press(b); await new Promise((r) => setTimeout(r, 500)); return agentDump();
+  if (c.type === "click") { // anything on the page, by its words or a CSS selector (Alex: "he takes straight command from you")
+    const want = String(c.text || "").replace(/\s+/g, " ").trim().toLowerCase();
+    const b = c.selector ? document.querySelector(c.selector) : [...document.querySelectorAll('button,a,[role="tab"],[role="option"],[role="button"],[role="menuitem"],label,input[type="checkbox"]')].find((x) => (x.innerText || x.textContent || x.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim().toLowerCase() === want);
+    if (!b) return { error: `no "${c.text || c.selector}" on the page`, ...agentDump() };
+    press(b); await new Promise((r) => setTimeout(r, 600)); return agentDump();
   }
+  if (c.type === "fill") { const el = document.querySelector(c.selector); if (!el) return { error: `no ${c.selector}` }; setValue(el, String(c.value)); await new Promise((r) => setTimeout(r, 600)); return agentDump(); }
+  if (c.type === "on") { if (window.__scOn) window.__scOn(); return { ok: true }; }
   if (c.type === "trade") { // Alex (2026-11-22): "if you have control make it happen". Same road as the office's TEST 1%: pilot + money guard.
     if (!window.__scRun) return { error: "autopilot not on this page" };
     const f = readForm(document), px = f.price; if (!(px > 0)) return { error: "no market price on the page", ...agentDump() };
@@ -43,6 +45,7 @@ async function agentRun(c) {
     const d = { id: `a${Date.now().toString(36)}`, market: `${f.page.base}/USD`, side, size: +((readAccount(document).available || 0) * pct / 100 / px).toPrecision(4), refPrice: px, pct,
       stop: +(side === "buy" ? px * 0.99 : px * 1.01).toPrecision(6), target: +(side === "buy" ? px * 1.02 : px * 0.98).toPrecision(6),
       why: `TEST ${pct}% of Available to trade, run by Claude for Alex`, ts: Date.now() };
+    if (window.__scOn) { window.__scOn(); await new Promise((r) => setTimeout(r, 800)); } // Alex: "press the trade" — the line switches the autopilot on
     const r = await window.__scRun(d);
     return { decision: d, result: r === null ? "autopilot is not running (press the dot on the widget) or this market was refused under a minute ago" : r, ...agentDump() };
   }
@@ -112,6 +115,7 @@ if (!window.__scAutopilot) {
     pilot = makePilot({ ui, send, store, limits: CONFIG.limits });
     window.__scPilot = CONFIG.test ? pilot : undefined;
     window.__scRun = (d) => (pilot ? pilot.run(d) : null);
+    window.__scOn = () => { if (pilot && pilot.state !== "RUNNING") { applyState("RUNNING"); setState("RUNNING", "agent"); } };
     connect();
     pollT = setInterval(() => { try { pilot.poll(); } catch (e) { /* the page re-rendered mid-read: next tick */ } }, 1000);
     void page;

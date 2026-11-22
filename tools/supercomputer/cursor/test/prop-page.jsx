@@ -66,7 +66,7 @@ function App() {
   const eqNow = equity + positions.reduce((s, p) => s + upnl(p), 0);
   return <div className="app">
     <header><b>{BASE}</b><span className="px">{fp(price)}</span><span data-testid="leverage" className="lev">{BASE} {LEV}x</span>
-      <span className="acct"><span><span>Equity</span><span>${f2(eqNow)}</span></span><span><span>Available to trade</span><span>${f2(fake.available)}</span></span>
+      <span className="acct"><button type="button" className="bal">{f2(eqNow).replace("$", "")} USD</button><span><span>Available to trade</span><span>${f2(fake.available)}</span></span>
         <a href="/prop/account/TEST123/withdraw" className="danger">Withdraw</a><button type="button" className="danger">Settings</button></span></header>
     <main><canvas id="chart" /></main>
     <aside><div data-layout-path="/ts1/t0"><div role="tabpanel">

@@ -8,6 +8,9 @@ export const MAP = {
   submit: "^(long|short) \\((buy|sell)\\)", buy: "^buy$", sell: "^sell$", market: "^market$", limit: "^limit$",
   quantity: "^quantity$", takeProfit: "^take profit\\b(?!.*%)", stopLoss: "^stop loss\\b(?!.*%)", tpsl: "^TP\\/SL$",
   units: "^(USD|USDC|BTC|XBT|ETH|SOL|XRP|GOLD|XAU|OZ|AAVE|DOGE|ADA)$",
+  equity: "^(account )?(equity|account value|portfolio value):?$", available: "^available (to trade|margin|balance)?:?$",
+  dayStart: "^(day start balance|starting daily balance|daily start):?$", balance: "^balance:?$",
+  headerMoney: "^[\\d,]+\\.\\d{2}\\s*USD$",
 };
 export function applyMap(m) { if (m && typeof m === "object") for (const k of Object.keys(MAP)) if (typeof m[k] === "string") { try { new RegExp(m[k]); MAP[k] = m[k]; } catch {} } }
 const R = (k) => new RegExp(MAP[k], "i");
@@ -53,10 +56,10 @@ export function inputNear(root, re) {
   return null;
 }
 // compact outline of the order form area, for the report Alex never has to read
-export function outline(doc = document, max = 9000) {
+export function outline(doc = document, max = 9000, whole = false) {
   const sub = [...doc.querySelectorAll('button, [role="button"]')].find((b) => /^(long|short) \((buy|sell)\)/i.test(txt(b)));
   let root = orderForm(doc); if (!root) { root = sub; for (let i = 0; root && i < 7; i++) root = root.parentElement; }
-  root = root || doc.body; const out = [];
+  root = whole ? doc.body : root || doc.body; const out = [];
   const walk = (n, d) => { if (out.join("\n").length > max || d > 14) return;
     const a = (k) => n.getAttribute && n.getAttribute(k);
     const own = [...n.childNodes].filter((c) => c.nodeType === 3).map((c) => c.textContent.trim()).join(" ").slice(0, 40);
@@ -148,12 +151,21 @@ export function labelValue(doc, re) {
   }
   return null;
 }
+// Prop page (live, 2026-11-22): no "Equity" label; the account balance is a button at the top ("4,951.38 USD").
+// The topmost button reading as money outside the order form is the account balance.
+export function headerBalance(doc = document) {
+  const form = orderForm(doc), re = R("headerMoney");
+  const c = [...doc.querySelectorAll('button, [role="button"]')].filter((b) => !(form && form.contains(b)) && re.test(txt(b)));
+  if (!c.length) return null;
+  c.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+  return num(txt(c[0]));
+}
 export function readAccount(doc = document) {
   return {
-    equity: labelValue(doc, /^(account )?equity:?$/i) ?? labelValue(doc, /^(account value|portfolio value):?$/i),
-    available: labelValue(doc, /^available (to trade|margin|balance)?:?$/i),
-    dayStartBalance: labelValue(doc, /^(day start balance|starting daily balance|daily start):?$/i),
-    balance: labelValue(doc, /^balance:?$/i),
+    equity: labelValue(doc, R("equity")) ?? headerBalance(doc),
+    available: labelValue(doc, R("available")),
+    dayStartBalance: labelValue(doc, R("dayStart")),
+    balance: labelValue(doc, R("balance")) ?? headerBalance(doc),
   };
 }
 
