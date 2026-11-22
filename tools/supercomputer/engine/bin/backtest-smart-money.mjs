@@ -14,7 +14,7 @@ import * as L from "../src/strategy/lab.js";
 import * as SM from "../src/strategy/smartMoney.js";
 
 const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), cache = path.join(dir, ".cache");
-const want = (process.argv[2] || "sweep,fvg,bos,funding,oi,top,big,taker").split(",");
+const want = process.argv[2] === "none" ? [] : (process.argv[2] || "sweep,fvg,bos,funding,oi,top,big,taker").split(","); // "none" = only rewrite the choice from the saved results
 const MARKETS = ["BTC", "ETH", "SOL", "XRP", "GOLD", "ADA", "AVAX", "DOGE", "LINK", "LTC", "SUI"].filter((m) => fs.existsSync(path.join(cache, `bn-${m}-1m.json`)));
 const read = (f) => JSON.parse(fs.readFileSync(path.join(cache, f), "utf8"));
 const ctx = {}, metrics = {}, funding = {}, big = {};
@@ -85,5 +85,11 @@ for (const [fam, F] of Object.entries(FAM)) {
 }
 const out = path.join(dir, "proof", "smart-money-backtest.json");
 const prev = fs.existsSync(out) ? JSON.parse(fs.readFileSync(out, "utf8")) : { families: {} };
-fs.writeFileSync(out, JSON.stringify({ ...report, families: { ...prev.families, ...report.families } }, null, 1));
+const families = { ...prev.families, ...report.families };
+fs.writeFileSync(out, JSON.stringify({ ...report, made: want.length ? report.made : prev.made, families }, null, 1));
 console.log(`wrote ${out}`);
+// The CHIEF's choice (smartMoney.decide): only families whose pick SURVIVED out of sample. Written here, never by hand.
+const rules = Object.entries(families).filter(([, f]) => f.verdict === "SURVIVES").map(([family, f]) => ({ family, params: f.params, markets: f.markets, outOfSample: f.outOfSample }));
+const choice = { made: new Date().toISOString(), rules, ...(rules.length ? {} : { reason: `no smart-money rule survived out of sample after fees (${Object.entries(families).map(([k, f]) => `${k} ${f.verdict}`).join(", ")})` }) };
+fs.writeFileSync(path.join(dir, "proof", "smart-money-choice.json"), JSON.stringify(choice, null, 1));
+console.log("CHOICE", JSON.stringify(choice));

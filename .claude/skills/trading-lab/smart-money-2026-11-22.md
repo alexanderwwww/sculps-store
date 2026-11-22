@@ -5,20 +5,22 @@ from code run on 2026-11-22 in `tools/supercomputer/engine` (scripts in `bin/`, 
 
 ## Bottom line (read this first)
 
-**Nothing beat random out of sample.** Ten rule families, 580+ variants, 180 days of 1m data on 11 markets, plus copying
-the best Hyperliquid wallets. In every family the variant chosen on the first half lost, or made close to zero, on the
+**Nothing beat random out of sample.** Nine rule families (596 variants) on 180 days of 1m data on 11 markets, plus copying
+the best Hyperliquid wallets (188 variants). In every family the variant chosen on the first half lost, or made close to zero, on the
 second half. No rule is registered for the CHIEF. The honest call is: **no edge, so stand aside or trade tiny.**
 
 **Smart wallets (Alex's top priority): no edge either.** 900 random high-volume Hyperliquid wallets, ranked on first-half
 PnL only, fills of the best 150. Copying all 150 with the live bracket lost -0.29R a trade out of sample (t = -10, 25 signals
 a day). The 8 wallets the first half picked made +1.49R a copy in the first half and +0.04R after (t = 0.08). Four of those
 8 lost money themselves in the second half (-$44K to -$194K) and three stopped trading our coins. Yesterday's smartest
-wallet is not tomorrow's. `state/smart-wallets.json` says stand aside and lists them as WATCH ONLY.
+wallet is not tomorrow's. `state/smart-wallets.json` says stand aside and lists them as WATCH ONLY (engine `state/` is
+gitignored; the same list is in the committed `proof/smart-wallets-backtest.json`).
 
 Two facts matter more than any rule:
-1. **The floor is $71 away at $25 a trade.** Start $4,951, floor $4,880: three straight stops end the eval. Every rule, run
-   through Alex's live limits (one position, 3 a day, -$75 day stop, $25 fees in), touched the floor within days of the
-   test half starting. Simulated: with no edge, P(floor before +$250) is about 77% at ANY size. With a real +0.1R edge it
+1. **The floor is $71 away at $25 a trade.** Start $4,951, floor $4,880: three straight stops end the eval. Run through
+   Alex's live limits (one position, 3 a day, -$75 day stop, $25 fees in), 9 of the 10 picks hit the floor, most in the
+   first two weeks of the test half (23 Aug to 6 Sep); the sweep came within $8 of it (low $4,887.55) and ended +$51.
+   "Profit every day" is not what any of them did: green days were 17-55% (best: taker imbalance, 46 of 83 days). Simulated: with no edge, P(floor before +$250) is about 77% at ANY size. With a real +0.1R edge it
    is 65% at $25, 43% at $10, 23% at $5. Edge first, then small size; size cannot create an edge.
 2. **Fees eat tight stops.** 0.04% a side = 0.08% a round trip. With the live bracket (stop 1.5 x ATR14 of 5m bars, often
    0.15-0.6%) fees cost 0.16-0.36R per trade before the idea earns anything; the reel's 20-25 Nasdaq-point stop
@@ -100,8 +102,10 @@ What the numbers say:
 - Prices: copies fill on Binance perp 1m bars, not Hyperliquid's own book; fees 0.04%/side as on Kraken.
 
 ## How the CHIEF should use this
-- No rule from this test is in `src/strategy/registry.js`. `smartWallets.decide` and `orbRetest.decide` return
-  `stand-aside` with the reason, from `state/smart-wallets.json` and `proof/orb-retest-choice.json`.
+- No rule from this test is in `src/strategy/registry.js`. `smartMoney.decide`, `orbRetest.decide` and `smartWallets.decide`
+  return `stand-aside` with the reason, from `proof/smart-money-choice.json` (`rules: []`), `proof/orb-retest-choice.json`
+  and `state/smart-wallets.json` (`variant: null`). If a rerun ever makes one survive, its choice file fills in and the
+  same call starts answering `enter`; only then add it to the registry.
 - The existing ORB entry (london-60m-far-1.5R-priorDay, t = 0.84) is still the only registered candidate. It is weak too.
 - Whale flow and news can stay as a VETO (do not trade against a big move), never as the trigger: no evidence they predict.
 - If Alex wants trades anyway: risk $5-10, not $25, until something passes this test. At $25 the eval ends after 3 stops.

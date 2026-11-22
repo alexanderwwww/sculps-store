@@ -170,3 +170,6 @@ Alex's reel (iclosegreen): Hummingbot, NautilusTrader, skfolio, Freqtrade, Krono
 1. **Freqtrade** (R2): the whole loop is already built (data download, backtest with fees, out-of-sample timerange, dry-run, Telegram, Docker, 2 GB RAM). It gives us the cost-aware backtest the Time Machine lacks, for free data.
 2. **skfolio** (sizing layer): light, free, on demand once there are return series from two or more tested recipes.
 Not now: Nautilus (needs IBKR and a bigger build), Hummingbot (only if memecoin execution via Jupiter is earned), Kronos (no evidence). Cost gate applies to all: a tool is plumbing, not edge.
+
+## Later notes
+- 2026-11-22 `smart-money-2026-11-22.md`: sweeps, FVG, BOS, funding, OI, top-trader, taker flow, large prints, NY ORB retest and Hyperliquid smart-wallet copying, 180 days, out of sample: nothing beat random after fees; $25 risk vs $71 to the floor ends the eval in 3 stops.
