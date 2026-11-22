@@ -21,3 +21,12 @@
 - Support 60,450 (20:05 sweep low, Tier S #2 bought 205 BTC there), then 59,500, then 58,739 (12h low).
 - Armed: Kraken short 0.2 BTC at 61,150, stop 61,450, target 60,450 (cancel if 60,300 comes first).
 - Open: HL short 0.0422 @60,692 (TP 60,200 / SL 60,930); paper BTC/SOL/ETH/XRP/DOGE shorts.
+
+## GMGN memes, Alex's rules (22 Nov 2026, 22:35 Athens): "I'll give you 1 SOL … progressive learning, risk-reward, so we don't lose it … trade mindfully … we're trying to scalp"
+- Bankroll 1 SOL. Progressive: start with the smallest Instant preset (~0.05-0.1 SOL a trade), size up only after a
+  green streak (3 wins → next step), step back after 2 losses. Never more than 0.25 SOL in one coin, never below 0.6 SOL
+  total without telling Alex.
+- Scalps only: buy a coin that is already moving with a dip that held; sell half at +20-30%, the rest on the first
+  sharp red candle; hard exit at −15% or under the bounce low. No holding bags.
+- Filters before a buy: not a copied ticker, top-10 holders < ~30%, dev not dumping, liquidity real, age > 15 min.
+- Every trade logged in scalp-log.md (GMGN section) with the lesson.
