@@ -44,3 +44,12 @@ I copy code without reading what it does, guess instead of checking, test a piec
 - Said "the button is there" when he could not find it: say exactly WHERE (which tab, which box), the first time.
 - Spent his credits on tests that hard-code a build number; bumping the build broke them. Tests must not pin the build number.
 - 2026-11-22 · Built a page-driving extension with NO live line back to the agent, so every fix was one blind try on Alex's money and time ("why didn't you do it from the beginning?"). Rule: any tool that drives a page Alex sees but the agent can't must ship from build 1 with a command line to the agent (read the page, prepare without submitting, report) so the agent debugs the real page itself. Logic first: get the evidence channel, then the feature.
+
+## Kraken Prop, 22 Nov 2026: one formatting line broke every order for a night
+- `x.toFixed(d).replace(/\.?0+$/, "")` strips zeros from WHOLE numbers too: 61100 → "611", 60440 → "6044", 59500 → "595".
+  Trailing zeros may only be removed after a decimal point.
+- A box with no `step` attribute was read as "0 decimals", so 0.147 BTC rounded to 0 and Kraken answered "Quantity exceeds
+  available to trade". Use the exchange's own rules (Kraken: BTC qty 4 dp / tick 1, ETH 3 / 0.1, SOL 2 / 0.01, GOLD 3 / 0.01,
+  from futures.kraken.com/derivatives/api/v3/instruments).
+- The stand-in test page had `step` attributes the real page does not have, so 42 green checks hid both bugs. A stand-in
+  must copy the real page's attributes; when a live run fails, first make the stand-in fail the same way.

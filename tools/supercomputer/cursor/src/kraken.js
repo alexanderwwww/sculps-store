@@ -54,7 +54,12 @@ async function agentRun(c) {
     // any Kraken market: {market:"SOL"} (or slug "sol-usd") switches the page first, then the same command is sent again
     const want = String(c.slug || (c.market ? `${c.market}-usd` : "")).toLowerCase(), here = (location.pathname.match(/\/trade\/([^/?#]+)/) || [])[1];
     if (want && here && want !== here) { const to = location.pathname.replace(/\/trade\/[^/?#]+/, `/trade/${want}`); setTimeout(() => location.assign(to), 300); return { navigating: to, note: "send the trade again once the page has loaded" }; }
-    const f = readForm(document), px = f.price; if (!(px > 0)) return { error: "no market price on the page", ...agentDump() };
+    // works with Alex asleep: a tab in the background can show no live price, so the price then comes from Kraken's own
+    // public mark price for this market (futures.kraken.com, same venue as Kraken Prop)
+    const f = readForm(document); let px = f.price;
+    if (!(px > 0)) { const sym = { BTC: "PF_XBTUSD", XBT: "PF_XBTUSD", ETH: "PF_ETHUSD", SOL: "PF_SOLUSD", GOLD: "PF_XAUUSD", XAU: "PF_XAUUSD" }[String(f.page.base || "").toUpperCase()] || `PF_${f.page.base}USD`;
+      try { const t = (await (await fetch(`https://futures.kraken.com/derivatives/api/v3/tickers/${sym}`, { cache: "no-store" })).json()).ticker; px = +t.markPrice; } catch {} }
+    if (!(px > 0)) return { error: "no market price on the page or from Kraken's ticker", ...agentDump() };
     // build 800: any size ("usd" notional, or "pct" of Available to trade up to 100) and any stop/target; defaults 1% / 2%
     const usdIn = c.usd == null ? null : +String(c.usd).replace(/[$,\s]/g, "");
     if (c.usd != null && !(usdIn > 0)) return { error: `usd "${c.usd}" is not a dollar amount` };

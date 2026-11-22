@@ -13,7 +13,14 @@ const roundDown = (v, d) => Math.floor(v * 10 ** d + 1e-9) / 10 ** d;
 // sizes round DOWN, leaving room for fees and the price moving, so 100% of Available never exceeds it
 const ROOM = 1 - 2 * 0.0004 - 0.001;
 const sig4down = (x) => { if (!(x > 0)) return 0; const e = Math.floor(Math.log10(x)) - 3; return +(Math.floor(x / 10 ** e + 1e-9) * 10 ** e).toPrecision(12); };
-const fmtIn = (el, v, down = false) => { const d = Math.min(10, decimalsOf(el && el.getAttribute("step"))); const x = down ? roundDown(v, d) : +v.toFixed(d); return x.toFixed(d).replace(/\.?0+$/, "") || "0"; };
+// A box with no "step" (Kraken Prop's quantity and price boxes, 22 Nov 2026) is NOT whole numbers: treating it as 0 decimals
+// rounded 0.147 BTC to 0 and every order went out empty ("Quantity exceeds available to trade"). No step: quantities
+// round DOWN to 4 decimals (Kraken's 0.0001 lot), prices keep up to 8 decimals.
+// Kraken's own rules per market (read from futures.kraken.com/derivatives/api/v3/instruments, 22 Nov 2026): quantity
+// decimals and price tick. Used when the box itself has no "step" (the real Prop page has none).
+const KRAKEN_RULES = { BTC: { q: 4, p: 0 }, XBT: { q: 4, p: 0 }, ETH: { q: 3, p: 1 }, SOL: { q: 2, p: 2 }, GOLD: { q: 3, p: 2 }, XAU: { q: 3, p: 2 } };
+let RULE_BASE = null; // set per order
+const fmtIn = (el, v, down = false) => { const st = el && el.getAttribute("step"), R = KRAKEN_RULES[RULE_BASE] || { q: 4, p: 2 }; const d = st ? Math.min(10, decimalsOf(st)) : down ? R.q : R.p; const x = down ? roundDown(v, d) : +v.toFixed(d); const t = x.toFixed(d); return (t.includes(".") ? t.replace(/0+$/, "").replace(/\.$/, "") : t) || "0"; }; // trailing zeros only after a decimal point: 61100 stays 61100 (it became "611" on the live page)
 const sideWord = (s) => (s === "buy" ? "Long" : "Short");
 const opensOf = (o) => (Array.isArray(o) ? o : o ? [o] : []); // older builds stored one open position, not a list
 // Where a closed position most likely went out: its TP or SL when the price is at or past it (that order filled there),
@@ -89,6 +96,7 @@ export function makePilot({ ui, send, store, limits: lim, nowMs = () => Date.now
     // TEST orders from the office: size = pct% of Kraken's own "Available to trade" (Alex: "use 1% from the bar")
     if (d.pct > 0) { const av = readAccount(doc).available, px = f.price || d.refPrice; if (!(av > 0) || !(px > 0)) return refuse(d, ["cannot read Available to trade for the % size"]); d.size = sig4down((av * Math.min(d.pct, 100) / 100 * ROOM) / px); }
     let qtyText;
+    RULE_BASE = String(base || "").toUpperCase();
     if (unit === base || (unit === "XBT" && base === "BTC") || (base === "GOLD" && /^(XAU|OZ)$/.test(unit))) { qtyText = fmtIn(E.qty, d.size, true); d.size = +qtyText; if (!(d.size > 0)) return refuse(d, ["size rounds to 0 at this market's step"]); }
     else if (unit === "USD" && (f.price > 0 || d.refPrice > 0)) { if (!(f.price > 0)) f.price = d.refPrice; qtyText = (Math.floor(d.size * f.price * 100) / 100).toFixed(2); }
     else return refuse(d, [`quantity is in ${unit || "unknown units"}`]);

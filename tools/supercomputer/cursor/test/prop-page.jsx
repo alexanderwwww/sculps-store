@@ -78,16 +78,16 @@ function App() {
           <button type="button" role="tab" aria-selected={type === "limit"} data-testid="limit-order-tab" onClick={() => setType("limit")}>Limit</button>
           <button type="button" role="tab" aria-selected={type === "trigger"} onClick={() => setType("trigger")}>Trigger</button></div>
         <Field id="price-5" label={type === "market" ? "Market price USD" : "Limit price USD"} name="price" value={fp(price)} disabled={type === "market"} unit="USD" />
-        <div data-testid="quantity-wrapper"><Field id="volume-6" label={`Quantity ${BASE}`} labelTestid="quantity-label" testid="quantity-input" name="volume" step={STEP} value={qty} unit={BASE}
+        <div data-testid="quantity-wrapper"><Field id="volume-6" label={`Quantity ${BASE}`} labelTestid="quantity-label" testid="quantity-input" name="volume" value={qty} unit={BASE}
           onKeyDown={() => { driver.current = "qty"; }} onChange={(v) => { setQty(v); setTotal(((+v || 0) * price).toFixed(2)); }} /></div>
         <Field id="volumeInQuote-7" label="Total USD" name="volumeInQuote" value={total} unit="USD" onKeyDown={() => { driver.current = "total"; }} onChange={(v) => { setTotal(v); setQty(((+v || 0) / price).toFixed(STEP.length - 2)); }} />
         <span><label aria-label="TP/SL" data-testid="checkbox-label" className="cb"><input type="checkbox" aria-label="TP/SL" data-testid="checkbox-input" checked={tpsl} onChange={(e) => setTpsl(e.target.checked)} /><span>TP/SL</span></label></span>
         {tpsl && <div className="tpsl">
           <div role="tablist" aria-label="TP/SL mode">{["Simple", "Risk/Reward"].map((m) => <button key={m} type="button" role="tab" aria-selected={String(mode === m || (m === "Risk/Reward" && mode === "Risk-Reward"))} onClick={() => setMode(m)}>{m}</button>)}</div>
           {mode === "Simple" ? <>
-            <div className="pair"><Field id="attachedOrders.0.price-8" label="Take profit at" name="attachedOrders.0.price" value={tp} onChange={setTp} step="0.1" /><Select value={dev1} options={["Price USD", "Entry distance %"]} onChange={setDev1} /></div>
+            <div className="pair"><Field id="attachedOrders.0.price-8" label="Take profit at" name="attachedOrders.0.price" value={tp} onChange={setTp} /><Select value={dev1} options={["Price USD", "Entry distance %"]} onChange={setDev1} /></div>
             <Field id="tpdist" label="Entry distance %" name="tpDistance" value={tpPct} onChange={setTpPct} />
-            <div className="pair"><Field id="attachedOrders.1.price-9" label="Stop loss at" name="attachedOrders.1.price" value={sl} onChange={setSl} step="0.1" /><Select value={dev2} options={["Price USD", "Entry distance %"]} onChange={setDev2} /></div>
+            <div className="pair"><Field id="attachedOrders.1.price-9" label="Stop loss at" name="attachedOrders.1.price" value={sl} onChange={setSl} /><Select value={dev2} options={["Price USD", "Entry distance %"]} onChange={setDev2} /></div>
             <Field id="sldist" label="Entry distance %" name="slDistance" value={slPct} onChange={setSlPct} />
           </> : <div className="rr">Risk-Reward 1 : 2</div>}
           <div className="pnl"><span>Estimated P&amp;L:</span><div><span>{pnl[0]}</span><span>/</span><span>{pnl[1]}</span></div></div>

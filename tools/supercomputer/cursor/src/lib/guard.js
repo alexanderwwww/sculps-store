@@ -71,8 +71,10 @@ export function checkOrder(decision, form, account, limits = DEFAULT_LIMITS, ctx
   if (!form.tpsl) no("TP/SL is off");
   if (!near(form.tp, decision.target, L.priceTolPct)) no(`take profit shows ${form.tp ?? "nothing"}, order says ${decision.target}`);
   if (!near(form.sl, decision.stop, L.priceTolPct)) no(`stop loss shows ${form.sl ?? "nothing"}, order says ${decision.stop}`);
-  const price = form.price > 0 ? form.price : null;
-  if (!price) note("no market price on the form");
+  // a background tab can show no live price: then the decision's reference price (Kraken's own mark) is used, so the money
+  // checks (loss at the stop, the $150 line) always run
+  const price = form.price > 0 ? form.price : decision.refPrice > 0 ? decision.refPrice : null;
+  if (!(form.price > 0)) note(price ? "no market price on the form: using the reference price" : "no market price on the form");
   const qty = coinQty(form, base);
   if (qty == null) no(`quantity ${form.qty ?? "empty"} ${form.qtyUnit || ""} not readable in ${base}`.trim());
   else if (!near(qty, decision.size, L.qtyTolPct)) no(`quantity ${+qty.toPrecision(6)} ${base} ≠ order ${decision.size}`);

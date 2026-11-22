@@ -77,14 +77,16 @@ ok(await K.waitForFunction(() => /\bon\b/.test(document.querySelector("#sc-autop
 await K.waitForTimeout(120); await shot("4-click-long.png");
 await K.waitForFunction(() => window.__fake.orders.length > 0, null, { timeout: 15000 }).catch(() => {});
 const ord = await fake(() => window.__fake.orders[0]);
-ok(ord && ord.side === "buy" && ord.type === "market" && ord.tpsl && Math.abs(ord.qty - d.size) < 1e-9 && ord.tp === d.target && ord.sl === d.stop,
+// Kraken's real rules (instruments API): GOLD quantity 3 decimals, price tick 0.01; BTC quantity 4 decimals, tick 1
+const fl = (v, n) => Math.floor(v * 10 ** n + 1e-9) / 10 ** n, rd = (v, n) => +v.toFixed(n);
+ok(ord && ord.side === "buy" && ord.type === "market" && ord.tpsl && Math.abs(ord.qty - fl(d.size, 3)) < 1e-9 && ord.tp === rd(d.target, 2) && ord.sl === rd(d.stop, 2),
   `Kraken's form submitted exactly the CHIEF's order: ${JSON.stringify(ord && { side: ord.side, type: ord.type, qty: ord.qty, tp: ord.tp, sl: ord.sl })} vs size ${d.size} stop ${d.stop} target ${d.target}`);
 const fs0 = await fake(() => window.__fake.state());
 ok(fs0.mode === "Simple" && fs0.tab === "positions", `TP/SL switched from Risk-Reward to Simple, Positions tab opened (mode ${fs0.mode}, tab ${fs0.tab})`);
 ok(await waitPill(/Filled/, 15000), `fill read from the Positions table: "${await pill()}"`); await shot("5-filled.png");
 await off.waitForFunction(() => window.__office.all("fill").length > 0, null, { timeout: 5000 }).catch(() => {});
 const fill = (await officeAll("fill"))[0];
-ok(fill && fill.decisionId === d.id && fill.side === "buy" && fill.market === d.market && Math.abs(fill.size - d.size) < 1e-9 && fill.price > 0 && fill.fee > 0, `office got the fill: ${JSON.stringify(fill)}`);
+ok(fill && fill.decisionId === d.id && fill.side === "buy" && fill.market === d.market && Math.abs(fill.size - fl(d.size, 3)) < 1e-9 && fill.price > 0 && fill.fee > 0, `office got the fill: ${JSON.stringify(fill)}`);
 ok(Math.abs(fill.fee - fill.size * fill.price * 0.0004) < 1e-9, "fill fee = 0.04% of the notional");
 // a decision while a position is open must not trade
 await send("decision", await decision({ side: "buy" })); await K.waitForTimeout(6000);
@@ -146,7 +148,7 @@ await K.waitForURL(/\/trade\/btc-usd/, { timeout: 15000 }).catch(() => {});
 ok(/\/prop\/account\/TEST123\/trade\/btc-usd$/.test(K.url()), `opened the BTC page on the same Prop account (${K.url()})`);
 await K.waitForFunction(() => window.__fake && window.__fake.orders.length > 0, null, { timeout: 25000 }).catch(() => {});
 const bo = await fake(() => window.__fake.orders[0]);
-ok(bo && bo.side === "sell" && bo.qty === 0.01 && bo.sl === bd.stop && bo.tp === bd.target, `…and placed the short there: ${JSON.stringify(bo && { side: bo.side, qty: bo.qty, sl: bo.sl, tp: bo.tp })}`);
+ok(bo && bo.side === "sell" && bo.qty === 0.01 && bo.sl === rd(bd.stop, 0) && bo.tp === rd(bd.target, 0), `…and placed the short there: ${JSON.stringify(bo && { side: bo.side, qty: bo.qty, sl: bo.sl, tp: bo.tp })}`);
 await waitPill(/Filled/, 15000);
 
 // ---- 6. Stop (keeps the position) and Stop and close (flattens with Kraken's own Close) ----
@@ -170,8 +172,8 @@ const dp = await decision({ market: "BTC/USD", side: "sell", size: +((av1 * 0.01
 await send("decision", dp);
 await K.waitForFunction((n) => window.__fake.orders.length > n, nBefore, { timeout: 20000 }).catch(() => {});
 const o1 = (await fake(() => window.__fake.orders)).at(-1), want1 = (av1 * 0.01) / px1;
-ok(o1 && (await fake(() => window.__fake.orders.length)) === nBefore + 1 && Math.abs(+o1.qty - want1) / want1 < 0.01, `TEST 1%: order ${JSON.stringify(o1)} ≈ ${want1.toFixed(5)} (1% of ${av1} / ${px1}) last office error: ${JSON.stringify((await officeAll("error")).at(-1))} orders ${nBefore}`);
-ok(o1 && Math.abs(+o1.sl - dp.stop) < 0.05 && Math.abs(+o1.tp - dp.target) < 0.05, `TEST 1%: stop ${o1 && o1.sl} = ${dp.stop}, target ${o1 && o1.tp} = ${dp.target}`);
+ok(o1 && (await fake(() => window.__fake.orders.length)) === nBefore + 1 && Math.abs(+o1.qty - Math.floor(want1 * 1e4) / 1e4) < 1e-9, `TEST 1%: order ${JSON.stringify(o1)} ≈ ${want1.toFixed(5)} (1% of ${av1} / ${px1}) last office error: ${JSON.stringify((await officeAll("error")).at(-1))} orders ${nBefore}`);
+ok(o1 && Math.abs(+o1.sl - dp.stop) <= 0.5 && Math.abs(+o1.tp - dp.target) <= 0.5, `TEST 1%: stop ${o1 && o1.sl} = ${dp.stop}, target ${o1 && o1.tp} = ${dp.target}`);
 await shot("6b-test-1pct.png");
 
 
