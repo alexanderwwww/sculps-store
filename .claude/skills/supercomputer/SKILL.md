@@ -86,3 +86,4 @@ description: supercomputer — Alex's eyes-only trading assistant: a Chrome exte
   prove on his GMGN tab once before relying on them; clicks are the fallback.
 - GMGN (Alex): meme trading is different — open the coin's chart, read it, play it fast through Instant Trade.
 - Build 801: fill types into chat boxes (contenteditable, e.g. Grok) and `read` {selector, last:true} returns an element's full text (Grok's last answer).
+- Build 803: click {point:[x,y], expect:"Buy"} clicks the element at a screen point only if it reads as expected (GMGN has many "Buy" buttons; quick-buys in lists spend money); links report href. Note: never name a command field "at" (the line stamps every command with at = time).

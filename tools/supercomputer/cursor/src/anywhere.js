@@ -17,7 +17,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function describe(e) {
   const r = e.getBoundingClientRect();
-  return { tag: e.tagName.toLowerCase(), text: txt(e).slice(0, 160), aria: e.getAttribute("aria-label"), role: e.getAttribute("role"), testid: e.getAttribute("data-name") || e.getAttribute("data-testid"), value: "value" in e ? String(e.value).slice(0, 60) : undefined, checked: e.type === "checkbox" ? e.checked : undefined, rect: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)] };
+  return { tag: e.tagName.toLowerCase(), text: txt(e).slice(0, 160), href: e.getAttribute("href") || undefined, aria: e.getAttribute("aria-label"), role: e.getAttribute("role"), testid: e.getAttribute("data-name") || e.getAttribute("data-testid"), value: "value" in e ? String(e.value).slice(0, 60) : undefined, checked: e.type === "checkbox" ? e.checked : undefined, rect: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)] };
 }
 const visible = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
 // buttons, tabs, toggles and inputs on screen: what the line can see and use (rule 12: read the page, never guess)
@@ -59,8 +59,10 @@ async function run(c) {
     return { keys: ks.map((k) => k.code), on: describe(t) }; }
   if (c.type === "controls") return { url: location.pathname, controls: controls(+c.max || 250) };
   if (c.type === "query") return { url: location.pathname, els: [...document.querySelectorAll(c.selector || "input")].slice(0, +c.max || 40).map(describe) };
-  if (c.type === "click") {
-    const e = c.selector ? document.querySelector(c.selector) : findByText(c.text);
+  if (c.type === "click") { // by selector, by exact text, or by screen point {point:[x,y]} (the element there; it must read as c.expect if given)
+    let e = c.point ? document.elementFromPoint(+c.point[0], +c.point[1]) : c.selector ? document.querySelector(c.selector) : findByText(c.text);
+    if (e && c.point) e = e.closest('button,[role="button"],a,label,input') || e;
+    if (e && c.expect && !txt(e).toLowerCase().includes(String(c.expect).toLowerCase())) return { error: `at ${c.point} is "${txt(e).slice(0, 60)}", not "${c.expect}"`, found: describe(e) };
     if (!e) return { error: `no "${c.text || c.selector}" on the page`, controls: controls(120) };
     await glide(e, c.label || txt(e).slice(0, 40)); const sell = /sell|short/i.test(txt(e)); if (UI && /place-and-modify|side-control/.test(e.getAttribute("data-name") || "")) UI.ripple(sell ? "sell" : "buy");
     press(e); await wait(+c.wait || 500); return { clicked: describe(e), controls: controls(120) };
