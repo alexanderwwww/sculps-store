@@ -88,8 +88,8 @@ ok(fill && fill.decisionId === d.id && fill.side === "buy" && fill.market === d.
 ok(Math.abs(fill.fee - fill.size * fill.price * 0.0004) < 1e-9, "fill fee = 0.04% of the notional");
 // a decision while a position is open must not trade
 await send("decision", await decision({ side: "buy" })); await K.waitForTimeout(6000);
-ok((await fake(() => window.__fake.orders.length)) === 1, "second decision with a position open: no second order (one position, one order in flight)");
-const errs1 = await officeAll("error"); ok(errs1.some((e) => /1 position open/.test(e.message)), `refusal reported to the office: "${errs1.at(-1)?.message}"`);
+ok((await fake(() => window.__fake.orders.length)) === 1, "second decision on the same market with a position open: no second order");
+const errs1 = await officeAll("error"); ok(errs1.some((e) => /already holding GOLD/.test(e.message)), `refusal reported to the office: "${errs1.at(-1)?.message}"`);
 // target hit -> closed
 const entry = fill.price;
 await fake((p) => window.__fake.closePosition(p), entry + 8);

@@ -90,7 +90,7 @@ function startFeeds() {
     if (j.feed === "trade" || j.feed === "trade_snapshot") { S.activity[1] = 1; for (const e of desk.onKraken(j)) onWhale(e); }
   });
   socket("hl", "wss://api.hyperliquid.xyz/ws", (ws) => {
-    for (const c of ["BTC", "ETH", "SOL", "XRP", "xyz:GOLD"]) ws.send(JSON.stringify({ method: "subscribe", subscription: { type: "trades", coin: c } }));
+    for (const c of S.markets.map((m) => (m.key === "GOLD" ? "xyz:GOLD" : m.hl)).filter(Boolean)) ws.send(JSON.stringify({ method: "subscribe", subscription: { type: "trades", coin: c } }));
   }, (j) => { if (j.channel === "trades") { S.activity[2] = 1; for (const e of desk.onHyperliquid(j)) onWhale(e); } });
 }
 function setTick(key, last, chg) {
@@ -180,9 +180,10 @@ function decide() {
   };
   // the CHIEF looks at every market the office trades (daily + hot) and takes the first that passes every desk
   const all = S.markets.concat(S.hot).filter((m) => !Array.isArray(S.limits.trade) || S.limits.trade.includes(m.key)); // "all" = every market (Alex 2026-11-22)
-  const cands = all.map((m) => chiefDecide({ office: S.office, market: m.name, base: m.key, price: S.tick[m.key]?.last, pred: S.pred[m.key], band: S.band[m.key],
+  const held = new Set(Object.values(S.ledger.positions).filter((p) => p.open).map((p) => p.market)); // never two on one market
+  const cands = all.filter((m) => !held.has(m.name)).map((m) => chiefDecide({ office: S.office, market: m.name, base: m.key, price: S.tick[m.key]?.last, pred: S.pred[m.key], band: S.band[m.key],
     flow: desk.flow(m.key, now), news: m.key === sel.key ? S.news : null, grok: grokVote(S.grok, m.key, now), risk, limits: S.limits, equity: view.equity, available: S.account?.available ?? null, nowMs: now }));
-  let d = cands.find((c) => c.side !== "none") || cands[all.indexOf(sel)] || cands[0];
+  let d = cands.find((c) => c.side !== "none") || cands.find((c) => c.market === sel.name) || cands[0];
   if (d && d.side !== "none" && tradesToday() >= (S.limits.maxTradesDay || 3)) d = { ...d, side: "none", why: `${tradesToday()} trades today, max ${S.limits.maxTradesDay || 3}` };
   S.decision = d; S.view = view; S.facts = f;
   for (const id of Object.keys(f)) S.lines[id] = f[id];

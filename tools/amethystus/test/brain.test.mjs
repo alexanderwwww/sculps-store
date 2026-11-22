@@ -33,7 +33,11 @@ test("risk: day stop at -$50, never a stop that could reach $4,880, never two op
   assert.equal(riskCheck(L0, view(5000, 5000), 0).budget, 25, "Alex 2026-11-22: $25 risk per trade");
   assert.equal(riskCheck(clampLimits({ v: 2, riskUsd: 10 }), view(4895, 4895), 0).budget, 10);
   assert.equal(riskCheck(clampLimits({ riskUsd: 15 }), view(4892, 4892), 0).budget, 12, "budget shrinks to the room above the floor");
-  assert.match(riskCheck(L0, view(5000), 1).block, /open/);
+  // Alex 2026-11-22: many positions at once, up to 5, and never so many that all stops together break Kraken's $150 day
+  assert.equal(riskCheck(L0, view(5000), 1).ok, true);
+  assert.match(riskCheck(L0, view(5000), 5).block, /5 open, max 5/);
+  assert.match(riskCheck(L0, view(4950, 5000), 4).block, /Kraken's daily loss/);
+  assert.equal(clampLimits({ maxOpen: 1 }).maxOpen, 5, "limits saved with one-at-a-time move to many");
   const est = accountView(L0, newLedger(), null); assert.equal(est.equity, 5000); assert.equal(est.estimated, true);
   assert.match(riskFact(L0, est, 0).text, /^OK · today \$0\.00 \(est\.\)/);
 });

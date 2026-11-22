@@ -11,14 +11,15 @@ export const DEFAULT_LIMITS = {
   propDailyLossUsd: 150, propFloor: 4850,
   // Alex 2026-11-22: "risk max 25 dollars, positions max out leverage or 80 percent, 2-3 trades per day, btc sol gold"
   riskUsd: 25, riskMinUsd: 10, riskMaxUsd: 25, dayStopUsd: 75, officeFloor: 4880, maxTradesDay: 3, posPct: 80, trade: "all", // Alex 2026-11-22 later: "all market can be traded"
-  feePerSide: 0.0004, stopAtr: 1.5, rewardRisk: 2, maxOpen: 1,
+  feePerSide: 0.0004, stopAtr: 1.5, rewardRisk: 2, maxOpen: 5, // Alex 2026-11-22: "you can open many positions at once"; 5 x $25 stays under Kraken's $150 daily loss
   lev: { BTC: 10, ETH: 5, GOLD: 5, other: 2 },
 };
 export function clampLimits(l) {
   // v2 = Alex's 2026-11-22 numbers: limits saved before them take the new risk, day stop, trades/day, size and markets
-  const old = !(l && l.v === 2) ? { riskUsd: DEFAULT_LIMITS.riskUsd, dayStopUsd: DEFAULT_LIMITS.dayStopUsd, maxTradesDay: DEFAULT_LIMITS.maxTradesDay, posPct: DEFAULT_LIMITS.posPct, trade: DEFAULT_LIMITS.trade } : {};
+  const old = !(l && l.v === 2) ? { riskUsd: DEFAULT_LIMITS.riskUsd, dayStopUsd: DEFAULT_LIMITS.dayStopUsd, maxTradesDay: DEFAULT_LIMITS.maxTradesDay, posPct: DEFAULT_LIMITS.posPct, trade: DEFAULT_LIMITS.trade, maxOpen: DEFAULT_LIMITS.maxOpen } : {};
   const L = { ...DEFAULT_LIMITS, ...l, ...old, v: 2, riskMaxUsd: DEFAULT_LIMITS.riskMaxUsd, riskMinUsd: DEFAULT_LIMITS.riskMinUsd, lev: { ...DEFAULT_LIMITS.lev, ...(l && l.lev) } };
-  if (Array.isArray(L.trade) && L.trade.join() === "BTC,SOL,GOLD") L.trade = "all"; // that list lived one hour; Alex then said all markets
+  if (Array.isArray(L.trade) && L.trade.join() === "BTC,SOL,GOLD") L.trade = "all";
+  if (!(L.maxOpen > 1)) L.maxOpen = DEFAULT_LIMITS.maxOpen; // limits saved with one-at-a-time // that list lived one hour; Alex then said all markets
   L.riskUsd = Math.min(L.riskMaxUsd, Math.max(L.riskMinUsd, +L.riskUsd || L.riskMinUsd));
   L.officeFloor = Math.max(L.propFloor, +L.officeFloor || DEFAULT_LIMITS.officeFloor);
   L.dayStopUsd = Math.min(L.propDailyLossUsd, Math.max(1, +L.dayStopUsd || DEFAULT_LIMITS.dayStopUsd));
@@ -41,6 +42,7 @@ export function riskCheck(limits, view, openN) {
   let block = null;
   if (view.today <= -limits.dayStopUsd) block = `day stop hit (${fmtUsd(view.today, true)})`;
   else if (openN >= limits.maxOpen) block = `${openN} open, max ${limits.maxOpen}`;
+  else if ((openN + 1) * limits.riskUsd > roomProp) block = `${openN} open: one more stop-out could break Kraken's daily loss`;
   else if (budget < limits.riskMinUsd) block = `only ${fmtUsd(Math.max(0, budget))} left above ${fmtUsd(limits.officeFloor)}`;
   return { ok: !block, block, budget: Math.max(0, budget), roomFloor, roomDay, roomProp };
 }

@@ -8,4 +8,5 @@ cp ../cursor-map.json public/cursor-map.json
 cp -r ../../supercomputer/src public/supercomputer/
 [ -d ../../supercomputer/model ] && cp -r ../../supercomputer/model public/supercomputer/
 cp -r ../../supercomputer/engine/src public/supercomputer/engine/
+cp -r ../../supercomputer/engine/proof ../../supercomputer/engine/state public/supercomputer/engine/ # per-coin settings + whale thresholds (were 404 live)
 node -e 'import("../../supercomputer/src/lib/news.js").then(m=>{const h=[...new Set(Object.values(m.FEEDS).flat().map(f=>new URL(f.url).host)),"futures.kraken.com"];require("fs").writeFileSync("hosts.json",JSON.stringify(h))})'

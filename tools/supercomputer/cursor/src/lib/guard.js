@@ -59,7 +59,7 @@ export function checkOrder(decision, form, account, limits = DEFAULT_LIMITS, ctx
   if (decision.side === "none") return { ok: false, reasons: ["CHIEF says stand aside"], numbers: nums };
   if (ctx.inFlightId && ctx.inFlightId !== decision.id) no("another order is in flight");
   if (!Array.isArray(ctx.positions)) note("Positions table not readable");
-  else if (ctx.positions.length >= L.maxOpen) no(`${ctx.positions.length} position open, max ${L.maxOpen}`);
+  else if (ctx.positions.some((p) => p.base === baseOfMarket(decision.market))) no(`already holding ${baseOfMarket(decision.market)}`); // many positions, never two on one market
   if (!(ctx.nowMs - decision.ts <= L.maxAgeMs)) note(`order is ${Math.round((ctx.nowMs - decision.ts) / 1000)}s old`);
   if (!form) { no("order form not found"); return { ok: false, reasons: R, numbers: nums }; }
 

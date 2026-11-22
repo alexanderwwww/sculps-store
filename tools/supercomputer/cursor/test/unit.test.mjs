@@ -80,7 +80,7 @@ const refusals = [
   ["order without a target", { d: { target: undefined } }, /not valid.*target/],
   ["CHIEF stands aside", { d: { side: "none" } }, /stand aside/],
   ["another order in flight", { c: { inFlightId: "d0" } }, /in flight/],
-  ["a position already open", { c: { positions: [{ base: "GOLD" }] } }, /1 position open/],
+  ["a position already open on this market", { c: { positions: [{ base: "BTC" }] } }, /already holding BTC/],
   ["positions not readable", { c: { positions: null } }, /Positions table not readable/],
   ["stale order", { d: { ts: NOW - 60000 } }, /60s old/],
   ["no order form", { f: null }, /form not found/],
@@ -120,6 +120,9 @@ for (const [name, patch, re] of refusals) test(NOTES.has(name) ? `guard notes bu
   if (NOTES.has(name) && name !== "no market price") { assert.equal(g.ok, true, `${name}: ${JSON.stringify(g.reasons)}`); assert.ok((g.numbers.notes || []).some((r) => re.test(r)), `${name}: ${JSON.stringify(g.numbers.notes)}`); return; }
   if (name === "no market price") { assert.ok((g.numbers.notes || []).some((r) => re.test(r))); return; } // the USD quantity then cannot be read: positioning decides
   assert.equal(g.ok, false, name); assert.ok(g.reasons.some((r) => re.test(r)), `${name}: ${JSON.stringify(g.reasons)}`);
+});
+test("many positions at once: a position on another market does not block (Alex 2026-11-22)", () => {
+  const g = run({ c: { positions: [{ base: "GOLD" }, { base: "ETH" }] } }); assert.equal(g.ok, true, JSON.stringify(g.reasons));
 });
 test("settings can never loosen the hard limits", () => {
   const L = limitsOf({ riskMaxUsd: 50, officeFloor: 4000, propDailyLossUsd: 500, dayStopUsd: 400, maxOpen: 5 });

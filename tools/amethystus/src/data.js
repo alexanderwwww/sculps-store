@@ -12,6 +12,14 @@ export const MARKETS = [
   { key: "SOL", label: "SOL", name: "SOL/USD", ws: "SOL/USD", rest: "SOLUSD", fut: "PF_SOLUSD", hl: "SOL" },
   { key: "XRP", label: "XRP", name: "XRP/USD", ws: "XRP/USD", rest: "XRPUSD", fut: "PF_XRPUSD", hl: "XRP" },
   { key: "GOLD", label: "GOLD", name: "GOLD (PF_XAUUSD)", ws: null, rest: null, fut: "PF_XAUUSD", hl: null },
+  // Alex 2026-11-22 "all markets": every other coin the 5-minute model was tested on. Names read live from Kraken
+  // AssetPairs (XDG = DOGE, XLTCZUSD = LTCUSD), Kraken futures instruments and Hyperliquid meta the same night.
+  { key: "ADA", label: "ADA", name: "ADA/USD", ws: "ADA/USD", rest: "ADAUSD", fut: "PF_ADAUSD", hl: "ADA" },
+  { key: "AVAX", label: "AVAX", name: "AVAX/USD", ws: "AVAX/USD", rest: "AVAXUSD", fut: "PF_AVAXUSD", hl: "AVAX" },
+  { key: "DOGE", label: "DOGE", name: "DOGE/USD", ws: "DOGE/USD", rest: "XDGUSD", fut: "PF_DOGEUSD", hl: "DOGE" },
+  { key: "LINK", label: "LINK", name: "LINK/USD", ws: "LINK/USD", rest: "LINKUSD", fut: "PF_LINKUSD", hl: "LINK" },
+  { key: "LTC", label: "LTC", name: "LTC/USD", ws: "LTC/USD", rest: "LTCUSD", fut: "PF_LTCUSD", hl: "LTC" },
+  { key: "SUI", label: "SUI", name: "SUI/USD", ws: "SUI/USD", rest: "SUIUSD", fut: "PF_SUIUSD", hl: "SUI" },
 ];
 export const byKey = (k) => MARKETS.find((m) => m.key === k);
 export const byWs = (s) => MARKETS.find((m) => m.ws === s);

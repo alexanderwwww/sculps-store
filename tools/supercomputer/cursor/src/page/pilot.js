@@ -12,6 +12,7 @@ const decimalsOf = (step) => { const s = String(step || ""); if (/e-(\d+)/i.test
 const roundDown = (v, d) => Math.floor(v * 10 ** d + 1e-9) / 10 ** d;
 const fmtIn = (el, v, down = false) => { const d = Math.min(10, decimalsOf(el && el.getAttribute("step"))); const x = down ? roundDown(v, d) : +v.toFixed(d); return x.toFixed(d).replace(/\.?0+$/, "") || "0"; };
 const sideWord = (s) => (s === "buy" ? "Long" : "Short");
+const opensOf = (o) => (Array.isArray(o) ? o : o ? [o] : []); // older builds stored one open position, not a list
 // Where a closed position most likely went out: its TP or SL when the price is at or past it (that order filled there),
 // else the price now (closed by hand or by Stop and close). An estimate until Kraken's own closed-trade row is read.
 export function exitPrice(o, now) {
@@ -144,7 +145,8 @@ export function makePilot({ ui, send, store, limits: lim, nowMs = () => Date.now
         const price = p.entry || pd.numbers.price; const fee = p.size * price * P.limits.feePerSide;
         const fill = { decisionId: pd.decision.id, orderId: `${pd.decision.id}-fill`, market: pd.decision.market, side: pd.decision.side, size: p.size, price, fee, ts: nowMs() };
         report("fill", fill);
-        P.open = { decisionId: pd.decision.id, market: pd.decision.market, base: pd.base, side: want, size: p.size, entry: price, upnl: p.upnl ?? 0, stop: pd.decision.stop, target: pd.decision.target };
+        // Alex 2026-11-22: "you can open many positions at once" — every filled order is tracked on its own
+        P.open = opensOf(P.open).concat({ decisionId: pd.decision.id, market: pd.decision.market, base: pd.base, side: want, size: p.size, entry: price, upnl: p.upnl ?? 0, stop: pd.decision.stop, target: pd.decision.target });
         P.pending = null; P.inFlight = null; store.setPending(null); store.setOpen(P.open);
         ui.say(`<span class="ok">✓</span>Filled <span class="m">·</span> ${fmtNum(p.size, 8)} ${pd.base}`, { kind: "long" });
       } else if (nowMs() - pd.at > 30000) {
@@ -153,16 +155,17 @@ export function makePilot({ ui, send, store, limits: lim, nowMs = () => Date.now
         ui.say(`<span class="r">No fill seen</span> <span class="m">· check Kraken</span>`, { kind: "bad" });
       }
     }
-    if (P.open && list) {
-      const p = list.find((x) => x.base === P.open.base && x.side === P.open.side);
-      if (p) { P.open.upnl = p.upnl ?? P.open.upnl; P.open.size = p.size; store.setOpen(P.open); }
-      else {
-        const f = readForm(doc, loc); const o = P.open;
-        const exitPx = exitPrice(o, (f && f.price) || o.entry);
+    if (opensOf(P.open).length && list) {
+      const keep = [];
+      for (const o of opensOf(P.open)) {
+        const p = list.find((x) => x.base === o.base && x.side === o.side);
+        if (p) { o.upnl = p.upnl ?? o.upnl; o.size = p.size; keep.push(o); continue; }
+        const f = readForm(doc, loc);
+        const exitPx = exitPrice(o, (f && f.page && f.page.base === o.base && f.price) || o.entry);
         const pnl = (exitPx - o.entry) * o.size * (o.side === "long" ? 1 : -1);
         report("closed", { decisionId: o.decisionId, market: o.market, pnl, fee: o.size * exitPx * P.limits.feePerSide, ts: nowMs() });
-        P.open = null; store.setOpen(null);
       }
+      P.open = keep.length ? keep : null; store.setOpen(P.open);
     }
     const a = readAccount(doc);
     if (a.equity > 0) report("account", { equity: a.equity, ...(a.dayStartBalance > 0 ? { dayStartBalance: a.dayStartBalance } : {}), ...(a.available > 0 ? { available: a.available } : {}), ts: nowMs() });
