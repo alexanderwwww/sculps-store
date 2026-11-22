@@ -106,7 +106,7 @@ const refusals = [
   ["Kraken's loss over $15", { f: { loss: 15.2 }, L: { riskMaxUsd: 15 } }, /> \$15/],
   ["Kraken's loss disagrees with the quantity", { f: { loss: 0.6 } }, /does not match the quantity/],
   ["equity not readable", { a: { equity: null } }, /equity not readable/], // on a prop account: refused (the $150 line cannot be proven)
-  ["open stops plus this one reach the $150 line", { a: { equity: 4900 }, c: { open: [{ size: 0.1, entry: 60000, stop: 60400 }] } }, /all stops together/],
+  ["open stops plus this one reach the $150 line", { a: { equity: 4900 }, c: { open: [{ base: "BTC", side: "long", size: 0.1, entry: 60000, stop: 60400 }], positions: [{ base: "BTC", side: "long", size: 0.1 }] } }, /all stops together/],
   ["stop would break the $4,880 floor", { a: { equity: 4893, dayStartBalance: 4900 } }, /< \$4880/],
   ["office day stop hit", { a: { equity: 5000, dayStartBalance: 5060 } }, /day stop hit/],
   ["Kraken daily loss", { a: { equity: 5000, dayStartBalance: 5005 }, L: { propDailyLossUsd: 15, dayStopUsd: 50 } }, /Kraken's daily loss/],
@@ -204,4 +204,8 @@ test("signals: fills read as plain words and the square shows the exact size", (
   const d = Object.fromEntries(details(s));
   assert.equal(d.Size, "1,400 BTC"); assert.equal(d.Value, "$85.3M"); assert.equal(d.Time, "14:30 Athens"); assert.equal(d["Wiped out at"], "70,086");
   const c = Object.fromEntries(details({ ...s, dir: "Close Short", sz: 587, pnl: 36000 })); assert.equal(c["Closed PnL"], "+$36K");
+});
+test("an old tracked position that is not on the page does not count toward the $150 line", () => {
+  const g = run({ a: { equity: 4990 }, c: { open: [{ base: "ETH", side: "short", size: 50, entry: 1700, stop: 1800 }], positions: [] } });
+  assert.ok(!g.reasons.some((r) => /all stops together/.test(r)), JSON.stringify(g.reasons));
 });

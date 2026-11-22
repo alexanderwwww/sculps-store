@@ -97,7 +97,9 @@ export function makePilot({ ui, send, store, limits: lim, nowMs = () => Date.now
     if (!(E.tpslBox && E.tpslBox.checked)) { await go(E.tpslLabel); press(E.tpslLabel); await until(() => els(doc).tp, 2500, P.isHalted); E = els(doc); }
     if (!(await choose(E.tpslMode, /^simple$/i))) return refuse(d, [`TP/SL mode "${textOf(E.tpslMode)}" could not be set to Simple`]);
     E = els(doc);
-    for (const b of E.form.querySelectorAll('button[aria-label="Select deviation type"]')) if (!(await choose(b, /^price\b/i))) return refuse(d, ["TP/SL fields are not in price"]);
+    // only switch the deviation boxes when the price fields are missing: on the live Prop page (22 Nov 2026) switching the
+    // "Entry distance %" box to price linked the two columns and cut 61100 to "611" while typing
+    if (!E.tp || !E.sl) for (const b of E.form.querySelectorAll('button[aria-label="Select deviation type"]')) if (!(await choose(b, /^price\b/i))) return refuse(d, ["TP/SL fields are not in price"]);
     E = els(doc);
     if (!E.tp || !E.sl) return refuse(d, ["TP/SL price fields not found"]);
     await go(E.tp, `<span class="dot"></span>target ${fmtNum(d.target, 6)}`); setValue(E.tp, fmtIn(E.tp, d.target)); await wait(200, P.isHalted);

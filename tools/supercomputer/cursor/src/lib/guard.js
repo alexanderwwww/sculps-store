@@ -113,7 +113,9 @@ export function checkOrder(decision, form, account, limits = DEFAULT_LIMITS, ctx
       // Alex (2026-11-22): "on Kraken it doesn't matter if you lose 150 per day. If you lose 150 in general, you lose the
       // account." The one hard money rule: on a prop account a stop that could take equity past start - $150 is refused.
       const death = (+L.propStartUsd || 5000) - (+L.propMaxLossUsd || 150);
-      const openRisk = (ctx.open || []).reduce((t, o) => t + (+o.size || 0) * Math.abs((+o.entry || 0) - (+o.stop || 0)) * (1 + 2 * L.feePerSide), 0); // every open position's stop counts too
+      // only positions that are really open on the page count (a tracked position from an old session is not money at risk)
+      const live = Array.isArray(ctx.positions) ? ctx.positions : [];
+      const openRisk = (ctx.open || []).filter((o) => live.some((p) => p.base === o.base && p.side === o.side)).reduce((t, o) => t + (+o.size || 0) * Math.abs((+o.entry || 0) - (+o.stop || 0)) * (1 + 2 * L.feePerSide), 0); // every open position's stop counts too
       nums.openRisk = openRisk;
       if (isProp && eq - openRisk - w.worst < death + 5) no(`all stops together could take equity to $${(eq - openRisk - w.worst).toFixed(2)}: the account dies at $${death}`);
       if (account.dayStartBalance > 0) {
