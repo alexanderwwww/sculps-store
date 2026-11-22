@@ -83,7 +83,7 @@ function App() {
         <Field id="volumeInQuote-7" label="Total USD" name="volumeInQuote" value={total} unit="USD" onKeyDown={() => { driver.current = "total"; }} onChange={(v) => { setTotal(v); setQty(((+v || 0) / price).toFixed(STEP.length - 2)); }} />
         <span><label aria-label="TP/SL" data-testid="checkbox-label" className="cb"><input type="checkbox" aria-label="TP/SL" data-testid="checkbox-input" checked={tpsl} onChange={(e) => setTpsl(e.target.checked)} /><span>TP/SL</span></label></span>
         {tpsl && <div className="tpsl">
-          <Select label="TP/SL" value={mode} options={["Simple", "Risk-Reward"]} onChange={setMode} />
+          <div role="tablist" aria-label="TP/SL mode">{["Simple", "Risk/Reward"].map((m) => <button key={m} type="button" role="tab" aria-selected={String(mode === m || (m === "Risk/Reward" && mode === "Risk-Reward"))} onClick={() => setMode(m)}>{m}</button>)}</div>
           {mode === "Simple" ? <>
             <div className="pair"><Field id="attachedOrders.0.price-8" label="Take profit at" name="attachedOrders.0.price" value={tp} onChange={setTp} step="0.1" /><Select value={dev1} options={["Price USD", "Entry distance %"]} onChange={setDev1} /></div>
             <Field id="tpdist" label="Entry distance %" name="tpDistance" value={tpPct} onChange={setTpPct} />

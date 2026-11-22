@@ -167,7 +167,19 @@ ok((await fake(() => window.__fake.positions.length)) === 0 && (await fake(() =>
 await off.waitForFunction((id) => window.__office.all("closed").some((c) => c.decisionId === id), bd.id, { timeout: 6000 }).catch(() => {});
 ok((await officeAll("closed")).some((c) => c.decisionId === bd.id), "…and the office got the closed message");
 
-// ---- 7. the hands refuse forbidden controls; off-trade pages get nothing ----
+// ---- 6b. TEST 1%: size comes from "Available to trade" on the page, stop and target land exactly ----
+await W$(".pp"); await K.waitForTimeout(600);
+const nBefore = await fake(() => window.__fake.orders.length);
+const px1 = await price(), av1 = await fake(() => window.__fake.available);
+const dp = await decision({ market: "BTC/USD", side: "sell", size: +((av1 * 0.01) / px1 * 3).toPrecision(4), pct: 1, stop: +(px1 * 1.01).toFixed(1), target: +(px1 * 0.98).toFixed(1), why: "TEST trade 1% of Available to trade" });
+await send("decision", dp);
+await K.waitForFunction((n) => window.__fake.orders.length > n, nBefore, { timeout: 20000 }).catch(() => {});
+const o1 = (await fake(() => window.__fake.orders)).at(-1), want1 = (av1 * 0.01) / px1;
+ok(o1 && (await fake(() => window.__fake.orders.length)) === nBefore + 1 && Math.abs(+o1.qty - want1) / want1 < 0.01, `TEST 1%: order ${JSON.stringify(o1)} ≈ ${want1.toFixed(5)} (1% of ${av1} / ${px1}) last office error: ${JSON.stringify((await officeAll("error")).at(-1))} orders ${nBefore}`);
+ok(o1 && Math.abs(+o1.sl - dp.stop) < 0.05 && Math.abs(+o1.tp - dp.target) < 0.05, `TEST 1%: stop ${o1 && o1.sl} = ${dp.stop}, target ${o1 && o1.tp} = ${dp.target}`);
+await shot("6b-test-1pct.png");
+
+
 await K.addScriptTag({ content: hands });
 const forb = await K.evaluate(() => { const r = []; for (const el of [document.querySelector("a.danger"), [...document.querySelectorAll("button")].find((b) => b.textContent === "Settings")]) { try { window.__hands.press(el); r.push("pressed"); } catch (e) { r.push(e.message); } } return r; });
 ok(forb.every((x) => /refused/.test(x)), `press() refuses Withdraw and Settings: ${JSON.stringify(forb)}`);

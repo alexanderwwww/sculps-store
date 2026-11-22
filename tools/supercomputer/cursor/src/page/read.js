@@ -120,7 +120,7 @@ export function readForm(doc = document, loc = location) {
     qtyUnit: qtyUnit(txt(E.qtyLabel)) || unitNear(E.qty),
     price: (E.price && num(E.price.value)) || (inputNear(E.form, /^market price$/i) && num(inputNear(E.form, /^market price$/i).value)) || marketPrice(E.form),
     tpsl: !!(E.tpslBox && E.tpslBox.checked),
-    tpslMode: E.tpslMode ? txt(E.tpslMode) : null,
+    tpslMode: E.tpslMode ? (E.tpslMode.getAttribute("role") === "tablist" ? txt([...E.tpslMode.querySelectorAll('[role="tab"]')].find(isOn)) : txt(E.tpslMode)) : null,
     tp: E.tp ? num(E.tp.value) : null,
     sl: E.sl ? num(E.sl.value) : null,
     loss, profit,

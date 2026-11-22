@@ -42,7 +42,15 @@ export function makePilot({ ui, send, store, limits: lim, nowMs = () => Date.now
 
   // choose an option in one of Kraken's react-aria selects, only when it is not already chosen
   async function choose(btn, re, label) {
-    if (!btn || re.test(textOf(btn))) return true;
+    if (!btn) return true;
+    const list = btn.getAttribute("role") === "tablist" ? btn : btn.closest && btn.closest('[role="tablist"]');
+    if (list) { // Prop page: TP/SL mode is a tab row (Simple | Risk/Reward), not a dropdown
+      const tab = [...list.querySelectorAll('[role="tab"]')].find((t) => re.test(textOf(t)));
+      if (!tab) return false; if (isOn(tab)) return true;
+      await go(tab, label); press(tab); await wait(300, P.isHalted);
+      const tabs = [...list.querySelectorAll('[role="tab"]')]; return isOn(tab) || !tabs.some(isOn); // a row that marks no tab cannot be read back
+    }
+    if (re.test(textOf(btn))) return true;
     await go(btn, label); press(btn);
     const opt = await until(() => listOptions(doc).find((o) => re.test(textOf(o))), 2500, P.isHalted);
     if (!opt) return false;
@@ -74,7 +82,7 @@ export function makePilot({ ui, send, store, limits: lim, nowMs = () => Date.now
     let f = readForm(doc, loc);
     const unit = (f.qtyUnit || "").toUpperCase();
     // TEST orders from the office: size = pct% of Kraken's own "Available to trade" (Alex: "use 1% from the bar")
-    if (d.pct > 0) { const av = readAccount(doc).available, px = f.price || d.refPrice; if (!(av > 0) || !(px > 0)) return refuse(d, ["cannot read Available to trade for the 1% test"]); d.size = +((av * d.pct / 100) / px).toPrecision(4); }
+    if (d.pct > 0) { const av = readAccount(doc).available, px = f.price || d.refPrice; if (!(av > 0) || !(px > 0)) return refuse(d, ["cannot read Available to trade for the 1% test"]); d.size = +((av * d.pct / 100) / px).toPrecision(4); if (unit !== "USD") d.size = +fmtIn(E.qty, d.size, true); }
     let qtyText;
     if (unit === base || (unit === "XBT" && base === "BTC") || (base === "GOLD" && /^(XAU|OZ)$/.test(unit))) qtyText = fmtIn(E.qty, d.size, true);
     else if (unit === "USD" && (f.price > 0 || d.refPrice > 0)) { if (!(f.price > 0)) f.price = d.refPrice; qtyText = (Math.floor(d.size * f.price * 100) / 100).toFixed(2); }
