@@ -165,6 +165,15 @@ export default {
       if (u.pathname === "/agent/result" && req.method === "POST") { res.unshift({ at: Date.now(), ...JSON.parse(await req.text()) }); await env.KV.put("agentr", JSON.stringify(res.slice(0, 20))); return new Response("{}", { headers: cors }); }
       if (u.pathname === "/agent/results") return new Response(JSON.stringify({ seen: +(await env.KV.get("agentseen")) || 0, results: res }), { headers: cors });
       return new Response("{}", { status: 404, headers: cors }); }
+    // Armed orders for the office (Alex 2026-11-22: "set it at 62" / "lets try"). The office polls, fires once when the
+    // price condition is met, and reports back. Open CORS (rule 34).
+    if (u.pathname.startsWith("/office/orders")) { const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "content-type": "application/json" };
+      if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+      const list = (await env.KV.get("office_orders", "json")) || [];
+      if (u.pathname === "/office/orders" && req.method === "POST") { const o = JSON.parse(await req.text()); if (o.cancel) { const l2 = list.map(x => x.id === o.cancel ? { ...x, state: "cancelled", at2: Date.now() } : x); await env.KV.put("office_orders", JSON.stringify(l2)); return new Response(JSON.stringify(l2), { headers: cors }); }
+        const o2 = { id: o.id || `o${Date.now().toString(36)}`, state: "armed", at: Date.now(), ...o }; list.unshift(o2); await env.KV.put("office_orders", JSON.stringify(list.slice(0, 20))); return new Response(JSON.stringify(o2), { headers: cors }); }
+      if (u.pathname === "/office/orders/fired" && req.method === "POST") { const f = JSON.parse(await req.text()); const l2 = list.map(x => x.id === f.id && x.state === "armed" ? { ...x, state: "fired", firedAt: Date.now(), firedPrice: f.price } : x); await env.KV.put("office_orders", JSON.stringify(l2)); return new Response(JSON.stringify(l2.find(x => x.id === f.id) || {}), { headers: cors }); }
+      return new Response(JSON.stringify(list), { headers: cors }); }
     if (u.pathname === "/insiders") return new Response(JSON.stringify({ list: (await env.KV.get("ins_list","json")), now: (await env.KV.get("ins_last","json")), events: (await env.KV.get("ins_events","json"))||[] }), { headers: { "access-control-allow-origin": "*", "content-type": "application/json" } });
     if (u.pathname === "/diag") { const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
       if (req.method === "OPTIONS") return new Response(null, { headers: cors });

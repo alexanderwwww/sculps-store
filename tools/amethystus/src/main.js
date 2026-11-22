@@ -297,6 +297,27 @@ function testTrade() {
   S.lines.chief = { key: d.id, text: `TEST: buying 1% of Available to trade in ${m.key} at ${price}, stop ${d.stop}, target ${d.target}.` }; say("chief");
 }
 
+// ---------------- armed orders (Alex 2026-11-22: "set it at 62", "lets try") ----------------
+// Claude arms an order on the daytrader worker; the office fires it ONCE when the live price meets the trigger, with the
+// exact size, stop and target Alex agreed, through the same cursor and checks as every trade.
+const ORDERS = Q.get("orders") || "https://daytrader.gardenbuddystore.workers.dev/office/orders"; // ?orders= for the local test only
+const firedHere = new Set();
+async function checkOrders() {
+  let list; try { list = await (await fetch(ORDERS, { cache: "no-store", signal: AbortSignal.timeout(8000) })).json(); } catch { return; }
+  for (const o of list || []) {
+    if (o.state !== "armed" || firedHere.has(o.id)) continue;
+    const m = mk(o.key) || S.markets.find((x) => x.name === o.market); const px = m && S.tick[m.key]?.last; if (!(px > 0)) continue;
+    const hit = (o.above && px >= o.above) || (o.below && px <= o.below); if (!hit) continue;
+    firedHere.add(o.id); const now = Date.now();
+    if (S.office !== "RUNNING") setOffice("RUNNING");
+    const d = { id: `${o.id}-${now.toString(36)}`, market: m.name, side: o.side, size: o.size, stop: o.stop, target: o.target, refPrice: px, why: o.why || `armed order ${o.id}`, ts: now };
+    link.send("decision", d); S.testUntil = now + 90000; S.lastSentKey = null;
+    S.lines.chief = { key: d.id, text: `ARMED ORDER: ${o.side === "sell" ? "SHORT" : "LONG"} ${m.key} ${o.size} at ${px}, stop ${o.stop}, target ${o.target}.` }; say("chief");
+    try { await fetch(`${ORDERS}/fired`, { method: "POST", body: JSON.stringify({ id: o.id, price: px }) }); } catch {}
+  }
+}
+setInterval(checkOrders, 5000);
+
 // ---------------- the menu window: ▶ RUN / PAUSE / STOP, then LIMITS · GROK · SOUND ----------------
 const ITEMS = () => [
   { id: "RUNNING", label: "RUN", run: () => setOffice("RUNNING") },
