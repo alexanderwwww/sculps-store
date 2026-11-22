@@ -22,3 +22,12 @@ The research (amethystus SKILL.md, "Research verdict") found no rule that beats 
 - Kraken Prop $5K evaluation ($150 to the line): risk $50 per scalp, so three tries; stop just above the spike high; take profit at 1.5-2x the risk; at most 2 losses a day, then stop for the day.
 - When: the New York window 16:30-19:00 Athens, where the day's top and bottom are made most often (359-day test: tops 53 and bottoms 48 in 16:00-17:59, vs about 15 for a normal two hours). Skip 06:00-10:00 Athens.
 - Signals: the widget's Ninja/Tier cards (build 12). A Ninja short at the session high is the cue to look, not an order.
+
+## Scalping mode, real money on Hyperliquid (Alex 2026-11-22, 19:30 Athens)
+- Alex: "we gonna scalp now so dont forget it" / "i have 1 sol on hyper liquid, start scalping, is our money so we have freedom".
+- Account: his own Hyperliquid, about 1 SOL (~$70), Unified account mode, Cross. Traded through the supercomputer cursor on his
+  app.hyperliquid.xyz tab (agent line host app.hyperliquid.xyz). The tab must run build 703+ (ping shows "build"); a tab opened
+  before the extension was replaced runs the old orphaned script: reload it.
+- Scalp rule: follow Ninja's side (drifting), enter at market near his fresh entry, stop just past the last 15m swing, target
+  1.5R. Risk about $8-10 per scalp on the $70 (sizes are read from the page before pressing; the Place Order text is read first).
+- Paper drifts stay on TradingView (CRYPTO:BTCUSD and SOLUSD shorts); scalps there go on a separate symbol so they never net.
