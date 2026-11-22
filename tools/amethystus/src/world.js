@@ -234,4 +234,6 @@ export function worldAt(t, events = []) {
     tv: (alex.room === "home" && (alex.act === "couch" || COUPLE.has(alex.act)) && arrived(alex)) || (perla.room === "home" && arrived(perla) && (perla.act === "tiktok" || COUPLE.has(perla.act))),
   };
 }
-export const describe = (p) => (p.pose === "transit" ? "walking between rooms" : p.moving ? `walking to ${ACTS[p.act]?.label || p.act}` : ACTS[p.act]?.label || p.act);
+const WHERE = { desk: "his desk", watch: "the radar screens", radar: "the radar table", lounge: "the radar lounge", kitchen: "the kitchen", fridge: "the fridge", bedroom: "the bedroom",
+  skincare: "the vanity", makeup: "the vanity", stretch: "the living room", visit: "Alex's desk", sleep: "bed" };
+export const describe = (p) => (p.pose === "transit" ? "walking between rooms" : p.moving ? `on the way to ${WHERE[p.act] || "the couch"}` : ACTS[p.act]?.label || p.act);

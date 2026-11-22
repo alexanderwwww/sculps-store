@@ -27,6 +27,9 @@ function inQuad(ctx, q, w, h, fn) {
   ctx.transform((tr[0] - tl[0]) / w, (tr[1] - tl[1]) / w, (bl[0] - tl[0]) / h, (bl[1] - tl[1]) / h, tl[0], tl[1]); fn(); ctx.restore();
 }
 const right = (ctx, s, xr, y, c) => text(ctx, s, xr - textWidth(s), y, c);
+// a side-screen row: coin left, size right, never touching (the screens are ~30 units, 7 pixel letters)
+export const tiny = (usd) => (usd >= 1e9 ? `${Math.round(usd / 1e9)}B` : usd >= 1e6 ? `${Math.round(usd / 1e6)}M` : `${Math.round(usd / 1e3)}K`);
+export function fitRow(coin, size, width = 30) { let c = coin.slice(0, 4); while (c.length > 1 && textWidth(c) + textWidth(size) + 2 > width) c = c.slice(0, -1); return c; }
 
 function sideScreen(ctx, kind, R, t) {
   const q = SIDES[kind]; quad(ctx, q, "rgba(10,8,30,0.92)");
@@ -36,7 +39,7 @@ function sideScreen(ctx, kind, R, t) {
       text(ctx, kind === "longs" ? "LONGS" : "SHORTS", 1, 1, col);
       ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.fillRect(1, 7, 30, 0.5);
       if (!rows.length) { text(ctx, R.ok ? "NONE" : "WAIT", 1, 9, DIM); return; }
-      rows.slice(page * 2, page * 2 + 2).forEach(([coin, size], i) => { text(ctx, coin, 1, 9 + i * 6, WHITE); right(ctx, size, 31, 9 + i * 6, col); });
+      rows.slice(page * 2, page * 2 + 2).forEach(([coin, , usd], i) => { const sz = tiny(usd); text(ctx, fitRow(coin, sz), 1, 9 + i * 6, WHITE); right(ctx, sz, 31, 9 + i * 6, col); });
     }
     if (kind === "split") {
       text(ctx, "L", 1, 1, UP); text(ctx, "/", 5, 1, DIM); text(ctx, "S", 9, 1, DN);
@@ -51,8 +54,8 @@ function sideScreen(ctx, kind, R, t) {
       text(ctx, "INSIDER", 1, 1, GOLD);
       const e = R.insiders[0]; if (!e) { text(ctx, "QUIET", 1, 9, DIM); return; }
       const col = e.side === "short" ? DN : e.side === "long" ? UP : WHITE;
-      text(ctx, e.coin || "NEW", 1, 9, WHITE); if (e.usd) right(ctx, `${e.side === "short" ? "S" : "L"}${Math.round(e.usd / 1e6)}M`, 31, 9, col);
-      right(ctx, e.age.replace(" AGO", ""), 31, 15, DIM); text(ctx, "AGO", 1, 15, DIM);
+      const sz = e.usd ? tiny(e.usd) : ""; text(ctx, fitRow(e.coin || "NEW", sz), 1, 9, col); if (sz) right(ctx, sz, 31, 9, col);
+      right(ctx, e.age, 31, 15, DIM);
     }
   });
 }
@@ -61,7 +64,7 @@ function sideScreen(ctx, kind, R, t) {
 function centerScreen(ctx, R, t) {
   const { x, y, w, h } = CENTER, G = R.graph;
   ctx.fillStyle = "rgba(8,6,24,0.72)"; ctx.beginPath(); ctx.roundRect(x, y, w, h, 3); ctx.fill();
-  text(ctx, "WHERE THE MONEY GOES", x + 3, y + 2, GOLD);
+  text(ctx, "BIG MONEY", x + 3, y + 2, GOLD);
   const tl = `L ${fmt(R.totals.long)}`, ts = `S ${fmt(R.totals.short)}`;
   right(ctx, ts, x + w - 3, y + 2, DN); right(ctx, tl, x + w - 6 - textWidth(ts), y + 2, UP);
   if (!G.wallets.length) { text(ctx, R.ok ? "NO BIG POSITIONS" : "READING THE TOP 100 WALLETS", x + 3, y + 26, DIM); return; }
@@ -84,6 +87,7 @@ function centerScreen(ctx, R, t) {
   G.wallets.forEach((wl, i) => { text(ctx, wl.label.slice(2, 6), x + 3, wy(i) - 2, WHITE); ctx.fillStyle = wl.long >= wl.short ? UP : DN; ctx.fillRect(x0 - 2, wy(i) - 1, 2, 2); });
   G.coins.forEach((c, i) => { text(ctx, c.coin.slice(0, 5), x1 + 3, cy(i) - 2, WHITE); });
   const f = R.flows[0];
+  if (!f && R.ok) text(ctx, "QUIET: NO $2M MOVES YET", x + 3, y + h - 7, DIM);
   if (f) { const s = `${f.text} · ${f.age}`; ctx.fillStyle = "rgba(8,6,24,0.85)"; ctx.fillRect(x + 2, y + h - 8, Math.min(w - 4, textWidth(s) + 2), 7); text(ctx, s, x + 3, y + h - 7, f.side === "long" ? UP : DN); }
 }
 const fmt = (v) => { const a = Math.abs(v); return a >= 1e9 ? `${(a / 1e9).toFixed(1)}B` : a >= 1e6 ? `${Math.round(a / 1e6)}M` : `${Math.round(a / 1e3)}K`; };

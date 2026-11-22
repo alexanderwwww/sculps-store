@@ -44,7 +44,7 @@ test("insider events: newest first, coin, side and size read from the message, a
 
 test("shapeRadar: rows that fit the small screens, the L/S split, flows in words; empty input is safe", () => {
   const r = shapeRadar(bp, ins, bp.at + 60000);
-  assert.equal(r.ok, true); assert.deepEqual(r.rows.longs, [["BTC", "20M"]]); assert.deepEqual(r.rows.shorts, [["ETH", "49M"]]);
+  assert.equal(r.ok, true); assert.deepEqual(r.rows.longs, [["BTC", "20M", 20172058]]); assert.deepEqual(r.rows.shorts, [["ETH", "49M", 49473000]]);
   assert.ok(Math.abs(r.coins[0].frac - 20216212 / (20216212 + 138296432)) < 1e-9); assert.equal(r.coins[1].frac, 0.5);
   assert.equal(r.flows[0].text, "0X45D2 -$5.6M BTC SHORT"); assert.equal(r.flows[0].side, "short");
   assert.equal(r.watched, 1);

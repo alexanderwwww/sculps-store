@@ -165,7 +165,7 @@ function chief(ctx, S, env) {
       if (c.smoke === 2) smoke(ctx, hx + 4, CHIEF.head[1] + 6, env.t, 8, 1.2);
     }
   }
-  if (c.reading > 0) { const [hx, hy] = CHIEF.head; ctx.fillStyle = C.ink; ctx.fillRect(hx + 4, hy + 9, 9, 7); ctx.fillStyle = "#fffbea"; ctx.fillRect(hx + 5, hy + 10, 7, 5); ctx.fillStyle = C.grey; ctx.fillRect(hx + 6, hy + 11, 5, 0.5); ctx.fillRect(hx + 6, hy + 13, 3, 0.5); }
+  if (c.reading > 0) { const [hx, hy] = CHIEF.head, py = hy + 12; ctx.fillStyle = C.ink; ctx.fillRect(hx + 1, py, 9, 7); ctx.fillStyle = "#fffbea"; ctx.fillRect(hx + 2, py + 1, 7, 5); ctx.fillStyle = C.grey; ctx.fillRect(hx + 3, py + 2, 5, 0.5); ctx.fillRect(hx + 3, py + 4, 3, 0.5); }
 }
 
 // draw(…) for extra people standing in the office (Alex or Perla walking in): main.js passes a callback

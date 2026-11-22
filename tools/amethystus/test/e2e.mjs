@@ -12,7 +12,7 @@ const shots = path.resolve(ROOT, process.argv[2] || "shots"); mkdirSync(shots, {
 const port = 8761, base = `http://127.0.0.1:${port}/amethystus/`;
 const fails = []; const ok = (c, m) => { console.log(`${c ? "  ok " : "FAIL "} ${m}`); if (!c) fails.push(m); };
 
-const srv = spawn(process.execPath, [path.join(ROOT, "serve.mjs"), String(port)], { stdio: ["ignore", "pipe", "inherit"] });
+const srv = spawn(process.execPath, [path.join(ROOT, "serve.mjs"), String(port)], { stdio: ["ignore", "pipe", "inherit"], env: { ...process.env, NODE_USE_ENV_PROXY: "1", NODE_NO_WARNINGS: "1" } }); // no re-exec: kill() stops the server
 await new Promise((r) => srv.stdout.on("data", (d) => /office:/.test(String(d)) && r()));
 // Node side reads the same sources independently, through the sandbox proxy
 const nodeFetch = async (url) => { const r = await fetch(`http://127.0.0.1:${port}/relay?url=${encodeURIComponent(url)}`); return r.text(); };
@@ -33,7 +33,7 @@ const S = (page, fn) => page.evaluate(fn);
 try {
   // ---------- 1. clean run, live ----------
   const page = await open(base);
-  await page.waitForFunction(() => { const S = window.__office; return ["BTC", "ETH", "SOL", "XRP", "GOLD"].every((k) => S.tick[k]) && S.pred.BTC && S.news && S.news.items?.length; }, null, { timeout: 60000 });
+  await page.waitForFunction(() => { const S = window.__office; return ["BTC", "ETH", "SOL", "XRP", "GOLD"].every((k) => S.tick[k]) && S.pred.BTC && S.news && S.newsAt; }, null, { timeout: 60000 });
   ok(true, "live prices for BTC ETH SOL XRP GOLD, BTC prediction, news loaded");
   const tk = await S(page, () => window.__office.tick);
   const rest = JSON.parse(await (await fetch("https://api.kraken.com/0/public/Ticker?pair=XBTUSD")).text().catch(() => "{}")) ;
@@ -41,13 +41,14 @@ try {
   ok(btc && Math.abs(tk.BTC.last - btc) / btc < 0.005, `BTC on the ticker ${tk.BTC.last} vs Kraken REST ${btc}`);
   const fut = JSON.parse(await nodeFetch("https://futures.kraken.com/derivatives/api/v3/tickers/PF_XAUUSD"));
   ok(Math.abs(tk.GOLD.last - fut.ticker.last) / fut.ticker.last < 0.005, `GOLD ${tk.GOLD.last} vs Kraken Futures PF_XAUUSD ${fut.ticker.last}`);
-  const st = await S(page, () => { const S = window.__office; return { news: S.news.items[0], src: S.news.items[0].source, facts: S.facts, decision: S.decision, whales: S.facts.whales.text, events: S.workers.length, link: S.link }; });
+  const st = await S(page, () => { const S = window.__office; return { news: S.news.items[0] || { title: "" }, src: (S.news.items[0] || {}).source, newsLine: S.lines.social && S.lines.social.text, facts: S.facts, decision: S.decision, whales: S.facts.whales.text, events: S.workers.length, link: S.link }; });
   const feedUrl = { CoinDesk: "https://www.coindesk.com/arc/outboundfeeds/rss?outputType=xml", Cointelegraph: "https://cointelegraph.com/rss", Decrypt: "https://decrypt.co/feed", "The Block": "https://www.theblock.co/rss.xml" }[st.src];
   const rss = feedUrl ? await nodeFetch(feedUrl) : "";
   const esc = (s) => s.replace(/&/g, "&amp;");
-  ok(rss.includes(st.news.title) || rss.includes(esc(st.news.title)) || rss.includes(st.news.title.slice(0, 30)), `NEWS headline is in ${st.src}'s live feed: "${st.news.title}"`);
+  if (st.news.title) ok(rss.includes(st.news.title) || rss.includes(esc(st.news.title)) || rss.includes(st.news.title.slice(0, 30)), `NEWS headline is in ${st.src}'s live feed: "${st.news.title}"`);
+  else ok(!!st.newsLine, `no relevant headline in the last 12 h, and SOCIAL says so: ${st.newsLine}`);
   ok(/^(Hyperliquid|Kraken|Kraken Fut) .* (BOUGHT|SOLD) .* · \d+[smh] ago/.test(st.whales) || /prints, none in the top 0\.1% yet|connecting/.test(st.whales), `WHALES says something real: ${st.whales}`);
-  ok(/on-chain: engine not connected/.test(st.whales), "on-chain sources honestly marked not connected");
+  ok(/online watcher|on-chain: engine not connected/.test(st.whales), `on-chain source named honestly: ${st.whales.slice(-60)}`);
   ok(st.decision.side === "none" && /no measured edge|never tested|no whale|risk/.test(st.decision.why), `CHIEF stands aside with a reason (no band has an edge): ${st.decision.why}`);
   ok(st.link.connected === false, "no extension: the page says so");
   const status = (await page.textContent("#statusline")).replace(/\s+/g, " ").trim();
@@ -58,11 +59,12 @@ try {
   ok(/hottest liquid movers: \w+ [+−]\d/.test(lines.scan) || /scanning/.test(lines.scan), `SCAN: ${lines.scan}`);
   ok(/^BTC 5m: line (up|down|flat)/.test(lines.vet), `VET: ${lines.vet}`);
   ok(/^(OK|BLOCKED)/.test(lines.risk) && /\$4,880\.00 floor/.test(lines.risk), `RISK: ${lines.risk}`);
-  ok(/^BTC: [\d.]+ BTC ≈ \$[\d,.]+ · stop [\d,.]+ away loses \$1\d\.\d\d with fees$/.test(lines.size), `SIZE: ${lines.size}`);
+  ok(/^BTC: [\d.]+ BTC ≈ \$[\d,.]+ · stop [\d,.]+ away loses \$(1\d|2[0-5])\.\d\d with fees$/.test(lines.size), `SIZE: ${lines.size}`);
   // the dialogue box types a line out and shows ▼ when done
   await page.waitForFunction(() => document.querySelector("#dialog").classList.contains("done"), null, { timeout: 30000 });
   const dl = (await page.textContent("#dialog p")).trim();
   ok(/^(SCAN|VET|WHALES|SIZE|SOCIAL|RISK|GROK|CHIEF): .{8,}/.test(dl), `dialogue box: "${dl.slice(0, 90)}"`);
+  await page.waitForFunction(() => !/^SOCIAL:/.test(document.querySelector("#dialog p").textContent), null, { timeout: 30000 });
   await page.click(".hit >> nth=4");
   await page.waitForFunction(() => /^SOCIAL:/.test(document.querySelector("#dialog p").textContent), null, { timeout: 8000 });
   ok(true, "clicking a desk makes that worker speak (SOCIAL)");
@@ -111,7 +113,7 @@ try {
   await page.screenshot({ path: path.join(shots, "07-limits-dialog.png") });
   await page.click("#dlg-limits button[value=save]");
   await page.waitForTimeout(300);
-  ok((await S(page, () => window.__office.limits.riskUsd)) === 15, "LIMITS clamps risk per trade to $15");
+  ok((await S(page, () => window.__office.limits.riskUsd)) === 25, "LIMITS clamps risk per trade to $25 (Alex's max)");
   await page.evaluate(() => localStorage.clear());
   await page.context().close();
 
@@ -142,10 +144,10 @@ try {
   await h.waitForTimeout(200);
   s1 = await st2();
   ok(/0 OPEN · 1W 0L · RUNNING \| \+\$5\.52/.test(s1), `closed shows 1W and Net profit after fees: ${s1}`);
-  await S(h, () => window.__fakeExt.account({ equity: 4949, dayStartBalance: 5000 }));
+  await S(h, () => window.__fakeExt.account({ equity: 4924, dayStartBalance: 5000 }));
   await h.waitForTimeout(1300);
   const rk = await S(h, () => ({ risk: window.__office.facts.risk.text, d: window.__office.decision.why }));
-  ok(/^BLOCKED: day stop hit/.test(rk.risk) && /risk: day stop/.test(rk.d), `equity from the extension trips the -$50 day stop: ${rk.risk}`);
+  ok(/^BLOCKED: day stop hit/.test(rk.risk) && /risk: day stop/.test(rk.d), `equity from the extension trips the -$75 day stop: ${rk.risk}`);
   await h.screenshot({ path: path.join(shots, "08-harness-ledger.png") });
   await h.evaluate(() => localStorage.clear());
   await h.context().close();

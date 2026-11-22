@@ -47,8 +47,8 @@ export function shapeRadar(bp, ins, nowMs = Date.now()) {
     insiders: insiderEvents(ins, nowMs), watched: Object.keys(ins?.now || {}).length,
     // the side screens are small (about 7 pixel letters a row): coin left, size right
     rows: {
-      longs: longs.map((p) => [p.coin.slice(0, 5), fmtM(p.usd)]),
-      shorts: shorts.map((p) => [p.coin.slice(0, 5), fmtM(p.usd)]),
+      longs: longs.map((p) => [p.coin.slice(0, 5), fmtM(p.usd), p.usd]),
+      shorts: shorts.map((p) => [p.coin.slice(0, 5), fmtM(p.usd), p.usd]),
     },
   };
 }

@@ -413,7 +413,7 @@ function fit() {
     const py = 256 * a + 5, ph = Hd - py, pw = 384 * a - 5, hw = Math.min(Math.max(310, pw * 0.4), 470);
     Object.assign(board.style, { left: "0px", top: `${py}px`, width: `${pw - hw - 5}px`, height: `${ph}px` });
     Object.assign(house.style, { left: `${pw - hw}px`, top: `${py}px`, width: `${hw}px`, height: `${ph}px` });
-    board.style.setProperty("--cols", pw - hw > 640 ? 4 : 2); house.style.setProperty("--camw", `${Math.max(90, Math.min(150, ph - 36))}px`); house.style.setProperty("--bcols", 3);
+    board.style.setProperty("--cols", pw - hw > 900 ? 4 : 2); house.style.setProperty("--camw", `${Math.max(84, Math.min(150, (ph - 30) * 0.5))}px`); house.style.setProperty("--bcols", hw < 400 ? 2 : 3);
     scale = a;
   } else { // a phone: the rooms stacked, full width, the page scrolls; Perla's link starts at home
     const s = vw / 384, gap = 8, order = ME === "perla" ? ["home", "house", "office", "radar", "board"] : ["office", "radar", "home", "house", "board"];
@@ -524,7 +524,11 @@ async function press(action) {
 }
 $("#buttons").innerHTML = BUTTONS[ME].map((a) => `<button class="hb" data-a="${a}"><span class="e">${BTN[a][0]}</span>${BTN[a][1]}</button>`).join("");
 $("#buttons").addEventListener("click", (e) => { const b = e.target.closest(".hb"); if (!b) return; b.classList.add("sent"); setTimeout(() => b.classList.remove("sent"), 700); SND.select(); press(b.dataset.a); });
-function toast(msg) { const el = $("#toast"); el.textContent = msg; el.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove("show"), 4500); }
+function toast(msg) {
+  const el = $("#toast"); el.textContent = msg;
+  if (document.body.classList.contains("phone")) { el.style.left = "50%"; el.style.top = "14px"; }
+  else { const r = rooms.home.el.getBoundingClientRect(); el.style.left = `${r.left + r.width / 2}px`; el.style.top = `${r.top + 14}px`; } // over the home, where it happens
+  el.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove("show"), 4500); }
 let lastHouseText = "";
 function houseText(WD) {
   const a = describe(WD.alex), p = describe(WD.perla), k = a + "|" + p; if (k === lastHouseText) return; lastHouseText = k;
@@ -560,7 +564,7 @@ async function pollRadar() {
 function renderBoard() {
   const R = S.radar, none = (t) => `<li class="muted">${t}</li>`;
   $("#board-meta").textContent = R.ok ? `top ${R.accounts} Hyperliquid wallets · ${R.read} read · ${athens(R.at)} Athens · insider watch ${R.watched}` : "reading the top 100 Hyperliquid wallets…";
-  const pos = (p, dn) => `<li><b>${p.coin}</b><span class="v ${dn ? "dn" : ""}">$${fmtM(p.usd)}</span><i>@${fmtPx(p.entry)} · liq ${fmtPx(p.liq)} · ${p.lev ?? "?"}x · ${shortAddr(p.a)}</i></li>`;
+  const pos = (p, dn) => `<li title="${p.a}"><b>${p.coin}</b><span class="v ${dn ? "dn" : ""}">$${fmtM(p.usd)}</span><i>@${fmtPx(p.entry)} · liq ${fmtPx(p.liq)} · ${p.lev ?? "?"}x · ${shortAddr(p.a)}</i></li>`;
   $("#b-longs").innerHTML = R.longs.map((p) => pos(p, false)).join("") || none(R.ok ? "none" : "waiting for the first read");
   $("#b-shorts").innerHTML = R.shorts.map((p) => pos(p, true)).join("") || none(R.ok ? "none" : "waiting for the first read");
   $("#b-split").innerHTML = R.coins.map((c) => `<li><b>${c.coin}</b><span class="bar"><u style="flex:${c.long || 0.0001}"></u><s style="flex:${c.short || 0.0001}"></s></span><i>${fmtM(c.long)} / ${fmtM(c.short)}</i></li>`).join("") || none("waiting");

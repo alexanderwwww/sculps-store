@@ -1,50 +1,85 @@
-# SUPERCOMPUTER office (amethystus) · STATUS, build 2, 2026-11-21
+# SUPERCOMPUTER office (amethystus) · STATUS, build 4 (v2: three rooms), 2026-11-22
 
-Not deployed, not committed.
+Not deployed (the office worker `supercomputer-office` still serves build 3). The daytrader worker IS deployed with the
+two new endpoints the page reads (`/bigpositions`, `/house/*`); its previous version, to go back to: `0518643c-db92-4ddf-9d6a-21175562d199`.
 
-## Real (run here, against live data, in Chromium)
-- **Look**: Alex's approved office (`refs/office-approved.png`) snapped to its pixel grid (384x256, shown at 3x on
-  1440x900). Walk cycles cut from his approved sprite sheet. Seated workers nod while they type; a worker with a new
-  fact gets up, walks to the CHIEF with a note, hands it over, walks back (the empty chair is inpainted from the desk
-  around it). Torches flicker, server lights blink with the feeds' traffic, the dialogue box types letter by letter
-  with a blinking ▼, the menu window has the ▶ cursor (RUN / PAUSE / STOP, LIMITS · GROK · ♪). Sound is off by default.
-- **Ticker**: BTC ETH SOL XRP from Kraken WS v2 `ticker` (seeded by REST `Ticker`), GOLD from Kraken Futures WS
-  `ticker` `PF_XAUUSD`, plus the 3 hottest liquid movers. e2e: BTC on screen = Kraken REST, GOLD = Futures REST.
-- **Wall screen**: the selected market's live 5-minute candles (Kraken OHLC 1m resampled; GOLD from Futures charts via
-  the relay) and ONE blue line from the engine's `predictPath` (Fibonacci target, build-1 model direction, per-coin
-  settings read from `engine/proof/predict-eval.json`). The caption says what the line really does ("FLAT" when flat).
-- **Desk monitors**: live series (BTC, ETH, SOL, XRP, GOLD, hot movers), the real print tape, the selected candles,
-  fib levels, the risk gauge. GROK's right monitor keeps the painted X.
-- **WHALES**: the engine's own normalizers run in the page on Kraken spot + futures trades and Hyperliquid trades
-  (wallet addresses), thresholds warmed from the engine's saved tape (`engine/state/thresholds.json`, top 0.1%,
-  $50K floor). With `serve.mjs --engine` the full Node engine streams its events (proved: on-chain ETH events with
-  "Whale #110" names arrived over `/engine/events`); without it the line ends "on-chain: engine not connected".
-- **SOCIAL**: real headline from the free RSS feeds; e2e checks the title is in that feed's live XML.
-- **SCAN**: hot movers from all Kraken USD pairs (seen live: XMR +8%, ZEC +3.8%, TAO +2.6%).
-- **CHIEF**: stands aside, and says why. Today the reason is "no measured edge after fees": every band of the
-  build-1 model has `edge:false` (supercomputer STATUS.md). It would trade only with an edge band AND whales on the
-  same side AND risk OK AND no opposing news/GROK majority; unit-tested with a synthetic edge.
-- **Limits** (Alex): $10-15 risk per trade fees in, day stop -$50, never below $4,880, Kraken Prop $150 / $4,850.
-  RISK shows them live; e2e: an `account {equity: 4949}` from the extension blocks the office ("day stop hit").
-- **Contract** page <-> extension: implemented on the page (postMessage + `chrome.runtime.connect`), validated both
-  ways, tested with a fake extension: hello, decisions, PAUSED both directions (page Esc, Kraken Esc), fills and
-  closes updating LIVE DESK and Net profit after fees, equity tripping the day stop.
-- **Zeros**: no fake trades or profit anywhere. Net profit $0.00, 0 OPEN, 0W 0L until the extension reports fills.
-- Tests: `node --test test/*.test.mjs` 29 pass; `node test/e2e.mjs shots` all checks pass, no page errors.
+## The screen
+All three rooms at once, full screen. On a computer: the OFFICE big on the left, RADAR over HOME on the right, the
+radar board and the home panel under the office (fills 1920x1080 and 1440x900; letterboxed only on very wide or tall
+windows, over a blurred copy of the office). On a phone the rooms stack full width and the page scrolls; Perla's link
+(`?who=perla`) starts with HOME and her buttons. Pixels stay crisp and even at any size: each room is drawn at an
+integer multiple of its art (768x512) and the browser smooths that down to the box.
 
-## Unproven / not built
-- **The extension side** (content-script relay or `externally_connectable`) and the Kraken cursor: not built. The
-  contract is proven only against the fake. `externally_connectable` for `http://127.0.0.1/*` is from Chrome's docs,
-  not run.
-- **No trade has ever been decided** live, because no model band has an edge. The trading branch is unit-tested only.
-- Equity: until the extension sends `account`, equity is estimated as start balance + real net (marked "est.").
-- News and GROK are votes, never tested against prices. GROK has no key: paste only.
-- The "first candle rule" strategy variants in the skill are NOT in this build.
-- GOLD candles need the relay (serve.mjs or the extension); the browser cannot read Kraken Futures REST (no CORS).
-- On a phone the office scales below 1x: it fits (no sideways scroll) but text is small.
-- Walk sprites are the sheet's; the sheet's "up" row shows faces, so walking away looks like walking toward you.
-- Self-update (rule 35) does not apply yet: this is a page served from the repo; it will update with the extension.
+## OFFICE (Alex's office-v2 picture, everything that worked in build 3 still works)
+- New art: Chrome Hearts gothic office (office-v2) and the v2 sheet (long-haired CHIEF). The room is snapped to 768x512
+  (twice the old detail; the old 384x256 snap smeared the marble). Seven workers at their desks, the same jobs.
+- Desk monitors are drawn into the angled screens (quads measured on the picture), the wall chart, ticker, LIVE DESK
+  line, dialogue box, menu (RUN/PAUSE/STOP, TEST 1%, LIMITS, GROK, SOUND), Net profit, extension link, `decide()`,
+  armed orders (`checkOrders`) and whale feeds are unchanged code. e2e (`node test/e2e.mjs`): all 36 checks pass,
+  including the fake-extension contract, fills/closes, PAUSE from Kraken and the day stop.
+- Workers still get up and walk notes to the CHIEF's desk (new aisle routes for this picture); their empty seats are
+  baked plates (art/v2/plates.png) that keep the painted chair.
+- ALEX is the CHIEF: when he is at his desk the painted CHIEF sits there; when he leaves, the chair is empty (a plate
+  mirrored from the tufted leather). Smoke breaks at the desk: a few seconds every minute or two (about 7 s in every
+  100 s window, 85% of windows), his own smoking frames behind the laptop, smoke rising from his mouth; the ashtray smokes.
 
-## Screenshots (`shots/`)
-01 desktop 1440x900 · 02 desks close-up · 03 wall + chief close-up · 04 paused · 05 stopped · 06 GROK dialog ·
-07 LIMITS dialog · 08 harness ledger (fake fills, red banner) · 09 phone 390 · 10 full engine connected
+## RADAR (Alex's radar-room picture), live data
+- Source: daytrader `/bigpositions` (new): the top 100 Hyperliquid accounts by account value (leaderboard re-read every
+  6 h as a stream; it is 38 MB, never parsed whole), 20 accounts read per minute with `clearinghouseState`, so each is
+  fresh every 5 min; flows = a wallet's exposure in a coin moving by $2M+. CORS is open, but the leaderboard is too big
+  for a browser every 5 min, so the worker does it. Plus `/insiders` (the insider watch).
+- Big curved screen: BIG MONEY with total longs vs shorts, the 5 biggest wallets on the left, the coins they hold on
+  the right, a link per position (green long, red short, thicker = bigger) with money dots flowing along it; the latest
+  $2M+ move at the bottom ("QUIET: NO $2M MOVES YET" until one happens).
+- Side screens: LONGS and SHORTS (biggest positions, 2 a page, paging every 4 s), L/S (total and per coin), INSIDER
+  (latest insider-watch event and its age). The radar table sweeps and lights a blip per big position.
+- Two analysts sit at the radar desks (backs from the approved v1 sheet, recoloured). No whale icons anywhere.
+- The RADAR board (under the office) says it all in words: biggest longs/shorts with entry, liquidation, leverage and
+  wallet, long vs short per coin, money moving + insider events, the Athens time of the read.
+
+## HOME (Alex's purple house map) and the couple
+- ALEX and PERLA live by free will: a seeded schedule (20 s slots, the same seed on every screen, the clock synced to
+  the worker's), so Alex's screen and Perla's phone show the same people in the same places. They walk along paths and
+  through doors between the rooms (corridors are 4 s off screen).
+- Alex: his desk about a third of the time, the radar screens/table, the radar lounge, TV on the couch, kitchen, fridge, his room.
+- Perla: TikTok on the couch (phone glow + the TikTok close-up), skincare and makeup at the vanity (mirror lights,
+  sparkles, her 4 vanity frames), stretching, kitchen, fridge, bedroom, the radar lounge with the snacks, visiting Alex
+  at his desk (hearts). When Alex is on the couch she often joins him: the couple from behind, watching TV, kissing now
+  and then.
+- Fireplace breathes and sparks, the tree twinkles, candles flicker, the TV glows when someone watches.
+- Buttons, on both screens (Perla's link adds MAKEUP and SKINCARE): CUDDLE (couch, hearts), ORDER FOOD (a courier walks
+  in the front door with a bag, food appears on the coffee table and stays 5 min; in-game only, never a real order),
+  NAP (couch, Zz), SLEEP (both in bed, heads on the pillows, the bedroom dims), KISS (kiss frames, hearts), MOVIES
+  (couch, a movie glow that changes colour, popcorn). If Alex is at the office he gets up and walks home first. The
+  other screen gets a toast ("Perla: cuddle? ❤") and a chime when SOUND is on.
+- The queue: daytrader `POST /house/action {who, action}`, `GET /house/events?after=ts` (last 50, CORS open), polled
+  every 2.5 s. Visual only: nothing in it reaches trading, the extension link, `decide()` or armed orders.
+- The CAM window (home panel): her close-ups (TikTok, vanity), his smoke break, the couple; otherwise it follows Perla.
+
+## Proof (run here)
+- `node --test test/*.test.mjs`: 47 pass (art, world: 12 h of free will, buttons, courier, smoke; radar shaping; the
+  old brain/contract/data/workers tests). `node --test tools/daytrader/test/big.test.mjs`: 6 pass (leaderboard stream
+  on split chunks, positions, flows, aggregate, house queue).
+- The worker endpoints were run locally (`wrangler dev`, scheduled runs: 60 accounts read from the real leaderboard),
+  then deployed and read live: `/bigpositions` 100 of 100 accounts read; `/house/action` rejects bad input;
+  `/insiders`, `/office/orders`, `/api/five` still answer 200.
+- `node test/shoot-v2.mjs`: every view opened in Chromium against live data, no console errors.
+- Frame time in headless Chromium: 16.7 ms at 1920x1080 (dpr 1); 1440x900 at dpr 2 median 16.7 ms.
+
+## Screenshots (`shots/v2/`, deviceScaleFactor 1)
+office.png (1920x1080, Alex at his desk, Perla doing makeup) · office-smoke.png (his smoke break) · radar.png
+(1440x900) · home.png (1920, movie night) · cuddle.png (mid-action) · toast-walk-home.png (1920: "Perla: cuddle? ❤",
+Alex leaving his desk) · food.png (courier at the couch, food on the table) · sleep.png · phone.png (Alex's screen,
+390x844, whole page) · phone-perla.png (her link, whole page) · phone-perla-top.png (her first screen, makeup CAM).
+
+## Not done / not proven
+- Not deployed (the office); Alex reviews the screenshots first. `deploy/build.sh` packs v2 (8.2 MB) when it is time.
+- The old room switcher idea (tabs, keys 1/2/3, remember the room) was replaced by Alex's "all three at once".
+- Big money flows: none yet on a quiet Sunday morning (no wallet moved $2M+ between two reads); the screen says so.
+- People are not perfect top-down: the couch "from behind" frames sit on the long couch section (the map's couch is
+  ambiguous); some walks cut a corner through furniture; the courier is the office sheet's CHART character, a little
+  chibi next to Alex and Perla.
+- Smoking uses Alex's sheet frames, so during the 7 s break the CHIEF's face is Alex's sprite (no beard), then the
+  painted CHIEF again.
+- On a phone the office is 390 px wide: everything is there, text is small (pinch to zoom works).
+- The office's v1 art (art/office-bg.png, walkers.png, build-art.py) is kept but no longer loaded.

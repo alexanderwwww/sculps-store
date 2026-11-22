@@ -1,5 +1,9 @@
 # SUPERCOMPUTER office (folder `amethystus`)
 
+**v2 (build 4): three rooms on one screen** (OFFICE, RADAR, HOME) from Alex's v2 ChatGPT art in `refs/v2`, with ALEX and
+PERLA living between them (free will, clock-seeded so every screen matches) and the couple's buttons. Perla's phone
+link: `?who=perla`. What each room does: STATUS.md. The office below works exactly as before.
+
 A living pixel-art trading office: Alex's approved picture (`refs/office-approved.png`, his, made in ChatGPT) with
 everything that moves or carries a number drawn on top of it from live public data. Seven desks and the CHIEF read the
 market, walk notes to the CHIEF, and he decides. The page sends his decision to the supercomputer extension, which
@@ -54,10 +58,14 @@ Extension side, to build later: content script on the office page relaying envel
 
 ## Tests
 ```
-node --test test/*.test.mjs        # 29 unit tests: parsing (live fixtures), contract + ledger + Link, workers, brain, art/layout
+node --test test/*.test.mjs        # 47 unit tests: parsing, contract + ledger + Link, workers, brain, art/layout, world (free will, buttons), radar
 node test/e2e.mjs shots            # Chromium + live data: prices vs Kraken, headline vs its feed, menu, contract, ledger, screenshots
+node test/shoot-v2.mjs shots/v2    # the three rooms at 1920x1080, 1440x900 and a phone, the couple's actions, console errors
 ```
+URL switches: `?who=perla` (her phone link), `?house=off` (no shared queue: buttons play locally), `?watcher=off`,
+`?radar=<base>` (another source for /bigpositions and /insiders), `?harness=1` (fake extension).
 
 ## Art
-`art/build-art.py` makes `art/office-bg.png` (approved office snapped to 384x256) and `art/walkers.png` (walk cycles
-cut from `refs/spritesheet-approved.png`; SCAN and SOCIAL recoloured). Empty seats are inpainted at load time.
+v2: `python3 art/build-art-v2.py` makes everything in `art/v2/` from `refs/v2` (rooms at 768x512, empty-seat plates,
+office walkers, Alex and Perla's frames, CAM close-ups, props). The game logic stays in 384x256 units (1 unit = 2 art px).
+v1 (no longer loaded): `art/build-art.py` made `art/office-bg.png` and `art/walkers.png` from the approved v1 images.

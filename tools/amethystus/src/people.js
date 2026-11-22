@@ -45,7 +45,7 @@ export function heart(ctx, x, y, s = 0.5, color = "#ff5fa2") {
 export function hearts(ctx, x, y, t, n = 4, spread = 14) {
   for (let i = 0; i < n; i++) {
     const age = (t * 0.45 + i / n) % 1, hx = x + Math.sin(i * 2.3 + t) * spread / 2, hy = y - age * 22;
-    ctx.globalAlpha = Math.min(1, (1 - age) * 1.6); heart(ctx, hx, hy, 0.5, i % 2 ? "#ff5fa2" : "#ff8fc4"); ctx.globalAlpha = 1;
+    ctx.globalAlpha = Math.min(1, (1 - age) * 1.8); heart(ctx, hx, hy, 0.8, i % 2 ? "#ff4f98" : "#ff86c2"); ctx.globalAlpha = 1;
   }
 }
 const Z = ["1111", "0010", "0100", "1111"];
