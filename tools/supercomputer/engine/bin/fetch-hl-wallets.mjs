@@ -81,6 +81,9 @@ for (const { a } of top) {
     pages++; total += j.length;
     for (const x of j) if (!String(x.coin).startsWith("@")) out.push({ coin: x.coin, px: +x.px, sz: +x.sz, side: x.side, t: x.time, sp: +x.startPosition, dir: x.dir, pnl: +x.closedPnl, fee: +x.fee, oid: x.oid, crossed: x.crossed });
     if (j.length < 2000 || total >= 10000) { truncated = j.length >= 2000; break; }
+    // the 10000-fill cap: a first page that already starts after the split means no first-half history at all, so the
+    // wallet cannot be chosen on the first half; stop paging (saves 4 x 120 weight) and keep no fills for it
+    if (pages === 1 && j[0].time > SPLIT * 1000) { truncated = true; out.length = 0; break; }
     t0 = j[j.length - 1].time + 1;
   }
   const first = out.length ? out[0].t : null;

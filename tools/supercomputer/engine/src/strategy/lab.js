@@ -14,16 +14,26 @@ export const LAB = { feePerSide: 0.0004, stopAtr: 1.5, rr: 2, maxHoldMin: 240 };
 export const ACCOUNT = { riskUsd: 25, start: 4951, floor: 4880, dayStopUsd: 75, maxTradesDay: 3, lev: { BTC: 10, ETH: 5, GOLD: 5, other: 2 }, tz: "Europe/Athens" };
 
 // ---------- market context ----------
-export function market(b1) {
+export function market(b1, name = null) {
   const ix1 = index(b1), b5 = aggregate(b1, 5), ix5 = index(b5), atr5 = new Array(b5.length).fill(0);
   let s = 0; const tr = b5.map((b, i) => (i ? Math.max(b.h - b.l, Math.abs(b.h - b5[i - 1].c), Math.abs(b.l - b5[i - 1].c)) : b.h - b.l));
   for (let i = 0; i < b5.length; i++) { s += tr[i]; if (i >= 14) s -= tr[i - 14]; atr5[i] = i >= 14 ? s / 14 : 0; }
-  return { b1, ix1, b5, ix5, atr5 };
+  return { name, b1, ix1, b5, ix5, atr5 };
 }
 // ATR14 of the 5m bars that CLOSED at or before tSec (causal).
 export function atrAt(ctx, tSec) { const j = ctx.ix5.get(Math.floor(tSec / 300) * 300 - 300); return j == null ? 0 : ctx.atr5[j]; }
-// Market open at tSec: the bar and the 5 before it are not all flat gap-fill (gold closes on weekends).
-export function isOpen(ctx, tSec) { const i = ctx.ix1.get(tSec); if (i == null || i < 5) return false; for (let k = i - 5; k <= i; k++) if (ctx.b1[k].v > 0) return true; return false; }
+// GOLD follows the CME gold session (the underlying): closed Friday 17:00 to Sunday 18:00 New York and 17:00-18:00 New York
+// each day. Checked 2026-11-22: Kraken PF_XAUUSD still prints on Saturday but at ~1 contract an hour against ~177 on a
+// Friday afternoon (charts API), and Binance XAUUSDT's 5m ATR falls from ~0.09% on weekdays to ~0.012% on weekends, so a
+// weekend entry has a stop smaller than the fees. No entries in those hours.
+const NYF = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hourCycle: "h23", weekday: "short", hour: "2-digit" });
+export function goldSession(tSec) {
+  const p = Object.fromEntries(NYF.formatToParts(new Date(tSec * 1000)).map((x) => [x.type, x.value])), h = +p.hour, d = p.weekday;
+  if (d === "Sat" || (d === "Fri" && h >= 17) || (d === "Sun" && h < 18)) return false;
+  return h !== 17;
+}
+// Market open at tSec: the bar and the 5 before it are not all flat gap-fill, and GOLD is inside its session.
+export function isOpen(ctx, tSec) { const i = ctx.ix1.get(tSec); if (i == null || i < 5) return false; if (ctx.name === "GOLD" && !goldSession(tSec)) return false; for (let k = i - 5; k <= i; k++) if (ctx.b1[k].v > 0) return true; return false; }
 // First 1m bar start at or after tSec.
 export const nextBar = (tSec) => Math.ceil(tSec / 60) * 60;
 
