@@ -1,10 +1,10 @@
 [
   {
-    "name": "HL #1 BTC short 0.017 @60,801 (real), stop moved to 60,800",
+    "name": "HL #2 BTC short 0.0082 @60,695 (real)",
     "coin": "BTC",
     "side": "short",
-    "stop": 60800,
-    "target": 60350
+    "stop": 61945,
+    "target": 58300
   },
   {
     "name": "Paper P1 BTC short 0.7695 @61,208",

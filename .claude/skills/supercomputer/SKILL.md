@@ -68,6 +68,11 @@ description: supercomputer — Alex's eyes-only trading assistant: a Chrome exte
 - Hyperliquid (app.hyperliquid.xyz/trade): market switcher = click the "<COIN>-USDC" text, fill input[placeholder*="earch"],
   click the exact "BTC-USDC" row text (or `go` /trade/BTC). Form: click "Market", "Sell / Short" / "Buy / Long"; fill labels
   "Size", "TP Price", "SL Price"; read "Order Value", "Margin Required", "Liquidation Price" before the "Place Order" button.
+  After "Place Order" a "Confirm Order" box opens: click `[class*=modal] button`. Then ALWAYS read the position row's TP/SL
+  column: on 22 Nov the form's TP/SL did not attach once ("-- / --"). Set them on the position: click
+  `tbody tr td:last-child div:has(> svg)` (edit icon), TP = `[class*=modal] input`, SL =
+  `[class*=modal] div:has(> div > input) ~ div:has(> div > input) input`, then `[class*=modal] button` (Confirm).
+  While a position is open, never click the text "Market": the row has Close links "Limit / Market / Trailing / Reverse".
 - Commands go to POST daytrader /agent/cmd with "host":"www.tradingview.com" (Kraken commands have no host). Never test against the live worker with host www.tradingview.com while Alex's tab is open: a test page and his tab race for the same command. Use another host for tests.
 - Order panel (opens from the top "Trade" button, button #72 in a button query; clicking by text hits a wrapper div): side [data-testid="side-control-sell"] / [data-testid="side-control-buy"] (on Alex's logged-in tab it is data-testid, not data-name: data-name found nothing on 2026-11-22; send both, `[data-name="x"],[data-testid="x"]`); type: click text "Market"; size: input[aria-label="% balance"] (BTC: 1% ≈ $9.7K notional at 10x; gold CFD differs, read the button); take-profit switch: input[role="switch"] (first) or input[role="switch"]:not(:checked); take-profit price: input[inputmode="decimal"]:not([aria-label]); stop switch / price: M ~ M input[role="switch"] / M ~ M input[inputmode="decimal"] with M = div:has(input[role="switch"]):has(input[inputmode="decimal"]); submit: [data-name="place-and-modify-button"] (its text shows the exact order, e.g. "Sell 0.7697 BTCUSD MARKET": read it before pressing).
 - Symbol: click #header-toolbar-symbol-search, fill input[role="searchbox"], click the result row by its exact text ([data-role="list-item"]).

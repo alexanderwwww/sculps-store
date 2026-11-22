@@ -3,7 +3,7 @@ Every scalp: time (Athens), side, size, entry, stop, target, why (whale read), r
 
 | # | Opened | Side | Size | Entry | Stop | Target | Why | Result | Lesson |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | 22 Nov 19:47 | Short BTC | 0.017 (79%, 20x cross, margin $51.7 of $65.45) | 60,801 | 61,000 → 60,800 at 21:06 | 60,350 | Ninja holds 2,074 BTC short from 60,915 ($126M), price at his entry after the 19:00 drop; stop above every high since the drop (60,964) | open | — |
+| 1 | 22 Nov 19:47 | Short BTC | 0.017 (79%, 20x cross, margin $51.7 of $65.45) | 60,801 | 61,000 → 60,800 at 21:06 | 60,350 | Ninja holds 2,074 BTC short from 60,915 ($126M), price at his entry after the 19:00 drop; stop above every high since the drop (60,964) | closed by Alex 21:29 at 60,742: +$1.00 gross, fees $0.93, **net +$0.07** | a 0.3% stop on $1K makes cents after fees: "not worth it" (Alex) |
 
 ## Paper (TradingView paper account)
 | # | Opened | Side | Size | Entry | Stop | Target | Why | Result | Lesson |
@@ -16,3 +16,5 @@ Every scalp: time (Athens), side, size, entry, stop, target, why (whale read), r
 
 - 21:06: Tier S #2 flipped long BTC (~$13M at 60,510-60,574) and Ninja took profit on 74 BTC at 60,581, so HL #1's stop went to break-even (60,800). Lesson: when the whales you follow start covering, protect the scalp first.
 - HL page warning: the position row has Close links "Limit / Market / Trailing / Reverse"; never click the text "Market" while a position is open (use the form's tab by position or selector).
+
+| 2 | 22 Nov 21:31 | Short BTC | 0.0082 ($498, margin $24.9 of $65.5) | 60,695 | 61,945 (2%) | 58,300 (4%) | trend side (BTC −28% in 50 days), Ninja 2,000+ BTC short; room per the copytest (2% / 4% was the only positive setting) | open: risk −$10.2, target +$19.6 | the form's TP/SL did NOT attach (position showed "-- / --"); set them in the position's TP/SL box. Always read the TP/SL column after a fill. |
