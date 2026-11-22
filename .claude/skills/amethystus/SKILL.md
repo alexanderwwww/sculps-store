@@ -28,3 +28,10 @@ description: amethystus — Alex's pixel-art AI trading office (GBA-era top-down
 - Since build 3 the WHALES desk and CHIEF read the online whale watcher (supercomputer-watcher.gardenbuddystore.workers.dev, see the supercomputer skill), so on-chain whales and wallet scores show online too.
 - Alex: use big leverage (up to the market cap), risk $15 per trade via the stop.
 - Competitor seen by Alex (2026-11-21): Vembit "AI Desk" (vembit.com/bots/desk), the same pixel-office idea; refs 63bf4d66/bd0d7ff2/b4906f7b. Its setup screen: market (FX, gold, silver, oil, NAS100, SPX500, crypto), timeframe 5m/15m/1h, risk per trade 0.1-5%, leverage 1-1000x, max open positions 1-6, daily loss limit that pauses the desk, stop at 1.5x ATR; side panel per worker (CHIEF writes the plan, SIZE sizes every trade, risk 1%), BALANCE. "We do better": real whales, real Kraken execution, Alex's hard limits. Add the same setup panel (market, timeframe, risk/trade, leverage, max positions, daily loss) to the office.
+
+## Trading mode (Alex, 2026-11-22, Athens night)
+- Goal: pass the Kraken Prop eval and get funded. Trading mode on, never stops; the office tab and Kraken tab stay open.
+- Risk $25 per trade (fees in), size up to 80% of "Available to trade" (already leveraged), max 3 trades a day (Athens date), day stop -$75, floor $4,880, Kraken daily loss $150. All markets tradable (`trade: "all"`).
+- Cursor (build 10): risk checks are NOTES, never refusals; it refuses only when badly positioned (wrong side/market/size, TP/SL not showing the meant prices, one position open). Agent line commands: ping, dump, page, prep, type, click, fill, on, trade.
+- First live order from the agent line: Long BTC $492.40 at 60,080, stop 59,479, target 61,282 (1% test).
+- Equity header button is still not read (note only); fix through the online map key `headerMoney` once its exact text is seen.
