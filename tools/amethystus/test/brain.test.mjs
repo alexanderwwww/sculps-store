@@ -18,7 +18,7 @@ test("limits are clamped to Alex's numbers", () => {
   assert.equal(clampLimits({ v: 2, riskUsd: 40, dayStopUsd: 500 }).dayStopUsd, 150); assert.equal(clampLimits({ v: 2, riskUsd: 40 }).riskUsd, 25);
   assert.equal(clampLimits({ v: 2, riskUsd: 2 }).riskUsd, 10);
   assert.equal(clampLimits({ riskUsd: 15, riskMaxUsd: 15 }).riskUsd, 25, "limits saved before 2026-11-22 take the new $25");
-  assert.equal(L0.maxTradesDay, 3); assert.equal(L0.posPct, 80); assert.deepEqual(L0.trade, ["BTC", "SOL", "GOLD"]);
+  assert.equal(L0.maxTradesDay, 3); assert.equal(L0.posPct, 80); assert.equal(L0.trade, "all"); assert.equal(clampLimits({ v: 2, trade: ["BTC", "SOL", "GOLD"] }).trade, "all");
   assert.equal(L0.officeFloor, 4880); assert.equal(L0.dayStopUsd, 75); assert.equal(L0.propFloor, 4850); assert.equal(L0.feePerSide, 0.0004);
 });
 

@@ -179,7 +179,7 @@ function decide() {
     grok: grokFact(S.grok, now),
   };
   // the CHIEF looks at every market the office trades (daily + hot) and takes the first that passes every desk
-  const all = S.markets.concat(S.hot).filter((m) => (S.limits.trade || ["BTC", "SOL", "GOLD"]).includes(m.key)); // Alex: btc sol gold
+  const all = S.markets.concat(S.hot).filter((m) => !Array.isArray(S.limits.trade) || S.limits.trade.includes(m.key)); // "all" = every market (Alex 2026-11-22)
   const cands = all.map((m) => chiefDecide({ office: S.office, market: m.name, base: m.key, price: S.tick[m.key]?.last, pred: S.pred[m.key], band: S.band[m.key],
     flow: desk.flow(m.key, now), news: m.key === sel.key ? S.news : null, grok: grokVote(S.grok, m.key, now), risk, limits: S.limits, equity: view.equity, available: S.account?.available ?? null, nowMs: now }));
   let d = cands.find((c) => c.side !== "none") || cands[all.indexOf(sel)] || cands[0];
