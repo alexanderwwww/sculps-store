@@ -31,3 +31,4 @@ Every scalp: time (Athens), side, size, entry, stop, target, why (whale read), r
 - 22 Nov 23:58 Athens · HL BTC LONG 0.034 @ 60,929 (40x, full margin $52) · TP 61,050 · SL 60,820 · range-low dip, lows 60,860 held · fee 0.93
 - 23 Nov 00:01 Athens · STOPPED: closed 60,807 (stop 60,820 slipped $13) · −$6.01 with fees · balance $46.26. Lesson: entered on the zone touch with no green 5m close; range low broke 4 min later. Rule: HL range-low longs need a 5m candle closing back green first.
 - 23 Nov 01:13 Athens · PAPER TradingView BTC SHORT 1.6032 @ ~60,900 · TP 60,550 · SL 61,120 · call A (lower-high zone, Tier S #2 short at 60,835)
+- 23 Nov 01:13 Athens · PAPER gold SHORT 67 oz @ 3,566.74 · SL moved 3,580→3,573 · TP 3,557.3 (1.5R, ~$420 risk) · BTC paper short stopped earlier (~−$366)

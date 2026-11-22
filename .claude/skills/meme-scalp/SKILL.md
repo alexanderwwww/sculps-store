@@ -39,3 +39,4 @@ only, with 0%-tax coins; the scalp log decides after 30 trades.
    GMGN token page (top 10 holders %, dev holding/sold, bundles/insiders, LP, mint/freeze), live buys vs sells.
 3. **Chart has to be good:** a run, then a pullback that holds, then buyers back. Never the top of the candle.
 4. Size 0.052 SOL, take profit in steps (+10/20/30/40%, let a runner run), fees ~5% round trip in mind. Every trade reported in chat.
+- **Memes, 23 Nov 01:15 (Alex: "if you find only a good meme call early, only then go"):** buy only EARLY in a good meme, never late in the run.
