@@ -113,3 +113,4 @@ need to collect on all these waves" … "only way to gain".
 - **Kraken: Alex trades it himself.** Claude places NO Kraken orders. Advice only, when he asks or when a full setup (level + confirming candle + whale) appears.
 - **Claude's jobs: Hyperliquid scalps and GMGN memes**, real money, one standard: level + confirming 5m close + whale/trend on the same side, with the trend.
 - Positions Alex opens himself are his: never touched unless he says so; Claude watches them and warns near liquidation.
+- **Update 23 Nov, minutes later (Alex: "You can trade Kraken, bro, but let's not do bullshit on Kraken like you did on Hyperliquid … there is more stuff than Bitcoin"):** Claude MAY trade Kraken again, full setup only, never a zone touch. Look across every Kraken Prop market (ETH, SOL, XRP, gold and the rest), not only BTC. His praise: the TradingView paper shorts (DOGE paper ~+$2K) are the model: trend side, patient stops.
