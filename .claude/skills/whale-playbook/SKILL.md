@@ -13,12 +13,17 @@ with the evidence. A habit seen once is a note; seen three times it becomes a ru
 - Takes partial profit into a flush, not at a target: 22 Nov 20:08, covered 74 BTC at 60,581 inside the sweep candle
   (−3.5% of the position), kept the rest. Seen 1×.
 
+- Covers in huge clips INTO a spike: 22 Nov 22:51-22:54 Athens closed ~1,151 BTC short ($70M) at 60,853-60,932 while BTC
+  ran from 60,600 to 60,950 (his own buying drove the green candle Alex called manipulation). Stopped our 40x HL short at
+  60,949. Seen 1×. Read: a Ninja cover spike tends to mark a short-term top; wait for the fade, don't chase it.
+
 ## Tier S #2 (0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00): alt-basket shorter that times BTC
 - Covers shorts into the drop in slices: 22 Nov 19:04–19:14, closed 13 + 20 + 16 + 22 + 86 + 32 BTC short at
   60,918 → 60,764 as BTC fell.
 - Buys the sweep of the lows and flips long: 22 Nov 20:07–20:08, closed 70 BTC short at 60,679, then opened 99 + 106
   BTC long at 60,510–60,552 while the 20:05 candle swept the lows to 60,449; added 11 BTC long at 60,574 at 20:28.
   That is the sweep-fvg pattern done by a whale. Seen 1×.
+- Sells longs into a whale-driven spike: 22 Nov 22:53-22:54 closed 64 BTC long at 60,893-60,933 (bought ~60,510). Seen 1×.
 - Read: when Tier S #2 flips, the drop is probably done for now; protect shorts (move stops to break-even). We did this
   on HL #1 at 21:06.
 
