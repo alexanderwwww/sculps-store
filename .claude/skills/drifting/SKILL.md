@@ -57,3 +57,8 @@ The research (amethystus SKILL.md, "Research verdict") found no rule that beats 
 - Alex 2026-11-22 21:10: "keep trading, you are the brain. Later I do one fresh Kraken so we do it for real and benefit."
   When he says the new Kraken account is bought: read its balance and rules on the page first, then drift it with the
   funded-account rules above (Kraken autopilot via the same pushed line, build 705+), using what the paper log has proven.
+
+## Knowledge the supercomputer reads before every trade (Alex: "always feed knowledge to the supercomputer")
+- whale-playbook/SKILL.md: what each whale does, with evidence. Add every new habit the moment it's seen.
+- sweep-fvg/SKILL.md: the sweep + gap entry, tested: timing only, never the reason.
+- drifting/scalp-log.md: every trade with its why and its lesson.

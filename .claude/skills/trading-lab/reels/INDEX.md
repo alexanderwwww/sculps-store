@@ -10,3 +10,4 @@
 - 2026-11-16 batch: bunjiai, nickafischer, ECC, OpenBB, Paperclip: see 2026-11-16-batch.md
 - Dd28Al4Oz9n · Erick Jablonski · 15m two-candle open range, opposite-side stop, 1:1, exit if entry candle closes back inside · untested
 - orb-retest-1to3 · pasted transcript · NY 15m opening range, break, 1m retest + rejection, stop 20-25 NQ points, 1:3 · untested, backtest queued 2026-11-22
+- 2026-11-22 algovistra-sweep-fvg.md — sweep + FVG retest. Tested with fees: not an edge alone; timing tool only (skill sweep-fvg).
