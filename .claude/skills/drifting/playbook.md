@@ -40,3 +40,7 @@
 - Round trip cost on a meme ≈ GMGN fee ~1% in + ~1% out + token tax (MCAT 1%/1%) + priority/MEV fees ≈ 4-5% of the size.
 - So a scalp only pays above ~+6%: target +10% (≈ +5% net), stop −8% (≈ −12% net). Sell 100% at the target, then move
   to the next coin that is moving; no bags, no averaging down.
+
+## Alex's top signal (22 Nov 23:45): "when we see the top of BTC, we're gonna see a long red candle"
+- The short only comes after a long red 5m candle at the high: body ≥ 2.5x the last hour's average (≥ $120 on BTC), close in
+  its lower third, made within $40 of the 1h high. Stop above that candle's high; take profit in steps.
