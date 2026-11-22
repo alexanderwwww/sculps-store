@@ -1,0 +1,23 @@
+# The playbook: one strategy, four places (22 Nov 2026, Alex: "build strategy and trade on all")
+
+## Read first, every time (2 minutes, no tokens wasted)
+1. Side: the 7-day trend (down since early Nov: BTC −28% in 50 days) and where Ninja / Tier S sit (whale-playbook).
+2. Levels: last swing highs above (resistance), last sweep lows below (support), the whale entries. Draw them; the
+   size comes from the distance to the stop level (size = risk ÷ distance).
+3. Only trade AT a level: short into resistance in a downtrend, long a sweep of support that snaps back (sweep-fvg),
+   never in the middle of the range.
+4. Exits are on the exchange the moment the order fills (TP and SL), read back from the position row.
+
+## Per place
+| Place | Money | Risk per trade | Size | When |
+|---|---|---|---|---|
+| Kraken Prop eval ($5,000) | real eval: dies at $4,850 total | $50-70 | ~$10-12K notional, stop past the level | only the best level of the day; armed orders fire at the level; confirmed from Positions |
+| Hyperliquid (~$65) | real, his scalping mode | ~$10 | full margin, 40x | both sides, quick ~0.8% target, ~0.4% stop inside liquidation |
+| TradingView paper | paper | ~$300-500 | 5-40% balance | training: every idea first, logged with its lesson |
+| GMGN (0.5-1 SOL) | real, memes | part of 0.5 SOL | Instant Trade presets | chart play: momentum after a held dip, sell half at +30%, rest on the first sharp drop, hard exit under the bounce low; holders/dev checked first |
+
+## Levels on 22 Nov 2026, 22:20 Athens (BTC ~60,700)
+- Resistance 60,915-61,250 (Ninja's 500 BTC short at 60,914; the 19:00 drop started at 61,244).
+- Support 60,450 (20:05 sweep low, Tier S #2 bought 205 BTC there), then 59,500, then 58,739 (12h low).
+- Armed: Kraken short 0.2 BTC at 61,150, stop 61,450, target 60,450 (cancel if 60,300 comes first).
+- Open: HL short 0.0422 @60,692 (TP 60,200 / SL 60,930); paper BTC/SOL/ETH/XRP/DOGE shorts.
