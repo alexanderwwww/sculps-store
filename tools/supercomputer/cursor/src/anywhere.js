@@ -47,7 +47,9 @@ async function glide(e, label) {
   try { await u.moveTo(x, y); if (label) u.say(label); } catch {}
 }
 async function run(c) {
-  if (c.type === "ping") { const u = ui(); return { ok: true, build: BUILD, host: HOST, url: location.pathname + location.search, cursor: !!u }; }
+  if (c.type === "ping") { const u = ui(); const cs = u && getComputedStyle(u.cur); return { ok: true, build: BUILD, host: HOST, url: location.pathname + location.search, cursor: !!u, seen: !!cs && +cs.opacity > 0.9 && !/grayscale/.test(cs.filter), tabInFront: !document.hidden }; }
+  if (c.type === "go") { const to = new URL(String(c.url || ""), location.href); setTimeout(() => location.assign(to.href), 400); return { going: to.href }; } // any page, same tab
+  if (c.type === "key") { const t = document.activeElement || document.body; for (const type of ["keydown", "keyup"]) t.dispatchEvent(new KeyboardEvent(type, { key: c.key || "Escape", code: c.key || "Escape", bubbles: true, cancelable: true })); return { key: c.key || "Escape", on: describe(t) }; }
   if (c.type === "controls") return { url: location.pathname, controls: controls(+c.max || 250) };
   if (c.type === "query") return { url: location.pathname, els: [...document.querySelectorAll(c.selector || "input")].slice(0, +c.max || 40).map(describe) };
   if (c.type === "click") {
@@ -67,8 +69,7 @@ async function run(c) {
 }
 
 // Alex: "the widget will be available everywhere … you will be able to drift everywhere". The whale cards and the mini bar
-// show on every page; the agent line (click/fill) only answers on the trading sites, so no other page can be driven.
-const TRADING = ["www.tradingview.com", "app.hyperliquid.xyz"];
+// show on every page, and the same agent line answers on every tab (build 702+).
 function miniBar() {
   const h = document.createElement("div"); h.id = "sc-mini"; document.documentElement.appendChild(h);
   const r = h.attachShadow({ mode: "open" });
@@ -76,14 +77,14 @@ function miniBar() {
   r.querySelector(".x").addEventListener("click", () => { h.remove(); try { localStorage.setItem("sc-mini-hidden", "1"); } catch {} });
   try { if (localStorage.getItem("sc-mini-hidden") === "1") h.remove(); } catch {}
 }
-let SIG = null;
+let SIG = null; const DONE = new Set();
 if (!window.__scAnywhere && window.top === window) {
   window.__scAnywhere = true;
   try { SIG = startSignals(); } catch {}
   try { miniBar(); } catch {}
   setInterval(async () => { // the same line on every tab (Alex: "the same cursor works on every tab and you just command it")
     try {
-      const c = await (await fetch(`${AGENT}/next?host=${encodeURIComponent(HOST)}&build=${BUILD}`)).json(); if (!c) return;
+      const c = await (await fetch(`${AGENT}/next?host=${encodeURIComponent(HOST)}&build=${BUILD}`)).json(); if (!c || DONE.has(c.id)) return; DONE.add(c.id); // each command runs once
       let out; try { out = await run(c); } catch (e) { out = { error: String((e && e.message) || e) }; }
       await fetch(`${AGENT}/result`, { method: "POST", body: JSON.stringify({ id: c.id, type: c.type, host: HOST, ...out }) });
     } catch {}

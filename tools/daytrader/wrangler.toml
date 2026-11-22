@@ -18,3 +18,11 @@ new_sqlite_classes = ["Store"]
 
 [triggers]
 crons = ["* * * * *"]
+
+[[durable_objects.bindings]]
+name = "LINE"
+class_name = "Line"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Line"]

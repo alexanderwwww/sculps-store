@@ -108,19 +108,27 @@ export class Overlay {
     if (this.pillAt) this.layoutPill();
   }
   // glide to (x,y) along a soft curve; resolves early (rejects) on halt
+  // Chrome stops animation frames in a tab that is not in front, so a glide waiting on them never ended there and every
+  // command after it froze until Alex looked at the tab (2026-11-22, Hyperliquid). In a hidden tab the cursor jumps; and a
+  // glide always ends by its own clock even if frames stop half-way.
   moveTo(x, y, { ms, isHalted } = {}) {
     const from = { ...this.pos }; const d = Math.hypot(x - from.x, y - from.y);
     const dur = ms ?? Math.min(900, 260 + d * 0.9); const bend = Math.min(60, d * 0.18);
     const nx = -(y - from.y) / (d || 1), ny = (x - from.x) / (d || 1);
-    this.cur.classList.remove("hidden"); this.showTrail(from, { x, y });
+    this.cur.classList.remove("hidden");
+    if (typeof document !== "undefined" && document.hidden) { if (isHalted && isHalted()) return Promise.reject(Object.assign(new Error("halted"), { halted: true })); this.pos = { x, y }; this.place(this.pos); return Promise.resolve(); }
+    this.showTrail(from, { x, y });
     return new Promise((res, rej) => {
-      const t0 = performance.now();
+      const t0 = performance.now(); let done = false;
+      const end = (err) => { if (done) return; done = true; clearTimeout(guard); this.trail.classList.remove("on"); if (err) return rej(err); this.pos = { x, y }; this.place(this.pos); res(); };
+      const halted = () => isHalted && isHalted() && end(Object.assign(new Error("halted"), { halted: true }));
+      const guard = setTimeout(() => { if (!halted()) end(); }, dur + 400);
       const f = (t) => {
-        if (isHalted && isHalted()) { this.trail.classList.remove("on"); return rej(Object.assign(new Error("halted"), { halted: true })); }
+        if (done || halted()) return;
         const k = Math.min(1, (t - t0) / dur); const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
         const arc = Math.sin(Math.PI * e) * bend;
         this.pos = { x: from.x + (x - from.x) * e + nx * arc, y: from.y + (y - from.y) * e + ny * arc }; this.place(this.pos);
-        if (k < 1) requestAnimationFrame(f); else { setTimeout(() => this.trail.classList.remove("on"), 120); res(); }
+        if (k < 1) requestAnimationFrame(f); else setTimeout(() => end(), 120);
       };
       requestAnimationFrame(f);
     });

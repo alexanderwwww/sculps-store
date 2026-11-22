@@ -191,6 +191,33 @@ export class Store {
     return new Response("{}", { status: 400 });
   }
 }
+// The agent line (Alex 2026-11-22: "no bugs, fix all, sharp machine"). Its own Durable Object, so every step is atomic:
+// a command is delivered once, to the newest build of the right host, and never late (older than its ttl, default 30 s,
+// it is dropped). Before this the queue was read-modify-written from several requests and commands were lost.
+// A running Durable Object keeps its old code after a deploy (proven 2026-11-22: the Store and this Line both answered with
+// the previous code for minutes after wrangler deploy, because the tabs poll every 2 s and the object never goes idle).
+// So each code change bumps LINE_VER, and the line lives in the object named for that version: new code, fresh object.
+const LINE_VER = 4;
+export class Line {
+  constructor(state) { this.st = state.storage; }
+  async j(k, d) { const v = await this.st.get(k); return v === undefined ? d : v; }
+  async fetch(req) {
+    const { op, host, build, val } = await req.json(), now = Date.now();
+    if (op === "ver") return Response.json({ ver: LINE_VER });
+    if (op === "push") { const q = await this.j("q", []); q.push(val); await this.st.put("q", q.slice(-50)); return Response.json({ ok: true }); }
+    if (op === "next") {
+      const mx = await this.j("max:" + host, { build: 0, at: 0 }), stale = now - mx.at > 120e3;
+      if (build < mx.build && !stale) return Response.json({ c: null, older: true });
+      await this.st.put("max:" + host, { build: stale ? build : Math.max(build, mx.build), at: now }); await this.st.put("seen:" + host, now);
+      const q = await this.j("q", []), live = q.filter((c) => now - c.at < (c.ttl || 30) * 1000), i = live.findIndex((c) => c.host === host);
+      const c = i >= 0 ? live.splice(i, 1)[0] : null; if (c || live.length !== q.length) await this.st.put("q", live);
+      return Response.json({ c });
+    }
+    if (op === "result") { const r = await this.j("r", []); r.unshift(val); await this.st.put("r", r.slice(0, 40)); return Response.json({ ok: true }); }
+    if (op === "results") return Response.json({ results: await this.j("r", []), seen: await this.j("seen:pro.kraken.com", 0), seenTV: await this.j("seen:www.tradingview.com", 0), seenHL: await this.j("seen:app.hyperliquid.xyz", 0) });
+    return Response.json({ error: "unknown op " + op }, { status: 400 });
+  }
+}
 function kv(env) {
   const stub = env.STORE.get(env.STORE.idFromName("main"));
   const call = b => stub.fetch("https://store/", { method: "POST", body: JSON.stringify(b) }).then(r => r.json());
@@ -213,18 +240,13 @@ export default {
     if (u.pathname === "/api/five") return json((await env.KV.get("five3","json"))||{});
     if (u.pathname.startsWith("/agent/")) { const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "content-type": "application/json" };
       if (req.method === "OPTIONS") return new Response(null, { headers: cors });
-      const q = (await env.KV.get("agentq", "json")) || [], res = (await env.KV.get("agentr", "json")) || [];
-      if (u.pathname === "/agent/cmd" && req.method === "POST") { const c = { id: Date.now().toString(36), ...JSON.parse(await req.text()) }; q.push(c); await env.KV.put("agentq", JSON.stringify(q.slice(-20))); return new Response(JSON.stringify(c), { headers: cors }); }
-      if (u.pathname === "/agent/next") { const host = u.searchParams.get("host") || "pro.kraken.com", build = +u.searchParams.get("build") || 0;
-        // Only the newest copy answers (Alex 2026-11-22: an old build left installed kept taking commands): a poller older
-        // than the newest build seen for this host in the last 2 minutes gets nothing.
-        const mk = `agentmax:${host}`, mx = (await env.KV.get(mk, "json")) || { build: 0, at: 0 };
-        if (build >= mx.build || Date.now() - mx.at > 120e3) await env.KV.put(mk, JSON.stringify({ build: Math.max(build, Date.now() - mx.at > 120e3 ? 0 : mx.build), at: Date.now() }));
-        else return new Response("null", { headers: cors });
-        await env.KV.put(host === "pro.kraken.com" ? "agentseen" : `agentseen:${host}`, String(Date.now()));
-        const i = q.findIndex(x => (x.host || "pro.kraken.com") === host); const c = i >= 0 ? q.splice(i, 1)[0] : null; if (c) await env.KV.put("agentq", JSON.stringify(q)); return new Response(JSON.stringify(c), { headers: cors }); }
-      if (u.pathname === "/agent/result" && req.method === "POST") { res.unshift({ at: Date.now(), ...JSON.parse(await req.text()) }); await env.KV.put("agentr", JSON.stringify(res.slice(0, 20))); return new Response("{}", { headers: cors }); }
-      if (u.pathname === "/agent/results") return new Response(JSON.stringify({ seen: +(await env.KV.get("agentseen")) || 0, seenTV: +(await env.KV.get("agentseen:www.tradingview.com")) || 0, seenHL: +(await env.KV.get("agentseen:app.hyperliquid.xyz")) || 0, results: res }), { headers: cors });
+      const line = env0.LINE.get(env0.LINE.idFromName("line-" + LINE_VER)), L = (b) => line.fetch("https://line/", { method: "POST", body: JSON.stringify(b) }).then((r) => r.json());
+      const out = (d) => new Response(JSON.stringify(d), { headers: cors });
+      if (u.pathname === "/agent/cmd" && req.method === "POST") { const c = { ...JSON.parse(await req.text()), id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), at: Date.now() }; c.host = c.host || "pro.kraken.com"; await L({ op: "push", val: c }); return out(c); }
+      if (u.pathname === "/agent/next") { const { c } = await L({ op: "next", host: u.searchParams.get("host") || "pro.kraken.com", build: +u.searchParams.get("build") || 0 }); return out(c); }
+      if (u.pathname === "/agent/result" && req.method === "POST") { await L({ op: "result", val: { at: Date.now(), ...JSON.parse(await req.text()) } }); return out({}); }
+      if (u.pathname === "/agent/results") return out(await L({ op: "results" }));
+      if (u.pathname === "/agent/ver") return out(await L({ op: "ver" }));
       return new Response("{}", { status: 404, headers: cors }); }
     // Armed orders for the office (Alex 2026-11-22: "set it at 62" / "lets try"). The office polls, fires once when the
     // price condition is met, and reports back. Open CORS (rule 34).

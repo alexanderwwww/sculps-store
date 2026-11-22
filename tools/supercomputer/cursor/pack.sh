@@ -9,7 +9,7 @@ fail() { printf 'FAIL  %s\n' "$1" >&2; exit 1; }
 ok() { printf '  ok  %s\n' "$1"; }
 export CU_BUILD="${CU_BUILD:-1}"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
-( cd "$HERE" && node --test test/unit.test.mjs >"$T/unit.log" 2>&1 ) || { cat "$T/unit.log"; fail "unit tests"; }
+( cd "$HERE" && node --test test/unit.test.mjs test/glide.test.mjs >"$T/unit.log" 2>&1 ) || { cat "$T/unit.log"; fail "unit tests"; }
 ok "unit tests (guard refusals, parsers, contract): $(grep -E '^# pass' "$T/unit.log")"
 if [ "${REAL:-0}" = 1 ]; then ( cd "$HERE" && node test/real-probe.mjs "$HERE/proof" >"$T/real.log" 2>&1 ) || { cat "$T/real.log"; fail "real pro.kraken.com proof"; }; ok "real pro.kraken.com (signed out): $(grep -c '^  ok' "$T/real.log") checks"; fi
 node "$HERE/build.mjs" "$T/test-ext" --test >/dev/null || fail "test build"
