@@ -20,7 +20,8 @@ positive on ES, gold and BTC, but on 6–7 trades only: not proven. So it runs e
 result is logged below until 20+ trades decide it.
 
 ## Daily routine (scheduled weekdays 16:46 Athens)
-1. `python3 .claude/skills/crt-945/today.py PF_XBTUSD PF_XAUUSD` (Kraken's own candles). `call` null = no trade today, say why.
+0. `python3 .claude/skills/crt-945/hours.py` (today's busiest hours) and look at the TradingView chart of BTC, ETH, SOL, gold.
+1. `python3 .claude/skills/crt-945/today.py PF_XBTUSD PF_ETHUSD PF_SOLUSD PF_XAUUSD` (Kraken's own candles). `call` null = no trade today, say why.
 2. A call: paper trade it on TradingView at once (same entry/stop/target), and send Alex the Kraken call in chat:
    side, entry, stop, target, R, size = his risk room ÷ stop distance. Kraken is Alex's (he places it himself).
 3. Win or stop, nothing in between, no moving the stop. One trade per day, then done.
@@ -29,3 +30,12 @@ result is logged below until 20+ trades decide it.
 ## Results log
 | date | market | side | R |
 |---|---|---|---|
+
+## When everybody trades (hours.py, last 30 days, average 1h range by Athens hour; rerun daily, it is live data)
+Measured 23 Nov 2026:
+- **BTC, ETH, SOL: 16:00–18:00 Athens is the big window** (US stock open, 09:30 New York = 16:30 Athens). 17:00 moves 2.5–3× the
+  quiet hours. Next: 04:00–05:00 (Asia). Quietest: 12:00.
+- **Gold: 15:00–17:00 Athens** (US data at 08:30 New York = 15:30 Athens, then the open), and 03:00 (Asia). Dead at 00:00.
+- So the one daily trade sits at 16:46 Athens, inside the window. Outside it, moves are small and fees eat them.
+Kraken (Alex, 23 Nov): "you have to know when to enter. You're gonna observe the chart from TradingView." Read the TradingView
+chart (BTC, SOL, ETH, gold) before the window and give the call; Alex places it.
