@@ -33,6 +33,11 @@ export function unitNear(input) {
   }
   return null;
 }
+// Market orders have no price field: Kraken shows "Market price ≈ 60,183.3" in the form
+export function marketPrice(f) {
+  const m = txt(f).match(/market price\s*(?:usd)?\s*[≈~]?\s*([\d,]+(?:\.\d+)?)/i);
+  return m ? num(m[1]) : null;
+}
 // smallest visible clickable whose own text matches
 export function byText(root, re) {
   return [...root.querySelectorAll('button, [role="tab"], [role="button"], a, label')].filter((b) => visible(b) && re.test(txt(b))).sort((a, b) => txt(a).length - txt(b).length)[0] || null;
@@ -50,7 +55,7 @@ export function inputNear(root, re) {
 // compact outline of the order form area, for the report Alex never has to read
 export function outline(doc = document, max = 9000) {
   const sub = [...doc.querySelectorAll('button, [role="button"]')].find((b) => /^(long|short) \((buy|sell)\)/i.test(txt(b)));
-  let root = sub; for (let i = 0; root && i < 7; i++) root = root.parentElement;
+  let root = orderForm(doc); if (!root) { root = sub; for (let i = 0; root && i < 7; i++) root = root.parentElement; }
   root = root || doc.body; const out = [];
   const walk = (n, d) => { if (out.join("\n").length > max || d > 14) return;
     const a = (k) => n.getAttribute && n.getAttribute(k);
@@ -113,7 +118,7 @@ export function readForm(doc = document, loc = location) {
     orderType: sel(E.market) ? "market" : sel(E.limit) ? "limit" : null,
     qty: E.qty ? num(E.qty.value) : null,
     qtyUnit: qtyUnit(txt(E.qtyLabel)) || unitNear(E.qty),
-    price: E.price ? num(E.price.value) : null,
+    price: E.price ? num(E.price.value) : marketPrice(E.form),
     tpsl: !!(E.tpslBox && E.tpslBox.checked),
     tpslMode: E.tpslMode ? txt(E.tpslMode) : null,
     tp: E.tp ? num(E.tp.value) : null,

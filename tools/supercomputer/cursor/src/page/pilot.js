@@ -75,7 +75,7 @@ export function makePilot({ ui, send, store, limits: lim, nowMs = () => Date.now
     const unit = (f.qtyUnit || "").toUpperCase();
     let qtyText;
     if (unit === base || (unit === "XBT" && base === "BTC") || (base === "GOLD" && /^(XAU|OZ)$/.test(unit))) qtyText = fmtIn(E.qty, d.size, true);
-    else if (unit === "USD" && f.price > 0) qtyText = (Math.floor(d.size * f.price * 100) / 100).toFixed(2);
+    else if (unit === "USD" && (f.price > 0 || d.refPrice > 0)) { if (!(f.price > 0)) f.price = d.refPrice; qtyText = (Math.floor(d.size * f.price * 100) / 100).toFixed(2); }
     else return refuse(d, [`quantity is in ${unit || "unknown units"}`]);
     await go(E.qty, `<span class="dot"></span>${fmtNum(+qtyText, 8)} ${unit}`); setValue(E.qty, qtyText); await wait(250, P.isHalted);
     E = els(doc);
