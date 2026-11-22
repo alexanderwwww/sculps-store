@@ -56,3 +56,12 @@ description: amethystus — Alex's pixel-art AI trading office (GBA-era top-down
 - Own money ($500, his broker): sell limit 62,000, isolated 10x, stop 67,000, take profit 32,800 (~ -$400 / +$2,350). Pyramid: second $500 at 10x when BTC breaks 55,000, its stop 61,000; then move the first stop to 62,000.
 - Then: $100K Kraken Prop with the first payout, same trade at $3,000 risk.
 - Later: the long at the bottom zone ($28-33K, spring 2027), armed the same way when Alex says it is time.
+
+## v2: three rooms, Alex and Perla (Alex, 2026-11-22; build 4, not deployed yet)
+- Alex's v2 art is the look (refs/v2, ChatGPT): Chrome Hearts gothic office (eagles, long-haired CHIEF), RADAR room, his purple house at Christmas, ALEX + PERLA sprites. `art/build-art-v2.py` cuts it all into `art/v2/` (rooms at 768x512).
+- "Make it full screen": ALL THREE ROOMS AT ONCE, no switcher (Alex changed the switcher idea). Computer: OFFICE big left, RADAR over HOME right, radar board + home panel under the office. Phone: rooms stacked, page scrolls.
+- ALEX is the CHIEF. Only he and PERLA move between rooms (door to door); the 7 workers stay at their desks (and still walk notes to the CHIEF's desk). Chief chair is empty while Alex is away. He smokes at his desk a few seconds every minute or two.
+- Free will is a clock-seeded schedule (world.js), so every screen (Alex's, Perla's phone) shows the same thing. No kid, no dog.
+- Alex's final answer: PLAYABLE for both. Buttons on both screens: CUDDLE, ORDER FOOD (in-game courier, never a real order), NAP, SLEEP (bedroom dims), KISS, MOVIES; Perla's link `?who=perla` adds MAKEUP, SKINCARE. A button while Alex is at work makes him walk home first. The other screen gets a toast + chime. Queue: daytrader `POST /house/action`, `GET /house/events?after=` (visual only, never touches trading).
+- RADAR screens = live data drawn in code, no whale icons: daytrader `/bigpositions` (top 100 Hyperliquid accounts by value, 20 read a minute, flows = $2M+ moves) + `/insiders`. The board under the office says it in words.
+- Screenshots and what each room does: tools/amethystus/STATUS.md, shots/v2.
