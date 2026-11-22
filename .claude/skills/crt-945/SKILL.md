@@ -41,3 +41,16 @@ Measured 23 Nov 2026:
 - So the one daily trade sits at 16:46 Athens, inside the window. Outside it, moves are small and fees eat them.
 Kraken (Alex, 23 Nov): "you have to know when to enter. You're gonna observe the chart from TradingView." Read the TradingView
 chart (BTC, SOL, ETH, gold) before the window and give the call; Alex places it.
+
+## The 1,000+ test (big.py, 23 Nov 2026): REAL candles, BTC/ETH/SOL 5m, Jan 2022 – Oct 2026, 1,766 days each
+| version | trades | win | avg per trade |
+|---|---|---|---|
+| reel, no close-inside rule | 2,778 | 34% | heavily negative (tiny stops) |
+| **Alex's: 9:45 close back inside** | **1,267** | 45% | **−0.22R** after Kraken fees, **−0.02R with zero fees** |
+| + wider stop (10% of range) | 1,267 | 47% | −0.19R |
+| target capped 1R / 1.5R / 2R | 1,267 | 54/49/47% | −0.21R each |
+Every year negative except 2022 (+0.02R). The short 19-day test that looked good (+0.79R on BTC) was luck of a small sample.
+Verdict: on crypto this setup has no edge even before fees. It stays PAPER ONLY on TradingView (the daily 16:46 run logs it);
+no real money on it unless the live log proves otherwise. Gold is not in the long test yet (no free 5m gold archive here).
+Why real history and not "1,000 hypothetical charts": a made-up random chart has no market behaviour in it, so every rule
+scores zero minus fees there. Only real candles can show whether the 9:45 move exists.
