@@ -30,3 +30,8 @@
   sharp red candle; hard exit at −15% or under the bounce low. No holding bags.
 - Filters before a buy: not a copied ticker, top-10 holders < ~30%, dev not dumping, liquidity real, age > 15 min.
 - Every trade logged in scalp-log.md (GMGN section) with the lesson.
+
+## Alex 22 Nov 23:40: "Kraken is the most important … only good positions, don't risk a lot because we already risk with the size; when you move you must be sure … gather more whales and observe more … GMGN: scalp, make money slowly, it's online all the time so it's worth it."
+- Kraken: the size is the risk, so the stop is tight and the setup is A+ (level + confirming candle + whale on the same side).
+- Whales: keep adding wallets to the radar (Tier list, insiders) and logging habits in whale-playbook; the learner scores them.
+- GMGN: small, steady scalps; the edge is being online all the time, not size.
