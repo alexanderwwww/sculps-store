@@ -10,6 +10,9 @@ import { setValue, press, pressTab, center, wait, until, Halted } from "./hands.
 
 const decimalsOf = (step) => { const s = String(step || ""); if (/e-(\d+)/i.test(s)) return +s.match(/e-(\d+)/i)[1]; const i = s.indexOf("."); return i < 0 ? 0 : s.length - i - 1; };
 const roundDown = (v, d) => Math.floor(v * 10 ** d + 1e-9) / 10 ** d;
+// sizes round DOWN, leaving room for fees and the price moving, so 100% of Available never exceeds it
+const ROOM = 1 - 2 * 0.0004 - 0.001;
+const sig4down = (x) => { if (!(x > 0)) return 0; const e = Math.floor(Math.log10(x)) - 3; return +(Math.floor(x / 10 ** e + 1e-9) * 10 ** e).toPrecision(12); };
 const fmtIn = (el, v, down = false) => { const d = Math.min(10, decimalsOf(el && el.getAttribute("step"))); const x = down ? roundDown(v, d) : +v.toFixed(d); return x.toFixed(d).replace(/\.?0+$/, "") || "0"; };
 const sideWord = (s) => (s === "buy" ? "Long" : "Short");
 const opensOf = (o) => (Array.isArray(o) ? o : o ? [o] : []); // older builds stored one open position, not a list
@@ -84,9 +87,9 @@ export function makePilot({ ui, send, store, limits: lim, nowMs = () => Date.now
     let f = readForm(doc, loc);
     const unit = (f.qtyUnit || "").toUpperCase();
     // TEST orders from the office: size = pct% of Kraken's own "Available to trade" (Alex: "use 1% from the bar")
-    if (d.pct > 0) { const av = readAccount(doc).available, px = f.price || d.refPrice; if (!(av > 0) || !(px > 0)) return refuse(d, ["cannot read Available to trade for the 1% test"]); d.size = +((av * d.pct / 100) / px).toPrecision(4); if (unit !== "USD") d.size = +fmtIn(E.qty, d.size, true); }
+    if (d.pct > 0) { const av = readAccount(doc).available, px = f.price || d.refPrice; if (!(av > 0) || !(px > 0)) return refuse(d, ["cannot read Available to trade for the % size"]); d.size = sig4down((av * Math.min(d.pct, 100) / 100 * ROOM) / px); }
     let qtyText;
-    if (unit === base || (unit === "XBT" && base === "BTC") || (base === "GOLD" && /^(XAU|OZ)$/.test(unit))) qtyText = fmtIn(E.qty, d.size, true);
+    if (unit === base || (unit === "XBT" && base === "BTC") || (base === "GOLD" && /^(XAU|OZ)$/.test(unit))) { qtyText = fmtIn(E.qty, d.size, true); d.size = +qtyText; if (!(d.size > 0)) return refuse(d, ["size rounds to 0 at this market's step"]); }
     else if (unit === "USD" && (f.price > 0 || d.refPrice > 0)) { if (!(f.price > 0)) f.price = d.refPrice; qtyText = (Math.floor(d.size * f.price * 100) / 100).toFixed(2); }
     else return refuse(d, [`quantity is in ${unit || "unknown units"}`]);
     await go(E.qty, `<span class="dot"></span>${fmtNum(+qtyText, 8)} ${unit}`); setValue(E.qty, qtyText); await wait(250, P.isHalted);
@@ -102,9 +105,10 @@ export function makePilot({ ui, send, store, limits: lim, nowMs = () => Date.now
     // Kraken reformats as you type; read every field back and re-type until it shows exactly what was meant (max 3)
     for (let i = 0; i < 3; i++) { E = els(doc); const want = [[E.tp, +fmtIn(E.tp, d.target)], [E.sl, +fmtIn(E.sl, d.stop)]].filter(([el, v]) => el && Math.abs(num(el.value) - v) > 1e-9);
       if (!want.length) break; for (const [el, v] of want) { setValue(el, String(v)); await wait(400, P.isHalted); } }
+    E = els(doc); if (E.qty && Math.abs(num(E.qty.value) - +qtyText) > 1e-12) { setValue(E.qty, qtyText); await wait(300, P.isHalted); } // the quantity can drift while a price ticks
 
     // read back what KRAKEN shows, then the guard
-    const ctx = () => ({ state: P.state, inFlightId: P.inFlight, positions: positionsState(doc), nowMs: nowMs() });
+    const ctx = () => ({ state: P.state, inFlightId: P.inFlight, positions: positionsState(doc), nowMs: nowMs(), open: opensOf(P.open) });
     f = readForm(doc, loc); let acct = readAccount(doc); let g = checkOrder(d, f, acct, P.limits, { ...ctx(), phase: "fill" });
     if (!g.ok) return refuse(d, g.reasons);
     E = els(doc);
@@ -131,6 +135,11 @@ export function makePilot({ ui, send, store, limits: lim, nowMs = () => Date.now
       }
       await go(okBtn); press(okBtn);
     }
+    // Kraken answers a bad order with a message under the form (22 Nov 2026: "Quantity exceeds available to trade" was
+    // reported as sent). Read it: a rejection is a refusal, never "placed".
+    const rejected = () => [...doc.querySelectorAll('[role="alert"],[role="status"],[class*="toast" i],[class*="error" i]')].map(textOf).find((t) => /exceed|insufficient|reject|not enough|failed|invalid|should be (higher|lower)/i.test(t || ""));
+    const why = await until(() => rejected(), 2500, () => false, 150);
+    if (why) { P.pending = null; store.setPending(null); return refuse(d, [`Kraken rejected it: ${why.slice(0, 140)}`]); }
     ui.say(`<span class="dot"></span>sent · waiting for the fill`);
     return { orderId: `${d.id}-k${nowMs().toString(36)}`, placed: true, numbers: g.numbers };
   }
@@ -149,7 +158,7 @@ export function makePilot({ ui, send, store, limits: lim, nowMs = () => Date.now
         P.open = opensOf(P.open).concat({ decisionId: pd.decision.id, market: pd.decision.market, base: pd.base, side: want, size: p.size, entry: price, upnl: p.upnl ?? 0, stop: pd.decision.stop, target: pd.decision.target });
         P.pending = null; P.inFlight = null; store.setPending(null); store.setOpen(P.open);
         ui.say(`<span class="ok">✓</span>Filled <span class="m">·</span> ${fmtNum(p.size, 8)} ${pd.base}`, { kind: "long" });
-      } else if (nowMs() - pd.at > 30000) {
+      } else if (list && nowMs() - pd.at > 30000) { // only time out when the Positions table was actually readable
         report("error", { message: `no ${want} ${pd.base} position seen 30s after pressing ${sideWord(pd.decision.side)} (${pd.decision.id})` });
         P.pending = null; P.inFlight = null; store.setPending(null);
         ui.say(`<span class="r">No fill seen</span> <span class="m">· check Kraken</span>`, { kind: "bad" });
@@ -187,9 +196,11 @@ export function makePilot({ ui, send, store, limits: lim, nowMs = () => Date.now
   }
 
   async function run(d) {
-    if (P.state !== "RUNNING" || P.inFlight || P.pending) return null;
+    if (P.pending && nowMs() - P.pending.at > 30000) { P.pending = null; store.setPending(null); } // never stuck on an order that never filled
+    if (P.state !== "RUNNING") return null;
+    if (P.inFlight || P.pending) return { orderId: null, placed: false, busy: P.pending ? `waiting for the fill of ${P.pending.decision.id}` : `order ${P.inFlight} in flight` };
     if (d.side === "none") { ui.say(`<span class="dot"></span>watching whales`); return null; }
-    if (nowMs() - (P.refusedAt[`${d.market}|${d.side}`] || 0) < 60000) return null;
+    if (!d.agent && nowMs() - (P.refusedAt[`${d.market}|${d.side}`] || 0) < 60000) return null; // Claude's own retries are not held back
     P.inFlight = d.id; P.halted = false;
     try {
       const r = await placeOrder(d);

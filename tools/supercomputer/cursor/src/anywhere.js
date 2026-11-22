@@ -20,14 +20,45 @@ function describe(e) {
   return { tag: e.tagName.toLowerCase(), text: txt(e).slice(0, 160), href: e.getAttribute("href") || undefined, aria: e.getAttribute("aria-label"), role: e.getAttribute("role"), testid: e.getAttribute("data-name") || e.getAttribute("data-testid"), value: "value" in e ? String(e.value).slice(0, 60) : undefined, checked: e.type === "checkbox" ? e.checked : undefined, rect: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)] };
 }
 const visible = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+// really shown to a person: has a size, not hidden or see-through, and (onScreen) inside the window and not covered
+function shown(e, onScreen = true) {
+  const r = e.getBoundingClientRect(); if (!r.width || !r.height) return false;
+  const st = getComputedStyle(e); if (st.visibility !== "visible" || +st.opacity < 0.05) return false;
+  if (!onScreen) return true;
+  if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return false;
+  const h = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)));
+  return !!h && (h === e || e.contains(h) || h.contains(e));
+}
+const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
 // buttons, tabs, toggles and inputs on screen: what the line can see and use (rule 12: read the page, never guess)
 function controls(max = 250) {
   return [...document.querySelectorAll('button,[role="button"],[role="tab"],[role="switch"],[role="checkbox"],input,select,label')].filter(visible).slice(0, max).map(describe);
 }
-function findByText(t) {
-  const want = String(t || "").replace(/\s+/g, " ").trim().toLowerCase();
-  const all = [...document.querySelectorAll('button,[role="button"],[role="tab"],[role="switch"],[role="option"],[role="menuitem"],label,a,span,div')].filter(visible);
-  return all.find((e) => txt(e).toLowerCase() === want && e.children.length <= 3) || all.find((e) => txt(e).toLowerCase().startsWith(want) && e.children.length <= 3) || null;
+// By words: the EXACT text only, the innermost element only, really shown, and never a guess between two: if the words
+// match more than one control the click is refused (GMGN has many "Buy", Hyperliquid's position row has a "Market" close).
+const CLICKABLE = 'button,[role="button"],[role="tab"],[role="switch"],[role="option"],[role="menuitem"],label,a,span,div';
+function findByText(t, within) {
+  const want = String(t || "").replace(/\s+/g, " ").trim().toLowerCase(), root = within ? document.querySelector(within) : document;
+  if (!root) throw new Error(`no "${within}" on the page`);
+  const hits = [...root.querySelectorAll(CLICKABLE)].filter((e) => txt(e).toLowerCase() === want).filter((e, _, a) => !a.some((o) => o !== e && e.contains(o))).filter((e) => shown(e));
+  if (hits.length > 1) throw new Error(`"${t}" matches ${hits.length} controls on the page: give a selector, a point or "within"`);
+  return hits[0] || null;
+}
+// a click inside a list row or a positions table on words that trade or close is refused unless asked for (allowRow)
+const DANGER_ZONE = 'table,tr,[role="row"],[class*="position" i],[class*="quick" i],[data-testid*="quick" i]';
+function rowGuard(e, c) {
+  if (!c.allowRow && e.closest(DANGER_ZONE) && /^(market|limit|reverse|close|buy|sell)\b/i.test(txt(e))) throw new Error(`refused "${txt(e).slice(0, 40)}": it sits in a list or positions row (pass allowRow to mean it)`);
+}
+// the input that belongs to a label: label for / aria-labelledby / the first real field after the label in the page
+const FIELD = 'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]),textarea,[contenteditable="true"]';
+function inputFor(l) {
+  if (!l) return null;
+  if (l.control) return l.control;
+  if (l.htmlFor) { const x = document.getElementById(l.htmlFor); if (x) return x; }
+  if (l.id) { const x = document.querySelector(`[aria-labelledby~="${CSS.escape(l.id)}"]`); if (x) return x; }
+  const inside = l.querySelector(FIELD); if (inside) return inside;
+  for (const f of document.querySelectorAll(FIELD)) if (l.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING && visible(f)) return f;
+  return null;
 }
 // Alex: "there is no cursor, the most important part": the same glass cursor as on Kraken glides to every control
 // before it is pressed or typed into, with a label pill. Only the cursor layer is used here (no autopilot bar).
@@ -45,43 +76,58 @@ function report(message) { try { fetch("https://daytrader.gardenbuddystore.worke
 async function glide(e, label) {
   const u = ui(); if (!u || !e) return;
   const r = e.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2;
-  try { await u.moveTo(x, y); if (label) u.say(label); } catch {}
+  try { await u.moveTo(x, y); if (label) u.say(esc(label)); } catch {}
 }
 async function run(c) {
   if (c.type === "ping") { const u = ui(); const cs = u && getComputedStyle(u.cur); return { ok: true, build: BUILD, host: HOST, url: location.pathname + location.search, cursor: !!u, seen: !!cs && +cs.opacity > 0.9 && !/grayscale/.test(cs.filter), tabInFront: !document.hidden }; }
   if (c.type === "go") { const to = new URL(String(c.url || ""), location.href); setTimeout(() => location.assign(to.href), 400); return { going: to.href }; } // any page, same tab
   if (c.type === "key") { // one key {key:"Escape"} or a hotkey chord {keys:["Space","q"]} (GMGN instant trade: Space + Q/W/E/R/A/S/D/F)
-    const t = document.activeElement && document.activeElement !== document.body ? document.activeElement : document.body;
+    const t = c.into && document.activeElement ? document.activeElement : document.body; // hotkeys go to the page, not into a box
     const ks = (Array.isArray(c.keys) ? c.keys : [c.key || "Escape"]).map((k) => { const s = String(k); const key = /^space$/i.test(s) ? " " : s.length === 1 ? s.toLowerCase() : s;
       const code = key === " " ? "Space" : /^[a-z]$/.test(key) ? `Key${key.toUpperCase()}` : /^[0-9]$/.test(key) ? `Digit${key}` : s; return { key, code }; });
-    const ev = (type, k) => t.dispatchEvent(new KeyboardEvent(type, { key: k.key, code: k.code, bubbles: true, cancelable: true, composed: true }));
-    for (const k of ks) ev("keydown", k); await wait(+c.hold || 80); for (const k of [...ks].reverse()) ev("keyup", k);
+    const KC = { " ": 32, Escape: 27, Enter: 13, Tab: 9, ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39 };
+    const has = (re) => ks.some((k) => re.test(k.key)), mods = { ctrlKey: has(/^control$/i), shiftKey: has(/^shift$/i), altKey: has(/^alt$/i), metaKey: has(/^meta$/i) };
+    const keys = ks.map((k) => ({ ...k, kc: KC[k.key] ?? (k.key.length === 1 ? k.key.toUpperCase().charCodeAt(0) : 0) }));
+    const r = await new Promise((res) => { try { chrome.runtime.sendMessage({ t: "mainKeys", keys, mods, hold: +c.hold || 80, into: !!c.into }, (x) => res(x || { ok: false, error: chrome.runtime.lastError && chrome.runtime.lastError.message })); } catch (e) { res({ ok: false, error: String(e) }); } });
+    if (!r.ok) return { error: `keys not pressed: ${r.error}` };
     return { keys: ks.map((k) => k.code), on: describe(t) }; }
   if (c.type === "controls") return { url: location.pathname, controls: controls(+c.max || 250) };
   if (c.type === "query") return { url: location.pathname, els: [...document.querySelectorAll(c.selector || "input")].slice(0, +c.max || 40).map(describe) };
   if (c.type === "click") { // by selector, by exact text, or by screen point {point:[x,y]} (the element there; it must read as c.expect if given)
-    let e = c.point ? document.elementFromPoint(+c.point[0], +c.point[1]) : c.selector ? document.querySelector(c.selector) : findByText(c.text);
-    if (e && c.point) e = e.closest('button,[role="button"],a,label,input') || e;
-    if (e && c.expect && !txt(e).toLowerCase().includes(String(c.expect).toLowerCase())) return { error: `at ${c.point} is "${txt(e).slice(0, 60)}", not "${c.expect}"`, found: describe(e) };
+    const x = c.point && +c.point[0], y = c.point && +c.point[1];
+    let e = c.point ? document.elementFromPoint(x, y) : c.selector ? document.querySelector(c.selector) : findByText(c.text, c.within);
+    if (e && c.point) {
+      if (e.tagName === "IFRAME") return { error: `the point ${c.point} is inside an embedded frame (a chart?): the cursor cannot click there` };
+      const t = e.closest('button,[role="button"],[role="tab"],a,label,input'); if (t) e = t;
+      const r = e.getBoundingClientRect(); if (x < r.left || x > r.right || y < r.top || y > r.bottom) return { error: `the point ${c.point} is not inside "${txt(e).slice(0, 40)}"` };
+    }
+    if (e && c.expect && txt(e).toLowerCase() !== String(c.expect).trim().toLowerCase()) return { error: `that is "${txt(e).slice(0, 60)}", not "${c.expect}"`, found: describe(e) };
+    if (e) rowGuard(e, c);
     if (!e) return { error: `no "${c.text || c.selector}" on the page`, controls: controls(120) };
     await glide(e, c.label || txt(e).slice(0, 40)); const sell = /sell|short/i.test(txt(e)); if (UI && /place-and-modify|side-control/.test(e.getAttribute("data-name") || "")) UI.ripple(sell ? "sell" : "buy");
     press(e); await wait(+c.wait || 500); return { clicked: describe(e), controls: controls(120) };
   }
   if (c.type === "fill") { // by CSS selector, or by the visible label text next to an input
     let e = c.selector ? document.querySelector(c.selector) : null;
-    if (!e && c.label) { const l = findByText(c.label); const box = l && (l.closest("div") || l.parentElement); e = box && (box.querySelector("input") || box.parentElement?.querySelector("input")); }
+    if (!e && c.label) e = inputFor(findByText(c.label, c.within));
+    if (e && (e.readOnly || e.disabled)) return { error: `the box for ${c.selector || c.label} is read-only or disabled` };
     if (!e) return { error: `no input for ${c.selector || c.label}`, controls: controls(120) };
     await glide(e, c.label || String(c.value));
     if (e.isContentEditable) { // chat boxes (Grok, ChatGPT…): select what is there and insert, the way the editor expects typing
       e.focus(); const sel = getSelection(), r = document.createRange(); r.selectNodeContents(e); sel.removeAllRanges(); sel.addRange(r);
       if (!document.execCommand("insertText", false, String(c.value))) e.textContent = String(c.value); e.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: String(c.value) }));
     } else setValue(e, String(c.value));
-    await wait(400); return { filled: { ...describe(e), value: (e.isContentEditable ? e.innerText : e.value || "").slice(0, 200) } };
+    await wait(400); const now = (e.isContentEditable ? e.innerText : e.value || "").trim();
+    const want = String(c.value).trim(), num = (v) => parseFloat(String(v).replace(/[^0-9.\-]/g, ""));
+    const stuck = now === want || (!isNaN(num(want)) && Math.abs(num(now) - num(want)) <= Math.abs(num(want)) * 1e-9 + 1e-12) || (e.isContentEditable && now.includes(want));
+    if (!stuck) return { error: `typed "${want}" but the box shows "${now.slice(0, 60)}"`, filled: describe(e) };
+    return { filled: { ...describe(e), value: now.slice(0, 200) } };
   }
   if (c.type === "read") { // the whole text of an element (Grok's last answer): {selector, last:true, max}
-    const all = [...document.querySelectorAll(c.selector || "main")].filter(visible), e = c.last ? all[all.length - 1] : all[0];
+    const all = [...document.querySelectorAll(c.selector || "main")].filter((x) => shown(x, false)), e = c.last ? all[all.length - 1] : all[0];
     if (!e) return { error: `no "${c.selector}" on the page`, count: 0 };
-    return { count: all.length, text: (e.innerText || e.textContent || "").slice(0, +c.max || 8000) };
+    const full = e.innerText || e.textContent || "", max = +c.max || 8000;
+    return { count: all.length, length: full.length, truncated: full.length > max, text: full.slice(0, max) };
   }
   if (c.type === "say") { SIG && SIG.say(String(c.text || "")); return { ok: !!SIG }; }
   return { error: `unknown command ${c.type} here (${HOST})` };

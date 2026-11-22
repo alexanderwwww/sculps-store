@@ -90,3 +90,17 @@ async function checkUpdate() {
 chrome.alarms.create("update", { periodInMinutes: 360 });
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === "update") checkUpdate(); });
 chrome.runtime.onStartup.addListener(checkUpdate); chrome.runtime.onInstalled.addListener(checkUpdate);
+
+// Hotkeys must be pressed from the page's own side: an event made in the extension's world reaches the page with keyCode 0,
+// and hotkey libraries (GMGN's Space + Q…) read keyCode. The content script asks; this runs the keys in the page (MAIN world).
+chrome.runtime.onMessage.addListener((m, sender, reply) => {
+  if (!m || m.t !== "mainKeys" || !sender.tab) return;
+  chrome.scripting.executeScript({ target: { tabId: sender.tab.id, frameIds: [sender.frameId || 0] }, world: "MAIN", args: [m.keys, m.mods, m.hold || 80, !!m.into],
+    func: (keys, mods, hold, into) => new Promise((res) => {
+      const t = into && document.activeElement ? document.activeElement : document.body;
+      const ev = (type, k) => { const e = new KeyboardEvent(type, { key: k.key, code: k.code, bubbles: true, cancelable: true, composed: true, ...mods });
+        Object.defineProperty(e, "keyCode", { get: () => k.kc }); Object.defineProperty(e, "which", { get: () => k.kc }); t.dispatchEvent(e); };
+      for (const k of keys) ev("keydown", k); setTimeout(() => { for (const k of [...keys].reverse()) ev("keyup", k); res(true); }, hold);
+    }) }).then(() => reply({ ok: true }), (e) => reply({ ok: false, error: String(e && e.message || e) }));
+  return true;
+});

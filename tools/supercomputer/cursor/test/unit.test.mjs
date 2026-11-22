@@ -105,7 +105,8 @@ const refusals = [
   ["loss over $15 with fees", { d: { size: 0.05 }, f: { qty: 0.05, loss: 15 }, L: { riskMaxUsd: 15 } }, /loss at the stop \$1\d\.\d\d incl\. fees > \$15/],
   ["Kraken's loss over $15", { f: { loss: 15.2 }, L: { riskMaxUsd: 15 } }, /> \$15/],
   ["Kraken's loss disagrees with the quantity", { f: { loss: 0.6 } }, /does not match the quantity/],
-  ["equity not readable", { a: { equity: null } }, /equity not readable/],
+  ["equity not readable", { a: { equity: null } }, /equity not readable/], // on a prop account: refused (the $150 line cannot be proven)
+  ["open stops plus this one reach the $150 line", { a: { equity: 4900 }, c: { open: [{ size: 0.1, entry: 60000, stop: 60400 }] } }, /all stops together/],
   ["stop would break the $4,880 floor", { a: { equity: 4893, dayStartBalance: 4900 } }, /< \$4880/],
   ["office day stop hit", { a: { equity: 5000, dayStartBalance: 5060 } }, /day stop hit/],
   ["Kraken daily loss", { a: { equity: 5000, dayStartBalance: 5005 }, L: { propDailyLossUsd: 15, dayStopUsd: 50 } }, /Kraken's daily loss/],
@@ -114,7 +115,7 @@ const refusals = [
   ["Available to trade not readable", { a: { available: null } }, /Available to trade" not readable/],
 ];
 // Alex 2026-11-22: "trades dont have restriction … you just need to be well positioned". Risk checks only note; positioning refuses.
-const NOTES = new Set(["positions not readable", "stale order", "no market price", "price moved since the decision", "Kraken shows no loss", "loss over $15 with fees", "Kraken's loss over $15", "Kraken's loss disagrees with the quantity", "equity not readable", "stop would break the $4,880 floor", "office day stop hit", "Kraken daily loss", "over the market's leverage", "over Available to trade", "Available to trade not readable"]);
+const NOTES = new Set(["positions not readable", "stale order", "no market price", "price moved since the decision", "Kraken shows no loss", "loss over $15 with fees", "Kraken's loss over $15", "Kraken's loss disagrees with the quantity", "stop would break the $4,880 floor", "office day stop hit", "Kraken daily loss", "over the market's leverage", "over Available to trade", "Available to trade not readable"]);
 for (const [name, patch, re] of refusals) test(NOTES.has(name) ? `guard notes but trades: ${name}` : `guard refuses: ${name}`, () => {
   const g = run(patch);
   if (NOTES.has(name) && name !== "no market price") { assert.equal(g.ok, true, `${name}: ${JSON.stringify(g.reasons)}`); assert.ok((g.numbers.notes || []).some((r) => re.test(r)), `${name}: ${JSON.stringify(g.numbers.notes)}`); return; }

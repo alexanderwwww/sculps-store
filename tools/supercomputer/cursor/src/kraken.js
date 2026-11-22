@@ -36,6 +36,9 @@ async function agentRun(c) {
     const want = String(c.text || "").replace(/\s+/g, " ").trim().toLowerCase();
     const b = c.selector ? document.querySelector(c.selector) : [...document.querySelectorAll('button,a,[role="tab"],[role="option"],[role="button"],[role="menuitem"],label,input[type="checkbox"]')].find((x) => (x.innerText || x.textContent || x.getAttribute("aria-label") || "").replace(/\s+/g, " ").trim().toLowerCase() === want);
     if (!b) return { error: `no "${c.text || c.selector}" on the page`, ...agentDump() };
+    // orders go only through the trade command (pilot + money guard): never Long/Short or Kraken's confirmation from here
+    const E2 = els(document), bt = (b.innerText || b.textContent || "").trim(), dlg = openDialog(document);
+    if ((E2 && b === E2.submit) || /^(long|short|buy|sell)\b/i.test(bt) || (dlg && dlg.contains(b))) return { error: "orders go only through the trade command (pilot + guard)" };
     press(b); await new Promise((r) => setTimeout(r, 600)); return agentDump();
   }
   if (c.type === "fill") { const el = document.querySelector(c.selector); if (!el) return { error: `no ${c.selector}` }; setValue(el, String(c.value)); await new Promise((r) => setTimeout(r, 600)); return agentDump(); }
@@ -43,19 +46,25 @@ async function agentRun(c) {
   if (c.type === "query") { // read-only look at the page, so a new feature is built from evidence (rule 12)
     return { url: location.pathname, els: [...document.querySelectorAll(c.selector || "canvas")].slice(0, +c.max || 30).map((e) => { const r = e.getBoundingClientRect(); return { tag: e.tagName.toLowerCase(), id: e.id || null, cls: String(e.className || "").slice(0, 120), text: (e.innerText || e.textContent || "").replace(/\s+/g, " ").trim().slice(0, 160), rect: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)], src: e.getAttribute && (e.getAttribute("src") || null), sameOrigin: e.tagName === "IFRAME" ? (() => { try { return !!e.contentDocument; } catch { return false; } })() : undefined }; }) };
   }
+  if (c.type === "hover") { const ok = window.__scHover ? await window.__scHover(String(c.label || "ready · not pressed").replace(/[<>&]/g, "")) : false; return { hovered: ok, ...agentDump() }; }
   if (c.type === "on") { if (window.__scOn) window.__scOn(); return { ok: true }; }
   if (c.type === "go") { const to = new URL(String(c.url || ""), location.href); if (to.host !== location.host) return { error: "go stays on Kraken" }; setTimeout(() => location.assign(to.href), 400); return { going: to.href }; }
   if (c.type === "trade") { // Alex (2026-11-22): "if you have control make it happen". Same road as the office's TEST 1%: pilot + money guard.
     if (!window.__scRun) return { error: "autopilot not on this page" };
     const f = readForm(document), px = f.price; if (!(px > 0)) return { error: "no market price on the page", ...agentDump() };
     // build 800: any size ("usd" notional, or "pct" of Available to trade up to 100) and any stop/target; defaults 1% / 2%
-    const side = c.side === "sell" ? "sell" : "buy", pct = +c.pct > 0 ? Math.min(+c.pct, 100) : 1, usd = +c.usd > 0 ? +c.usd : (readAccount(document).available || 0) * pct / 100;
-    const d = { id: `a${Date.now().toString(36)}`, market: `${f.page.base}/USD`, side, size: +(usd / px).toPrecision(4), refPrice: px, pct: +c.usd > 0 ? 0 : pct, // a dollar size is final: the pilot must not redo it as a %
+    const usdIn = c.usd == null ? null : +String(c.usd).replace(/[$,\s]/g, "");
+    if (c.usd != null && !(usdIn > 0)) return { error: `usd "${c.usd}" is not a dollar amount` };
+    const side = c.side === "sell" ? "sell" : "buy", pct = +c.pct > 0 ? Math.min(+c.pct, 100) : 1, avail = readAccount(document).available || 0;
+    const usd = usdIn > 0 ? Math.min(usdIn, avail > 0 ? avail * (1 - 2 * 0.0004 - 0.001) : usdIn) : avail * pct / 100 * (1 - 2 * 0.0004 - 0.001);
+    if (!(usd > 0)) return { error: "size is 0: Available to trade is not readable right now", ...agentDump() };
+    const sz = ((x) => { const e = Math.floor(Math.log10(x)) - 3; return +(Math.floor(x / 10 ** e + 1e-9) * 10 ** e).toPrecision(12); })(usd / px);
+    const d = { id: `a${Date.now().toString(36)}`, market: `${f.page.base}/USD`, side, size: sz, refPrice: px, agent: true, pct: usdIn > 0 ? 0 : pct, // a dollar size is final: the pilot must not redo it as a %
       stop: +(+c.stop > 0 ? +c.stop : side === "buy" ? px * 0.99 : px * 1.01).toPrecision(6), target: +(+c.target > 0 ? +c.target : side === "buy" ? px * 1.02 : px * 0.98).toPrecision(6),
-      why: `TEST ${pct}% of Available to trade, run by Claude for Alex`, ts: Date.now() };
+      why: usdIn > 0 ? `$${Math.round(usd)} chosen by Claude for Alex` : `${pct}% of Available to trade, chosen by Claude for Alex`, ts: Date.now() };
     if (window.__scOn) { window.__scOn(); await new Promise((r) => setTimeout(r, 800)); } // Alex: "press the trade" — the line switches the autopilot on
     const r = await window.__scRun(d);
-    return { got: { usd: c.usd, pct: c.pct, stop: c.stop, target: c.target }, decision: d, result: r === null ? "autopilot is not running (press the dot on the widget) or this market was refused under a minute ago" : r, ...agentDump() };
+    return { got: { usd: c.usd, pct: c.pct, stop: c.stop, target: c.target }, decision: d, result: r === null ? "autopilot is not running (press the dot on the widget)" : r, ...agentDump() };
   }
   return { error: `unknown command ${c.type}` };
 }
@@ -80,7 +89,7 @@ if (!window.__scAutopilot) {
   function onBg(m) {
     if (m.t === "init") {
       store.navigatedFor = m.navigatedFor || null;
-      if (m.pending) pilot.pending = m.pending;
+      if (m.pending && Date.now() - (m.pending.at || 0) < 30000) pilot.pending = m.pending; // an old pending order never blocks after a reload
       if (m.open) pilot.open = m.open;
       applyState(m.state); ui.setLedger(m.ledger); ui.setUpdate(m.update);
       if (m.resume) pilot.run(m.resume); // the decision that brought us to this market, if still fresh
@@ -119,6 +128,8 @@ if (!window.__scAutopilot) {
     pilot = makePilot({ ui, send, store, limits: CONFIG.limits });
     window.__scPilot = CONFIG.test ? pilot : undefined;
     window.__scRun = (d) => (pilot ? pilot.run(d) : null);
+    // the cursor goes to the Long/Short button and stops there, never presses (Alex: "go to the button and don't press it")
+    window.__scHover = async (label) => { const E = els(document); if (!E || !E.submit) return false; const r = E.submit.getBoundingClientRect(); await ui.moveTo(r.left + r.width / 2, r.top + r.height / 2); ui.say(label || "ready · not pressed"); return true; };
     window.__scOn = () => { if (pilot && pilot.state !== "RUNNING") { applyState("RUNNING"); setState("RUNNING", "agent"); } };
     connect();
     pollT = setInterval(() => { try { pilot.poll(); } catch (e) { /* the page re-rendered mid-read: next tick */ } }, 1000);

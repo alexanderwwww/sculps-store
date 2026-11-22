@@ -134,11 +134,14 @@ async function runFive(env){
 // runs three stop/target pairs to the end on real 5m candles with taker fees both ways. GET /learn is the scoreboard.
 const LEARN_VARS = [[0.01, 0.02], [0.02, 0.04], [0.03, 0.06]], LEARN_COST = 0.0011, LEARN_COINS = ["BTC", "ETH", "SOL", "XRP"];
 async function runLearn(env) {
+  const lk = +(await env.KV.get("learn_lock")) || 0; if (Date.now() - lk < 60e3) return (await env.KV.get("learn", "json")) || { open: [], done: [] }; await env.KV.put("learn_lock", String(Date.now()));
   const L = (await env.KV.get("learn", "json")) || { since: Date.now(), lastBase: 0, open: [], done: [] }, now = Date.now();
   const mids = await hlInfo({ type: "allMids" }); const add = (src, coin, side, note) => { const e = +mids[coin]; if (e) L.open.push({ src, coin, side, at: now, e, note, v: LEARN_VARS.map(([sp, tp]) => ({ sp, tp })) }); };
-  for (const g of ((await env.KV.get("signals", "json")) || []).filter((x) => x.at > L.since && /^Open (Long|Short)$/.test(x.dir) && x.usd >= 1e6 && !String(x.coin).startsWith("@")).reverse())
-    add(g.name, g.coin, /Long/.test(g.dir) ? "long" : "short", `${g.name} ${g.dir} $${(g.usd / 1e6).toFixed(1)}M @${g.px}`);
-  L.since = Math.max(L.since, ...((await env.KV.get("signals", "json")) || []).map((x) => x.at));
+  const sig = (await env.KV.get("signals", "json")) || []; L.seen ||= []; // tracked by key, not by time: late fills are not skipped
+  for (const g of sig.filter((x) => x.at > L.since - 3600e3 && /^Open (Long|Short)$/.test(x.dir) && x.usd >= 1e6 && !String(x.coin).startsWith("@")).reverse()) {
+    const key = `${g.a}|${g.coin}|${g.dir}|${g.at}`; if (L.seen.includes(key)) continue; L.seen.push(key);
+    add(g.name, g.coin, /Long/.test(g.dir) ? "long" : "short", `${g.name} ${g.dir} $${(g.usd / 1e6).toFixed(1)}M @${g.px}`); }
+  L.seen = L.seen.slice(-400);
   if (now - L.lastBase > 2 * 3600e3) { L.lastBase = now;
     const coin = LEARN_COINS[Math.floor(Math.random() * LEARN_COINS.length)]; add("random", coin, Math.random() < 0.5 ? "long" : "short", "random side");
     const d = await hlInfo({ type: "candleSnapshot", req: { coin, interval: "1d", startTime: now - 8 * 864e5, endTime: now } }).catch(() => []);
@@ -149,13 +152,14 @@ async function runLearn(env) {
     const c = (await hlInfo({ type: "candleSnapshot", req: { coin, interval: "5m", startTime: from, endTime: now } }).catch(() => [])) || [];
     for (const t of list) { const s = t.side === "long" ? 1 : -1;
       for (const v of t.v) { if (v.r !== undefined) continue; const stop = t.e * (1 - s * v.sp), tgt = t.e * (1 + s * v.tp);
-        for (const k of c) { if (k.t + 3e5 <= (t.chk || t.at)) continue; const h = +k.h, l = +k.l;
+        for (const k of c) { if (t.chk ? k.t + 3e5 <= t.chk : k.t < t.at) continue; // never score on prices from before the entry const h = +k.h, l = +k.l;
           if ((s === 1 && l <= stop) || (s === -1 && h >= stop)) { v.r = +(-1 - LEARN_COST / v.sp).toFixed(3); v.end = k.t; break; }
           if ((s === 1 && h >= tgt) || (s === -1 && l <= tgt)) { v.r = +(v.tp / v.sp - LEARN_COST / v.sp).toFixed(3); v.end = k.t; break; } }
-        if (v.r === undefined && now - t.at > 7 * 864e5) { const m = +mids[coin]; v.r = +((s * (m - t.e) / t.e) / v.sp - LEARN_COST / v.sp).toFixed(3); v.end = now; v.expired = true; } }
+        if (v.r === undefined && c.length && now - t.at > 7 * 864e5) { const last = [...c].reverse().find((k) => k.t <= t.at + 7 * 864e5) || c[c.length - 1], m = +last.c;
+          if (Number.isFinite(m)) { const lo = -1 - LEARN_COST / v.sp, hi = v.tp / v.sp - LEARN_COST / v.sp; v.r = +Math.min(hi, Math.max(lo, (s * (m - t.e) / t.e) / v.sp - LEARN_COST / v.sp)).toFixed(3); v.end = now; v.expired = true; } } }
       t.chk = c.length ? c[c.length - 1].t : t.chk; }
   }
-  L.done = [...L.open.filter((t) => t.v.every((v) => v.r !== undefined)), ...L.done].slice(0, 400); L.open = L.open.filter((t) => t.v.some((v) => v.r === undefined)).slice(-300);
+  L.done = [...L.open.filter((t) => t.v.every((v) => v.r !== undefined)), ...L.done].slice(0, 400); L.open = L.open.filter((t) => t.v.some((v) => v.r === undefined)).slice(-800);
   await env.KV.put("learn", JSON.stringify(L)); return L;
 }
 function learnBoard(L) {
@@ -234,24 +238,29 @@ export class Store {
 // A command goes to the newest build of its host (latest connection on a tie), once, and is dropped after its ttl (30 s).
 // A running Durable Object keeps its old code after a deploy (proven 2026-11-22), so every change to this class bumps
 // LINE_VER and the line lives in the object named for that version.
-const LINE_VER = 5;
+const LINE_VER = 6;
 export class Line {
   constructor(state) { this.state = state; this.st = state.storage; try { state.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong")); } catch {} }
   async j(k, d) { const v = await this.st.get(k); return v === undefined ? d : v; }
   pick(host) { // the newest build's socket for this host, latest connection on a tie
     let best = null, bb = null;
-    for (const ws of this.state.getWebSockets(host)) { const a = ws.deserializeAttachment() || {}; if (!bb || a.build > bb.build || (a.build === bb.build && a.at > bb.at)) { best = ws; bb = a; } }
+    for (const ws of this.state.getWebSockets(host)) { if (ws.readyState !== 1) continue; const a = ws.deserializeAttachment() || {}; if (!bb || a.build > bb.build || (a.build === bb.build && a.at > bb.at)) { best = ws; bb = a; } }
     return best;
   }
-  async deliver(host) { // push every live queued command for this host down its socket
+  async deliver(host) { // push live queued commands down the socket; a sent command stays queued until its result
+    // arrives (a socket can accept a send and be dead) and is sent again after 5 s; the tab runs each id once
     const ws = this.pick(host); if (!ws) return 0; const now = Date.now();
     const q = await this.j("q", []), keep = []; let n = 0;
-    for (const c of q) { if (now - c.at >= (c.ttl || 30) * 1000) continue; if (c.host === host) { try { ws.send(JSON.stringify(c)); n++; continue; } catch {} } keep.push(c); }
-    if (n || keep.length !== q.length) await this.st.put("q", keep); return n;
+    for (const c of q) { if (now - c.at >= (c.ttl || 30) * 1000) continue;
+      if (c.host === host && !(c.sent > now - 5e3)) { try { ws.send(JSON.stringify(c)); c.sent = now; n++; } catch {} }
+      keep.push(c); }
+    await this.st.put("q", keep); if (keep.some((c) => c.sent)) await this.st.setAlarm(Date.now() + 6e3); return n;
   }
+  async alarm() { const q = await this.j("q", []); for (const h of new Set(q.map((c) => c.host))) await this.deliver(h); } // resend what got no answer
   async fetch(req) {
     if (req.headers.get("Upgrade") === "websocket") {
-      const u = new URL(req.url), host = u.searchParams.get("host") || "pro.kraken.com", build = +u.searchParams.get("build") || 0;
+      const u = new URL(req.url), host = u.searchParams.get("host"), build = +u.searchParams.get("build") || 0;
+      if (!host) return new Response("host required", { status: 400 });
       const pair = new WebSocketPair(), [client, server] = Object.values(pair);
       this.state.acceptWebSocket(server, [host]); server.serializeAttachment({ host, build, at: Date.now() });
       await this.st.put("seen:" + host, Date.now()); await this.deliver(host);
@@ -261,10 +270,10 @@ export class Line {
     if (op === "ver") return Response.json({ ver: LINE_VER });
     if (op === "push") { const q = await this.j("q", []); q.push(val); await this.st.put("q", q.slice(-50)); const pushed = await this.deliver(val.host); return Response.json({ ok: true, pushed: pushed > 0 }); }
     if (op === "next") {
-      const mx = await this.j("max:" + host, { build: 0, at: 0 }), stale = now - mx.at > 120e3;
+      const mx = await this.j("max:" + host, { build: 0, at: 0 }), stale = now - mx.at > 25e3; // less than a command's ttl
       if (build < mx.build && !stale) return Response.json({ c: null, older: true });
       await this.st.put("max:" + host, { build: stale ? build : Math.max(build, mx.build), at: now }); await this.st.put("seen:" + host, now);
-      const q = await this.j("q", []), live = q.filter((c) => now - c.at < (c.ttl || 30) * 1000), i = live.findIndex((c) => c.host === host);
+      const q = await this.j("q", []), live = q.filter((c) => now - c.at < (c.ttl || 30) * 1000), i = live.findIndex((c) => c.host === host && !(c.sent > now - 5e3));
       const c = i >= 0 ? live.splice(i, 1)[0] : null; if (c || live.length !== q.length) await this.st.put("q", live);
       return Response.json({ c });
     }
@@ -275,12 +284,13 @@ export class Line {
     }
     return Response.json({ error: "unknown op " + op }, { status: 400 });
   }
-  async result(val) { const r = await this.j("r", []); r.unshift(val); await this.st.put("r", r.slice(0, 40)); }
+  async result(val) { const r = await this.j("r", []); if (val && val.id && r.some((x) => x.id === val.id)) return; r.unshift(val); await this.st.put("r", r.slice(0, 40));
+    if (val && val.id) { const q = await this.j("q", []), k = q.filter((c) => c.id !== val.id); if (k.length !== q.length) await this.st.put("q", k); } }
   async webSocketMessage(ws, msg) {
     const a = ws.deserializeAttachment() || {}; await this.st.put("seen:" + a.host, Date.now());
     let v = null; try { v = JSON.parse(msg); } catch {} if (v && v.id) await this.result({ at: Date.now(), ...v });
   }
-  async webSocketClose(ws, code) { try { ws.close(code === 1005 ? 1000 : code); } catch {} }
+  async webSocketClose(ws, code) { try { ws.close(code === 1005 || code === 1006 ? 1000 : code); } catch {} const a = ws.deserializeAttachment() || {}; if (a.host) await this.deliver(a.host); }
   async webSocketError() {}
 }
 
@@ -307,11 +317,16 @@ export default {
     if (u.pathname.startsWith("/agent/")) { const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "content-type": "application/json" };
       if (req.method === "OPTIONS") return new Response(null, { headers: cors });
       const line = env0.LINE.get(env0.LINE.idFromName("line-" + LINE_VER)), L = (b) => line.fetch("https://line/", { method: "POST", body: JSON.stringify(b) }).then((r) => r.json());
+      // tabs stay connected to the line object they joined until they reload, so after an update the previous object still
+      // holds live sockets: commands go there too when the new one has none for that host, and results are merged
+      const prev = env0.LINE.get(env0.LINE.idFromName("line-" + (LINE_VER - 1))), P = (b) => prev.fetch("https://line/", { method: "POST", body: JSON.stringify(b) }).then((r) => r.json()).catch(() => ({}));
       const out = (d) => new Response(JSON.stringify(d), { headers: cors });
-      if (u.pathname === "/agent/cmd" && req.method === "POST") { const c = { ...JSON.parse(await req.text()), id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), at: Date.now() }; c.host = c.host || "pro.kraken.com"; await L({ op: "push", val: c }); return out(c); }
-      if (u.pathname === "/agent/next") { const { c } = await L({ op: "next", host: u.searchParams.get("host") || "pro.kraken.com", build: +u.searchParams.get("build") || 0 }); return out(c); }
+      if (u.pathname === "/agent/cmd" && req.method === "POST") { const c = { ...JSON.parse(await req.text()), id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), at: Date.now() }; c.host = c.host || "pro.kraken.com"; const r = await L({ op: "push", val: c }); if (!r.pushed) await P({ op: "push", val: c }); return out(c); }
+      if (u.pathname === "/agent/next") { if (!u.searchParams.get("host")) return out(null); const { c } = await L({ op: "next", host: u.searchParams.get("host"), build: +u.searchParams.get("build") || 0 }); return out(c); }
       if (u.pathname === "/agent/result" && req.method === "POST") { await L({ op: "result", val: { at: Date.now(), ...JSON.parse(await req.text()) } }); return out({}); }
-      if (u.pathname === "/agent/results") return out(await L({ op: "results" }));
+      if (u.pathname === "/agent/results") { const [a, b] = await Promise.all([L({ op: "results" }), P({ op: "results" })]); const seen = new Set(), res = [...(a.results || []), ...(b.results || [])].sort((x, y) => (y.at || 0) - (x.at || 0)).filter((x) => !x.id || (!seen.has(x.id) && seen.add(x.id)));
+        const live = { ...(b.live || {}) }; for (const [h, v] of Object.entries(a.live || {})) live[h] = [...(live[h] || []), ...v];
+        return out({ ...a, results: res.slice(0, 40), live, seen: Math.max(a.seen || 0, b.seen || 0), seenTV: Math.max(a.seenTV || 0, b.seenTV || 0), seenHL: Math.max(a.seenHL || 0, b.seenHL || 0) }); }
       if (u.pathname === "/agent/ver") return out(await L({ op: "ver" }));
       if (u.pathname === "/agent/ws") return line.fetch(new Request("https://line/ws" + u.search, req));
       return new Response("{}", { status: 404, headers: cors }); }

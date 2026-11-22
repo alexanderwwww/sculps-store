@@ -104,7 +104,8 @@ export function checkOrder(decision, form, account, limits = DEFAULT_LIMITS, ctx
       if (Math.abs(form.loss - gross) > tol && Math.abs(form.loss - gross - w.fees) > tol) note(`Kraken's loss $${form.loss} does not match the quantity shown ($${gross.toFixed(2)})`);
     }
     if (w.worst > L.riskMaxUsd + 1e-9) note(`loss at the stop $${w.worst.toFixed(2)} incl. fees > $${L.riskMaxUsd}`);
-    const eq = account && account.equity > 0 ? account.equity : null;
+    const eq = account && account.equity > 0 ? account.equity : null, isProp = !!(form && form.page && form.page.kind === "prop");
+    if (!eq && isProp) no("equity not readable: cannot prove the account stays above its $150 line");
     if (!eq) note("equity not readable on the page");
     else {
       nums.equityAtStop = eq - w.worst;
@@ -112,7 +113,9 @@ export function checkOrder(decision, form, account, limits = DEFAULT_LIMITS, ctx
       // Alex (2026-11-22): "on Kraken it doesn't matter if you lose 150 per day. If you lose 150 in general, you lose the
       // account." The one hard money rule: on a prop account a stop that could take equity past start - $150 is refused.
       const death = (+L.propStartUsd || 5000) - (+L.propMaxLossUsd || 150);
-      if (form && form.page && form.page.kind === "prop" && eq - w.worst < death + 5) no(`the stop would take equity to $${(eq - w.worst).toFixed(2)}: the account dies at $${death}`);
+      const openRisk = (ctx.open || []).reduce((t, o) => t + (+o.size || 0) * Math.abs((+o.entry || 0) - (+o.stop || 0)) * (1 + 2 * L.feePerSide), 0); // every open position's stop counts too
+      nums.openRisk = openRisk;
+      if (isProp && eq - openRisk - w.worst < death + 5) no(`all stops together could take equity to $${(eq - openRisk - w.worst).toFixed(2)}: the account dies at $${death}`);
       if (account.dayStartBalance > 0) {
         const today = eq - account.dayStartBalance;
         if (today <= -L.dayStopUsd) note(`day stop hit (${today.toFixed(2)})`);
