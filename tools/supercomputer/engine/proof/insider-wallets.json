@@ -15,7 +15,12 @@
         "https://www.coinspeaker.com/trump-insider-whale-turns-bearish-closes-btc-eth-long-positions-at-10m-losses/amp/",
         "https://www.theblock.co/post/374290/hyperliquid-whale-who-made-150-million-with-short-bet-opens-new-160-million-short"
       ],
-      "studied": true
+      "studied": true,
+      "famous": {
+        "from": "2025-10-09",
+        "to": "2025-10-12",
+        "what": "the 10 Oct 2025 tariff-crash short that made it famous"
+      }
     },
     {
       "id": "hl-reserve-50x-whale",
@@ -29,7 +34,12 @@
         "https://www.theblock.co/post/344105/trader-makes-7-million-in-one-day-going-50x-long-bitcoin-ether-ahead-of-trumps-crypto-reserve-announcement",
         "https://benzinga.com/content/44088009/mystery-trader-bets-200m-on-crypto-what-do-they-know-that-you-dont"
       ],
-      "studied": true
+      "studied": true,
+      "famous": {
+        "from": "2025-03-01",
+        "to": "2025-03-04",
+        "what": "the 2 Mar 2025 crypto-reserve 50x long"
+      }
     },
     {
       "id": "hl-alleged-trump-insider-btc-short",
@@ -41,7 +51,12 @@
       "sources": [
         "https://coingape.com/trending/how-this-trump-insider-made-7-5m-on-the-trump-executive-order"
       ],
-      "studied": true
+      "studied": true,
+      "famous": {
+        "from": "2025-02-20",
+        "to": "2025-03-10",
+        "what": "the Feb-Mar 2025 BTC shorts at $96.5K / $94.4K that got it tagged"
+      }
     },
     {
       "id": "hl-ex-employee-hype",
@@ -53,7 +68,12 @@
       "sources": [
         "https://cointelegraph.com/news/hyperliquid-hype-shorting-address-former-employee"
       ],
-      "studied": true
+      "studied": true,
+      "famous": {
+        "from": "2025-11-01",
+        "to": "2025-11-30",
+        "what": "the Nov 2025 HYPE sale that got it flagged"
+      }
     },
     {
       "id": "wlfi-treasury",
@@ -89,7 +109,9 @@
       "label": "Jump Trading (market maker / fund)",
       "labeledBy": "Etherscan public name tag \"Jump Trading\" (category Fund)",
       "category": "market-maker",
-      "sources": ["https://etherscan.io/address/0xf584f8728b874a6a5c7a8d4d387c9aae9172d621"],
+      "sources": [
+        "https://etherscan.io/address/0xf584f8728b874a6a5c7a8d4d387c9aae9172d621"
+      ],
       "studied": true
     },
     {
@@ -99,7 +121,9 @@
       "label": "Cumberland (DRW market maker)",
       "labeledBy": "Etherscan public name tag \"Cumberland: 0xad6...862\" (category Fund)",
       "category": "market-maker",
-      "sources": ["https://etherscan.io/address/0xad6eaa735d9df3d7696fd03984379dae02ed8862"],
+      "sources": [
+        "https://etherscan.io/address/0xad6eaa735d9df3d7696fd03984379dae02ed8862"
+      ],
       "studied": true
     },
     {
@@ -109,7 +133,9 @@
       "label": "DWF Labs (market maker)",
       "labeledBy": "Etherscan public name tag \"DWF Labs: 0xD4B...342\" (category Fund)",
       "category": "market-maker",
-      "sources": ["https://etherscan.io/address/0xd4b69e8d62c880e9dd55d419d5e07435c3538342"],
+      "sources": [
+        "https://etherscan.io/address/0xd4b69e8d62c880e9dd55d419d5e07435c3538342"
+      ],
       "studied": true
     },
     {
@@ -119,7 +145,9 @@
       "label": "Galaxy Digital (fund / OTC desk)",
       "labeledBy": "Etherscan public name tag \"Galaxy Digital: 0x15a...E48\" (Fund, Exchange)",
       "category": "fund",
-      "sources": ["https://etherscan.io/address/0x15abb66ba754f05cbc0165a64a11cded1543de48"],
+      "sources": [
+        "https://etherscan.io/address/0x15abb66ba754f05cbc0165a64a11cded1543de48"
+      ],
       "studied": true
     },
     {
@@ -129,7 +157,9 @@
       "label": "Wintermute 4 (market maker)",
       "labeledBy": "Etherscan label page 'wintermute' (name tag \"Wintermute 4\")",
       "category": "market-maker",
-      "sources": ["https://etherscan.io/accounts/label/wintermute"],
+      "sources": [
+        "https://etherscan.io/accounts/label/wintermute"
+      ],
       "studied": true
     },
     {
@@ -154,7 +184,9 @@
       "label": "Barron Trump",
       "labeledBy": "none: no public address attribution found (only an unconfirmed Arkham-flagged tie to the Solana $DJT memecoin)",
       "category": "politician-family",
-      "sources": ["https://crypto.news/donald-trumps-crypto-ties-uncovered-these-5-tokens-could-rally-next/"],
+      "sources": [
+        "https://crypto.news/donald-trumps-crypto-ties-uncovered-these-5-tokens-could-rally-next/"
+      ],
       "studied": false,
       "whyNot": "No publicly attributed address. Not de-anonymized here by rule."
     },

@@ -46,7 +46,7 @@ import path from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import readline from "node:readline";
-import { rng } from "../src/strategy/firstCandle.js";
+import { series, closeBefore, outcome, THRESH, fillEvents, dailyEvents, transferEvents, independent, score, bp, summarize, verdict } from "../src/strategy/insiderWallets.js";
 import * as L from "../src/strategy/lab.js";
 if ((process.env.HTTPS_PROXY || process.env.https_proxy) && process.env.NODE_USE_ENV_PROXY !== "1") {
   const r = spawnSync(process.execPath, process.argv.slice(1), { stdio: "inherit", env: { ...process.env, NODE_USE_ENV_PROXY: "1", NODE_NO_WARNINGS: "1" } });
@@ -115,16 +115,22 @@ async function fetchHL(w) {
 
 // ---------- fetch: Ethereum via Blockscout ----------
 const BS = "https://eth.blockscout.com/api";
+// Blockscout refuses page x offset > 10000 ("Result window is too large"), so page by block instead: always page 1, newest
+// first, endblock = the oldest block of the previous page (inclusive; repeats de-duplicated).
 async function bsPages(action, a, maxPages) {
-  const out = []; let pages = 0, truncated = false;
+  const out = [], seen = new Set(); let pages = 0, truncated = false, end = 99999999;
   for (let p = 1; p <= maxPages; p++) {
-    const j = await getJson(`${BS}?module=account&action=${action}&address=${a}&page=${p}&offset=5000&sort=desc`);
-    if (!Array.isArray(j.result)) { if (/no (transactions|token transfers)/i.test(j.message || "")) break; throw new Error(`${action} ${a}: ${JSON.stringify(j).slice(0, 200)}`); }
-    pages++; out.push(...j.result);
+    const j = await getJson(`${BS}?module=account&action=${action}&address=${a}&page=1&offset=5000&sort=desc&startblock=0&endblock=${end}`);
+    if (!Array.isArray(j.result)) { if (/no (transactions|token transfers)|not found/i.test(j.message || "")) break; throw new Error(`${action} ${a}: ${JSON.stringify(j).slice(0, 200)}`); }
+    pages++;
+    for (const x of j.result) { const k = `${x.hash}|${x.logIndex ?? ""}|${x.traceId ?? ""}|${x.contractAddress}|${x.from}|${x.to}|${x.value}`; if (!seen.has(k)) { seen.add(k); out.push(x); } }
     if (j.result.length < 5000) break;
-    if (+j.result[j.result.length - 1].timeStamp * 1000 < START_MS) break;
-    if (p === maxPages) truncated = true;
+    const last = j.result[j.result.length - 1];
+    if (+last.timeStamp * 1000 < START_MS) break;
+    if (p === maxPages) { truncated = true; break; }
+    end = +last.blockNumber < end ? +last.blockNumber : end - 1;
   }
+  out.sort((x, y) => +y.timeStamp - +x.timeStamp);
   return { rows: out, pages, truncated };
 }
 async function fetchEVM(w) {
@@ -196,100 +202,6 @@ async function tokenMeta(c) {
   save("token-meta.json", all); return all[c];
 }
 
-// ---------- price series ----------
-function series(bars, step) { const t = new Float64Array(bars.length), o = new Float64Array(bars.length), c = new Float64Array(bars.length); bars.forEach((b, i) => { t[i] = b[0]; o[i] = b[1]; c[i] = b[2]; }); return { t, o, c, step }; }
-function idxAtOrAfter(s, x) { let lo = 0, hi = s.t.length; while (lo < hi) { const m = (lo + hi) >> 1; if (s.t[m] < x) lo = m + 1; else hi = m; } return lo; }
-function openAt(s, x) { const i = idxAtOrAfter(s, x); if (i >= s.t.length || s.t[i] - x > 2 * s.step) return null; return { t: s.t[i], px: s.o[i] }; }
-function closeBefore(s, x) { const i = idxAtOrAfter(s, x) - 1; if (i < 0 || x - s.t[i] > 2 * s.step + s.step) return null; return s.c[i]; }
-const H = [3600, 4 * 3600, 86400];
-function outcome(s, tSec, dir) {
-  const e = openAt(s, tSec); if (!e) return null; const r = [];
-  for (const h of H) { const x = openAt(s, e.t + h); r.push(x ? dir * (x.px / e.px - 1) : null); }
-  const p = closeBefore(s, tSec - 4 * 3600 + 1), pre = p ? dir * (e.px / p - 1) : null;
-  return { entryT: e.t, entry: e.px, r, pre };
-}
-
-// ---------- events ----------
-const THRESH = [1e6, 5e6, 25e6];
-function fillEvents(w, fills, coinOk, min) {
-  const by = new Map(); for (const f of fills) { if (!coinOk(f.coin)) continue; if (!by.has(f.coin)) by.set(f.coin, []); by.get(f.coin).push(f); }
-  const ev = [];
-  for (const [coin, fs_] of by) {
-    let lastT = -Infinity, base = 0, pos = 0, peak = 0;
-    for (const f of fs_) {
-      if (f.t - lastT > 30 * 60000) { base = f.sp; peak = 0; }
-      pos = f.sp + (f.side === "B" ? f.sz : -f.sz); lastT = f.t;
-      const d = pos - base, usd = Math.abs(d) * f.px;
-      if (usd >= min) { ev.push({ w: w.id, coin, src: "fills", t: Math.round(f.t / 1000) + 60, dir: Math.sign(d), usd, kind: Math.abs(pos) > Math.abs(base) && Math.sign(pos) === Math.sign(d) ? "add" : "cut" }); base = pos; }
-    }
-  }
-  return ev;
-}
-function dailyEvents(w, funding, coinOk, closeOf, min) {
-  const by = new Map(); // coin -> Map(daySec -> time-weighted average position)
-  for (const r of funding) { if (!coinOk(r.coin)) continue; const d = Math.floor(r.t / 86400000) * 86400; if (!by.has(r.coin)) by.set(r.coin, new Map()); const m = by.get(r.coin); m.set(d, (m.get(d) || 0) + r.szi * (r.n ?? 1) / 24); }
-  const ev = [];
-  for (const [coin, m] of by) {
-    const days = [...m.keys()].sort((a, b) => a - b); if (!days.length) continue;
-    for (let d = days[0]; d <= days[days.length - 1] + 86400; d += 86400) {
-      const p0 = m.get(d - 86400) || 0, p1 = m.get(d) || 0, dlt = p1 - p0; if (!dlt) continue;
-      const px = closeOf(coin, d + 86400); if (!px) continue;
-      const usd = Math.abs(dlt) * px; if (usd < min) continue;
-      ev.push({ w: w.id, coin, src: "daily", t: d + 86400, dir: Math.sign(dlt), usd, kind: Math.abs(p1) > Math.abs(p0) && Math.sign(p1) === Math.sign(dlt) ? "add" : "cut" });
-    }
-  }
-  return ev;
-}
-function transferEvents(w, transfers, tokOk, pxOf, min) {
-  const by = new Map(); for (const x of transfers) { const k = tokOk(x); if (!k) continue; if (!by.has(k)) by.set(k, []); by.get(k).push(x); }
-  const a = w.address.toLowerCase(), ev = [];
-  for (const [coin, xs] of by) {
-    let lastT = -Infinity, lastDir = 0, cum = 0;
-    for (const x of xs) {
-      const dir = x.to === a ? 1 : -1, amt = Number(BigInt(x.v)) / 10 ** x.dec, px = pxOf(coin, x.t); if (!px) continue;
-      if (x.t - lastT > 3600 || dir !== lastDir) cum = 0;
-      cum += amt * px; lastT = x.t; lastDir = dir;
-      if (cum >= min) { ev.push({ w: w.id, coin, src: "transfers", t: x.t + 60, dir, usd: cum, kind: dir > 0 ? "in" : "out" }); cum = 0; }
-    }
-  }
-  return ev;
-}
-
-// ---------- the study ----------
-function mean(a) { return a.length ? a.reduce((s, x) => s + x, 0) / a.length : null; }
-function tstat(a) { const n = a.length; if (n < 3) return null; const m = mean(a), sd = Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (n - 1)); return sd ? m / (sd / Math.sqrt(n)) : null; }
-function independent(ev) { const last = new Map(), out = []; for (const e of [...ev].sort((x, y) => x.t - y.t)) { const l = last.get(e.coin); if (l != null && e.t - l < 86400) continue; last.set(e.coin, e.t); out.push(e); } return out; }
-function score(ev, seriesOf) {
-  const R = rng(20261122), done = [];
-  for (const e of ev) {
-    const s = seriesOf(e.coin); if (!s) continue; const o = outcome(s, e.t, e.dir); if (!o || o.r.every((x) => x == null)) continue;
-    const base = H.map(() => []);
-    for (let k = 0; k < 100; k++) { const u = e.t + Math.round((R() * 2 - 1) * 15 * 86400); const b = outcome(s, u, e.dir); if (b) b.r.forEach((x, i) => x != null && base[i].push(x)); }
-    done.push({ ...e, entry: o.entry, r: o.r, pre: o.pre, base: base.map((b) => (b.length >= 20 ? mean(b) : null)), baseHit: base.map((b) => (b.length >= 20 ? b.filter((x) => x > 0).length / b.length : null)) });
-  }
-  return done;
-}
-const bp = (x) => (x == null ? null : Math.round(x * 1e5) / 10); // fraction -> basis points, 0.1 bp
-function summarize(sc) {
-  const ind = independent(sc), out = { events: sc.length, independent: ind.length, from: sc.length ? day(Math.min(...sc.map((e) => e.t))) : null, to: sc.length ? day(Math.max(...sc.map((e) => e.t))) : null, h: {} };
-  H.forEach((h, i) => {
-    const ok = (e) => e.r[i] != null && e.base[i] != null, all = sc.filter(ok), ii = ind.filter(ok), x = ii.map((e) => e.r[i] - e.base[i]);
-    const half = Math.floor(ii.length / 2), x1 = x.slice(0, half), x2 = x.slice(half);
-    out.h[`${h / 3600}h`] = { n: all.length, nInd: ii.length, hit: all.length ? +(all.filter((e) => e.r[i] > 0).length / all.length).toFixed(3) : null, baseHit: all.length ? +mean(all.map((e) => e.baseHit[i])).toFixed(3) : null,
-      avgBp: bp(mean(all.map((e) => e.r[i]))), baseBp: bp(mean(all.map((e) => e.base[i]))), excessBp: bp(mean(all.map((e) => e.r[i] - e.base[i]))), excessIndBp: bp(mean(x)), tInd: tstat(x) == null ? null : +tstat(x).toFixed(2),
-      half1Bp: bp(mean(x1)), half2Bp: bp(mean(x2)) };
-  });
-  out.preMove4hBp = bp(mean(sc.filter((e) => e.pre != null).map((e) => e.pre)));
-  return out;
-}
-function verdict(s) {
-  if (!s || s.independent < 20) return "TOO FEW";
-  const cells = Object.values(s.h).filter((c) => c.nInd >= 20 && c.tInd != null);
-  if (cells.some((c) => c.nInd >= 30 && c.tInd >= 3 && c.half1Bp > 0 && c.half2Bp > 0)) return "EDGE";
-  if (cells.some((c) => c.tInd >= 2)) return "WEAK";
-  return "NONE";
-}
-
 async function study() {
   const symSet = await binanceSymbols(), wallets = LIST.wallets.filter((w) => w.studied && w.address);
   const data = Object.fromEntries(wallets.map((w) => [w.id, load(w.chain === "hyperliquid" ? `hl-${w.address}.json` : `evm-${w.address}.json`)]));
@@ -317,11 +229,11 @@ async function study() {
     const fs_ = (data[w.id].fills || []).filter((x) => x.coin === f.coin), devs = [];
     for (const x of fs_.filter((_, i) => i % Math.max(1, Math.floor(fs_.length / 50)) === 0)) { const p = closeBefore(S.get(sym), x.t / 1000 + 1); if (p) devs.push(Math.abs(p / x.px - 1)); }
     devs.sort((a, b) => a - b); const med = devs.length ? devs[Math.floor(devs.length / 2)] : null;
-    if (med != null && med < 0.03) hlMap.set(f.coin, sym); else { hlMap.set(f.coin, null); dropped.push(`${f.coin}->${sym} (median price gap ${med == null ? "n/a" : (med * 100).toFixed(1) + "%"})`); }
+    if (med != null && med < 0.03) hlMap.set(f.coin, sym); else { hlMap.set(f.coin, null); dropped.push(`${f.coin}->${sym} (${med == null ? "no candles at its fill times" : "median price gap " + (med * 100).toFixed(1) + "%"})`); }
   }
   // the same check for ERC-20s: Binance's last close against blockscout's exchange_rate
   for (const [c, m] of metaOk) { if (c === "eth") continue; const s = S.get(m.S); const last = s && s.c.length ? s.c[s.c.length - 1] : null; if (!last || Math.abs(last / m.px - 1) > 0.15) { dropped.push(`${m.sym}(${c.slice(0, 10)})->${m.S} (binance ${last} vs blockscout ${m.px})`); metaOk.delete(c); } }
-  if (dropped.length) log(`markets dropped: ${dropped.join("; ")}`);
+  if (dropped.length) log(`markets left out: ${dropped.join("; ")}`);
   // Hyperliquid coin -> its price series (xyz:* = HL's own 1h candles, the rest = Binance 5m after the collision check)
   const hlSeries = (coin) => { if (hlMap.has(coin) && hlMap.get(coin) == null) return null; return S.get(coin.startsWith("xyz:") ? coin : bnSymbol(coin, symSet)) || null; };
 
@@ -345,26 +257,29 @@ async function study() {
       for (const min of THRESH) runs.push(["transfers", min, transferEvents(w, d.transfers, tokOk, pxOf, min)]);
     }
     const so = (coin) => (w.chain === "hyperliquid" ? hlSeries(coin) : S.get(coin) || null);
-    for (const [src, min, ev] of runs) {
-      const sc = score(ev, so), key = `${src}>=${min / 1e6}M`;
-      r.bySource[key] = { all: summarize(sc), add: summarize(sc.filter((e) => e.kind === "add" || e.kind === "in")), cut: summarize(sc.filter((e) => e.kind === "cut" || e.kind === "out")),
+    // The wallet is on this list BECAUSE of one famous trade. Counting that trade proves only that it was picked well, so every
+    // verdict and the ranking use the events OUTSIDE the famous window ("exFamous"); "famous" shows the trade itself.
+    const fw = w.famous ? [Date.parse(w.famous.from) / 1000, Date.parse(w.famous.to) / 1000 + 86400] : null, inF = (e) => fw && e.t >= fw[0] && e.t < fw[1] + 86400;
+    for (const [src, min, ev0] of runs) {
+      const sc0 = score(ev0, so), sc = sc0.filter((e) => !inF(e)), key = `${src}>=${min / 1e6}M`;
+      r.bySource[key] = { famous: summarize(sc0.filter(inF)), exFamous: summarize(sc), add: summarize(sc.filter((e) => e.kind === "add" || e.kind === "in")), cut: summarize(sc.filter((e) => e.kind === "cut" || e.kind === "out")),
         markets: Object.fromEntries([...new Set(sc.map((e) => e.coin))].map((c) => [c, sc.filter((e) => e.coin === c).length])),
-        biggest: sc.sort((a, b) => b.usd - a.usd).slice(0, 5).map((e) => ({ t: new Date(e.t * 1000).toISOString().slice(0, 16), coin: e.coin, dir: e.dir > 0 ? "up" : "down", kind: e.kind, usdM: +(e.usd / 1e6).toFixed(1), r1hBp: bp(e.r[0]), r4hBp: bp(e.r[1]), r24hBp: bp(e.r[2]) })) };
+        biggest: [...sc0].sort((a, b) => b.usd - a.usd).slice(0, 5).map((e) => ({ t: new Date(e.t * 1000).toISOString().slice(0, 16), coin: e.coin, dir: e.dir > 0 ? "up" : "down", kind: e.kind, usdM: +(e.usd / 1e6).toFixed(1), r1hBp: bp(e.r[0]), r4hBp: bp(e.r[1]), r24hBp: bp(e.r[2]) })) };
       const g = w.category.startsWith("hyperliquid") || w.category === "exchange-or-team-insider" ? "hyperliquid-flagged" : w.category === "market-maker" || w.category === "fund" ? "market-makers-funds" : "trump-linked-and-politicians";
       const pk = `${g}|${key}`; (pooled[pk] ||= []).push(...sc);
       if (min === 1e6 && src !== "daily") for (const e of sc) if (e.kind === "add" || e.kind === "in") forCopy.push({ ...e, sym: w.chain === "hyperliquid" ? (e.coin.startsWith("xyz:") ? null : bnSymbol(e.coin, symSet)) : e.coin });
     }
     const main = r.bySource[w.chain === "hyperliquid" ? "fills>=1M" : "transfers>=1M"], alt = w.chain === "hyperliquid" ? r.bySource["daily>=1M"] : null;
-    r.verdict = { main: verdict(main?.all), daily: alt ? verdict(alt.all) : undefined };
-    results[w.id] = r; log(`${w.id}: ${JSON.stringify(Object.fromEntries(Object.entries(r.bySource).map(([k, v]) => [k, [v.all.events, v.all.independent, v.all.h["24h"]?.excessIndBp, v.all.h["24h"]?.tInd]])))}`);
+    r.verdict = { main: verdict(main?.exFamous), daily: alt ? verdict(alt.exFamous) : undefined };
+    results[w.id] = r; log(`${w.id}: ${JSON.stringify(Object.fromEntries(Object.entries(r.bySource).map(([k, v]) => [k, [v.exFamous.events, v.exFamous.independent, v.exFamous.h["24h"]?.excessIndBp, v.exFamous.h["24h"]?.tInd, "famous", v.famous.events, v.famous.h["24h"]?.avgBp]])))}`);
   }
   const pooledOut = Object.fromEntries(Object.entries(pooled).map(([k, sc]) => [k, { all: summarize(sc), add: summarize(sc.filter((e) => e.kind === "add" || e.kind === "in")) }]));
   // ranking: by independent large moves (>= $1M) and whether they came before price moves (24h excess t on independent events)
   const ranking = wallets.filter((w) => results[w.id]).map((w) => {
     const r = results[w.id], cands = Object.entries(r.bySource).filter(([k]) => k.endsWith(">=1M"));
-    const best = cands.map(([k, v]) => ({ k, s: v.all })).sort((a, b) => b.s.independent - a.s.independent)[0];
+    const best = cands.map(([k, v]) => ({ k, s: v.exFamous, f: v.famous })).sort((a, b) => b.s.independent - a.s.independent)[0];
     const c = best?.s.h["24h"] || {}, c4 = best?.s.h["4h"] || {}, c1 = best?.s.h["1h"] || {};
-    return { id: w.id, address: w.address, label: w.label, source: best?.k, events: best?.s.events || 0, independent: best?.s.independent || 0, excess1hBp: c1.excessIndBp ?? null, t1h: c1.tInd ?? null, excess4hBp: c4.excessIndBp ?? null, t4h: c4.tInd ?? null, excess24hBp: c.excessIndBp ?? null, t24h: c.tInd ?? null, hit24h: c.hit ?? null, baseHit24h: c.baseHit ?? null, verdict: verdict(best?.s) };
+    return { id: w.id, address: w.address, label: w.label, source: best?.k, events: best?.s.events || 0, independent: best?.s.independent || 0, excess1hBp: c1.excessIndBp ?? null, t1h: c1.tInd ?? null, excess4hBp: c4.excessIndBp ?? null, t4h: c4.tInd ?? null, excess24hBp: c.excessIndBp ?? null, t24h: c.tInd ?? null, hit24h: c.hit ?? null, baseHit24h: c.baseHit ?? null, famousEvents: best?.f.events || 0, famous24hBp: best?.f.h["24h"]?.avgBp ?? null, verdict: verdict(best?.s) };
   }).sort((a, b) => ({ EDGE: 0, WEAK: 1, NONE: 2, "TOO FEW": 3 }[a.verdict] - { EDGE: 0, WEAK: 1, NONE: 2, "TOO FEW": 3 }[b.verdict]) || (b.t24h ?? -99) - (a.t24h ?? -99) || b.independent - a.independent);
   const copy = copyTest(forCopy);
   for (const w of LIST.wallets) if (results[w.id]) w.study = results[w.id];
@@ -387,8 +302,9 @@ function copyTest(evs) {
   for (const m of used) ctx[m] = L.market(JSON.parse(fs.readFileSync(path.join(base, `bn-${m}-1m.json`), "utf8")), m);
   const lo = Math.min(...Object.values(ctx).map((c) => c.b1[0].t)), hi = Math.max(...Object.values(ctx).map((c) => c.b1[c.b1.length - 1].t)) - 86400;
   const byW = new Map(); for (const e of evs) { const m = symOf[e.sym]; if (!m || e.t < lo || e.t > hi) continue; const k = e.w; if (!byW.has(k)) byW.set(k, []); byW.get(k).push({ ...e, coin: m }); }
-  const trades = [];
+  const trades = [], inWin = [...byW.values()].reduce((a, l) => a + l.length, 0);
   for (const [w, list] of byW) for (const e of independent(list)) { const t = L.trade(ctx[e.coin], L.nextBar(e.t), e.dir, { stopAtr: 6, rr: 3, maxHoldMin: 1440 }); if (t) trades.push({ ...t, market: e.coin, wallet: w }); }
+  log(`office copy: ${evs.length} add events >= $1M, ${inWin} inside the 1m cache window ${day(lo)}..${day(hi)}, ${trades.length} copied`);
   const days = (hi - lo) / 86400, rnd = []; for (let s = 1; s <= 5; s++) rnd.push(...L.randomLike(ctx, trades, s * 7919, { stopAtr: 6 }));
   const perWallet = Object.fromEntries([...new Set(trades.map((t) => t.wallet))].map((w) => [w, L.summary(trades.filter((t) => t.wallet === w), days)]));
   return { window: lo === Infinity ? "none" : `${day(lo)}..${day(hi)}`, markets: used, copy: L.summary(trades, days), random: L.summary(rnd, days * 5), perWallet };
