@@ -18,3 +18,6 @@ description: How to build Alex's tools practically, once, without dumb per-case 
 ## What this cost (so it is never repeated)
 - Builds 700-701: the TradingView cursor was a copy of the Kraken widget; an old 700 folder left installed kept answering commands without a cursor, and Alex saw clicks with no cursor. Fixed in 702: newest-build-only line, same cursor and line on every tab, start-up errors to /diag.
 - Builds 1-8 on Kraken: the same two-copies problem (build 1 and build 8 both answering).
+- Build 702 (2026-11-22): ping said `cursor: true` and Alex still saw nothing. The cursor existed but was drawn in Kraken's
+  STOPPED look (grey, 55% opacity), invisible on TradingView's white chart. "The object exists" is not "he can see it":
+  check computed opacity/filter and look at a screenshot of the real page before saying the cursor is there. Fixed in 703.
