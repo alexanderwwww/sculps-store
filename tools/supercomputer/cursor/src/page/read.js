@@ -16,6 +16,14 @@ export function orderForm(doc = document) {
   }
   return null;
 }
+// Prop page: the unit is the text on the toggle beside the field ("$ USD"), not in the label
+export function unitNear(input) {
+  for (let n = input && input.parentElement, i = 0; n && i < 4; n = n.parentElement, i++) {
+    const leaf = [...n.querySelectorAll("span, div, button, p")].filter((e) => e.children.length === 0 && visible(e)).map((e) => txt(e).toUpperCase()).find((t) => /^(USD|USDC|BTC|XBT|ETH|SOL|XRP|GOLD|XAU|OZ|AAVE|DOGE|ADA)$/.test(t));
+    if (leaf) return leaf;
+  }
+  return null;
+}
 // smallest visible clickable whose own text matches
 export function byText(root, re) {
   return [...root.querySelectorAll('button, [role="tab"], [role="button"], a, label')].filter((b) => visible(b) && re.test(txt(b))).sort((a, b) => txt(a).length - txt(b).length)[0] || null;
@@ -95,7 +103,7 @@ export function readForm(doc = document, loc = location) {
     sideWord: sel(E.buy) ? txt(E.buy) : sel(E.sell) ? txt(E.sell) : null,
     orderType: sel(E.market) ? "market" : sel(E.limit) ? "limit" : null,
     qty: E.qty ? num(E.qty.value) : null,
-    qtyUnit: qtyUnit(txt(E.qtyLabel)),
+    qtyUnit: qtyUnit(txt(E.qtyLabel)) || unitNear(E.qty),
     price: E.price ? num(E.price.value) : null,
     tpsl: !!(E.tpslBox && E.tpslBox.checked),
     tpslMode: E.tpslMode ? txt(E.tpslMode) : null,

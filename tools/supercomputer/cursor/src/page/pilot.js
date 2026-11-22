@@ -35,7 +35,7 @@ export function makePilot({ ui, send, store, limits: lim, nowMs = () => Date.now
   const refuse = (d, reasons) => {
     P.refusedAt[`${d.market}|${d.side}`] = nowMs();
     ui.say(`<span class="r">Refused</span> <span class="m">· ${reasons[0]}</span>`, { kind: "bad" });
-    if (/order form is not on the page|fields not found|could not be set/.test(reasons.join(" "))) report("error", { message: `page outline: ${outline(document, 1900)}`.slice(0, 1990) });
+    if (true) report("error", { message: `page outline: ${outline(document, 1900)}`.slice(0, 1990) });
     report("error", { message: `cursor refused ${d.side} ${d.market} (${d.id}): ${reasons.join("; ")}` });
     return { orderId: null, placed: false, refused: reasons };
   };
