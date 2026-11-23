@@ -28,7 +28,7 @@ def top_coins(n=25):  # Hyperliquid's busiest perps right now (read live, never 
 def hlbars(coin):  # closed 15m candles from Hyperliquid itself, same shape as the Kraken scanner's bars()
     now = int(time.time() * 1000)
     c = info({"type": "candleSnapshot", "req": {"coin": coin, "interval": "15m", "startTime": now - 30 * 3600 * 1000, "endTime": now}})
-    return [(x["t"], float(x["o"]), float(x["h"]), float(x["l"]), float(x["c"])) for x in c if x["T"] < now]
+    return [(x["t"], float(x["o"]), float(x["h"]), float(x["l"]), float(x["c"]), float(x["v"])) for x in c if x["T"] < now]
 def px(p):  # Hyperliquid prices: at most 5 significant figures
     return f"{float(f'{p:.5g}'):f}".rstrip("0").rstrip(".")
 def account():
@@ -36,18 +36,40 @@ def account():
     usdc = sum(float(b["total"]) for b in sp.get("balances", []) if b["coin"] == "USDC")
     pos = [p["position"]["coin"] for p in c.get("assetPositions", []) if float(p["position"]["szi"])]
     return usdc, pos  # unified account: the USDC is the margin
+JOURNAL = os.path.join(HERE, "..", "..", ".claude", "skills", "trading-why", "hl-journal.jsonl")
+def journal(r): open(JOURNAL, "a").write(json.dumps(r) + "\n")
+def grade():  # "you must learn to earn": every signal, taken or not, is graded later by what price did first (target or stop)
+    if not os.path.exists(JOURNAL): return
+    rows = [json.loads(l) for l in open(JOURNAL) if l.strip()]; ch = False
+    for r in rows:
+        if "result" in r or time.time() - r["t"] < 1800: continue
+        c = info({"type": "candleSnapshot", "req": {"coin": r["coin"], "interval": "5m", "startTime": r["t"] * 1000, "endTime": int(time.time() * 1000)}})
+        L = r["side"] == "long"
+        for x in c:
+            hit_s = float(x["l"]) <= r["stop"] if L else float(x["h"]) >= r["stop"]; hit_t = float(x["h"]) >= r["tgt"] if L else float(x["l"]) <= r["tgt"]
+            if hit_s or hit_t: r["result"] = "stop" if hit_s else "target"; ch = True; break
+        if "result" not in r and time.time() - r["t"] > 12 * 3600: r["result"] = "neither"; ch = True
+    if ch:
+        open(JOURNAL, "w").write("".join(json.dumps(r) + "\n" for r in rows))
+        g = [r for r in rows if r.get("result") in ("stop", "target")]
+        for k in ("sure", "trend", "busy"):
+            for v in (True, False):
+                s_ = [r for r in g if r.get(k) == v]
+                if s_: print(f"  learn: {k}={v}: {sum(r['result'] == 'target' for r in s_)}/{len(s_)} hit target first", flush=True)
 done = set(); t0 = time.time()
 print(time.strftime("%H:%M"), "hlauto on", "(dry)" if DRY else "", flush=True)
 while time.time() - t0 < HRS * 3600:
     try:
         eq, open_ = account()
+        try: grade()
+        except Exception as ex: print("grade", ex, flush=True)
         if open_: time.sleep(60); continue  # one trade at a time; its TP/SL are on the exchange
         net = whales()
         for coin in top_coins():
             if coin not in META: continue
             # a TP or SL left from an earlier trade on this coin would cut a new one (they are separate orders, 23 Nov inspector)
             if coin in {o["coin"] for o in info({"type": "frontendOpenOrders", "user": ADDR})}: continue
-            try: sig = retest(hlbars(coin))
+            try: K = hlbars(coin); sig = retest(K)
             except Exception: continue
             if not sig: continue
             side, e, stop, tgt, hi, lo = sig; wn = net.get(coin, 0)
@@ -56,6 +78,16 @@ while time.time() - t0 < HRS * 3600:
             agree = not ((wn > 0) != (side == "long") and abs(wn) >= 1e6)
             key = (coin, side, round(e, 6))
             if key in done: continue
+            # "Only go when you are sure" (Alex 23 Nov 13:40): at this size every check must agree, not just the retest.
+            #   trend: the 24h average (96 x 15m) is on our side;  push: the last hour traded >= 1.3x the day's average volume;
+            #   hours: the busy windows 15-19 and 22-01 Athens, where the break+retest research found its only edge.
+            sma = sum(x[4] for x in K[-96:]) / len(K[-96:]); trend = (e > sma) if side == "long" else (e < sma)
+            vol = sum(x[5] for x in K[-4:]) / 4 / max(1e-9, sum(x[5] for x in K[-96:]) / len(K[-96:])); push = vol >= 1.3
+            hr = dt.datetime.now(ZoneInfo("Europe/Athens")).hour; busy = 15 <= hr < 19 or hr >= 22 or hr < 1
+            sure = agree and trend and push and busy
+            journal({"t": int(time.time()), "coin": coin, "side": side, "e": e, "stop": stop, "tgt": tgt, "whales": round(wn), "trend": trend,
+                     "vol": round(vol, 2), "busy": busy, "sure": sure})
+            agree = sure
             print(time.strftime("%H:%M"), coin, side, "at", e, "stop", round(stop, 6), "target", round(tgt, 6), f"whales ${wn / 1e6:+.1f}M", "AGREE" if agree else "skip", flush=True)
             if not agree: done.add(key); continue
             d = META[coin]["szDecimals"]; lev = META[coin]["maxLeverage"]

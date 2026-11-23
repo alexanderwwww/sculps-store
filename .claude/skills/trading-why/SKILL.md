@@ -63,3 +63,14 @@ An entry without a "why" backed by data is not allowed. A "why" that changes not
 - What: the stop and target came from the range edge, but the entry was the live price. A long at 26,040.7 had only 4.8 points to the target and 199 to the stop, a 0.02R trade. It was stopped only because the paper ticket was broken: the trading panel is closed, so "ticket []".
 - Fix (73aadcfa): skip a trade when price is already past the stop or less than half the risk is left to the target. The 11:31 short (2.3R) still passes. nq15 was restarted on the fix, and paperloop was restarted for 12 h.
 - Still open: TradingView's Paper Trading panel must be connected on the Windows laptop, or no paper ticket can be placed.
+
+## 23 Nov 13:45 Athens: "only go when you are sure, learn to earn" (Alex)
+Tested on Hyperliquid's 25 busiest perps, 3 weeks of 15m data, 596 break+retest signals graded by whether target or stop came first (tools/supercomputer/hlbacktest.py):
+| filter | trades | win | avg R after fees |
+|---|---|---|---|
+| retest alone | 596 | 45% | -0.01 |
+| trend against (24h avg) | 20 | 15% | -0.72 |
+| outside 15-19 / 22-01 Athens | 371 | 40% | -0.09 |
+| inside those hours | 225 | 52% | +0.11 |
+| trend + volume push + busy hours ("sure") | 127 | 58% | +0.16 |
+Rule now in hlauto: it trades only "sure" signals (all three checks plus no whale against). That gives about 6 trades a day across 25 coins. Every live signal, taken or skipped, is written to trading-why/hl-journal.jsonl and graded by itself 30 min later, so the rule keeps learning from live results.
