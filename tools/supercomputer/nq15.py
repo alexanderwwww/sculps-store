@@ -1,0 +1,57 @@
+# Nasdaq on the 15-minute chart (Alex 23 Nov ~07:06: "zoom in the chart and trade the 15 minutes"). Paper on TradingView.
+# Rule: 4h range (last 16 bars, inside 1%) -> a 15m close outside it -> price comes back to that edge and a 15m candle closes back
+# on the break side = enter. Stop on the far side of the retest (half the range back inside), target one range height.
+# Bars: Yahoo NQ=F 2m (near real time); prices converted to TradingView's OANDA:NAS100USD by the live offset.
+import json, re, subprocess, sys, time, urllib.request, fcntl
+sys.path.insert(0, "/tmp/claude-0/-home-user-sculps-store/4b2cba19-2b7c-5b69-876f-e326d34c8f06/scratchpad")
+from ln import line
+H = "www.tradingview.com"
+def bars():
+    j = json.load(urllib.request.urlopen(urllib.request.Request("https://query1.finance.yahoo.com/v8/finance/chart/NQ=F?interval=15m&range=5d", headers={"user-agent": "Mozilla/5.0"}), timeout=20))["chart"]["result"][0]
+    q = j["indicators"]["quote"][0]; t = j["timestamp"]
+    B = [(t[i], q["open"][i], q["high"][i], q["low"][i], q["close"][i]) for i in range(len(t)) if q["close"][i]]
+    return B[:-1]  # closed bars
+def tvpx():
+    L = open("/tmp/tv.lock", "w"); fcntl.flock(L, fcntl.LOCK_EX)
+    s = line({"type": "read", "host": H, "selector": "body", "max": 800}, 20).get("text", "")
+    m = re.search(r"NAS100USD[\s\S]{0,200}?\nC\s*\n([\d,]+\.\d+)", s)
+    if not m: line({"type": "go", "host": H, "url": "/chart/GBourfmU/?symbol=OANDA%3ANAS100USD&interval=15"}); time.sleep(14); return None
+    return float(m.group(1).replace(",", ""))
+L0 = open("/tmp/tv.lock", "w"); fcntl.flock(L0, fcntl.LOCK_EX)
+line({"type": "go", "host": H, "url": "/chart/GBourfmU/?symbol=OANDA%3ANAS100USD&interval=15"}); time.sleep(14); line({"type": "front", "host": H}); L0.close()
+done = None; t0 = time.time()
+while time.time() - t0 < 4 * 3600:
+    try: B = bars()
+    except Exception as e: print("bars", e, flush=True); time.sleep(30); continue
+    sig = None
+    for i in range(len(B) - 12, len(B) - 1):
+        if i < 16: continue
+        w = B[i - 16:i]; hi, lo = max(x[2] for x in w), min(x[3] for x in w)
+        if (hi - lo) / lo > 0.01 or not (B[i][4] > hi or B[i][4] < lo): continue
+        s = 1 if B[i][4] > hi else -1; edge = hi if s > 0 else lo
+        for k in range(i + 1, len(B)):
+            x = B[k]
+            if (s > 0 and x[4] < lo) or (s < 0 and x[4] > hi): break
+            if ((x[3] <= edge * 1.001) if s > 0 else (x[2] >= edge * 0.999)) and ((x[4] > edge and x[4] > x[1]) if s > 0 else (x[4] < edge and x[4] < x[1])):
+                if k == len(B) - 1: sig = (s, edge, hi, lo, x[0])
+                break
+    # SWEEP (Alex 23 Nov ~07:08: "start trading every sweep validation entry so I can see"): the last closed 15m candle pokes past
+    # the 4h range edge and CLOSES back inside = the stops were taken, trade back the other way. Stop past the wick, target the
+    # far half of the range. Encoded as a break+retest-like tuple so the same order code places it.
+    if not sig and len(B) > 17:
+        w = B[-17:-1]; hi, lo = max(x[2] for x in w), min(x[3] for x in w); x = B[-1]
+        if x[2] > hi and lo < x[4] < hi and x[4] < x[1]: sig = (-1, hi, x[2] + (x[2] - hi) * 0.2, lo, x[0], "sweep")  # swept the high -> short
+        elif x[3] < lo and lo < x[4] < hi and x[4] > x[1]: sig = (1, lo, hi, x[3] - (lo - x[3]) * 0.2, x[0], "sweep")  # swept the low -> long
+    last = B[-1]; print(time.strftime("%H:%M"), "NQ", last[4], "signal" if sig else "", flush=True)
+    if sig and sig[4] != done:
+        s, edge, hi, lo, ts = sig[:5]; p = tvpx()
+        off = (p - last[4]) if p else 0
+        if p:
+            if len(sig) > 5:  # sweep: stop beyond the wick (hi/lo carry it), target the opposite side of the range
+                stop = (hi if s < 0 else lo) + off; tgt = (lo if s < 0 else hi) + off
+            else: off = off; stop = edge - s * 0.5 * (hi - lo) + off; tgt = edge + s * (hi - lo) + off
+            side = "long" if s > 0 else "short"; print(f"BREAK+RETEST {side}: NQ edge {edge}, TV price {p}, stop {stop:.1f}, target {tgt:.1f}", flush=True)
+            r = subprocess.run([sys.executable, "/home/user/sculps-store/tools/supercomputer/papertrade.py", "OANDA:NAS100USD", side, "5", f"{tgt:.1f}", f"{stop:.1f}"], capture_output=True, text=True, timeout=300)
+            print(r.stdout[-300:], r.stderr[-200:], flush=True); done = ts
+            open("/home/user/sculps-store/.claude/skills/crt-945/nq-paper.log", "a").write(f"{time.strftime('%Y-%m-%d %H:%M')} UTC {side} TV {p} stop {stop:.1f} target {tgt:.1f} -> {'placed' if 'placed' in r.stdout else 'NOT placed'}\n")
+    time.sleep(60)
