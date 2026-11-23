@@ -65,6 +65,7 @@ def grade():  # "you must learn to earn": every signal, taken or not, is graded 
 done = set(); t0 = time.time()
 print(time.strftime("%H:%M"), "hlauto on", "(dry)" if DRY else "", flush=True)
 while time.time() - t0 < HRS * 3600:
+    ts = time.time(); errs = []
     try:
         eq, open_ = account()
         try: grade()
@@ -77,7 +78,7 @@ while time.time() - t0 < HRS * 3600:
             # a TP or SL left from an earlier trade on this coin would cut a new one (they are separate orders, 23 Nov inspector)
             if coin in busy_coins: continue
             try: K = hlbars(coin); sig = retest(K)
-            except Exception: continue
+            except Exception as ex: errs.append(f"{coin}: {ex}"); continue
             if not sig: continue
             side, e, stop, tgt, hi, lo = sig; wn = net.get(coin, 0)
             # Alex 23 Nov 09:30: "there is more stuff to trade ... what are you waiting". On Hyperliquid the break+retest is the
@@ -130,5 +131,10 @@ while time.time() - t0 < HRS * 3600:
             done.add(key); break
     except Exception as ex:
         print(time.strftime("%H:%M"), "error", ex, flush=True)
-    time.sleep(900 - time.time() % 900 + 20)  # wake 20 s after each 15m candle closes, when a retest candle is fresh
+    if errs: print(time.strftime("%H:%M"), f"scan could not read {len(errs)} coins:", "; ".join(errs)[:300], flush=True)
+    # A scan takes ~37 s (25 coins + 429 backoff). One that starts just before a 15m close ends after it, and the old sleep then
+    # jumped to the NEXT close, so that candle was never scanned (23 Nov: started 13:59:51, the 14:00 close was skipped).
+    # If a close passed during the scan, scan again now (20 s after the close at the earliest).
+    if int(time.time() // 900) != int(ts // 900): time.sleep(max(0, 20 - time.time() % 900))
+    else: time.sleep(900 - time.time() % 900 + 20)  # wake 20 s after each 15m candle closes, when a retest candle is fresh
 print("hlauto done", flush=True)

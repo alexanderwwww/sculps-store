@@ -24,7 +24,11 @@ def retest(K):
             x = K[k]
             if (s > 0 and x[4] < lo) or (s < 0 and x[4] > hi): break
             if ((x[3] <= edge * 1.0015) if s > 0 else (x[2] >= edge * 0.9985)) and ((x[4] > edge and x[4] > x[1]) if s > 0 else (x[4] < edge and x[4] < x[1])):
-                if k == len(K) - 1: return ("long" if s > 0 else "short", x[4], edge - s * 0.5 * (hi - lo), edge + s * (hi - lo), hi, lo)
+                if k == len(K) - 1:
+                    # a retest candle that closes already past the target is not an entry (ZEC 23 Nov 14:00 UTC: long at 846 with the
+                    # target at 832); the move is gone, so there is no trade
+                    if s * (x[4] - (edge + s * (hi - lo))) >= 0: return None
+                    return ("long" if s > 0 else "short", x[4], edge - s * 0.5 * (hi - lo), edge + s * (hi - lo), hi, lo)
                 break
     return None
 def whales():
