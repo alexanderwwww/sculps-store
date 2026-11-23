@@ -64,3 +64,10 @@ narrative need the GMGN tab in front or Grok (Alex: "we need Grok for that").
   other checks on top: whale side, the price machine, the busy window. Use limit orders, not market, wherever possible.
 - paperloop.py trades exactly this on paper (break-retest + machine agreeing) and grades every call into
   `.claude/skills/drifting/paper-calls.json` before anything goes to Kraken.
+
+## Whale tiers by long-term proof (tiers.py, rerun before a call; snapshot 23 Nov 2026 ~03:15 Athens)
+413 Hyperliquid whales ($1M+ accounts) made money all-time AND this month AND this week. Tier S = $50M+ all-time profit,
+A = $10M+, B = $2M+. The top 20 (tiers.json) on BTC right now: **SHORT $247M vs LONG $16.5M** (15 to 1). ETH also heavily short.
+Copy candidate if it keeps proving itself: **Tier S #2 `0xecb63caa…`** ($232M all-time, +$27M month, +$5.6M week, $85M account,
+short BTC/ETH/SOL/HYPE now) — the one already flagged as the wallet that sells tops. Copy only on Hyperliquid, after its
+forward record holds; on Kraken Prop whales give the side only.
