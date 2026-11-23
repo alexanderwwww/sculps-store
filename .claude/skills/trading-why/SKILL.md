@@ -89,3 +89,8 @@ Rule now in hlauto: it trades only "sure" signals (all three checks plus no whal
 - Result: target hit when Nasdaq ran from about 25,900 to 26,834 (+3.6%) in about 30 min before the US open. +187.8 pts = +2.0R. On the funded size (5 MNQ, $10/pt) that is about +$1,878.
 - Shown on TradingView as a drawn box only: the paper ticket failed because TradingView Paper Trading is not connected on the Windows laptop.
 - Lesson: the break + retest on the index caught the start of a news-sized move. The fixed target left most of it on the table (target 26,067 vs the high near 26,840). A trail after +1R would have kept more; test it in edge-lab before using it.
+
+## 23 Nov 16:57 Athens: trend day, the 9:45 has no call, Hyperliquid took nothing
+- 9:45 CRT: NQ closed 26,599 against a 4H high of 26,102, ES 7,212 against 7,142. Price never came back inside the range, so no call. CRT is a reversal setup, and on a +3% trend day it correctly stays out.
+- Hyperliquid: the rally (BTC 61k to 63k, SOL 72.7 to 76.8, ETH 1,732 to 1,798) never came back to retest, so break + retest had no entry. The one SOL long it saw at 15:30 was vetoed by whales ($33M short) and then hit its target. That's one whale veto that cost a winner; keep grading it in the journal before changing the veto.
+- Open question for edge-lab: on news-size trend days, a "break and go" entry (no retest) would have caught the move. Test it before it is ever used.
