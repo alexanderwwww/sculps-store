@@ -159,7 +159,7 @@ def sweep():
             if not old or c["mayhem"] or not c["solq"]: continue  # fake movers never wake anyone
             if now - flagged.get(ca, 0) < 3600: continue
             # the exact wake rule of trenches.py
-            if mc >= 30_000 and mc >= 2 * old[-1] and bu > se and bu >= 30 and vol5 >= 5_000 and liq >= 20_000 and soc:
+            if mc >= 30_000 and mc >= 2 * old[-1] and bu > se and bu >= 30 and vol5 >= 5_000 and (liq >= 20_000 or (not liq and mc >= 30_000)) and soc:  # curve coins carry no liquidity figure
                 flagged[ca] = now; cnt["flags"] += 1
                 flags.append({"ca": ca, "sym": p["baseToken"]["symbol"], "name": p["baseToken"].get("name"), "mc": mc, "mc10m_ago": old[-1], "liq": round(liq),
                               "vol5m": vol5, "buys5": bu, "sells5": se, "m5": (p.get("priceChange") or {}).get("m5"), "url": p.get("url"), "pair": p.get("pairAddress"),
