@@ -8,3 +8,4 @@
 {"t": 1795477406, "mkt": "XRP", "tv": "CRYPTO:XRPUSD", "side": "short", "e": 0.93983, "stop": 0.9424714285714286, "tgt": 0.9358678571428571, "trend_agree": false, "placed": true}
 {"t": 1795477479, "mkt": "NEAR", "tv": "CRYPTO:NEARUSD", "side": "short", "e": 2.9771, "stop": 2.989921428571429, "tgt": 2.9578678571428574, "trend_agree": false, "placed": true}
 {"t": 1795477588, "mkt": "MON", "tv": "CRYPTO:MONUSD", "side": "short", "e": 0.011319, "stop": 0.011387428571428571, "tgt": 0.011216357142857142, "trend_agree": true, "placed": false}
+{"t": 1795477728, "mkt": "SKY", "tv": "CRYPTO:SKYUSD", "side": "short", "e": 0.040188, "stop": 0.040383357142857144, "tgt": 0.03989496428571429, "trend_agree": true, "placed": false}
