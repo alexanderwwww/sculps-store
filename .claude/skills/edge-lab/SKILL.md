@@ -180,3 +180,13 @@ Test: tools/supercomputer/edgetests/mtf_trend.py. Hyperliquid top-25 perps, 15m 
 | busy + against the 4h or daily (the WLD trade) | 109 | 37% | -0.21 | -0.10 | -0.42 |
 | busy + 4h/daily + BTC daily with us | 103 | 60% | +0.31 | +0.31 | +0.30 |
 PROVEN: trading with the 4h and daily trend is the biggest single improvement found so far, six times the edge. Trading against it loses. This is now required in every bot (krakenscan.py enforces it), and in any Hyperliquid bot if Alex ever turns one back on.
+
+## 5-minute scalper (tvscalp.py, 24 Nov 2026, Alex: "constantly scalp BTC, ETH, Nasdaq, gold, silver until you learn")
+Backtest (`python3 tools/supercomputer/tvscalp.py --backtest`; 5m break+retest of the 4h range, 2R target, fees in, about 2 weeks for crypto and about 7 days for metals):
+| market | with 1h+4h trend | against |
+|---|---|---|
+| BTC | n 73, 56% win, +0.18R (halves +0.49 / -0.41) | n 61, 23%, -0.66R |
+| ETH | n 49, 49%, +0.02R | n 50, 26%, -0.55R |
+| Gold | n 67, 49%, +0.09R (halves +0.50 / -0.69) | n 48, -0.05R |
+| Silver | n 36, 39%, -0.13R | n 58, -0.27R |
+Verdict: going against the trend loses everywhere. Going with the trend is slightly positive in total (+0.07R over 225 trades) but not stable between the two halves, so it is NOT proven. It runs on TradingView PAPER only as training, every signal journaled in trading-why/scalp-journal.jsonl and graded. Silver is the weakest. Nasdaq runs in nq15.py on 15m.
