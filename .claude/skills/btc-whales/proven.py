@@ -157,7 +157,7 @@ def fill_metrics(fills):
                 if lots[0][0] is None:
                     pre_sz += take
                 else:
-                    lot_holds.append(((f["time"] - lots[0][0]) / 3600, take))
+                    lot_holds.append(((f["time"] - lots[0][0]) / 3600000, take))
                 lots[0][1] -= take
                 left -= take
                 if lots[0][1] <= 1e-12:

@@ -1,7 +1,7 @@
 {
- "at": "2026-11-23 05:25 Athens",
+ "at": "2026-11-23 05:30 Athens",
  "note": "score = history-age weight x (0.35 share of weeks positive + 0.35 share of months not losing + 0.3 min(pnl/maxDD/10,1)); copyable = directional style and >= 6 months of history. pnl curve DD excludes deposits/withdrawals; raw acct DD does not.",
- "runtime_s": 214,
+ "runtime_s": 216,
  "wallets": [
   {
    "a": "0x6859da14835424957a1e6b397d8026b1d9ff7e1e",
@@ -42,58 +42,58 @@
      "2026-08": -845835,
      "2026-09": -2308923,
      "2026-10": 2612590,
-     "2026-11": 4330000
+     "2026-11": 4421505
     },
     "weeks": 85,
     "weeks_pos_share": 0.553,
-    "allTime_pnl": 30257367,
+    "allTime_pnl": 30348872,
     "pnl_max_dd_usd": 3526757,
     "pnl_max_dd_pct_of_acct": 0.532,
     "acct_value_max_dd_raw": 0.652,
-    "pnl_to_dd": 8.58,
+    "pnl_to_dd": 8.61,
     "allTime_vlm": 2391799582,
-    "acct_now": 8017678
+    "acct_now": 8109183
    },
    "open_positions": [
     [
      "BTC",
      "-224.15896",
-     13846299
+     13772999
     ],
     [
      "ETH",
      "-1165.6769",
-     2029094
+     2018719
     ],
     [
      "SOL",
      "-7198.08",
-     515483
+     513669
     ],
     [
      "AVAX",
      "-133.81",
-     897
+     894
     ],
     [
      "SUI",
      "-306.3",
-     201
+     200
     ],
     [
      "WLD",
      "-3415.0",
-     811
+     807
     ],
     [
      "JUP",
      "-1503305.0",
-     348692
+     348857
     ],
     [
      "ENA",
      "-30884.0",
-     3151
+     3134
     ]
    ],
    "fills": {
@@ -125,15 +125,16 @@
       646
      ]
     ],
-    "major_trades": 0,
-    "major_win_rate": null,
-    "major_trade_pnl": 0,
+    "major_trades": 38,
+    "major_win_rate": 0.605,
+    "major_trade_pnl": 158329,
     "hold_h_median": null,
     "hold_h_mean": null,
+    "closed_from_pre_window_share": 1.0,
     "major_closing_fill_win_rate": 0.849
    },
    "style": "directional",
-   "score": 0.6655,
+   "score": 0.6664,
    "copyable": true
   },
   {
@@ -169,28 +170,28 @@
      "2026-08": -255755,
      "2026-09": -163466,
      "2026-10": 179218,
-     "2026-11": 1454436
+     "2026-11": 1498232
     },
     "weeks": 61,
     "weeks_pos_share": 0.525,
-    "allTime_pnl": 61108732,
+    "allTime_pnl": 61152528,
     "pnl_max_dd_usd": 11267349,
     "pnl_max_dd_pct_of_acct": 0.543,
     "acct_value_max_dd_raw": 0.99,
-    "pnl_to_dd": 5.42,
+    "pnl_to_dd": 5.43,
     "allTime_vlm": 1480132126,
-    "acct_now": 6806839
+    "acct_now": 6850636
    },
    "open_positions": [
     [
      "BTC",
      "-294.36048",
-     18139670
+     18094044
     ],
     [
      "ETH",
      "-20.9182",
-     36354
+     36278
     ]
    ],
    "fills": {
@@ -222,15 +223,241 @@
       785
      ]
     ],
-    "major_trades": 0,
-    "major_win_rate": null,
-    "major_trade_pnl": 0,
-    "hold_h_median": null,
-    "hold_h_mean": null,
+    "major_trades": 8,
+    "major_win_rate": 0.625,
+    "major_trade_pnl": 180904,
+    "hold_h_median": 10122.26,
+    "hold_h_mean": 33966.43,
+    "closed_from_pre_window_share": 0.999,
     "major_closing_fill_win_rate": 0.668
    },
    "style": "directional",
-   "score": 0.5651,
+   "score": 0.5654,
+   "copyable": true
+  },
+  {
+   "a": "0x418aa6bf98a2b2bc93779f810330d88cde488888",
+   "src": "tiers",
+   "tier": "A",
+   "name": null,
+   "portfolio": {
+    "first": "2025-07-24 01:16",
+    "months": 17,
+    "losing_months": 7,
+    "monthly_pnl": {
+     "2025-07": 1540157,
+     "2025-08": -2232021,
+     "2025-09": 4400376,
+     "2025-10": 9734439,
+     "2025-11": 9259351,
+     "2025-12": 1102005,
+     "2026-01": 1921180,
+     "2026-02": 10213422,
+     "2026-03": -925012,
+     "2026-04": -643733,
+     "2026-05": -338904,
+     "2026-06": 1458476,
+     "2026-07": -796924,
+     "2026-08": -257566,
+     "2026-09": -1623676,
+     "2026-10": 3833949,
+     "2026-11": 3690149
+    },
+    "weeks": 71,
+    "weeks_pos_share": 0.62,
+    "allTime_pnl": 40335668,
+    "pnl_max_dd_usd": 8538431,
+    "pnl_max_dd_pct_of_acct": 1.331,
+    "acct_value_max_dd_raw": 0.914,
+    "pnl_to_dd": 4.72,
+    "allTime_vlm": 1228263865,
+    "acct_now": 1251997
+   },
+   "open_positions": [
+    [
+     "ENA",
+     "357134.0",
+     36272
+    ],
+    [
+     "TRUMP",
+     "10000.0",
+     8885
+    ]
+   ],
+   "fills": {
+    "fills": 10000,
+    "window": "2026-10-19 18:21 -> 2026-11-19 06:15",
+    "window_days": 30.54,
+    "fills_per_day": 327,
+    "maker_share": 0.996,
+    "median_gap_s": 17.2,
+    "top_coins": [
+     [
+      "ENA",
+      4721
+     ],
+     [
+      "BTC",
+      3279
+     ],
+     [
+      "xyz:ANT",
+      1133
+     ],
+     [
+      "TRUMP",
+      590
+     ],
+     [
+      "io:ANTH",
+      178
+     ]
+    ],
+    "major_trades": 188,
+    "major_win_rate": 0.872,
+    "major_trade_pnl": 5883879,
+    "hold_h_median": 373153.9,
+    "hold_h_mean": 319851.08,
+    "closed_from_pre_window_share": 0.782,
+    "major_closing_fill_win_rate": 0.905
+   },
+   "style": "directional",
+   "score": 0.5645,
+   "copyable": true
+  },
+  {
+   "a": "0xe86b057f5eb764c9738d6b0d38170befd0723664",
+   "src": "leaderboard",
+   "name": null,
+   "portfolio": {
+    "first": "2024-05-02 00:28",
+    "months": 31,
+    "losing_months": 11,
+    "monthly_pnl": {
+     "2024-05": -625871,
+     "2024-06": 685485,
+     "2024-07": 597283,
+     "2024-08": 98085,
+     "2024-09": -800220,
+     "2024-10": 999604,
+     "2024-11": -2136715,
+     "2024-12": 2106177,
+     "2025-01": 730158,
+     "2025-02": 2588830,
+     "2025-03": 1402128,
+     "2025-04": -689625,
+     "2025-05": -6463959,
+     "2025-06": 7266696,
+     "2025-07": -6503642,
+     "2025-08": 1065028,
+     "2025-09": -1102469,
+     "2025-10": 13302417,
+     "2025-11": 5153561,
+     "2025-12": 2674977,
+     "2026-01": 1184441,
+     "2026-02": 1357930,
+     "2026-03": 761110,
+     "2026-04": 945852,
+     "2026-05": -1162814,
+     "2026-06": -181428,
+     "2026-07": 214495,
+     "2026-08": -1752888,
+     "2026-09": -1315212,
+     "2026-10": 3178403,
+     "2026-11": 1596074
+    },
+    "weeks": 86,
+    "weeks_pos_share": 0.64,
+    "allTime_pnl": 25173891,
+    "pnl_max_dd_usd": 8740519,
+    "pnl_max_dd_pct_of_acct": 1.078,
+    "acct_value_max_dd_raw": 0.901,
+    "pnl_to_dd": 2.88,
+    "allTime_vlm": 43122943257,
+    "acct_now": 1926180
+   },
+   "open_positions": [
+    [
+     "BTC",
+     "-4.16128",
+     255686
+    ],
+    [
+     "ETH",
+     "106.0237",
+     183591
+    ],
+    [
+     "SOL",
+     "-946.1",
+     67484
+    ],
+    [
+     "AVAX",
+     "-92.31",
+     616
+    ],
+    [
+     "BNB",
+     "64.103",
+     35840
+    ],
+    [
+     "LTC",
+     "269.4",
+     10860
+    ],
+    [
+     "ARB",
+     "349806.2",
+     40434
+    ],
+    [
+     "DOGE",
+     "254723.0",
+     14100
+    ]
+   ],
+   "fills": {
+    "fills": 10000,
+    "window": "2026-11-16 12:08 -> 2026-11-21 21:47",
+    "window_days": 5.4,
+    "fills_per_day": 1851,
+    "maker_share": 0.895,
+    "median_gap_s": 13.4,
+    "top_coins": [
+     [
+      "BTC",
+      1179
+     ],
+     [
+      "LIT",
+      898
+     ],
+     [
+      "HYPE",
+      855
+     ],
+     [
+      "ETH",
+      849
+     ],
+     [
+      "XMR",
+      808
+     ]
+    ],
+    "major_trades": 127,
+    "major_win_rate": 0.614,
+    "major_trade_pnl": 25561,
+    "hold_h_median": 13689.19,
+    "hold_h_mean": 15234.66,
+    "closed_from_pre_window_share": 0.132,
+    "major_closing_fill_win_rate": 0.608
+   },
+   "style": "directional",
+   "score": 0.5362,
    "copyable": true
   },
   {
@@ -266,17 +493,17 @@
      "2026-08": 5627750,
      "2026-09": 1923783,
      "2026-10": -510880,
-     "2026-11": -3487671
+     "2026-11": -3510565
     },
     "weeks": 61,
     "weeks_pos_share": 0.557,
-    "allTime_pnl": 31489965,
+    "allTime_pnl": 31467071,
     "pnl_max_dd_usd": 11459168,
     "pnl_max_dd_pct_of_acct": 0.523,
     "acct_value_max_dd_raw": 0.716,
     "pnl_to_dd": 2.75,
     "allTime_vlm": 72330497,
-    "acct_now": 8407313
+    "acct_now": 8384418
    },
    "open_positions": [],
    "fills": {
@@ -313,10 +540,99 @@
     "major_trade_pnl": 0,
     "hold_h_median": null,
     "hold_h_mean": null,
+    "closed_from_pre_window_share": null,
     "major_closing_fill_win_rate": null
    },
    "style": "directional",
    "score": 0.5254,
+   "copyable": true
+  },
+  {
+   "a": "0x49e96e255ba418d08e66c35b588e2f2f3766e1d0",
+   "src": "leaderboard",
+   "name": "2 freres 2 fauves",
+   "portfolio": {
+    "first": "2024-10-10 01:10",
+    "months": 26,
+    "losing_months": 10,
+    "monthly_pnl": {
+     "2024-10": -94,
+     "2024-11": 2,
+     "2024-12": 273,
+     "2025-01": -93876,
+     "2025-02": -388412,
+     "2025-03": -573722,
+     "2025-04": -291959,
+     "2025-05": 986963,
+     "2025-06": -154227,
+     "2025-07": 915066,
+     "2025-08": 1203288,
+     "2025-09": 451141,
+     "2025-10": 1090283,
+     "2025-11": -745003,
+     "2025-12": -323630,
+     "2026-01": 322677,
+     "2026-02": -460736,
+     "2026-03": 256113,
+     "2026-04": 20045,
+     "2026-05": 209709,
+     "2026-06": 2236842,
+     "2026-07": 77473,
+     "2026-08": 4764378,
+     "2026-09": -6305036,
+     "2026-10": 7238407,
+     "2026-11": 7925426
+    },
+    "weeks": 67,
+    "weeks_pos_share": 0.552,
+    "allTime_pnl": 18361388,
+    "pnl_max_dd_usd": 6305036,
+    "pnl_max_dd_pct_of_acct": 0.331,
+    "acct_value_max_dd_raw": 1.0,
+    "pnl_to_dd": 2.91,
+    "allTime_vlm": 8294124497,
+    "acct_now": 50457
+   },
+   "open_positions": [],
+   "fills": {
+    "fills": 10000,
+    "window": "2026-11-04 07:30 -> 2026-11-09 18:36",
+    "window_days": 5.46,
+    "fills_per_day": 1831,
+    "maker_share": 0.114,
+    "median_gap_s": 1.4,
+    "top_coins": [
+     [
+      "xyz:PURRDAT",
+      1650
+     ],
+     [
+      "xyz:COPPER",
+      1196
+     ],
+     [
+      "xyz:INTC",
+      1092
+     ],
+     [
+      "xyz:PLATINUM",
+      574
+     ],
+     [
+      "xyz:DRAM",
+      502
+     ]
+    ],
+    "major_trades": 0,
+    "major_win_rate": null,
+    "major_trade_pnl": 0,
+    "hold_h_median": null,
+    "hold_h_mean": null,
+    "closed_from_pre_window_share": null,
+    "major_closing_fill_win_rate": null
+   },
+   "style": "directional",
+   "score": 0.4959,
    "copyable": true
   },
   {
@@ -351,23 +667,23 @@
      "2026-08": -3136969,
      "2026-09": -1152545,
      "2026-10": 4968204,
-     "2026-11": 1452566
+     "2026-11": 1474878
     },
     "weeks": 62,
     "weeks_pos_share": 0.581,
-    "allTime_pnl": 29377646,
+    "allTime_pnl": 29399957,
     "pnl_max_dd_usd": 13980423,
     "pnl_max_dd_pct_of_acct": 0.379,
     "acct_value_max_dd_raw": 1.0,
     "pnl_to_dd": 2.1,
     "allTime_vlm": 105090487,
-    "acct_now": 13440411
+    "acct_now": 13462723
    },
    "open_positions": [
     [
      "LIT",
      "-872288.0",
-     2079273
+     2068805
     ]
    ],
    "fills": {
@@ -404,6 +720,7 @@
     "major_trade_pnl": 0,
     "hold_h_median": null,
     "hold_h_mean": null,
+    "closed_from_pre_window_share": null,
     "major_closing_fill_win_rate": null
    },
    "style": "directional",
@@ -454,58 +771,58 @@
      "2026-08": -17847964,
      "2026-09": -14042135,
      "2026-10": 19192974,
-     "2026-11": 33979282
+     "2026-11": 34435305
     },
     "weeks": 83,
     "weeks_pos_share": 0.566,
-    "allTime_pnl": 99878282,
+    "allTime_pnl": 100334305,
     "pnl_max_dd_usd": 39438781,
     "pnl_max_dd_pct_of_acct": 1.516,
     "acct_value_max_dd_raw": 0.809,
-    "pnl_to_dd": 2.53,
+    "pnl_to_dd": 2.54,
     "allTime_vlm": 771555403,
-    "acct_now": 51250167
+    "acct_now": 51706190
    },
    "open_positions": [
     [
      "BTC",
      "-436.0",
-     26953520
+     26814872
     ],
     [
      "ETH",
      "-13950.0",
-     24328800
+     24200460
     ],
     [
      "ATOM",
      "-24600.0",
-     29067
+     29008
     ],
     [
      "SOL",
      "-29220.0",
-     2094256
+     2083474
     ],
     [
      "AVAX",
      "-9870.0",
-     66257
+     65928
     ],
     [
      "BNB",
      "-128.0",
-     71977
+     71608
     ],
     [
      "OP",
      "-76500.0",
-     5480
+     5445
     ],
     [
      "ARB",
      "-499000.0",
-     57839
+     57620
     ]
    ],
    "fills": {
@@ -542,10 +859,11 @@
     "major_trade_pnl": 0,
     "hold_h_median": null,
     "hold_h_mean": null,
+    "closed_from_pre_window_share": null,
     "major_closing_fill_win_rate": null
    },
    "style": "directional",
-   "score": 0.484,
+   "score": 0.4843,
    "copyable": true
   },
   {
@@ -567,23 +885,23 @@
      "2026-08": 20263525,
      "2026-09": 5877780,
      "2026-10": -11292174,
-     "2026-11": 16797080
+     "2026-11": 16959080
     },
     "weeks": 27,
     "weeks_pos_share": 0.481,
-    "allTime_pnl": 36432786,
+    "allTime_pnl": 36594786,
     "pnl_max_dd_usd": 12306938,
     "pnl_max_dd_pct_of_acct": 0.381,
     "acct_value_max_dd_raw": 1.0,
-    "pnl_to_dd": 2.96,
+    "pnl_to_dd": 2.97,
     "allTime_vlm": 1723044305,
-    "acct_now": 36958376
+    "acct_now": 37120376
    },
    "open_positions": [
     [
      "ETH",
      "-30000.0",
-     52170000
+     52008000
     ]
    ],
    "fills": {
@@ -607,15 +925,16 @@
       202
      ]
     ],
-    "major_trades": 27,
-    "major_win_rate": 0.556,
-    "major_trade_pnl": 22675931,
-    "hold_h_median": 7622.53,
-    "hold_h_mean": 234697.42,
+    "major_trades": 46,
+    "major_win_rate": 0.609,
+    "major_trade_pnl": 22924389,
+    "hold_h_median": 27588.23,
+    "hold_h_mean": 145735.87,
+    "closed_from_pre_window_share": 0.0,
     "major_closing_fill_win_rate": 0.811
    },
    "style": "directional",
-   "score": 0.4768,
+   "score": 0.477,
    "copyable": true
   },
   {
@@ -640,28 +959,28 @@
      "2026-08": -8537213,
      "2026-09": -3211144,
      "2026-10": 9844706,
-     "2026-11": 15147261
+     "2026-11": 15335613
     },
     "weeks": 57,
     "weeks_pos_share": 0.561,
-    "allTime_pnl": 24547307,
+    "allTime_pnl": 24735660,
     "pnl_max_dd_usd": 13549603,
     "pnl_max_dd_pct_of_acct": 3.764,
     "acct_value_max_dd_raw": 1.0,
-    "pnl_to_dd": 1.81,
+    "pnl_to_dd": 1.83,
     "allTime_vlm": 675062730,
-    "acct_now": 10842912
+    "acct_now": 11031265
    },
    "open_positions": [
     [
      "BTC",
      "-869.38585",
-     53580859
+     53405503
     ],
     [
      "ETH",
      "-3283.685",
-     5705107
+     5686029
     ]
    ],
    "fills": {
@@ -681,15 +1000,16 @@
       4759
      ]
     ],
-    "major_trades": 3,
-    "major_win_rate": 0.333,
-    "major_trade_pnl": -1403928,
-    "hold_h_median": 643664.05,
-    "hold_h_mean": 1125934.1,
+    "major_trades": 45,
+    "major_win_rate": 0.444,
+    "major_trade_pnl": 897358,
+    "hold_h_median": 768216.23,
+    "hold_h_mean": 812604.12,
+    "closed_from_pre_window_share": 0.249,
     "major_closing_fill_win_rate": 0.598
    },
    "style": "directional",
-   "score": 0.4756,
+   "score": 0.4762,
    "copyable": true
   },
   {
@@ -724,17 +1044,17 @@
      "2026-08": 5310481,
      "2026-09": 1726640,
      "2026-10": -739749,
-     "2026-11": -3129460
+     "2026-11": -3146968
     },
     "weeks": 62,
     "weeks_pos_share": 0.581,
-    "allTime_pnl": 18565658,
+    "allTime_pnl": 18548150,
     "pnl_max_dd_usd": 10261011,
     "pnl_max_dd_pct_of_acct": 0.337,
     "acct_value_max_dd_raw": 0.754,
     "pnl_to_dd": 1.81,
     "allTime_vlm": 199094591,
-    "acct_now": 18839360
+    "acct_now": 18821851
    },
    "open_positions": [],
    "fills": {
@@ -763,6 +1083,7 @@
     "major_trade_pnl": 0,
     "hold_h_median": null,
     "hold_h_mean": null,
+    "closed_from_pre_window_share": null,
     "major_closing_fill_win_rate": null
    },
    "style": "directional",
@@ -796,58 +1117,58 @@
      "2026-08": -2864246,
      "2026-09": -11903939,
      "2026-10": 1814184,
-     "2026-11": 391351
+     "2026-11": 397229
     },
     "weeks": 81,
     "weeks_pos_share": 0.58,
-    "allTime_pnl": -7107034,
+    "allTime_pnl": -7101157,
     "pnl_max_dd_usd": 21450329,
     "pnl_max_dd_pct_of_acct": 0.132,
     "acct_value_max_dd_raw": 0.984,
     "pnl_to_dd": -0.33,
     "allTime_vlm": 1028065837,
-    "acct_now": 14907851
+    "acct_now": 14913729
    },
    "open_positions": [
     [
      "BTC",
      "0.90282",
-     55726
+     55453
     ],
     [
      "ETH",
      "0.6197",
-     1078
+     1073
     ],
     [
      "SOL",
      "5808.36",
-     415672
+     414281
     ],
     [
      "AVAX",
      "71886.42",
-     481998
+     479964
     ],
     [
      "BNB",
      "-10.957",
-     6152
+     6125
     ],
     [
      "LTC",
      "-17411.55",
-     704645
+     701685
     ],
     [
      "DOGE",
      "-126835.0",
-     7046
+     7021
     ],
     [
      "SUI",
      "443177.2",
-     291150
+     289966
     ]
    ],
    "fills": {
@@ -879,11 +1200,12 @@
       148
      ]
     ],
-    "major_trades": 0,
-    "major_win_rate": null,
-    "major_trade_pnl": 0,
+    "major_trades": 1,
+    "major_win_rate": 1.0,
+    "major_trade_pnl": 3144,
     "hold_h_median": null,
     "hold_h_mean": null,
+    "closed_from_pre_window_share": 1.0,
     "major_closing_fill_win_rate": 1.0
    },
    "style": "directional",
@@ -907,58 +1229,58 @@
      "2026-08": -11294014,
      "2026-09": -7226406,
      "2026-10": 11955105,
-     "2026-11": 14943043
+     "2026-11": 15037212
     },
     "weeks": 37,
     "weeks_pos_share": 0.486,
-    "allTime_pnl": 19841079,
+    "allTime_pnl": 19935248,
     "pnl_max_dd_usd": 18520420,
     "pnl_max_dd_pct_of_acct": 0.669,
     "acct_value_max_dd_raw": 0.627,
-    "pnl_to_dd": 1.07,
+    "pnl_to_dd": 1.08,
     "allTime_vlm": 318734041,
-    "acct_now": 29366928
+    "acct_now": 29461097
    },
    "open_positions": [
     [
      "BTC",
      "-20.00538",
-     1233512
+     1229031
     ],
     [
      "ETH",
      "-3999.6902",
-     6953861
+     6926863
     ],
     [
      "SOL",
      "-220000.19",
-     15738594
+     15697916
     ],
     [
      "AAVE",
      "-10000.0",
-     979970
+     974770
     ],
     [
      "GRASS",
      "-2501604.7999999998",
-     959365
+     953011
     ],
     [
      "HYPE",
      "-76122.03",
-     4782443
+     4771359
     ],
     [
      "VVV",
      "-12778.35",
-     341220
+     341463
     ],
     [
      "PUMP",
      "-500000000.0",
-     1286500
+     1277500
     ]
    ],
    "fills": {
@@ -995,10 +1317,11 @@
     "major_trade_pnl": 0,
     "hold_h_median": null,
     "hold_h_mean": null,
+    "closed_from_pre_window_share": null,
     "major_closing_fill_win_rate": null
    },
    "style": "directional",
-   "score": 0.3266,
+   "score": 0.3269,
    "copyable": true
   },
   {
@@ -1015,48 +1338,48 @@
      "2026-08": 12651,
      "2026-09": -45908,
      "2026-10": 22776,
-     "2026-11": 559031
+     "2026-11": 566790
     },
     "weeks": 23,
     "weeks_pos_share": 0.478,
-    "allTime_pnl": 540534,
+    "allTime_pnl": 548293,
     "pnl_max_dd_usd": 220877,
     "pnl_max_dd_pct_of_acct": 0.443,
     "acct_value_max_dd_raw": 0.194,
-    "pnl_to_dd": 2.45,
+    "pnl_to_dd": 2.48,
     "allTime_vlm": 2432818,
-    "acct_now": 3034930
+    "acct_now": 3042689
    },
    "open_positions": [
     [
      "WLD",
      "-92000.0",
-     21833
+     21731
     ],
     [
      "UNI",
      "-14400.0",
-     68957
+     68485
     ],
     [
      "NEAR",
      "-100000.0",
-     304090
+     301688
     ],
     [
      "ZEC",
      "-500.0",
-     400145
+     397870
     ],
     [
      "XMR",
      "-1500.0",
-     749340
+     746640
     ],
     [
      "DASH",
      "-10.0",
-     356
+     355
     ]
    ],
    "fills": {
@@ -1088,15 +1411,16 @@
       259
      ]
     ],
-    "major_trades": 65,
-    "major_win_rate": 0.215,
-    "major_trade_pnl": -80,
-    "hold_h_median": 5.28,
-    "hold_h_mean": 108.28,
+    "major_trades": 5,
+    "major_win_rate": 0.4,
+    "major_trade_pnl": -46,
+    "hold_h_median": 5.22,
+    "hold_h_mean": 112.34,
+    "closed_from_pre_window_share": 0.0,
     "major_closing_fill_win_rate": 0.387
    },
    "style": "directional",
-   "score": 0.2079,
+   "score": 0.2083,
    "copyable": true
   },
   {
@@ -1143,58 +1467,58 @@
      "2026-08": -1711354,
      "2026-09": -11653135,
      "2026-10": 17611074,
-     "2026-11": 14020999
+     "2026-11": 14213709
     },
     "weeks": 93,
     "weeks_pos_share": 0.613,
-    "allTime_pnl": 231863400,
+    "allTime_pnl": 232056110,
     "pnl_max_dd_usd": 49103294,
     "pnl_max_dd_pct_of_acct": 2.108,
     "acct_value_max_dd_raw": 0.617,
-    "pnl_to_dd": 4.72,
-    "allTime_vlm": 329579006453,
-    "acct_now": 84019143
+    "pnl_to_dd": 4.73,
+    "allTime_vlm": 329580653415,
+    "acct_now": 84211852
    },
    "open_positions": [
     [
      "BTC",
-     "-246.39453",
-     15222008
+     "-253.25504",
+     15580909
     ],
     [
      "ETH",
-     "-9351.6099",
-     16303597
+     "-9509.11",
+     16499257
     ],
     [
      "ATOM",
-     "71876.93",
-     84901
+     "71567.09",
+     84392
     ],
     [
      "SOL",
-     "-193073.1",
-     13833301
+     "-193226.87",
+     13790408
     ],
     [
      "AVAX",
-     "-12705.86",
-     85221
+     "-12801.68",
+     85550
     ],
     [
      "BNB",
      "-153.756",
-     86434
+     86059
     ],
     [
      "LTC",
      "-11771.37",
-     476799
+     474928
     ],
     [
      "ARB",
      "3821997.3999999999",
-     442511
+     441708
     ]
    ],
    "fills": {
@@ -1226,15 +1550,16 @@
       427
      ]
     ],
-    "major_trades": 0,
-    "major_win_rate": null,
-    "major_trade_pnl": 0,
+    "major_trades": 3,
+    "major_win_rate": 0.667,
+    "major_trade_pnl": 35551,
     "hold_h_median": null,
     "hold_h_mean": null,
+    "closed_from_pre_window_share": 1.0,
     "major_closing_fill_win_rate": 0.888
    },
    "style": "MM/HFT",
-   "score": 0.6161,
+   "score": 0.6165,
    "copyable": false
   },
   {
@@ -1281,17 +1606,17 @@
      "2026-08": 1708141,
      "2026-09": 2101588,
      "2026-10": -1435443,
-     "2026-11": -1425114
+     "2026-11": -1443857
     },
     "weeks": 83,
     "weeks_pos_share": 0.663,
-    "allTime_pnl": 11339256,
+    "allTime_pnl": 11320512,
     "pnl_max_dd_usd": 3514639,
     "pnl_max_dd_pct_of_acct": 0.364,
     "acct_value_max_dd_raw": 0.807,
-    "pnl_to_dd": 3.23,
+    "pnl_to_dd": 3.22,
     "allTime_vlm": 23821950849,
-    "acct_now": 6370824
+    "acct_now": 6352069
    },
    "open_positions": [],
    "fills": {
@@ -1315,105 +1640,16 @@
       1582
      ]
     ],
-    "major_trades": 648,
-    "major_win_rate": 0.71,
-    "major_trade_pnl": -105,
-    "hold_h_median": 34.37,
-    "hold_h_mean": 94.38,
+    "major_trades": 3,
+    "major_win_rate": 0.667,
+    "major_trade_pnl": -172,
+    "hold_h_median": 61.59,
+    "hold_h_mean": 113.51,
+    "closed_from_pre_window_share": 0.003,
     "major_closing_fill_win_rate": 0.524
    },
    "style": "MM/HFT",
-   "score": 0.5689,
-   "copyable": false
-  },
-  {
-   "a": "0x418aa6bf98a2b2bc93779f810330d88cde488888",
-   "src": "tiers",
-   "tier": "A",
-   "name": null,
-   "portfolio": {
-    "first": "2025-07-24 01:16",
-    "months": 17,
-    "losing_months": 7,
-    "monthly_pnl": {
-     "2025-07": 1540157,
-     "2025-08": -2232021,
-     "2025-09": 4400376,
-     "2025-10": 9734439,
-     "2025-11": 9259351,
-     "2025-12": 1102005,
-     "2026-01": 1921180,
-     "2026-02": 10213422,
-     "2026-03": -925012,
-     "2026-04": -643733,
-     "2026-05": -338904,
-     "2026-06": 1458476,
-     "2026-07": -796924,
-     "2026-08": -257566,
-     "2026-09": -1623676,
-     "2026-10": 3833949,
-     "2026-11": 3692188
-    },
-    "weeks": 71,
-    "weeks_pos_share": 0.62,
-    "allTime_pnl": 40337707,
-    "pnl_max_dd_usd": 8538431,
-    "pnl_max_dd_pct_of_acct": 1.331,
-    "acct_value_max_dd_raw": 0.914,
-    "pnl_to_dd": 4.72,
-    "allTime_vlm": 1228263865,
-    "acct_now": 1254035
-   },
-   "open_positions": [
-    [
-     "ENA",
-     "357134.0",
-     36329
-    ],
-    [
-     "TRUMP",
-     "10000.0",
-     8906
-    ]
-   ],
-   "fills": {
-    "fills": 10000,
-    "window": "2026-10-19 18:21 -> 2026-11-19 06:15",
-    "window_days": 30.54,
-    "fills_per_day": 327,
-    "maker_share": 0.996,
-    "median_gap_s": 17.2,
-    "top_coins": [
-     [
-      "ENA",
-      4721
-     ],
-     [
-      "BTC",
-      3279
-     ],
-     [
-      "xyz:ANT",
-      1133
-     ],
-     [
-      "TRUMP",
-      590
-     ],
-     [
-      "io:ANTH",
-      178
-     ]
-    ],
-    "major_trades": 0,
-    "major_win_rate": null,
-    "major_trade_pnl": 0,
-    "hold_h_median": null,
-    "hold_h_mean": null,
-    "major_closing_fill_win_rate": 0.905
-   },
-   "style": "MM/HFT",
-   "score": 0.5645,
+   "score": 0.5686,
    "copyable": false
   },
   {
@@ -1447,58 +1683,58 @@
      "2026-08": -651568,
      "2026-09": -254737,
      "2026-10": 1210604,
-     "2026-11": 3511039
+     "2026-11": 3531658
     },
     "weeks": 97,
     "weeks_pos_share": 0.546,
-    "allTime_pnl": 22751929,
+    "allTime_pnl": 22772548,
     "pnl_max_dd_usd": 5720436,
     "pnl_max_dd_pct_of_acct": 0.617,
     "acct_value_max_dd_raw": 0.802,
     "pnl_to_dd": 3.98,
-    "allTime_vlm": 639961930,
-    "acct_now": 7504307
+    "allTime_vlm": 639961949,
+    "acct_now": 7524926
    },
    "open_positions": [
     [
      "BTC",
      "-34.0",
-     2097358
+     2088552
     ],
     [
      "SOL",
      "-18000.0",
-     1287666
+     1284012
     ],
     [
      "LINK",
      "-15233.0",
-     135769
+     135156
     ],
     [
      "XRP",
      "-780574.0",
-     728603
+     727870
     ],
     [
      "NEAR",
      "-39001.7",
-     118446
+     117668
     ],
     [
      "ENA",
      "-665764.0",
-     67828
+     67542
     ],
     [
      "HYPE",
      "-15529.14",
-     975626
+     973118
     ],
     [
      "PENGU",
      "-2355157.0",
-     10125
+     10087
     ]
    ],
    "fills": {
@@ -1535,143 +1771,11 @@
     "major_trade_pnl": 0,
     "hold_h_median": null,
     "hold_h_mean": null,
+    "closed_from_pre_window_share": null,
     "major_closing_fill_win_rate": null
    },
    "style": "MM/HFT",
    "score": 0.5388,
-   "copyable": false
-  },
-  {
-   "a": "0xe86b057f5eb764c9738d6b0d38170befd0723664",
-   "src": "leaderboard",
-   "name": null,
-   "portfolio": {
-    "first": "2024-05-02 00:28",
-    "months": 31,
-    "losing_months": 11,
-    "monthly_pnl": {
-     "2024-05": -625871,
-     "2024-06": 685485,
-     "2024-07": 597283,
-     "2024-08": 98085,
-     "2024-09": -800220,
-     "2024-10": 999604,
-     "2024-11": -2136715,
-     "2024-12": 2106177,
-     "2025-01": 730158,
-     "2025-02": 2588830,
-     "2025-03": 1402128,
-     "2025-04": -689625,
-     "2025-05": -6463959,
-     "2025-06": 7266696,
-     "2025-07": -6503642,
-     "2025-08": 1065028,
-     "2025-09": -1102469,
-     "2025-10": 13302417,
-     "2025-11": 5153561,
-     "2025-12": 2674977,
-     "2026-01": 1184441,
-     "2026-02": 1357930,
-     "2026-03": 761110,
-     "2026-04": 945852,
-     "2026-05": -1162814,
-     "2026-06": -181428,
-     "2026-07": 214495,
-     "2026-08": -1752888,
-     "2026-09": -1315212,
-     "2026-10": 3178403,
-     "2026-11": 1593046
-    },
-    "weeks": 86,
-    "weeks_pos_share": 0.64,
-    "allTime_pnl": 25170864,
-    "pnl_max_dd_usd": 8740519,
-    "pnl_max_dd_pct_of_acct": 1.078,
-    "acct_value_max_dd_raw": 0.901,
-    "pnl_to_dd": 2.88,
-    "allTime_vlm": 43122865896,
-    "acct_now": 1923153
-   },
-   "open_positions": [
-    [
-     "BTC",
-     "-3.22316",
-     198917
-    ],
-    [
-     "ETH",
-     "106.0237",
-     184399
-    ],
-    [
-     "SOL",
-     "-696.34",
-     49821
-    ],
-    [
-     "AVAX",
-     "-92.31",
-     619
-    ],
-    [
-     "BNB",
-     "64.103",
-     35991
-    ],
-    [
-     "LTC",
-     "269.4",
-     10901
-    ],
-    [
-     "ARB",
-     "349806.2",
-     40546
-    ],
-    [
-     "DOGE",
-     "254723.0",
-     14149
-    ]
-   ],
-   "fills": {
-    "fills": 10000,
-    "window": "2026-11-16 12:08 -> 2026-11-21 21:47",
-    "window_days": 5.4,
-    "fills_per_day": 1851,
-    "maker_share": 0.895,
-    "median_gap_s": 13.4,
-    "top_coins": [
-     [
-      "BTC",
-      1179
-     ],
-     [
-      "LIT",
-      898
-     ],
-     [
-      "HYPE",
-      855
-     ],
-     [
-      "ETH",
-      849
-     ],
-     [
-      "XMR",
-      808
-     ]
-    ],
-    "major_trades": 0,
-    "major_win_rate": null,
-    "major_trade_pnl": 0,
-    "hold_h_median": null,
-    "hold_h_mean": null,
-    "major_closing_fill_win_rate": 0.608
-   },
-   "style": "MM/HFT",
-   "score": 0.5362,
    "copyable": false
   },
   {
@@ -1708,38 +1812,33 @@
      "2026-08": -1062,
      "2026-09": 1218116,
      "2026-10": 50045,
-     "2026-11": -680563
+     "2026-11": -675051
     },
     "weeks": 61,
     "weeks_pos_share": 0.541,
-    "allTime_pnl": 8718603,
+    "allTime_pnl": 8724116,
     "pnl_max_dd_usd": 2083882,
     "pnl_max_dd_pct_of_acct": 0.175,
     "acct_value_max_dd_raw": 0.99,
-    "pnl_to_dd": 4.18,
-    "allTime_vlm": 47944650305,
-    "acct_now": 5250529
+    "pnl_to_dd": 4.19,
+    "allTime_vlm": 47944735736,
+    "acct_now": 5256025
    },
    "open_positions": [
     [
      "BTC",
-     "-51.37306",
-     3170077
-    ],
-    [
-     "ETH",
-     "-0.0085",
-     15
+     "-50.02046",
+     3073707
     ],
     [
      "BOME",
      "1576044.0",
-     745
+     744
     ],
     [
      "ZEC",
-     "-182.29",
-     145772
+     "-179.7",
+     142815
     ]
    ],
    "fills": {
@@ -1771,15 +1870,16 @@
       777
      ]
     ],
-    "major_trades": 72,
-    "major_win_rate": 0.444,
-    "major_trade_pnl": -15263,
-    "hold_h_median": 69.28,
-    "hold_h_mean": 534.99,
+    "major_trades": 12,
+    "major_win_rate": 0.25,
+    "major_trade_pnl": 88309,
+    "hold_h_median": 333.16,
+    "hold_h_mean": 297.91,
+    "closed_from_pre_window_share": 0.007,
     "major_closing_fill_win_rate": 0.618
    },
    "style": "MM/HFT",
-   "score": 0.5301,
+   "score": 0.5304,
    "copyable": false
   },
   {
@@ -1813,17 +1913,17 @@
      "2026-08": -40460906,
      "2026-09": -19127720,
      "2026-10": 68460354,
-     "2026-11": 93588944
+     "2026-11": 93567936
     },
     "weeks": 92,
     "weeks_pos_share": 0.554,
-    "allTime_pnl": 230338566,
+    "allTime_pnl": 230317558,
     "pnl_max_dd_usd": 94888446,
     "pnl_max_dd_pct_of_acct": 1.347,
     "acct_value_max_dd_raw": 0.991,
     "pnl_to_dd": 2.43,
     "allTime_vlm": 6744649846,
-    "acct_now": 7264404
+    "acct_now": 7243396
    },
    "open_positions": [],
    "fills": {
@@ -1855,11 +1955,12 @@
       756
      ]
     ],
-    "major_trades": 0,
-    "major_win_rate": null,
-    "major_trade_pnl": 0,
+    "major_trades": 4,
+    "major_win_rate": 1.0,
+    "major_trade_pnl": 4507897,
     "hold_h_median": null,
     "hold_h_mean": null,
+    "closed_from_pre_window_share": 1.0,
     "major_closing_fill_win_rate": 1.0
    },
    "style": "MM/HFT",
@@ -1891,95 +1992,96 @@
      "2026-08": -5499932,
      "2026-09": -4157191,
      "2026-10": 6450611,
-     "2026-11": 4477200
+     "2026-11": 4494934
     },
     "weeks": 71,
     "weeks_pos_share": 0.606,
-    "allTime_pnl": 29207178,
+    "allTime_pnl": 29224912,
     "pnl_max_dd_usd": 14279969,
     "pnl_max_dd_pct_of_acct": 3.161,
     "acct_value_max_dd_raw": 0.817,
     "pnl_to_dd": 2.05,
-    "allTime_vlm": 9559195781,
-    "acct_now": 2497888
+    "allTime_vlm": 9559573564,
+    "acct_now": 2494718
    },
    "open_positions": [
     [
      "BTC",
-     "-32.60642",
-     2014425
+     "-38.11169",
+     2343640
     ],
     [
      "ETH",
      "27.1132",
-     47207
+     46990
     ],
     [
      "SOL",
-     "-4499.52",
-     322085
+     "-4970.94",
+     354806
     ],
     [
      "AVAX",
-     "3122.9",
-     20944
+     "3063.11",
+     20463
     ],
     [
      "BNB",
      "926.006",
-     520249
+     518063
     ],
     [
      "LTC",
      "15.98",
-     647
+     645
     ],
     [
      "ARB",
      "387521.7",
-     44937
+     44813
     ],
     [
      "DOGE",
      "-2440217.0",
-     135632
+     135144
     ]
    ],
    "fills": {
     "fills": 10000,
-    "window": "2026-11-22 11:52 -> 2026-11-23 02:16",
-    "window_days": 0.6,
-    "fills_per_day": 16655,
-    "maker_share": 0.003,
-    "median_gap_s": 1.6,
+    "window": "2026-11-22 12:52 -> 2026-11-23 04:25",
+    "window_days": 0.65,
+    "fills_per_day": 15431,
+    "maker_share": 0.002,
+    "median_gap_s": 1.8,
     "top_coins": [
      [
       "BTC",
-      4278
+      3994
      ],
      [
       "ZEC",
-      1387
+      1389
      ],
      [
       "ETH",
-      824
+      864
      ],
      [
       "LINK",
-      574
+      692
      ],
      [
       "NEAR",
-      572
+      618
      ]
     ],
-    "major_trades": 0,
-    "major_win_rate": null,
-    "major_trade_pnl": 0,
-    "hold_h_median": null,
-    "hold_h_mean": null,
-    "major_closing_fill_win_rate": 0.089
+    "major_trades": 7,
+    "major_win_rate": 0.571,
+    "major_trade_pnl": -16766,
+    "hold_h_median": 7843.57,
+    "hold_h_mean": 7638.29,
+    "closed_from_pre_window_share": 0.454,
+    "major_closing_fill_win_rate": 0.081
    },
    "style": "MM/HFT",
    "score": 0.5001,
@@ -2034,23 +2136,23 @@
      "2026-08": 5597338,
      "2026-09": 11943081,
      "2026-10": 3260331,
-     "2026-11": -3305355
+     "2026-11": -3335599
     },
     "weeks": 106,
     "weeks_pos_share": 0.5,
-    "allTime_pnl": 54766427,
+    "allTime_pnl": 54736183,
     "pnl_max_dd_usd": 12489036,
     "pnl_max_dd_pct_of_acct": 0.609,
     "acct_value_max_dd_raw": 1.0,
-    "pnl_to_dd": 4.39,
+    "pnl_to_dd": 4.38,
     "allTime_vlm": 2612986677,
-    "acct_now": 40592628
+    "acct_now": 40562384
    },
    "open_positions": [
     [
      "AAVE",
      "-25555.42",
-     2500215
+     2490289
     ]
    ],
    "fills": {
@@ -2082,15 +2184,16 @@
       763
      ]
     ],
-    "major_trades": 0,
-    "major_win_rate": null,
-    "major_trade_pnl": 0,
+    "major_trades": 2,
+    "major_win_rate": 1.0,
+    "major_trade_pnl": 1186038,
     "hold_h_median": null,
     "hold_h_mean": null,
+    "closed_from_pre_window_share": 1.0,
     "major_closing_fill_win_rate": 1.0
    },
    "style": "MM/HFT",
-   "score": 0.4992,
+   "score": 0.4989,
    "copyable": false
   },
   {
@@ -2128,58 +2231,58 @@
      "2026-08": -12609368,
      "2026-09": -34185687,
      "2026-10": 26836029,
-     "2026-11": 27106733
+     "2026-11": 27412058
     },
     "weeks": 79,
     "weeks_pos_share": 0.582,
-    "allTime_pnl": 180956573,
+    "allTime_pnl": 181261899,
     "pnl_max_dd_usd": 59708401,
     "pnl_max_dd_pct_of_acct": 2.012,
     "acct_value_max_dd_raw": 0.723,
-    "pnl_to_dd": 3.03,
-    "allTime_vlm": 22707852490,
-    "acct_now": 23813803
+    "pnl_to_dd": 3.04,
+    "allTime_vlm": 22707923508,
+    "acct_now": 24119128
    },
    "open_positions": [
     [
      "BTC",
      "-882.10032",
-     54530560
+     54270340
     ],
     [
      "ETH",
      "4864.7563",
-     8485254
+     8441812
     ],
     [
      "SOL",
      "-125949.38",
-     9027044
+     8987496
     ],
     [
      "AVAX",
      "26309.1",
-     176529
+     175790
     ],
     [
      "BNB",
      "-469.711",
-     264165
+     262893
     ],
     [
      "LTC",
      "-103.62",
-     4198
+     4181
     ],
     [
      "DOGE",
      "5933655.0",
-     329876
+     328541
     ],
     [
      "INJ",
      "-14229.5",
-     88923
+     88697
     ]
    ],
    "fills": {
@@ -2211,102 +2314,16 @@
       599
      ]
     ],
-    "major_trades": 0,
-    "major_win_rate": null,
-    "major_trade_pnl": 0,
+    "major_trades": 6,
+    "major_win_rate": 1.0,
+    "major_trade_pnl": 60724,
     "hold_h_median": null,
     "hold_h_mean": null,
+    "closed_from_pre_window_share": 1.0,
     "major_closing_fill_win_rate": 1.0
    },
    "style": "MM/HFT",
-   "score": 0.4965,
-   "copyable": false
-  },
-  {
-   "a": "0x49e96e255ba418d08e66c35b588e2f2f3766e1d0",
-   "src": "leaderboard",
-   "name": "2 freres 2 fauves",
-   "portfolio": {
-    "first": "2024-10-10 01:10",
-    "months": 26,
-    "losing_months": 10,
-    "monthly_pnl": {
-     "2024-10": -94,
-     "2024-11": 2,
-     "2024-12": 273,
-     "2025-01": -93876,
-     "2025-02": -388412,
-     "2025-03": -573722,
-     "2025-04": -291959,
-     "2025-05": 986963,
-     "2025-06": -154227,
-     "2025-07": 915066,
-     "2025-08": 1203288,
-     "2025-09": 451141,
-     "2025-10": 1090283,
-     "2025-11": -745003,
-     "2025-12": -323630,
-     "2026-01": 322677,
-     "2026-02": -460736,
-     "2026-03": 256113,
-     "2026-04": 20045,
-     "2026-05": 209709,
-     "2026-06": 2236842,
-     "2026-07": 77473,
-     "2026-08": 4764378,
-     "2026-09": -6305036,
-     "2026-10": 7238407,
-     "2026-11": 7925597
-    },
-    "weeks": 67,
-    "weeks_pos_share": 0.552,
-    "allTime_pnl": 18361559,
-    "pnl_max_dd_usd": 6305036,
-    "pnl_max_dd_pct_of_acct": 0.331,
-    "acct_value_max_dd_raw": 1.0,
-    "pnl_to_dd": 2.91,
-    "allTime_vlm": 8294124497,
-    "acct_now": 50629
-   },
-   "open_positions": [],
-   "fills": {
-    "fills": 10000,
-    "window": "2026-11-04 07:30 -> 2026-11-09 18:36",
-    "window_days": 5.46,
-    "fills_per_day": 1831,
-    "maker_share": 0.114,
-    "median_gap_s": 1.4,
-    "top_coins": [
-     [
-      "xyz:PURRDAT",
-      1650
-     ],
-     [
-      "xyz:COPPER",
-      1196
-     ],
-     [
-      "xyz:INTC",
-      1092
-     ],
-     [
-      "xyz:PLATINUM",
-      574
-     ],
-     [
-      "xyz:DRAM",
-      502
-     ]
-    ],
-    "major_trades": 0,
-    "major_win_rate": null,
-    "major_trade_pnl": 0,
-    "hold_h_median": null,
-    "hold_h_mean": null,
-    "major_closing_fill_win_rate": null
-   },
-   "style": "MM/HFT",
-   "score": 0.4959,
+   "score": 0.4968,
    "copyable": false
   },
   {
@@ -2332,58 +2349,58 @@
      "2026-08": -6423429,
      "2026-09": -158304,
      "2026-10": 21214558,
-     "2026-11": 9337157
+     "2026-11": 9487869
     },
     "weeks": 57,
     "weeks_pos_share": 0.544,
-    "allTime_pnl": 52786872,
+    "allTime_pnl": 52937584,
     "pnl_max_dd_usd": 13583337,
     "pnl_max_dd_pct_of_acct": 0.204,
     "acct_value_max_dd_raw": 0.624,
-    "pnl_to_dd": 3.89,
-    "allTime_vlm": 64064796911,
-    "acct_now": 86785736
+    "pnl_to_dd": 3.9,
+    "allTime_vlm": 64065827760,
+    "acct_now": 86936448
    },
    "open_positions": [
     [
      "BTC",
-     "-289.42192",
-     17852702
+     "-287.53359",
+     17660888
     ],
     [
      "ETH",
      "-2708.7611",
-     4708910
+     4694012
     ],
     [
      "SOL",
      "7501.59",
-     536251
+     534589
     ],
     [
      "XRP",
      "5811860.0",
-     5418106
+     5418978
     ],
     [
      "NEAR",
-     "752067.2",
-     2272973
+     "738597.2",
+     2230120
     ],
     [
      "HYPE",
      "-54997.85",
-     3450565
+     3443250
     ],
     [
      "PAXG",
      "86.153",
-     310090
+     309953
     ],
     [
      "ZEC",
      "-3877.97",
-     3091905
+     3076646
     ]
    ],
    "fills": {
@@ -2415,15 +2432,16 @@
       741
      ]
     ],
-    "major_trades": 0,
-    "major_win_rate": null,
-    "major_trade_pnl": 0,
+    "major_trades": 3,
+    "major_win_rate": 0.333,
+    "major_trade_pnl": -33398,
     "hold_h_median": null,
     "hold_h_mean": null,
+    "closed_from_pre_window_share": 1.0,
     "major_closing_fill_win_rate": 0.007
    },
    "style": "MM/HFT",
-   "score": 0.4821,
+   "score": 0.4824,
    "copyable": false
   },
   {
@@ -2467,23 +2485,23 @@
      "2026-08": 3662997,
      "2026-09": 6988967,
      "2026-10": -4580540,
-     "2026-11": -481210
+     "2026-11": -477587
     },
     "weeks": 75,
     "weeks_pos_share": 0.56,
-    "allTime_pnl": 62405066,
+    "allTime_pnl": 62408688,
     "pnl_max_dd_usd": 22863926,
     "pnl_max_dd_pct_of_acct": 0.373,
     "acct_value_max_dd_raw": 0.582,
     "pnl_to_dd": 2.73,
     "allTime_vlm": 314068685,
-    "acct_now": 27261930
+    "acct_now": 27265552
    },
    "open_positions": [
     [
      "HYPE",
      "-154826.35",
-     9721701
+     9705445
     ]
    ],
    "fills": {
@@ -2508,6 +2526,7 @@
     "major_trade_pnl": 0,
     "hold_h_median": null,
     "hold_h_mean": null,
+    "closed_from_pre_window_share": null,
     "major_closing_fill_win_rate": null
    },
    "style": "MM/HFT",
@@ -2532,43 +2551,43 @@
      "2026-08": -1750020,
      "2026-09": -2006299,
      "2026-10": 8777544,
-     "2026-11": 13732959
+     "2026-11": 14001496
     },
     "weeks": 42,
     "weeks_pos_share": 0.595,
-    "allTime_pnl": 22033370,
+    "allTime_pnl": 22301908,
     "pnl_max_dd_usd": 4854852,
     "pnl_max_dd_pct_of_acct": 0.691,
     "acct_value_max_dd_raw": 0.752,
-    "pnl_to_dd": 4.54,
-    "allTime_vlm": 620133660,
-    "acct_now": 13961120
+    "pnl_to_dd": 4.59,
+    "allTime_vlm": 620153070,
+    "acct_now": 14229657
    },
    "open_positions": [
     [
      "BTC",
-     "-486.86525",
-     30078535
+     "-486.75143",
+     29906981
     ],
     [
      "ETH",
-     "-7496.6788",
-     13049619
+     "-7493.029",
+     12976428
     ],
     [
      "SOL",
-     "-106518.37",
-     7630017
+     "-106461.25",
+     7595904
     ],
     [
      "DOGE",
      "-24669800.0",
-     1371394
+     1365523
     ],
     [
      "XRP",
      "-1503547.0",
-     1405395
+     1402103
     ]
    ],
    "fills": {
@@ -2600,15 +2619,16 @@
       699
      ]
     ],
-    "major_trades": 0,
-    "major_win_rate": null,
-    "major_trade_pnl": 0,
+    "major_trades": 33,
+    "major_win_rate": 1.0,
+    "major_trade_pnl": 674337,
     "hold_h_median": null,
     "hold_h_mean": null,
+    "closed_from_pre_window_share": 1.0,
     "major_closing_fill_win_rate": 1.0
    },
    "style": "MM/HFT",
-   "score": 0.462,
+   "score": 0.4633,
    "copyable": false
   },
   {
@@ -2642,17 +2662,17 @@
      "2026-08": -42040694,
      "2026-09": -35175373,
      "2026-10": 83713019,
-     "2026-11": 119437625
+     "2026-11": 119424877
     },
     "weeks": 81,
     "weeks_pos_share": 0.506,
-    "allTime_pnl": 299637773,
+    "allTime_pnl": 299625025,
     "pnl_max_dd_usd": 194004499,
     "pnl_max_dd_pct_of_acct": 1.272,
     "acct_value_max_dd_raw": 0.977,
     "pnl_to_dd": 1.54,
     "allTime_vlm": 6649205899,
-    "acct_now": 6522403
+    "acct_now": 6509654
    },
    "open_positions": [],
    "fills": {
@@ -2684,11 +2704,12 @@
       646
      ]
     ],
-    "major_trades": 0,
-    "major_win_rate": null,
-    "major_trade_pnl": 0,
-    "hold_h_median": null,
-    "hold_h_mean": null,
+    "major_trades": 2,
+    "major_win_rate": 1.0,
+    "major_trade_pnl": 3737880,
+    "hold_h_median": 454.25,
+    "hold_h_mean": 434.59,
+    "closed_from_pre_window_share": 0.864,
     "major_closing_fill_win_rate": 1.0
    },
    "style": "MM/HFT",
@@ -2727,28 +2748,28 @@
      "2026-08": -8385853,
      "2026-09": -1281591,
      "2026-10": 351622,
-     "2026-11": 3024556
+     "2026-11": 3043231
     },
     "weeks": 97,
     "weeks_pos_share": 0.536,
-    "allTime_pnl": 55782937,
+    "allTime_pnl": 55801612,
     "pnl_max_dd_usd": 42390275,
     "pnl_max_dd_pct_of_acct": 2.147,
     "acct_value_max_dd_raw": 0.961,
     "pnl_to_dd": 1.32,
     "allTime_vlm": 4691185847,
-    "acct_now": 3174268
+    "acct_now": 3192943
    },
    "open_positions": [
     [
      "UNI",
      "-92150.0",
-     440781
+     438652
     ],
     [
      "HYPE",
      "-101408.33",
-     6372398
+     6357491
     ]
    ],
    "fills": {
@@ -2780,11 +2801,12 @@
       492
      ]
     ],
-    "major_trades": 0,
-    "major_win_rate": null,
-    "major_trade_pnl": 0,
+    "major_trades": 1,
+    "major_win_rate": 0.0,
+    "major_trade_pnl": -1,
     "hold_h_median": null,
     "hold_h_mean": null,
+    "closed_from_pre_window_share": 1.0,
     "major_closing_fill_win_rate": 0.0
    },
    "style": "MM/HFT",
@@ -2819,17 +2841,17 @@
      "2026-08": 2869376,
      "2026-09": 244947,
      "2026-10": -110708,
-     "2026-11": -232659
+     "2026-11": -235012
     },
     "weeks": 85,
     "weeks_pos_share": 0.424,
-    "allTime_pnl": 6110884,
+    "allTime_pnl": 6108531,
     "pnl_max_dd_usd": 2128672,
     "pnl_max_dd_pct_of_acct": 0.264,
-    "acct_value_max_dd_raw": 0.892,
+    "acct_value_max_dd_raw": 0.893,
     "pnl_to_dd": 2.87,
     "allTime_vlm": 15043806906,
-    "acct_now": 881737
+    "acct_now": 880945
    },
    "open_positions": [],
    "fills": {
@@ -2861,11 +2883,12 @@
       295
      ]
     ],
-    "major_trades": 0,
-    "major_win_rate": null,
-    "major_trade_pnl": 0,
-    "hold_h_median": null,
-    "hold_h_mean": null,
+    "major_trades": 18,
+    "major_win_rate": 0.556,
+    "major_trade_pnl": 4583,
+    "hold_h_median": 996.04,
+    "hold_h_mean": 1301.35,
+    "closed_from_pre_window_share": 0.074,
     "major_closing_fill_win_rate": 0.556
    },
    "style": "MM/HFT",
@@ -2911,58 +2934,58 @@
      "2026-08": -1187714,
      "2026-09": -6291397,
      "2026-10": 3732658,
-     "2026-11": 4579521
+     "2026-11": 4627099
     },
     "weeks": 75,
     "weeks_pos_share": 0.56,
-    "allTime_pnl": 22416231,
+    "allTime_pnl": 22463809,
     "pnl_max_dd_usd": 26040269,
     "pnl_max_dd_pct_of_acct": 4.063,
     "acct_value_max_dd_raw": 0.662,
     "pnl_to_dd": 0.86,
-    "allTime_vlm": 1698574318,
-    "acct_now": 6851175
+    "allTime_vlm": 1698574380,
+    "acct_now": 6898753
    },
    "open_positions": [
     [
      "BTC",
      "0.13738",
-     8475
+     8438
     ],
     [
      "ETH",
      "-4000.0",
-     6954800
+     6926000
     ],
     [
      "ATOM",
      "308062.0",
-     364345
+     363113
     ],
     [
      "DYDX",
      "-1870413.0",
-     131789
+     131135
     ],
     [
      "SOL",
      "-2000.0",
-     143076
+     142638
     ],
     [
      "AVAX",
      "111926.0",
-     749904
+     747162
     ],
     [
      "BNB",
      "302.002",
-     169468
+     168849
     ],
     [
      "APE",
      "27311.2",
-     1995
+     1987
     ]
    ],
    "fills": {
@@ -2999,6 +3022,7 @@
     "major_trade_pnl": 0,
     "hold_h_median": null,
     "hold_h_mean": null,
+    "closed_from_pre_window_share": null,
     "major_closing_fill_win_rate": null
    },
    "style": "MM/HFT",
@@ -3026,38 +3050,38 @@
      "2026-08": 57199,
      "2026-09": 442664,
      "2026-10": 166318,
-     "2026-11": -409781
+     "2026-11": -405673
     },
     "weeks": 50,
     "weeks_pos_share": 0.48,
-    "allTime_pnl": 178683,
+    "allTime_pnl": 182791,
     "pnl_max_dd_usd": 469965,
     "pnl_max_dd_pct_of_acct": 0.235,
     "acct_value_max_dd_raw": 0.756,
-    "pnl_to_dd": 0.38,
-    "allTime_vlm": 85360805872,
-    "acct_now": 1743344
+    "pnl_to_dd": 0.39,
+    "allTime_vlm": 85364111555,
+    "acct_now": 1747450
    },
    "open_positions": [
     [
      "BTC",
-     "-14.68368",
-     905704
+     "-13.58058",
+     833940
     ],
     [
      "ETH",
-     "-56.8985",
-     98958
+     "-73.6367",
+     127561
     ],
     [
      "SOL",
-     "-585.57",
-     41866
+     "-799.82",
+     57002
     ],
     [
      "BNB",
-     "7.965",
-     4469
+     "7.375",
+     4121
     ],
     [
      "ARB",
@@ -3071,53 +3095,54 @@
     ],
     [
      "SUI",
-     "5323.3",
-     3490
+     "2745.2",
+     1796
     ],
     [
      "kPEPE",
-     "95059.0",
-     324
+     "-48896.0",
+     166
     ]
    ],
    "fills": {
     "fills": 10000,
-    "window": "2026-11-23 01:08 -> 2026-11-23 03:15",
+    "window": "2026-11-23 01:30 -> 2026-11-23 03:38",
     "window_days": 0.09,
-    "fills_per_day": 113394,
-    "maker_share": 0.088,
+    "fills_per_day": 112342,
+    "maker_share": 0.084,
     "median_gap_s": 0.1,
     "top_coins": [
      [
       "HYPE",
-      2224
+      2306
      ],
      [
       "BTC",
-      1780
+      1832
      ],
      [
       "ZEC",
-      1722
+      1691
      ],
      [
       "SOL",
-      693
+      658
      ],
      [
-      "VVV",
-      620
+      "ETH",
+      587
      ]
     ],
-    "major_trades": 0,
-    "major_win_rate": null,
-    "major_trade_pnl": 0,
-    "hold_h_median": null,
-    "hold_h_mean": null,
-    "major_closing_fill_win_rate": 0.645
+    "major_trades": 3,
+    "major_win_rate": 1.0,
+    "major_trade_pnl": 3488,
+    "hold_h_median": 48.96,
+    "hold_h_mean": 66.59,
+    "closed_from_pre_window_share": 0.035,
+    "major_closing_fill_win_rate": 0.632
    },
    "style": "MM/HFT",
-   "score": 0.3544,
+   "score": 0.3547,
    "copyable": false
   },
   {
@@ -3147,24 +3172,24 @@
      "2026-08": 14257716,
      "2026-09": 4813051,
      "2026-10": 3920,
-     "2026-11": -13933980
+     "2026-11": -14027568
     },
     "weeks": 73,
     "weeks_pos_share": 0.425,
-    "allTime_pnl": 7864351,
+    "allTime_pnl": 7770764,
     "pnl_max_dd_usd": 18009046,
     "pnl_max_dd_pct_of_acct": 0.623,
     "acct_value_max_dd_raw": 0.634,
-    "pnl_to_dd": 0.44,
+    "pnl_to_dd": 0.43,
     "allTime_vlm": 103481,
-    "acct_now": 46348647
+    "acct_now": 45927810
    },
    "open_positions": [],
    "fills": {
     "fills": 0
    },
    "style": "unknown (no fills)",
-   "score": 0.3369,
+   "score": 0.3367,
    "copyable": false
   },
   {
@@ -3184,58 +3209,58 @@
      "2026-08": -5693443,
      "2026-09": -8728173,
      "2026-10": 18065923,
-     "2026-11": 24993685
+     "2026-11": 25216004
     },
     "weeks": 33,
     "weeks_pos_share": 0.576,
-    "allTime_pnl": 40301361,
+    "allTime_pnl": 40523680,
     "pnl_max_dd_usd": 15713633,
     "pnl_max_dd_pct_of_acct": 0.44,
     "acct_value_max_dd_raw": 0.482,
-    "pnl_to_dd": 2.56,
-    "allTime_vlm": 14524989396,
-    "acct_now": 40691490
+    "pnl_to_dd": 2.58,
+    "allTime_vlm": 14525602749,
+    "acct_now": 40913809
    },
    "open_positions": [
     [
      "BTC",
-     "-620.77186",
-     38280518
+     "-620.77386",
+     38155865
     ],
     [
      "ETH",
      "-914.7401",
-     1590093
+     1585885
     ],
     [
      "SOL",
      "-127905.89",
-     9143353
+     9124039
     ],
     [
      "AVAX",
      "-9978.3",
-     66812
+     66663
     ],
     [
      "BNB",
      "1271.849",
-     713545
+     711129
     ],
     [
      "LTC",
      "-1818.43",
-     73534
+     73361
     ],
     [
      "DOGE",
      "-1185118.0",
-     65807
+     65588
     ],
     [
      "SUI",
      "325034.5",
-     213148
+     212699
     ]
    ],
    "fills": {
@@ -3267,15 +3292,16 @@
       575
      ]
     ],
-    "major_trades": 0,
-    "major_win_rate": null,
-    "major_trade_pnl": 0,
+    "major_trades": 3,
+    "major_win_rate": 1.0,
+    "major_trade_pnl": 9371,
     "hold_h_median": null,
     "hold_h_mean": null,
+    "closed_from_pre_window_share": 1.0,
     "major_closing_fill_win_rate": 1.0
    },
    "style": "MM/HFT",
-   "score": 0.3314,
+   "score": 0.3318,
    "copyable": false
   },
   {
@@ -3293,58 +3319,58 @@
      "2026-08": -5976764,
      "2026-09": -20412569,
      "2026-10": 21127962,
-     "2026-11": 17480369
+     "2026-11": 17569531
     },
     "weeks": 27,
     "weeks_pos_share": 0.667,
-    "allTime_pnl": 24833660,
+    "allTime_pnl": 24922823,
     "pnl_max_dd_usd": 26389333,
     "pnl_max_dd_pct_of_acct": 2.332,
     "acct_value_max_dd_raw": 0.75,
     "pnl_to_dd": 0.94,
     "allTime_vlm": 1684469820,
-    "acct_now": 42385826
+    "acct_now": 42474989
    },
    "open_positions": [
     [
      "BTC",
      "-52.16958",
-     3220898
+     3207803
     ],
     [
      "ETH",
      "-262.2096",
-     456166
+     454409
     ],
     [
      "BNB",
      "-54.795",
-     30768
+     30653
     ],
     [
      "DOGE",
      "288019.0",
-     16001
+     15949
     ],
     [
      "INJ",
      "-6596.4",
-     41191
+     41008
     ],
     [
      "SUI",
      "15927.8",
-     10462
+     10430
     ],
     [
      "kPEPE",
      "-586808.0",
-     2003
+     1999
     ],
     [
      "CRV",
      "91298.1",
-     16603
+     16502
     ]
    ],
    "fills": {
@@ -3376,11 +3402,12 @@
       286
      ]
     ],
-    "major_trades": 0,
-    "major_win_rate": null,
-    "major_trade_pnl": 0,
+    "major_trades": 3,
+    "major_win_rate": 1.0,
+    "major_trade_pnl": 1201621,
     "hold_h_median": null,
     "hold_h_mean": null,
+    "closed_from_pre_window_share": 1.0,
     "major_closing_fill_win_rate": 1.0
    },
    "style": "MM/HFT",
@@ -3402,58 +3429,58 @@
      "2026-08": -2856265,
      "2026-09": -8070908,
      "2026-10": 15563182,
-     "2026-11": 27092206
+     "2026-11": 27397271
     },
     "weeks": 25,
     "weeks_pos_share": 0.64,
-    "allTime_pnl": 31404398,
+    "allTime_pnl": 31709464,
     "pnl_max_dd_usd": 11583893,
     "pnl_max_dd_pct_of_acct": 0.977,
-    "acct_value_max_dd_raw": 0.241,
-    "pnl_to_dd": 2.71,
-    "allTime_vlm": 757205337,
-    "acct_now": 52576564
+    "acct_value_max_dd_raw": 0.236,
+    "pnl_to_dd": 2.74,
+    "allTime_vlm": 757224906,
+    "acct_now": 52881630
    },
    "open_positions": [
     [
      "BTC",
-     "-602.57737",
-     37182639
+     "-602.73277",
+     37039737
     ],
     [
      "ETH",
      "-24897.4242",
-     43309069
+     43149726
     ],
     [
      "ATOM",
      "26502.42",
-     31260
+     31262
     ],
     [
      "DYDX",
      "-768051.6",
-     54102
+     53863
     ],
     [
      "SOL",
      "-8804.66",
-     629659
+     628195
     ],
     [
      "AVAX",
      "3113.92",
-     20858
+     20799
     ],
     [
      "BNB",
      "-73.298",
-     41142
+     40992
     ],
     [
      "APE",
      "-624581.1",
-     45576
+     45463
     ]
    ],
    "fills": {
@@ -3485,15 +3512,16 @@
       511
      ]
     ],
-    "major_trades": 0,
-    "major_win_rate": null,
-    "major_trade_pnl": 0,
+    "major_trades": 5,
+    "major_win_rate": 1.0,
+    "major_trade_pnl": 12400,
     "hold_h_median": null,
     "hold_h_mean": null,
+    "closed_from_pre_window_share": 1.0,
     "major_closing_fill_win_rate": 1.0
    },
    "style": "MM/HFT",
-   "score": 0.2401,
+   "score": 0.2406,
    "copyable": false
   },
   {
@@ -3511,17 +3539,17 @@
      "2026-08": -4290946,
      "2026-09": -581231,
      "2026-10": 15135617,
-     "2026-11": 26216788
+     "2026-11": 26292155
     },
     "weeks": 23,
     "weeks_pos_share": 0.478,
-    "allTime_pnl": 36636640,
+    "allTime_pnl": 36712007,
     "pnl_max_dd_usd": 10723124,
     "pnl_max_dd_pct_of_acct": 0.215,
     "acct_value_max_dd_raw": 0.491,
     "pnl_to_dd": 3.42,
-    "allTime_vlm": 3253801091,
-    "acct_now": 28635493
+    "allTime_vlm": 3254083449,
+    "acct_now": 28710861
    },
    "open_positions": [],
    "fills": {
@@ -3558,6 +3586,7 @@
     "major_trade_pnl": 0,
     "hold_h_median": null,
     "hold_h_mean": null,
+    "closed_from_pre_window_share": null,
     "major_closing_fill_win_rate": null
    },
    "style": "MM/HFT",
@@ -3577,58 +3606,58 @@
      "2026-08": -1213,
      "2026-09": -8609986,
      "2026-10": 21109788,
-     "2026-11": 29822882
+     "2026-11": 30046669
     },
     "weeks": 14,
     "weeks_pos_share": 0.786,
-    "allTime_pnl": 42321472,
+    "allTime_pnl": 42545258,
     "pnl_max_dd_usd": 11689838,
     "pnl_max_dd_pct_of_acct": 0.395,
-    "acct_value_max_dd_raw": 0.511,
-    "pnl_to_dd": 3.62,
+    "acct_value_max_dd_raw": 0.506,
+    "pnl_to_dd": 3.64,
     "allTime_vlm": 391318417,
-    "acct_now": 24362549
+    "acct_now": 24586335
    },
    "open_positions": [
     [
      "BTC",
      "-722.91153",
-     44606533
+     44412070
     ],
     [
      "ETH",
      "-67.3093",
-     117111
+     116647
     ],
     [
      "NEAR",
      "-639231.7",
-     1936936
+     1929904
     ],
     [
      "HYPE",
      "-29965.39",
-     1881437
+     1876523
     ],
     [
      "VVV",
      "-16632.87",
-     444780
+     443316
     ],
     [
      "XPL",
      "-7897629.0",
-     356941
+     356238
     ],
     [
      "LIT",
      "-2974.0",
-     7087
+     7059
     ],
     [
      "XMR",
      "-171.997",
-     85814
+     85575
     ]
    ],
    "fills": {
@@ -3660,15 +3689,16 @@
       113
      ]
     ],
-    "major_trades": 0,
-    "major_win_rate": null,
-    "major_trade_pnl": 0,
+    "major_trades": 1,
+    "major_win_rate": 1.0,
+    "major_trade_pnl": 2215837,
     "hold_h_median": null,
     "hold_h_mean": null,
+    "closed_from_pre_window_share": 1.0,
     "major_closing_fill_win_rate": 1.0
    },
    "style": "MM/HFT",
-   "score": 0.1862,
+   "score": 0.1864,
    "copyable": false
   }
  ]
