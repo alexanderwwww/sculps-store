@@ -3,6 +3,7 @@
 # chart -> Trade ticket -> side -> Market -> % balance -> TP and SL switches -> TP, SL -> check every box -> place -> read the row.
 #   python3 papertrade.py <TV symbol e.g. CRYPTO:ETHUSD> <long|short> <pct of balance> <tp> <sl>
 import json, re, sys, time, urllib.parse, urllib.request
+open("/tmp/screen-hold", "w").close()  # the TV rotator holds on this tab while the trade is placed
 AG = "https://daytrader.gardenbuddystore.workers.dev/agent"; H = "www.tradingview.com"
 SYM, SIDE, PCT, TP, SL = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4]), float(sys.argv[5])
 def http(u, b=None): return json.load(urllib.request.urlopen(urllib.request.Request(u, data=b.encode() if b else None, headers={"content-type": "application/json", "user-agent": "paper"}), timeout=20))

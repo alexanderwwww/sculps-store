@@ -23,6 +23,7 @@ def filled(before, after, size):
 def must(r, what):
     if r.get("error"): sys.exit(f"STOPPED at {what}: {r['error']}")
     return r
+if not DRY: open("/tmp/screen-hold", "w").close(); line({"type": "front"})  # the TV rotator holds on this tab
 line({"type": "go", "url": f"/trade/{COIN}"}); time.sleep(10); line({"type": "clear"})
 must(line({"type": "click", "text": "Buy / Long" if SIDE == "long" else "Sell / Short"}), "side")
 mk = [e for e in line({"type": "query", "selector": "div,span,button", "max": 3000}).get("els", []) if (e.get("text") or "").strip() == "Market" and (e.get("rect") or [0])[0] > 1100]
