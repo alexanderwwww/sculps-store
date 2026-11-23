@@ -80,3 +80,6 @@ Rule now in hlauto: it trades only "sure" signals (all three checks plus no whal
 - The journal wrote the same signal again after a restart or a second retest, which counted grades twice. It now checks the file before writing.
 - `hltrade --dry` still changed leverage on the account. Dry now only reports it.
 - hlauto restarted on 479ea75a.
+
+## 23 Nov: edge-lab (research + backtests, `.claude/skills/edge-lab/SKILL.md`)
+- Headline: busy hours 15-19 / 22-01 Athens are the only intraday crypto edge positive after fees in both halves in three tests (+0.08 to +0.10R); with maker entries +0.13R (n 258). The famous intraday papers, candle patterns, ICT, funding and cascade fades lost on crypto.

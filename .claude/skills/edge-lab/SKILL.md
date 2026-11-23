@@ -1,0 +1,127 @@
+---
+name: edge-lab
+description: What the best traders do and what actually survived our backtests on real data with real fees — scalping, candle reading, index day trading, memes, machine-speed edges. Load before adding or changing any trading rule.
+---
+# edge-lab (23 Nov 2026, Athens)
+
+Alex, 23 Nov: "go on a journey to become smarter … learn from the best and all the tricks all the tactics … on both stable coins
+day trading and memes." Five research tracks (majors, candles, index, memes, machine), each followed by a backtest on real data
+with real fees. No order was placed by any test.
+
+**Headline: the busy hours (15:00–19:00 and 22:00–01:00 Athens) are the only intraday crypto edge that came out positive after
+costs in three separate tests. Maker entries add about +0.03 to +0.05R on top. Everything else (famous papers, candle patterns, ICT,
+funding fades, cascade fades) lost after fees on crypto.**
+
+## How every test was run (read before trusting a number)
+- Crypto: the 15 busiest Hyperliquid perps (BTC ETH HYPE ZEC SOL XRP NEAR PUMP VVV ACE XMR LIT UNI AAVE SUI). Hyperliquid keeps
+  only 5000 bars per interval: 15m = 2 Oct to 23 Nov 2026 (52 days), 1h ≈ 208 days, 5m 17 days, 1m 3.5 days. Longer crypto
+  history came from data.binance.vision (Binance prices, checked within 3% of Hyperliquid; ACE dropped).
+- Index: Yahoo ES=F / NQ=F 5m, 60 days (about 34–48 New York sessions). Enough to check code, too thin to prove anything.
+- Costs: crypto taker 0.11–0.13% round trip (0.045% fee + slippage each side), maker 0.015% per side. ES 0.80 pt, NQ 1.25 pt round trip.
+- A stop and target inside the same candle counts as a stop. In-sample (IS) = first 2/3 of time, out-of-sample (OOS) = last 1/3.
+- **Survives = positive after costs in BOTH halves with at least 40 trades.** R = stop distance unless noted.
+- Scripts (all read-only, public data): `tools/supercomputer/edgetests/majors.py`, `candles.py`, `index.py`, `machine.py`.
+
+## 1) PROVEN (survived OOS after costs)
+
+| Rule | Exact definition | n | win | avg R net | IS / OOS | Market, TF | Script |
+|---|---|---|---|---|---|---|---|
+| **A. Busy-hours break + retest** | 12h range (48×15m); 15m close beyond the edge; within 8 bars a candle returns to the edge and closes back on the break side → enter at that close. Only if the retest closes 15:00–19:00 or 22:00–01:00 Athens. | 564 / 248 / 276 (three tests) | 51% / 49% / 51% | +0.087 / +0.08 / +0.098 | +0.07/+0.125 · +0.03/+0.12 · +0.061/+0.183 | 15 HL perps, 15m | majors.py, candles.py, machine.py |
+| **B. A + maker entry** | Same signal, entry as a post-only (ALO) limit at the best bid (long) / best ask (short), cancel after 90 s or if mid moves 0.10% away; take-profit a resting ALO limit; stop stays a taker trigger. | 258 | 52% | **+0.132** | +0.087 / +0.244 | 15 HL perps, 15m | machine.py |
+| **C. Daily Donchian ensemble, long-only** (Zarattini/Pagani/Barbon) | Per coin, N ∈ {10,20,30,60,90,150,250} days: model_N = 1 after a daily close above the prior N-day high, back to 0 on a close below the N-day channel midpoint. Score = mean of the 7. Hold long, sized by Score. A separate daily system, not a filter. | 428 | 31% | +13.1% per position | +18.6% / +7.1% (Sharpe 1.82 / 1.39) | HL daily, 2020–2026 | majors.py |
+| **D. Funding carry** | Spot long + same-size perp short (1x) on HL when the 24h average funding ≥ 0.0023%/h (~20% APR) and positive each of the last 24 h; exit when the 24h average < 0.0010%/h for 6 h in a row. ALO on both legs. | 111 | 85% | +1.26% of notional per trade | +1.37% / +0.45% | BTC ETH SOL HYPE best | machine.py |
+| **E. Index noise area + VWAP trail** (thin) | RTH only. sigma_t = 14-day mean of \|close_t / open_09:30 − 1\|. Upper = max(open, prior close)·(1+sigma), Lower = min(…)·(1−sigma). Check at :00/:30 from 10:00 NY (17:00 Athens): long above Upper, short below Lower. Trailing stop max(Upper, VWAP) / min(Lower, VWAP). Flat 16:00 NY (23:00 Athens). | 68 | 44% | +19.9 bp | +8.0 / +31.1 bp | ES+NQ 5m, 48 sessions | index.py |
+| **F. Index 5m opening-range direction, 10R** (thin) | First 5m bar 09:30–09:35 NY (16:30 Athens): green → long, red → short, doji → none. Enter 09:35 NY open; stop at the bar's other extreme; target 10R; else exit 16:00 NY. With the 24h trend filter: +0.96R (n 50). | 95 | 29% | +0.33R | +0.30 / +0.40 | ES+NQ 5m | index.py |
+
+Notes on the proven list:
+- A is not one lucky run: three scripts, three cost models, all positive in both halves. Adding trend + volume to it was mixed:
+  positive in both halves in candles.py (+0.06R, n 188), negative in-sample in majors.py (−0.008) and machine.py (−0.042). The
+  busy hours carry the edge; trend and volume do not add reliably.
+- E and F pass the letter of the rule on 60 days of data. F rests on 3 of 95 trades reaching 10R. Treat both as paper-only until
+  a longer history (QQQ/SPY 5m) agrees. Topstep 50K simulation on F: MNQ passed 62% of 60-day runs vs 27% with random direction.
+- D earns about 4–6% a year on capital at 1x. On a ~$53 account that is a few dollars a year: parking for idle cash, not income.
+  ZEC and PUMP rose 53–58% during holds (a 2x short would be near liquidation): BTC/ETH/SOL/HYPE only.
+
+## 2) PROMISING, NOT PROVEN
+- **4h morning/evening star** (bar1 body ≥ 1 ATR, bar2 body ≤ 0.3× bar1, bar3 closes past bar1's mid; after a 10-bar SMA trend; 10-bar
+  time exit): n 53, +0.11R, IS +0.10 / OOS +0.15 but only 15 OOS trades. Decides it: 1h data back to 2024 from Binance (≥ 40 OOS trades).
+- **4h any 3-bar reversal, bars starting 18:00/22:00 Athens**: n 163, +0.12R, both halves positive. It is a time-of-day effect on two
+  bar slots, not a pattern. Decides it: same longer 4h history.
+- **Noise area on crypto with trend + volume + busy all on**: n 105, +20.3 bp, both halves (index.py). Filter-mined (one of many
+  variants). Decides it: 150+ days of Binance 1m, rerun the exact filter set untouched.
+- **VWAP trend on ES/NQ with all three filters**: +7 to +10 bp, both halves, filter-mined. Decides it: fresh 60 days of Yahoo data.
+- **Donchian + funding gate as a filter on A**: OOS +0.30R but IS −0.18R. Decides it: the 1h break+retest over 208 days.
+- **Funding gate (no new longs at ≥ 90th percentile and ≥ 30%/yr)**: the 24 trades it blocked averaged −0.53R. Too few. Keep as a veto,
+  count blocks in the journal.
+- **Whale copy (two named directional whales, maker entry)**: n 8, +0.08R. Too few; the wider wallet list loses −0.56R (n 36).
+- **Last-30-min crypto, r_rest + volume filter**: +0.22R (n 84), both halves, one of 18 variants. Needs a clean rerun.
+
+## 3) DISPROVEN / HYPE (lost after costs)
+- Noise area + VWAP (Zarattini SPY paper) on crypto, 00:00 UTC anchor: −0.025R, Sharpe −3.1, n 8778. 13:30 UTC anchor: −0.061R.
+- First half-hour → last half-hour (Shen/Urquhart/Wang; Gao et al.): crypto −0.27R (n 9385), maker fills still −0.15R OOS; ES/NQ −0.30 to −0.47R.
+- Exchange-open windows (Tokyo/London/NY, moving with DST) instead of the Athens busy hours: −0.043R vs +0.087R. Keep the Athens hours.
+- 14-day slot relative volume (Zarattini "stocks in play") on crypto: −0.05R. Adds nothing.
+- Donchian ensemble as a side filter on A: IS −0.18R.
+- Fade the last 15m candle: −11.0 bp per trade (n 72,602); gross ≈ 0 bp. No reversal edge on Hyperliquid at all.
+- NR7 / inside-bar (Crabel) breakout on 1h: −0.11R (n 1007); as a pre-break filter on A: −0.17R.
+- 1h three-bar reversals: −0.08 to −0.11R. Engulfing 1h: −0.11R; 4h: −0.19R. Pin bars: no study, marketing.
+- Liquidity sweep standalone (1h): −0.11R (n 1594); with trend + busy + volume −0.20R. Timing only, never a trigger.
+- FVG / BOS / CHoCH / order blocks (ICT): no published test; a 6-year grading of 13 famous strategies: 0 of 13 passed. In-house negative.
+- ICT Silver Bullet / killzones: 25,000-variant test summary says 1.7% survive; GBB script on 15 years says not profitable. Marketing.
+- Small gap fade ES/NQ: −0.38R (n 12). CRT 9:45 on crypto: −0.22R (1,267 trades, crt-945).
+- Funding filter at fixed 0.0100%/h: fired once in 52 days. Re-fit per coin: OOS −0.10R.
+- Quarter-hour opening imbalance (arXiv 2607.09426): no improvement; alone −8.1 bp before costs over 13,805 boundaries.
+- Liquidation-cascade fade: −0.36R (HL 17 days, n 974), −0.20R (Binance 180 days, n 14,388). "Liquidation heatmap magnets": no study; a paid product.
+- Binance → Hyperliquid lead-lag (600–800 ms): out of reach at 1–2 s browser latency. Listing/news pops: gone in seconds.
+- Maker entry at the retest level (not best bid/ask): 15% fills and the fills are the losers (−0.20R).
+
+**What the machine's speed is really for:** not prediction (sub-minute edges are smaller than the 0.09–0.13% fee). It is for
+post-only maker orders re-posted without emotion, instant stops, and 24/7 discipline on rules that last hours.
+
+## 4) MEMES (research only, NOTHING here is backtested)
+No meme test ran in this lab. meme-scalp's own backtest still says no entry rule clearly beats the ~5% round trip; the items below
+cut rug losses, they do not prove profit. Base rate: about 6% of Solana meme traders profitable over 90 days; the proven winners are
+mostly creators and snipers with an inventory edge we do not have.
+
+| Current gate (memetrade.py / meme-scalp) | Research says | Change (UNTESTED) |
+|---|---|---|
+| age ≥ 20 min | Median Solana rug pays out at 32–35 min (P75 1.2 h, SolRugDetector, 100,063 tokens). 60% of migrated pump.fun tokens fall below 0.2× the migration price inside 20 min (MemeTrans, 41,470 tokens). | Age = minutes since migration ≥ 20 AND lowest price in minutes 0–20 ≥ 0.7× migration price; prefer 60–240 min. Reject if it went below 0.3×. |
+| top 10 ≤ 30% (per address) | Bundles hide ~36.5% of supply at migration; per-address stats understate it. | Keep as pre-screen. Add GMGN Bundle ≤ 10%, first-20 buyers ≤ 15%, dev + dev-funded wallets ≤ 5%. |
+| (missing) | Freeze authority, liquidity pulls and honeypots are the three Solana rug types. | Reject if freeze or mint authority not null, LP not burned / not the canonical pump.fun pool, or a Jupiter sell quote for 100% fails or loses > 3% beyond the buy impact. |
+| (missing) | Wash and bot volume pull in the crowd that pays the creator. | Reject on 5m volume ≥ 5× previous with \|price\| < 5%, avg buy > 2× median buy, or bonding sale < 1 min / < 100 holders at migration. |
+| holders ≥ 300, liq ≥ $25K | Fine as pre-screens. | Keep. |
+| Symbiote wakes from mc ≥ $15K | Winners pick small, early, unpopular coins but past the rug window. | Trade band mc $50K–$1.5M (our own choice, untested); never > 10× migration mc. |
+| exits: +20%, trail 10% after +8%, sellers 1.3:1 from +6%, holders −3%, −12%, 12 min | Profitable snipers exit in under 1–5 min in 1–2 swaps; the largest cheap holder starts the dump. | Sell 50% at +20%, trail the rest 10% from its best. 12-min time stop only if +10% not reached. New: exit all when the dev, a dev-funded wallet or a top-10 cluster sells ≥ 25% in a minute. |
+| any hour | pump.fun activity is concentrated 14:00–23:00 UTC. | New entries only 16:00–01:00 Athens (winter). |
+| (KOL copy) | 457 KOL wallets: 42% average win rate; only 26% of leaderboard gains came from ordinary trading. | Never copy. At most a +1 ranking input. |
+
+To decide any of these: GeckoTerminal 1m candles for PumpSwap pools + Solana RPC for authorities and holders, replayed through
+memetrade's exits with the 5% cost. Until then, change the gate only when Alex says so.
+
+## 5) WIRING (describe only; nobody has edited these files for this)
+**tools/supercomputer/hlauto.py**
+1. Rule A as the gate. Today `sure = agree and trend and push and busy`. The tests say `busy` carries the edge and
+   `trend`/`push` do not add reliably (majors IS −0.008R with them). Change to `sure = agree and busy`, keep logging trend/push/fib
+   in the journal so the live grades keep testing them.
+2. Rule B, maker entry. hltrade.py clicks the "Market" tab in the Hyperliquid page (line 29). Give it a limit mode: the
+   "Limit" tab with the Post Only (ALO) time-in-force, price = the best bid
+   (long) / ask (short) from `l2Book`, re-post up to 3 times on reject, cancel after 90 s or if mid moves 0.10% away; never chase with
+   a market order. Take-profit as a resting ALO limit; the stop stays a trigger-market order. Log filled vs missed signals in
+   hl-journal.jsonl so adverse selection is measured live. Do not place the entry at the retest level (that variant lost).
+3. Funding veto (promising, not proven): once an hour read `fundingHistory`; skip new longs when the coin's 24h average sits at
+   ≥ its 90th percentile of 90 days AND ≥ 30%/yr. Log every block.
+- Separate new scripts, not inside hlauto: Rule C as a daily job (once a day after the 02:00/03:00 Athens daily close: compute the 7
+  Donchian models per coin, hold long sized by Score, flat at Score 0). Rule D as a carry job on BTC/ETH/SOL/HYPE with idle cash.
+
+**tools/supercomputer/nq15.py** (paper on TradingView)
+- Its 4h-range break+retest and sweep rules were not tested here; the sweep on crypto lost. Add the two thin index rules as paper
+  signals alongside, logged to crt-945/nq-paper.log: Rule F at 16:35 Athens (first 5m bar direction, stop at its other extreme,
+  target 10R, flat 23:00 Athens; needs 5m bars, nq15 uses 15m) and Rule E checked at :00/:30 from 17:00 Athens. Convert with
+  ZoneInfo("America/New_York") per date, never a fixed +7 h (the gap is 6 h in DST change weeks).
+
+**tools/supercomputer/memeauto.py / memetrade.py**: no proven meme rule. Section 4 changes go into memetrade.py's gate (age since
+migration + 0.7× hold, bundle/first-20, authorities, Jupiter sell quote) only on Alex's word, and are marked untested in the log.
+
+## Rerun
+`python3 tools/supercomputer/edgetests/majors.py [--rules 1,1x,2,3,4,5,7]` · `candles.py` · `index.py` · `machine.py [--only 1,2,3,4,5,6]`.
+Rerun monthly: the 15m window is only 52 days, and every "thin" verdict above changes with more data.
