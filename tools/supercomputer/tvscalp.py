@@ -24,7 +24,7 @@ def get(u, body=None):
         except Exception:
             time.sleep(2 * (i + 1))
     raise RuntimeError("fetch failed " + u)
-IV = {"5m": 300, "1h": 3600, "4h": 14400}
+IV = {"5m": 300, "1h": 3600, "4h": 14400, "1d": 86400}
 def bars(src, sym, iv, n):
     now = int(time.time())
     if src == "hl":

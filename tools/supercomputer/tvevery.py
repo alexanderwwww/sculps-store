@@ -28,8 +28,10 @@ def plan(src_, sym):
     h1 = [x[4] for x in bars(src_, sym, "1h", 30)][-21:-1]; h4 = [x[4] for x in bars(src_, sym, "4h", 30)][-21:-1]
     up1 = h1[-1] > sum(h1) / len(h1); up4 = h4[-1] > sum(h4) / len(h4)
     side = "long" if up1 else "short"
+    try: d1 = [x[4] for x in bars(src_, sym, "1d", 30) if True][-21:-1]; upd = d1[-1] > sum(d1) / len(d1)
+    except Exception: upd = None
     s = 1 if side == "long" else -1
-    return side, e, e - s * 1.0 * atr, e + s * 1.5 * atr, up1 == up4
+    return side, e, e - s * 1.0 * atr, e + s * 1.5 * atr, up1 == up4 == upd  # 1h, 4h AND daily all the same way
 t0 = time.time()
 print(time.strftime("%H:%M"), "tvevery on (paper),", len(MK), "markets:", ", ".join(MK), flush=True)
 while time.time() - t0 < HRS * 3600:
