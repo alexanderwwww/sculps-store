@@ -160,3 +160,6 @@ one that proves itself long term (and on Kraken Prop only as side information, n
 ## Hyperliquid size and direction (Alex, 24 Nov 2026 00:50, after the WLD stop: "Don't ever trade like that on Hyperliquid")
 - No more 70% margin at maximum leverage. A stop costs at most 5% of the account (about $2 on $43), notional at most 3x the account, leverage at most 5x.
 - No trade against the market's whales: when the proven whales are net short BTC by $100M or more, there are no alt longs. When they are net long $100M or more, there are no alt shorts.
+
+## Hyperliquid is Alex's (24 Nov 2026 01:00: "I'll trade there, don't trade")
+- hlauto.py is OFF. No Hyperliquid order of any kind from the agent until Alex says so in his own words. Watching, reading and the P&L box are fine.
