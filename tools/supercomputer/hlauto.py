@@ -95,6 +95,11 @@ while time.time() - t0 < HRS * 3600:
             sure = agree and busy
             # Fibonacci on several scales (Alex 23 Nov): is the entry inside the 0.5-0.786 pullback of the last 6h / 12h / 24h swing?
             # Logged with every signal; it becomes a filter only once the graded journal / edge-lab proves it.
+            # edge-lab library test (23 Nov): retests in mid volatility (15m ATR percentile 25-75) did +0.21R, high (>75) did -0.03R.
+            # Logged here so live grades decide whether it becomes a filter.
+            trs = [max(x[2] - x[3], abs(x[2] - K[i - 1][4]), abs(x[3] - K[i - 1][4])) for i, x in enumerate(K) if i]
+            atrs = [sum(trs[j - 14:j]) / 14 for j in range(14, len(trs) + 1)]
+            atrp = round(100 * sum(a_ <= atrs[-1] for a_ in atrs) / len(atrs)) if atrs else None
             fibz = []
             for nb in (24, 48, 96):
                 W = K[-nb:]; H_, L_ = max(x[2] for x in W), min(x[3] for x in W)
@@ -102,7 +107,7 @@ while time.time() - t0 < HRS * 3600:
                     r = (H_ - e) / (H_ - L_) if side == "long" else (e - L_) / (H_ - L_)
                     if 0.5 <= r <= 0.786: fibz.append(nb // 4)
             journal({"t": int(time.time()), "coin": coin, "side": side, "e": e, "stop": stop, "tgt": tgt, "whales": round(wn), "trend": trend,
-                     "vol": round(vol, 2), "busy": busy, "sure": sure, "fib_h": fibz})
+                     "vol": round(vol, 2), "busy": busy, "sure": sure, "fib_h": fibz, "atr_pct": atrp})
             agree = sure
             print(time.strftime("%H:%M"), coin, side, "at", e, "stop", round(stop, 6), "target", round(tgt, 6), f"whales ${wn / 1e6:+.1f}M", "AGREE" if agree else "skip", flush=True)
             if not agree: done.add(key); continue
