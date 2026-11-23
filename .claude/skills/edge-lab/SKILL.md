@@ -98,6 +98,50 @@ mostly creators and snipers with an inventory edge we do not have.
 To decide any of these: GeckoTerminal 1m candles for PumpSwap pools + Solana RPC for authorities and holders, replayed through
 memetrade's exits with the 5% cost. Until then, change the gate only when Alex says so.
 
+## From the GitHub library (23 Nov)
+Source: `tools/supercomputer/library/` (agiprolabs 68 skills, tradermonty 94, dreamineering meme-times 9), read as data only. Most of
+it is equity screeners (CANSLIM, VCP, dividends, PEAD, COT), options, tax and API wrappers: skipped. What was mechanical and new was
+tested in `tools/supercomputer/edgetests/library_ideas.py` (same method as above: 15 busiest HL perps read live, cost 0.11% RT,
+ES/NQ max(tick cost, 1.2 bp), first 2/3 vs last 1/3, survive = both halves > 0 with ≥ 40 trades; "pos" = markets with a positive average).
+
+**Proven (by the letter, daily swing, not intraday)**
+| Rule | Exact definition | n | win | net | IS / OOS | pos | Source |
+|---|---|---|---|---|---|---|---|
+| **G. Momentum burst long + quality** (Stockbee) | Daily bar: close ≥ 1.04× prior close, volume > prior day's, close in the top 30% of the day's range, prior 3 days' move < +10%, no −4% day in the 5 days before, prior day's range < 20-day mean range. Enter next daily open (02:00/03:00 Athens), stop = trigger-day low, exit at the close of day 5 (day 3: +0.18R). | 280 | 47% | **+0.275R** (+230 bp) | +0.057 / +0.506 | 9/14 | tradermonty `skills/stockbee-momentum-burst-screener/SKILL.md` + `references/` |
+- Control (buy EVERY day, same stop, hold 5d) = +0.046R (IS +0.009 / OOS +0.118): the burst adds about +0.23R over plain long drift.
+  The plain burst without the quality filters: +0.115R (n 1398, IS +0.07 / OOS +0.156), barely above the control OOS.
+- Caveats: trades overlap (a coin can fire on consecutive days), HL daily history is mostly 2023–2026 bull-leaning, IS is only +0.057.
+  The SHORT mirror (−4% breakdown) loses: −0.006 to −0.094R. Long only. Paper it beside rule C before any money.
+
+**Promising, not proven**
+- **Rule A + ATR filter (agiprolabs `skills/regime-detection/SKILL.md`)**: skip A when ATR(14) on 15m sits above the 75th percentile of its last
+  100 bars. A baseline here +0.112R (n 276, IS +0.076 / OOS +0.195). ATR pct > 75: −0.028R (n 143). ATR pct 25–75: **+0.214R** (n 109,
+  IS +0.212 / OOS +0.217). One of six variants, 109 trades: log the ATR percentile in hl-journal and veto > 75 only after 40 live/paper signals agree.
+- ADX gate on A: no help (ADX ≥ 25 +0.116R, ADX < 20 +0.131R, both ≈ baseline). Do not add.
+
+**Disproven / not usable**
+- **Z-score mean reversion** (agiprolabs `skills/mean-reversion/SKILL.md`: rolling W closes, |z| ≥ 2 fade, exit z crosses 0, stop |z| ≥ 3,
+  max hold 1.5W): every base version loses on HL: 1h W20 −21.8 bp (n 3092), 1h W48 −17.2 bp, 15m W20 −14.7 bp, 15m W48 −10.7 bp. With the
+  ADX < 20 "range" gate it gets WORSE (1h W20 −27.6 bp, 15m W20 −20.9 bp). Three of 20 variants pass on bp (1h W48 +busy +26 bp, 15m W48
+  +ADX>25 +16 bp, 15m W20 +ADX>25 +2.6 bp) but all three are NEGATIVE in R (−0.07, −0.02, −0.20R): with fixed risk per trade they lose. Mined, 7–9/15 coins. Drop.
+- **Z-score mean reversion on ES/NQ 5m** (10:00–15:50 NY entries, flat at the close): −2.0 bp (W20, n 265), −4.5 bp (W48); ADX<20 gate
+  OOS −4.6 bp. Drop.
+- **Chandelier exit / 25-25-25-25 ladder on rule A** (agiprolabs `skills/exit-strategies/SKILL.md`: trail = extreme since entry − 2.5×ATR(22);
+  ladder 25% at 2R → stop to entry, 25% at 3R, 25% at 5R, last 25% on the chandelier): +0.030R and +0.044R vs the existing exit +0.112R
+  (same 276 trades). Keep A's existing stop / range target / 48 bars.
+
+**Meme-gate ideas (UNTESTED, compared with memetrade.py / meme-scalp)**
+| Idea | Exact number | Source | vs our gate |
+|---|---|---|---|
+| Fee floor | pump.fun curve and PumpSwap each charge 1% per side → ~2% round trip before slippage, priority and tax. Graduation at 85 SOL real reserves; ~1.4% of tokens graduate. | agiprolabs `skills/pumpfun-mechanics/SKILL.md` | Confirms meme-scalp's ~5% cost; nothing to change. |
+| Sybil holders | Unique-funder ratio (distinct SOL funders / holders) < 0.4 = bad, > 0.8 = good; ≥ 3 holders funded by one wallet = a cluster, cluster > 20 = bad; wallets buying in the first 3 slots / holders > 0.3 = bad; bundled supply > 20% = bad (< 5% good). | agiprolabs `skills/sybil-detection/SKILL.md` | NEW. Ours counts holders ≥ 300 but not who funded them; overlaps edge-lab §4's bundle ≤ 10%. Needs Helius/RPC funding traces. |
+| Early holders | First buyers still holding > 20% of supply = HIGH risk (10–20% moderate); creator > 10% flagged; Gini > 0.95 extreme. | agiprolabs `skills/token-holder-analysis/SKILL.md` | Partly covered (dev ≤ 5%, top 10 ≤ 30%). "Early still holding ≤ 10%" is new. |
+| Volume-decay exit | Exit when 1m buy volume < 0.3× the 5m average per minute. | agiprolabs `skills/exit-strategies/SKILL.md` (PumpFun section) | NEW. Ours exits on sellers 1.3:1 or holders −3%; this is a cheaper, faster read. |
+| Time-decay exit | No 2× within 5 min or no 3× within 10 min → out (sniper style, on the bonding curve). | same | Does NOT fit us: we enter post-migration on a retest, targets +20%. Skip. |
+| Wash flags | unique wallets / trades < 0.3, or daily volume / pool TVL > 10 → wash. | agiprolabs `skills/market-microstructure/SKILL.md` | NEW numbers for edge-lab §4's wash rule. |
+| Execution sanity | Two price sources agree within 5%, quote ≤ 30–60 s old, order ≤ 5% of pool liquidity. | dreamineering `meme-executor/SKILL.md` | NEW. At 0.16 SOL vs ≥ $10K liquidity the size rule always passes; the two-source check is the useful part. |
+Nothing in the dreamineering meme-trader/risk files is mechanical beyond example numbers (SL −24%, TP +55%) with no test behind them: ignored.
+
 ## 5) WIRING (describe only; nobody has edited these files for this)
 **tools/supercomputer/hlauto.py**
 1. Rule A as the gate. Today `sure = agree and trend and push and busy`. The tests say `busy` carries the edge and
@@ -123,5 +167,6 @@ memetrade's exits with the 5% cost. Until then, change the gate only when Alex s
 migration + 0.7× hold, bundle/first-20, authorities, Jupiter sell quote) only on Alex's word, and are marked untested in the log.
 
 ## Rerun
-`python3 tools/supercomputer/edgetests/majors.py [--rules 1,1x,2,3,4,5,7]` · `candles.py` · `index.py` · `machine.py [--only 1,2,3,4,5,6]`.
+`python3 tools/supercomputer/edgetests/majors.py [--rules 1,1x,2,3,4,5,7]` · `candles.py` · `index.py` · `machine.py [--only 1,2,3,4,5,6]` ·
+`library_ideas.py [--only 1,2,4,5]` (2 runs both the A regime gate and the A exits).
 Rerun monthly: the 15m window is only 52 days, and every "thin" verdict above changes with more data.
