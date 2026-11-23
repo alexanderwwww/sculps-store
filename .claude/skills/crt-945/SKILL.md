@@ -54,3 +54,12 @@ Verdict: on crypto this setup has no edge even before fees. It stays PAPER ONLY 
 no real money on it unless the live log proves otherwise. Gold is not in the long test yet (no free 5m gold archive here).
 Why real history and not "1,000 hypothetical charts": a made-up random chart has no market behaviour in it, so every rule
 scores zero minus fees there. Only real candles can show whether the 9:45 move exists.
+
+## Day-trading training plan (Alex, 23 Nov 2026 06:40 Athens: "I want you to day trade today on TradingView and train, test
+## the strategies, and if you have bugs repair them. Then we get funded, and play with the money I'm gonna have in the funded")
+- Daily 16:57 Athens task: CRT 9:45 on **NQ and ES** (`today_index.py`, Yahoo 2m; CME data on Yahoo can lag ~10 min, so it runs
+  at 09:57 New York and only enters if price is still on the right side of the stop) + crypto CRT + break-retest, all on
+  TradingView paper (OANDA:NAS100USD / OANDA:SPX500USD for the indices). Results go in the table above.
+- Goal: a paper record good enough to trade a funded futures account (Alex will buy one; e.g. "Funded Hero Futures" from
+  Pansit's live, whose 65% code is an affiliate code). Funded rules (daily loss, max drawdown) get read from the firm's own
+  page before the first funded trade, never assumed.
