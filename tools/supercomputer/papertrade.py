@@ -53,7 +53,7 @@ v = vals(); b = button()
 ok = SYM.split(":")[-1] in b and len(v) >= 3 and abs(float(v[1]) - TP) < 1e-6 * max(1, TP) + 1e-9 and abs(float(v[2]) - SL) < 1e-6 * max(1, SL) + 1e-9 and b.startswith("Sell" if SIDE == "short" else "Buy")
 print("ticket", v, b.replace("\n", " "))
 if not ok: sys.exit("ticket not right, nothing placed")
-line({"type": "click", "selector": "[data-name=place-and-modify-button]"}); time.sleep(4)
+pc = line({"type": "click", "selector": "[data-name=place-and-modify-button]"}); print("place click:", json.dumps(pc)[:300]); time.sleep(4)
 row = [r for r in line({"type": "read", "selector": "tbody"}, 25).get("text", "").split("\n") if SYM in r]
 print("placed" if row else "NOT SEEN in positions", (row[0][:160] if row else ""))
 # THE BOX (Alex 23 Nov: "I wanna see these boxes too"): TradingView's own long/short position tool drawn at the entry, with

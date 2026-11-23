@@ -12,7 +12,7 @@ src = open(os.path.join(HERE, "krakenscan.py")).read().split("t0 = time.time()")
 _argv = sys.argv; sys.argv = [sys.argv[0]]; exec(src); sys.argv = _argv  # bars(), retest(), whales(), MK from the scanner itself
 A = sys.argv[1:]; HRS = float(A[A.index("--hours") + 1]) if "--hours" in A else 6; DRY = "--dry" in A
 ADDR = "0x654A6C36ac8f61057b8bC0f8cf1508210F9F259a"
-SKIP = {"BTC", "DOGE", "TRUMP"}  # BTC: Alex 23 Nov; DOGE: never (his standing rule)
+SKIP = {"DOGE", "TRUMP"}  # BTC back in: trade the leaders first (Alex 24 Nov, about WLD vs BTC)  # BTC: Alex 23 Nov; DOGE: never (his standing rule)
 def info(body):
     for i in range(5):
         try: return json.load(urllib.request.urlopen(urllib.request.Request("https://api.hyperliquid.xyz/info", data=json.dumps(body).encode(), headers={"content-type": "application/json"}), timeout=15))
@@ -21,6 +21,13 @@ def info(body):
             time.sleep(3 * (i + 1))
     raise RuntimeError("hyperliquid 429")
 META = {u["name"]: u for u in info({"type": "meta"})["universe"]}
+def htf(coin, side):  # 4h AND daily close on the trade's side of their 20-bar average (never-again 24 Nov)
+    now = int(time.time() * 1000)
+    for iv, back in (("4h", 6 * 86400000), ("1d", 40 * 86400000)):
+        try: cl = [float(x["c"]) for x in info({"type": "candleSnapshot", "req": {"coin": coin, "interval": iv, "startTime": now - back, "endTime": now}})][-21:-1]
+        except Exception: return False
+        if len(cl) < 20 or (side == "long") != (cl[-1] > sum(cl) / len(cl)): return False
+    return True
 def top_coins(n=25):  # Hyperliquid's busiest perps right now (read live, never a fixed list)
     m, ctx = info({"type": "metaAndAssetCtxs"})
     v = sorted(((float(c["dayNtlVlm"]), u["name"]) for u, c in zip(m["universe"], ctx) if not u.get("isDelisted")), reverse=True)
@@ -98,7 +105,8 @@ while time.time() - t0 < HRS * 3600:
             hr = dt.datetime.now(ZoneInfo("Europe/Athens")).hour; busy = 15 <= hr < 19 or hr >= 22 or hr < 1
             # edge-lab (23 Nov, 3 tests, both halves of the data): busy hours carry the edge; trend and volume lost out-of-sample in
             # 2 of 3 tests, so they are logged in the journal but no longer block a trade.
-            sure = agree and busy
+            # 24 Nov (edge-lab mtf test: with the 4h AND daily trend 61% win +0.32R, against -0.21R): required, plus busy hours.
+            sure = agree and busy and htf(coin, side)
             # Fibonacci on several scales (Alex 23 Nov): is the entry inside the 0.5-0.786 pullback of the last 6h / 12h / 24h swing?
             # Logged with every signal; it becomes a filter only once the graded journal / edge-lab proves it.
             # edge-lab library test (23 Nov): retests in mid volatility (15m ATR percentile 25-75) did +0.21R, high (>75) did -0.03R.

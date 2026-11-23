@@ -81,7 +81,7 @@ def backtest():
 if BT: backtest(); sys.exit()
 if not BT:
     try:
-        for c in all_coins(): MK.setdefault(c, ("hl", c, f"BINANCE:{c}USDT"))
+        for c in all_coins(): MK.setdefault(c, ("hl", c, f"CRYPTO:{c}USD"))
     except Exception as ex: print("coin list", ex, flush=True)
 seen = set(); t0 = time.time()
 print(time.strftime("%H:%M"), "tvscalp on (paper):", ", ".join(MK), flush=True)
