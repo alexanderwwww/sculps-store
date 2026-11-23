@@ -103,11 +103,17 @@ while True:
     if why: break
     time.sleep(4)
 log("SELL:", why)
-for attempt in range(3):
-    tab("Sell"); click(find(lambda t, r: t == "100%" and r[2] < 80))
-    s = find(lambda t, r: re.match(r"Sell\b", t) and "Auto" not in t and "Buy" not in t and r[2] > 250 and r[3] <= 40)
-    if not s: raise SystemExit("no Sell button")
-    click(s); time.sleep(5)
-    left = holding(); log("left after sell:", left)
-    if left <= have * 0.01: break
+# a failed Sell must never leave the coin held (inspector, 23 Nov 2026): keep trying for 5 minutes, reloading the page if needed
+t_sell = time.time(); left = have
+while time.time() - t_sell < 300:
+    try:
+        tab("Sell"); click(find(lambda t, r: t == "100%" and r[2] < 80))
+        s = find(lambda t, r: re.match(r"Sell\b", t) and "Auto" not in t and "Buy" not in t and r[2] > 250 and r[3] <= 40)
+        if not s: raise SystemExit("no Sell button")
+        click(s); time.sleep(5)
+        left = holding(); log("left after sell:", left)
+        if left <= have * 0.01: break
+    except (SystemExit, Exception) as e:
+        log("sell attempt failed:", e); line({"type": "go", "url": f"/sol/token/{CA}"}); time.sleep(10)
+if left > have * 0.01: log("STILL HOLDING after 5 minutes of sell attempts: Claude must sell by hand"); sys.exit(4)
 p1, _ = price(); log(f"DONE {CA} entry ${p0:.8g} exit ~${p1:.8g} move {p1 / p0 - 1:+.1%} (before the ~5% fees)")

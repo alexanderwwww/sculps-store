@@ -67,7 +67,8 @@ while time.time() - t0 < HOURS * 3600:
         if retest_ok:
             log(f"{c['sym']}: {'retest held' if retest_ok else f'momentum with space (buys/sells {b5}/{s5})'} at {k[4]:.8g} (level {lv:.8g}), BUY")
             feed("call", c["sym"], "retest held, BUY" if retest_ok else "momentum with space, BUY")
-            b = subprocess.run([sys.executable, os.path.join(HERE, "memetrade.py"), ca], capture_output=True, text=True, timeout=1500)
+            try: b = subprocess.run([sys.executable, os.path.join(HERE, "memetrade.py"), ca], capture_output=True, text=True, timeout=1500)
+            except subprocess.TimeoutExpired as ex: b = subprocess.CompletedProcess(ex.cmd, 1, (ex.stdout or b"").decode() if isinstance(ex.stdout, bytes) else (ex.stdout or ""), ""); log("trade timed out, check the wallet")
             out = b.stdout.strip().splitlines(); log(" / ".join(out[-4:])); bought = True
             import re as _re
             mv = _re.search(r"move ([+-][\d.]+)%", b.stdout); bt = "bought" in b.stdout
