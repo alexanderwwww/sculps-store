@@ -9,6 +9,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 A = sys.argv[1:]; BT = "--backtest" in A; HRS = float(A[A.index("--hours") + 1]) if "--hours" in A else 12
 MK = {"BTC": ("hl", "BTC", "CRYPTO:BTCUSD"), "ETH": ("hl", "ETH", "CRYPTO:ETHUSD"),
       "GOLD": ("kr", "PF_XAUUSD", "OANDA:XAUUSD"), "SILVER": ("kr", "PF_XAGUSD", "OANDA:XAGUSD")}
+# Alex 24 Nov 01:30: "why don't you trade all the coins … you can scalp them, this is your superpower". Every busy Hyperliquid perp
+# goes in too (read live by volume, never a fixed list), traded on TradingView paper as BINANCE:<COIN>USDT. BTC/ETH/gold/silver stay.
+def all_coins(n=20):
+    m, ctx = get("https://api.hyperliquid.xyz/info", {"type": "metaAndAssetCtxs"})
+    v = sorted(((float(c["dayNtlVlm"]), u["name"]) for u, c in zip(m["universe"], ctx) if not u.get("isDelisted")), reverse=True)
+    return [c for _, c in v if c.isalpha() and c.isupper() and c not in ("BTC", "ETH", "DOGE", "PAXG")][:n]
 JOURNAL = os.path.join(HERE, "..", "..", ".claude", "skills", "trading-why", "scalp-journal.jsonl")
 def get(u, body=None):
     for i in range(5):
@@ -73,6 +79,10 @@ def backtest():
         tot += res["with"]
     if tot: print(f"ALL with-trend n={len(tot)} avgR={sum(tot) / len(tot):+.3f}")
 if BT: backtest(); sys.exit()
+if not BT:
+    try:
+        for c in all_coins(): MK.setdefault(c, ("hl", c, f"BINANCE:{c}USDT"))
+    except Exception as ex: print("coin list", ex, flush=True)
 seen = set(); t0 = time.time()
 print(time.strftime("%H:%M"), "tvscalp on (paper):", ", ".join(MK), flush=True)
 while time.time() - t0 < HRS * 3600:
