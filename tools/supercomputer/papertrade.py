@@ -34,7 +34,16 @@ for _ in range(8):
         exp = ((r.get("found") or {}).get("text") or exp).strip()
     if done: break
 time.sleep(1.2); line({"type": "click", "text": "Market"}); time.sleep(1)
-line({"type": "fill", "selector": 'input[aria-label="% balance"]', "value": PCT})
+UNITS = float(PCT[:-1]) if PCT.endswith("u") else None  # "10u" = exactly 10 units (Alex 23 Nov: "resemble my funded account")
+if UNITS:  # the ticket only takes % of balance: set 1%, read the units it gives, scale, repeat until it says the asked size
+    pct = 1.0
+    for _ in range(4):
+        line({"type": "fill", "selector": 'input[aria-label="% balance"]', "value": f"{pct:.4f}".rstrip("0").rstrip(".")})
+        time.sleep(0.8); m = re.search(r"(?:Buy|Sell)\s+([\d.,]+)\s", button())
+        got = float(m.group(1).replace(",", "")) if m else 0
+        if got and abs(got - UNITS) <= max(0.5, UNITS * 0.05): break
+        if got: pct = pct * UNITS / got
+else: line({"type": "fill", "selector": 'input[aria-label="% balance"]', "value": PCT})
 for _ in range(2): line({"type": "click", "selector": "input[role=switch]:not(:checked)"}); time.sleep(0.8)
 dp = max(len(str(TP).split(".")[-1]) if "." in str(TP) else 0, 2)
 line({"type": "fill", "selector": "input[inputmode=decimal]:not([aria-label])", "value": str(TP)})
@@ -49,8 +58,14 @@ print("placed" if row else "NOT SEEN in positions", (row[0][:160] if row else ""
 # THE BOX (Alex 23 Nov: "I wanna see these boxes too"): TradingView's own long/short position tool drawn at the entry, with
 # the stop and the target, so the trade looks on the chart the way the pros' charts look. Ticks come from the price's decimals.
 if row:
-    head = line({"type": "read", "selector": "body", "max": 900}).get("text", "")
-    m = re.search(r"\nC\s*\n([\d,]+)\.(\d+)", head); dec = len(m.group(2)) if m else 2; px = float((m.group(1) + "." + m.group(2)).replace(",", "")) if m else None
+    # the box sits at the REAL fill: the position row's average fill price (the chart header shows whatever candle the mouse is
+    # over, so it put the first box at 25,200 on 23 Nov)
+    line({"type": "click", "text": "Positions"}); time.sleep(1)  # the row lives in the Positions tab
+    cells = [x.strip() for x in line({"type": "read", "selector": "tbody"}, 25).get("text", "").split("\n") if x.strip()]
+    i = next((k for k, x in enumerate(cells) if SYM in x), None); px = dec = None
+    # row layout: symbol, side, quantity, AVG FILL PRICE, take profit, stop loss, last price, ...
+    mm = re.fullmatch(r"([\d,]+)\.(\d+)", cells[i + 3]) if i is not None and len(cells) > i + 3 else None
+    if mm: px = float(cells[i + 3].replace(",", "")); dec = len(mm.group(2))
     if px:
         tick = 10 ** -dec; prof = round(abs(TP - px) / tick); stop = round(abs(px - SL) / tick)
         js = ("(async () => { const c = window.TradingViewApi.activeChart(); const id = await c.createMultipointShape([{time: Math.floor(Date.now()/1000), price: %s}],"
