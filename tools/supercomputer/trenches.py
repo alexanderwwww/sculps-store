@@ -46,7 +46,9 @@ while time.time() - t0 < max_min * 60:
             if not old: continue
             tx = (p.get("txns") or {}).get("m5", {}); b, s = tx.get("buys", 0), tx.get("sells", 0)
             vol5 = (p.get("volume") or {}).get("m5", 0); liq = (p.get("liquidity") or {}).get("usd", 0)
-            if mc >= 30_000 and mc >= 2 * old[-1] and b > s and b >= 30 and vol5 >= 5_000:
+            has_soc = bool(((p.get("info") or {}).get("socials") or []) + ((p.get("info") or {}).get("websites") or []))
+            # wake only for coins that could pass the research gate (23 Nov: PRIVI, Hippos, CrimeCat, PCRY were all junk or rugs)
+            if mc >= 30_000 and mc >= 2 * old[-1] and b > s and b >= 30 and vol5 >= 5_000 and liq >= 20_000 and has_soc:
                 print(json.dumps({"ca": ca, "sym": p["baseToken"]["symbol"], "name": p["baseToken"].get("name"), "mc": mc, "mc10m_ago": old[-1], "liq": round(liq),
                                   "vol5m": vol5, "buys5": b, "sells5": s, "m5": (p.get("priceChange") or {}).get("m5"), "url": p.get("url"),
                                   "socials": [x.get("url") for x in ((p.get("info") or {}).get("socials") or [])] + [x.get("url") for x in ((p.get("info") or {}).get("websites") or [])]}))
