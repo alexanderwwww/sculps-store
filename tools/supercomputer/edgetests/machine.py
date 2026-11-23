@@ -313,10 +313,10 @@ def rule3(coins, out):
                         basis = (Si[h1] / Si[h0] - 1) - (Pi[h1] / Pi[h0] - 1)
                         mx = max((x[2] for x in P if t0 <= x[0] <= t), default=Pi[h0]) / Pi[h0] - 1
                     tr.append((t0, days, got, basis))
-                    # unit = % of notional; e=1, stop=0 so "R" == return
-                    B.add("3. carry, funding only (full funding history)", coin + "-carry", t0, 1, 0.0, -1.0, got, COST)
+                    # unit = % of notional: entry 1, "stop" 0, so R == return and cost*e/risk == cost
+                    B.add("3. carry, funding only (full funding history)", coin + "-carry", t0, 1, 1.0, 0.0, 1.0 + got, COST)
                     if basis is not None:
-                        Bb.add("3b. carry incl. spot-perp basis (spot candles exist)", coin + "-carry", t0, 1, 0.0, -1.0, got + basis, COST)
+                        Bb.add("3b. carry incl. spot-perp basis (spot candles exist)", coin + "-carry", t0, 1, 1.0, 0.0, 1.0 + got + basis, COST)
                         if mx > 0.40: lines.append(f"  {coin}: perp rose {mx:.0%} during a hold from {dt.datetime.fromtimestamp(t0 / 1000, ATH):%Y-%m-%d}: a 2x short would be near liquidation")
         if tr:
             yrs = (Fd[-1][0] - Fd[0][0]) / D / 365; inmkt = sum(x[1] for x in tr) / 365
