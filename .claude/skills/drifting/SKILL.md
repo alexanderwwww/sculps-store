@@ -148,3 +148,4 @@ one that proves itself long term (and on Kraken Prop only as side information, n
 5. **Real trading only on filtered, gold calls**: every check agrees (krakenscan.py), when it is obvious.
 6. **Deep research**: every outcome asks why (trading-why), 6-year tests before trusting a rule.
 7. **Memes**: memeauto.py, research gate, break + retest, fast scalps, 0.1618 SOL.
+- **23 Nov ~05:35 Athens (Alex): "Generally trade whatever you like, just on good position."** Free choice of coin or market; the only gate is a good position (proven retest on valid data, research passed). Applies to memes and everything else.
