@@ -149,3 +149,4 @@ one that proves itself long term (and on Kraken Prop only as side information, n
 6. **Deep research**: every outcome asks why (trading-why), 6-year tests before trusting a rule.
 7. **Memes**: memeauto.py, research gate, break + retest, fast scalps, 0.1618 SOL.
 - **23 Nov ~05:35 Athens (Alex): "Generally trade whatever you like, just on good position."** Free choice of coin or market; the only gate is a good position (proven retest on valid data, research passed). Applies to memes and everything else.
+- **Tabs (Alex, 23 Nov ~07:00 Athens: "go day trade and when you wanna trade memes switch tabs"):** build 853 `front`/`show`: memetrade.py brings GMGN forward for a real meme trade, papertrade.py brings TradingView forward for each paper trade. A tab needs one reload (a `go`) to run 853.

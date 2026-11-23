@@ -52,6 +52,7 @@ def holding():
 import atexit, os
 open("/tmp/gmgn-trade.lock", "w").write(CA); atexit.register(lambda: os.path.exists("/tmp/gmgn-trade.lock") and os.remove("/tmp/gmgn-trade.lock"))
 line({"type": "go", "url": f"/sol/token/{CA}"}); time.sleep(12)
+if not DRY: line({"type": "front"})  # Alex 23 Nov: "when you wanna trade memes, switch tabs" — GMGN comes to the front for the trade (build 853+)
 # Research gate (Alex: "don't trade rugs … only enter on valid research and narrative"). The narrative is judged before this runs;
 # here the coin's own numbers must be clean or nothing is bought.
 def metric(name):

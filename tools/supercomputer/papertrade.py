@@ -16,6 +16,7 @@ def line(cmd, wait=20):
 def vals(): return [e.get("value") for e in line({"type": "query", "selector": "input[inputmode=decimal]", "max": 8}).get("els", [])]
 def button(): return line({"type": "read", "selector": "[data-name=place-and-modify-button]"}).get("text", "")
 line({"type": "go", "url": "/chart/GBourfmU/?symbol=" + urllib.parse.quote(SYM, safe="")}); time.sleep(14)
+line({"type": "front"})  # TradingView comes to the front for every paper trade, so Alex sees it (build 853+)
 if not button(): line({"type": "click", "text": "Trade"}); time.sleep(3)
 if not button(): line({"type": "click", "text": "Trade"}); time.sleep(3)
 want = "side-control-sell" if SIDE == "short" else "side-control-buy"
