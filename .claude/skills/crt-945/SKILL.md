@@ -63,3 +63,7 @@ scores zero minus fees there. Only real candles can show whether the 9:45 move e
 - Goal: a paper record good enough to trade a funded futures account (Alex will buy one; e.g. "Funded Hero Futures" from
   Pansit's live, whose 65% code is an affiliate code). Funded rules (daily loss, max drawdown) get read from the firm's own
   page before the first funded trade, never assumed.
+- **Stocks too (Alex, 23 Nov 06:58: "people day trade stocks, whatever that is, do it").** US stocks trade 16:30–23:00 Athens
+  (paper on TradingView, e.g. NASDAQ:TSLA, NASDAQ:AAPL, NASDAQ:NVDA). Method: the opening range (first 15 minutes after 16:30)
+  of the day's biggest movers (gaps, news); a 5m close out of that range, a retest that holds, enter; stop on the other side of
+  the retest; target 2R. Same rule as everything else: break, retest, enter. Nasdaq index (OANDA:NAS100USD) all day.

@@ -11,3 +11,8 @@
 - 2026-11-23 05:21 Athens · BTC: he added, 106.544 -> 225.638 (we hold ours)
 - 2026-11-23 05:38 Athens · start, he holds ETH SHORT 30020.9 from 2002.03, BTC SHORT 294.36 from 64360.6
 - 2026-11-23 06:49 Athens · start, he holds ETH SHORT 30020.9 from 2002.03, BTC SHORT 294.36 from 64360.6
+- 2026-11-23 06:51 Athens · COPY ETH SHORT at ~1724.15 (tp 1690.0, sl 1750.0) -> paper NOT placed ticket ['5.00', '1690.00', '1750.0'] Buy 0.7561 BTCUSD MARKET
+
+- 2026-11-23 06:52 Athens · COPY BTC SHORT at ~61150.5 (tp 59927.0, sl 62068.0) -> paper NOT placed ticket ['5.00', '59927.0', '62068.0'] Sell 8.9 NAS100USD MARKET
+NOT SEEN in positions 
+
