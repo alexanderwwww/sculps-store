@@ -41,3 +41,16 @@ the record covers recent weeks, not 6 months. Everything below is what the API r
 2. Never chase a big 15m candle or a volume spike; wait for the retest.
 3. Whale side = the big winners' open positions (LB 181M, LB 101M, Tier S #2), not Ninja's latest burst.
 4. Rerun whales6m.py before a call; positions change.
+
+## Consolidations and breakouts (ranges6y.py, 6 years)
+994 times BTC sat 12 hours inside a 1.5% range:
+- It broke up 53% and down 47% of the time; the break went with the 7-day trend only 51%. With the 7-day trend down 5%+, down 55%.
+- **54% of first breaks were fake:** back inside the range 12 hours later.
+- Real breaks ran a median **2.2%** in the next 24h (top quarter 2.2%+ for all breaks).
+- Rule: in a range, never trade the first poke out. Trade the break that **holds a retest** of the range edge, with the whales'
+  side, and aim for about 2%. That is the clear call. (Alex, 23 Nov: "now it's not time for us to enter and force a trade.")
+
+## Meme whales and insiders (23 Nov 2026)
+GMGN's Smart / KOL / Monitor lists do not render in a background tab (0 rows read). The per-coin numbers DO (Insiders,
+Snipers, Dev, Top 10, Phishing on the token page) and memetrade.py checks them. Wallet-level meme whale tracking and X
+narrative need the GMGN tab in front or Grok (Alex: "we need Grok for that").
