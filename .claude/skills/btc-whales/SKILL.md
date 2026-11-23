@@ -1,0 +1,43 @@
+---
+name: btc-whales
+description: Everything measured about how Bitcoin trades (6 years of 5m/15m candles: when people trade, when the day's high and low form, what big candles and volume spikes do next) and about the whales (Hyperliquid named whales and the leaderboard's biggest winners, their BTC flow around the big dips and lifts of the last 6 months, who holds what now). Load before any BTC call, whale read, or "when do people trade".
+---
+# Bitcoin and its whales — measured, not guessed (Alex, 23 Nov 2026: "run a calculation and see when people actually trade
+# Bitcoin, pattern and volume on 5 and 15 minute candles over 6 years … learn everything about Bitcoin and whales … dig deeper
+# on whales and current whales, their trades on the big dips and lifts the past 6 months")
+
+Scripts (rerun any time, live data): `hours6y.py` (Binance BTCUSDT 5m, Nov 2020 – Oct 2026, 630,725 candles) and
+`whales6m.py` (Hyperliquid fills, leaderboard, positions).
+
+## When people actually trade BTC (Athens time, 6 years)
+| Athens | volume share | avg 5m range | what happens |
+|---|---|---|---|
+| **15:00–19:00** | **29% of all volume in 4 hours** (17:00 alone 6.8%) | 0.24–0.30% | US data 15:30, US open 16:30. The day's high or low is made here ~21% of days |
+| 22:00–00:59 | 11% | 0.22–0.24% | US close / Asia open: ~27% of the day's highs and lows land 22:00–00:59 (part of that is the midnight day line) |
+| 03:00 | 4.0% | 0.23% | Asia session bump |
+| **06:00–09:00** | ~3.1% per hour, quietest | 0.17% | dead zone: moves too small for fees |
+- Weekdays 16% of weekly volume each, **Saturday and Sunday 9.6% each** (40% less): weekend breakouts are thin.
+- No hour has a direction bias worth trading (every hour's average return is within ±0.04%).
+- **Big 15m candles (top 2%, body ≥ 0.92%) reverse a little more than they continue: 53% vs 47%**, avg −0.06% the next hour.
+  Chasing a big candle is wrong more often than right.
+- **5m volume spikes (5× the 24h average) do not follow through:** 47% continue, avg −0.01%. A spike is a fight, not a signal.
+
+## Whales (Hyperliquid, last 6 months)
+Limit of the data: Hyperliquid's fill history only goes back about 10,000 fills per wallet, so for very active wallets (Ninja)
+the record covers recent weeks, not 6 months. Everything below is what the API returned, nothing filled in.
+- 19 big moves in 6 months (day ±4% or 4h ±3%). BTC went from ~77K to ~61K.
+- **Ninja was positioned on the wrong side before big moves 4 of 5 times** (net buying $17–163M into the Nov drops, e.g. +$163M
+  in the 24h before the −4.9% day on 20 Nov). Ninja is a scalper who gets run over on the big moves; do not copy his side into a big move.
+- **The leaderboard's big winners are SHORT now (23 Nov 2026, 02:40 Athens):**
+  - LB "181M" `0x7fdafde5…` SHORT 877 BTC ($53.6M) from 62,693, +$1.35M
+  - LB "101M" `0x45d26f28…` SHORT 436 BTC ($26.7M) from **77,001** (shorted the top), +$6.9M
+  - Tier S #2 `0xecb63caa…` SHORT 168 BTC ($10.3M) from 61,299
+  - Tier A #10 `0xfc667adb…` SHORT 306 BTC ($18.7M) from 59,163, −$0.6M
+  - only LB "71M" `0x8af700ba…` is LONG 204 BTC ($12.5M) from 64,777, −$0.7M
+- So the whale side right now is **short**, and the wallet that called the 77K top is still holding.
+
+## How this is used
+1. Real trades only inside 15:00–19:00 Athens (or the 22:00–01:00 turn) where the moves pay for the fees.
+2. Never chase a big 15m candle or a volume spike; wait for the retest.
+3. Whale side = the big winners' open positions (LB 181M, LB 101M, Tier S #2), not Ninja's latest burst.
+4. Rerun whales6m.py before a call; positions change.
