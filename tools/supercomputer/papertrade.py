@@ -2,7 +2,7 @@
 # One paper trade on Alex's TradingView paper account through the cursor line (the steps proven on 23 Nov 2026):
 # chart -> Trade ticket -> side -> Market -> % balance -> TP and SL switches -> TP, SL -> check every box -> place -> read the row.
 #   python3 papertrade.py <TV symbol e.g. CRYPTO:ETHUSD> <long|short> <pct of balance> <tp> <sl>
-import json, sys, time, urllib.parse, urllib.request
+import json, re, sys, time, urllib.parse, urllib.request
 AG = "https://daytrader.gardenbuddystore.workers.dev/agent"; H = "www.tradingview.com"
 SYM, SIDE, PCT, TP, SL = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4]), float(sys.argv[5])
 def http(u, b=None): return json.load(urllib.request.urlopen(urllib.request.Request(u, data=b.encode() if b else None, headers={"content-type": "application/json", "user-agent": "paper"}), timeout=20))
@@ -20,7 +20,7 @@ def button(): return line({"type": "read", "selector": "[data-name=place-and-mod
 import fcntl
 LOCK = open("/tmp/tv.lock", "w"); fcntl.flock(LOCK, fcntl.LOCK_EX)
 line({"type": "go", "url": "/chart/GBourfmU/?symbol=" + urllib.parse.quote(SYM, safe="")}); time.sleep(14)
-line({"type": "front"})  # TradingView comes to the front for every paper trade, so Alex sees it (build 853+)
+line({"type": "clear"}); line({"type": "front"})  # TradingView comes to the front for every paper trade, so Alex sees it (build 853+)
 if not button(): line({"type": "click", "text": "Trade"}); time.sleep(3)
 if not button(): line({"type": "click", "text": "Trade"}); time.sleep(3)
 want = "side-control-sell" if SIDE == "short" else "side-control-buy"
@@ -46,3 +46,13 @@ if not ok: sys.exit("ticket not right, nothing placed")
 line({"type": "click", "selector": "[data-name=place-and-modify-button]"}); time.sleep(4)
 row = [r for r in line({"type": "read", "selector": "tbody"}, 25).get("text", "").split("\n") if SYM in r]
 print("placed" if row else "NOT SEEN in positions", (row[0][:160] if row else ""))
+# THE BOX (Alex 23 Nov: "I wanna see these boxes too"): TradingView's own long/short position tool drawn at the entry, with
+# the stop and the target, so the trade looks on the chart the way the pros' charts look. Ticks come from the price's decimals.
+if row:
+    head = line({"type": "read", "selector": "body", "max": 900}).get("text", "")
+    m = re.search(r"\nC\s*\n([\d,]+)\.(\d+)", head); dec = len(m.group(2)) if m else 2; px = float((m.group(1) + "." + m.group(2)).replace(",", "")) if m else None
+    if px:
+        tick = 10 ** -dec; prof = round(abs(TP - px) / tick); stop = round(abs(px - SL) / tick)
+        js = ("(async () => { const c = window.TradingViewApi.activeChart(); const id = await c.createMultipointShape([{time: Math.floor(Date.now()/1000), price: %s}],"
+              " {shape: '%s', overrides: {profitLevel: %d, stopLevel: %d}}); return String(id); })()") % (px, "long_position" if SIDE == "long" else "short_position", prof, stop)
+        print("box", line({"type": "eval", "js": js}).get("value"))
