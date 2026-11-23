@@ -1,0 +1,4 @@
+- 2026-11-23 03:06 Athens · start, he holds BTC SHORT 151.669 from 61293.1, ETH SHORT 5343.89 from 1698.27, SOL SHORT 192085 from 72.2367
+- 2026-11-23 03:07 Athens · COPY BTC SHORT at ~61019.5 (tp 59799.0, sl 61935.0) -> paper placed
+- 2026-11-23 03:09 Athens · COPY ETH SHORT at ~1711.75 (tp 1678.0, sl 1737.0) -> paper placed
+- 2026-11-23 03:10 Athens · COPY SOL SHORT at ~70.5645 (tp 69.15, sl 71.62) -> paper placed
