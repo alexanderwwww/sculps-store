@@ -38,3 +38,4 @@ Every scalp: time (Athens), side, size, entry, stop, target, why (whale read), r
 - 23 Nov 04:00 Athens · Hedge runner trail fired at +12% (best +33%); Sell click missed again ($ rounding in button text), sold at ~−3%. Wallet 0.267 → 0.262 SOL: **−0.005 SOL net** after GMGN fee, 1.15% token tax both ways and priority. The +34% take-profit was there and the click missed it. Fixed: retry reads the exact text from the page's own refusal.
 - 23 Nov 05:27 Athens · GMGN BUY FLY (84tAc…) 0.1618 SOL @ ~$0.0002974, mc ~$277K · holders 1,903, top10 17%, phishing 3.9%, X account · entry on a dip, not a proven retest
 - 23 Nov ~05:33 Athens · FLY sold by Alex by hand · wallet 0.262 → 0.247 SOL: **−0.015 SOL** (entry without a proven retest, fees ~5%)
+- 23 Nov ~08:5x Athens · PAPER NAS100 SHORT 10 units (5-micro size) @ 25,853.4 · TP 25,780 HIT · **+$737** · realized −6,469.85 → −5,732.85
