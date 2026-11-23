@@ -4,3 +4,5 @@
 {"t": 1795477097, "mkt": "GOLD", "tv": "OANDA:XAUUSD", "side": "long", "e": 3633.86, "stop": 3632.75, "tgt": 3635.525, "trend_agree": true, "placed": false}
 {"t": 1795477200, "mkt": "SILVER", "tv": "OANDA:XAGUSD", "side": "long", "e": 43.1482, "stop": 43.09892857142857, "tgt": 43.22210714285715, "trend_agree": true, "placed": true}
 {"t": 1795477241, "mkt": "HYPE", "tv": "CRYPTO:HYPEUSD", "side": "long", "e": 63.71, "stop": 63.4395, "tgt": 64.11574999999999, "trend_agree": true, "placed": false}
+{"t": 1795477317, "mkt": "ZEC", "tv": "CRYPTO:ZECUSD", "side": "short", "e": 776.94, "stop": 780.8342857142858, "tgt": 771.0985714285715, "trend_agree": false, "placed": true}
+{"t": 1795477406, "mkt": "XRP", "tv": "CRYPTO:XRPUSD", "side": "short", "e": 0.93983, "stop": 0.9424714285714286, "tgt": 0.9358678571428571, "trend_agree": false, "placed": true}
