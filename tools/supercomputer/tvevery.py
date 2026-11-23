@@ -41,7 +41,7 @@ while time.time() - t0 < HRS * 3600:
         try:
             side, e, stop, tgt, agree = plan(src_, sym)
             dec = 1 if e > 1000 else (2 if e > 10 else (4 if e > 0.1 else 6))
-            r = subprocess.run([sys.executable, os.path.join(HERE, "papertrade.py"), tv, side, "2", f"{tgt:.{dec}f}", f"{stop:.{dec}f}"], capture_output=True, text=True, timeout=240)
+            r = subprocess.run([sys.executable, os.path.join(HERE, "papertrade.py"), tv, side, "2", f"{tgt:.{dec}f}", f"{stop:.{dec}f}", f"{e}"], capture_output=True, text=True, timeout=240)
             ok = "placed" in r.stdout and "NOT" not in r.stdout
             open(JOURNAL, "a").write(json.dumps({"t": int(time.time()), "mkt": name, "tv": tv, "side": side, "e": e, "stop": stop, "tgt": tgt, "trend_agree": agree, "placed": ok}) + "\n")
             print(time.strftime("%H:%M"), name, side, "@", e, "tp", round(tgt, dec), "sl", round(stop, dec), "4h agrees" if agree else "4h disagrees", "-> PLACED" if ok else "-> not placed: " + (r.stdout + r.stderr)[-160:].replace("\n", " "), flush=True)

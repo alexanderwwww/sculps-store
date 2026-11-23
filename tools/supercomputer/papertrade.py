@@ -6,6 +6,9 @@ import json, re, sys, time, urllib.parse, urllib.request
 open("/tmp/screen-hold", "w").close()  # the TV rotator holds on this tab while the trade is placed
 AG = "https://daytrader.gardenbuddystore.workers.dev/agent"; H = "www.tradingview.com"
 SYM, SIDE, PCT, TP, SL = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4]), float(sys.argv[5])
+# optional 6th arg: the entry price the levels were computed from (another feed). TP/SL are shifted by (TradingView live - that
+# entry), so a 0.5% gap between Hyperliquid and TradingView's CRYPTO index can't put the target on the wrong side (24 Nov ETH).
+REF = float(sys.argv[6]) if len(sys.argv) > 6 else None
 def http(u, b=None): return json.load(urllib.request.urlopen(urllib.request.Request(u, data=b.encode() if b else None, headers={"content-type": "application/json", "user-agent": "paper"}), timeout=20))
 def line(cmd, wait=20):
     c = http(f"{AG}/cmd", json.dumps({"host": H, **cmd}))
@@ -34,6 +37,12 @@ for _ in range(8):
         if r.get("clicked"): done = True; break
         exp = ((r.get("found") or {}).get("text") or exp).strip()
     if done: break
+if REF:
+    mlive = re.search(r"([\d,]+\.?\d*)", exp or "")
+    live = float(mlive.group(1).replace(",", "")) if mlive else None
+    if live and abs(live / REF - 1) < 0.05:
+        nd = max(len(sys.argv[4].split(".")[1]) if "." in sys.argv[4] else 0, 0); shift = live - REF; TP, SL = round(TP + shift, nd), round(SL + shift, nd); print("levels shifted by", round(shift, 6), "to TradingView's price", live)
+    else: sys.exit(f"no TradingView price to align to (read {live}), nothing placed")
 time.sleep(1.2); line({"type": "click", "text": "Market"}); time.sleep(1)
 UNITS = float(PCT[:-1]) if PCT.endswith("u") else None  # "10u" = exactly 10 units (Alex 23 Nov: "resemble my funded account")
 if UNITS:  # the ticket only takes % of balance: set 1%, read the units it gives, scale, repeat until it says the asked size

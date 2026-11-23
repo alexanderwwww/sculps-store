@@ -1,1 +1,2 @@
 {"t": 1795476799, "mkt": "BTC", "tv": "CRYPTO:BTCUSD", "side": "short", "e": 61537.0, "stop": 61671.142857142855, "tgt": 61335.78571428572, "trend_agree": false, "placed": false}
+{"t": 1795476876, "mkt": "ETH", "tv": "CRYPTO:ETHUSD", "side": "short", "e": 1717.5, "stop": 1722.9785714285715, "tgt": 1709.2821428571428, "trend_agree": false, "placed": true}
