@@ -1,0 +1,42 @@
+{
+ "updated": "2026-11-23 04:35:17",
+ "updated_utc": 1795408517,
+ "running_min": 2.1,
+ "window": "last 6 hours of launches (rolling)",
+ "since_start": {
+  "launches": 11,
+  "ws_reconnects": 2,
+  "gmgn_seen": 48,
+  "flags": 0,
+  "ds_calls": 6,
+  "ds_errors": 0
+ },
+ "tracked": 59,
+ "pump_launches": 11,
+ "gmgn_coins": 48,
+ "mayhem": 0,
+ "priced": 52,
+ "priced_share": 0.881,
+ "migrated": 29,
+ "non_sol_quote": 4,
+ "moved_2x": 2,
+ "moved_5x": 1,
+ "moved_10x": 0,
+ "reached_30k": 22,
+ "rugged_80pct_off_peak": 0,
+ "below_half_of_launch": 3,
+ "paper_all_coins": {
+  "n": 51,
+  "avg_return": 0.109,
+  "winners": 13,
+  "median": 0.0
+ },
+ "flags_queued": 0,
+ "last_sweep": {
+  "asked": 58,
+  "priced": 43,
+  "dexscreener_calls": 2,
+  "seconds": 3.6
+ },
+ "sol_usd": 71.19
+}
