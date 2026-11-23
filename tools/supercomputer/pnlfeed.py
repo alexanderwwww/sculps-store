@@ -46,14 +46,31 @@ POPUP = r"""((t, col, sub) => {
   st.textContent = '@keyframes scband{0%{opacity:0;transform:translateY(-50%) scaleY(0)}8%{opacity:1;transform:translateY(-50%) scaleY(1)}85%{opacity:1}100%{opacity:0;transform:translateY(-50%) scaleY(1)}}@keyframes scin{0%{transform:scale(2.4);opacity:0}14%{transform:scale(1);opacity:1}100%{transform:scale(1.04)}}';
   document.head.appendChild(st); }
  const band = document.createElement('div'); band.style.cssText = 'position:fixed;left:0;right:0;top:42%;z-index:2147483001;pointer-events:none;text-align:center;padding:26px 0 30px;background:linear-gradient(90deg,rgba(0,0,0,0),rgba(0,0,0,.82) 18%,rgba(0,0,0,.82) 82%,rgba(0,0,0,0));animation:scband 5.2s ease-out forwards';
- const big = document.createElement('div'); big.style.cssText = 'font:italic 900 140px Impact,"Arial Black",Inter,sans-serif;letter-spacing:.02em;color:' + col + ';-webkit-text-stroke:4px #000;text-shadow:6px 6px 0 #000;animation:scin .9s cubic-bezier(.2,1.6,.4,1) forwards';
- const small = document.createElement('div'); small.style.cssText = 'font:italic 900 46px Impact,"Arial Black",Inter,sans-serif;letter-spacing:.12em;color:#fff;-webkit-text-stroke:2px #000;text-shadow:4px 4px 0 #000;margin-top:4px'; small.textContent = sub || '';
+ const big = document.createElement('div'); big.style.cssText = 'font:400 170px Pricedown,Impact,"Arial Black",sans-serif;letter-spacing:.03em;color:' + col + ';-webkit-text-stroke:4px #000;text-shadow:6px 6px 0 #000;animation:scin .9s cubic-bezier(.2,1.6,.4,1) forwards';
+ const small = document.createElement('div'); small.style.cssText = 'font:400 64px Pricedown,Impact,"Arial Black",sans-serif;letter-spacing:.06em;color:#fff;-webkit-text-stroke:2px #000;text-shadow:4px 4px 0 #000;margin-top:4px'; small.textContent = sub || '';
  band.appendChild(big); band.appendChild(small); document.body.appendChild(band);
  if (money) { const t0 = performance.now(); const tick = (n) => { const k = Math.min(1, (n - t0) / 1100); big.textContent = sign + '$' + (amt * k).toFixed(2); if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); } else big.textContent = t;
  try { const a = new (window.AudioContext || window.webkitAudioContext)(); const beep = (f, at, d) => { const o = a.createOscillator(), g = a.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(.08, a.currentTime + at); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + at + d); o.connect(g); g.connect(a.destination); o.start(a.currentTime + at); o.stop(a.currentTime + at + d); };
   if (sign === '-' || sign === '−') { beep(330, 0, .25); beep(220, .22, .5); } else { beep(988, 0, .09); beep(1319, .09, .35); beep(1568, .3, .45); } } catch (e) {}
  setTimeout(() => band.remove(), 5300); return 'pop'; })(__ARGS__)"""
+# Pricedown (Typodermic, free font, the classic game-money look Alex asked for). Kept local in fonts/ (not committed) and handed
+# to the page once as raw bytes, so the sites' font rules cannot block it.
+FONTB64 = None
+def font(host):
+    global FONTB64
+    try:
+        if line({"type": "eval", "host": host, "js": "!!window.__scFont"}, 10).get("value"): return
+        if FONTB64 is None:
+            import base64, os
+            f = os.path.join(os.path.dirname(os.path.abspath(globals().get("__file__", "/home/user/sculps-store/tools/supercomputer/pnlfeed.py"))), "fonts", "pricedown.otf")
+            if not os.path.exists(f):  # rebuild after a fresh clone: the zip from dafont holds "Pricedown Bl.otf"
+                import io, zipfile; z = zipfile.ZipFile(io.BytesIO(urllib.request.urlopen("https://dl.dafont.com/dl/?f=pricedown", timeout=30).read()))
+                os.makedirs(os.path.dirname(f), exist_ok=True); open(f, "wb").write(z.read([n for n in z.namelist() if n.lower().endswith(".otf")][0]))
+            FONTB64 = base64.b64encode(open(f, "rb").read()).decode()
+        line({"type": "eval", "host": host, "js": "(async()=>{const b=Uint8Array.from(atob('" + FONTB64 + "'),c=>c.charCodeAt(0));const ff=new FontFace('Pricedown',b.buffer);await ff.load();document.fonts.add(ff);window.__scFont=1;return 1})()"}, 20)
+    except Exception as e: print("font", e, flush=True)
 def popup(host, text, color, sub=""):
+    font(host)
     try: return line({"type": "front", "host": host}, 10) and line({"type": "eval", "host": host, "js": POPUP.replace("__ARGS__", ", ".join(json.dumps(x) for x in (text, color, sub)))}, 10).get("value")
     except Exception as e: return str(e)
 OPEN = {}  # venue -> (positions, equity when the trade opened)
@@ -65,7 +82,7 @@ def watch(venue, host, pos, eq):
         popup(host, (pos[0] if isinstance(pos[0], str) else str(pos[0])).upper(), "#ffffff", "TRADE ON")
     elif not pos and was and was[0]:
         d = round(eq - was[1], 2); OPEN[venue] = ([], eq); open("/tmp/screen-hold", "w").close()
-        popup(host, ("+" if d >= 0 else "−") + f"${abs(d):,.2f}", "#ffd23f" if d >= 0 else "#ff4d5e", "PAID" if d >= 0 else "STOPPED OUT")
+        popup(host, ("+" if d >= 0 else "−") + f"${abs(d):,.2f}", "#5fd35f" if d >= 0 else "#ff4d5e", "PAID" if d >= 0 else "STOPPED OUT")
     elif not was: OPEN[venue] = (pos, eq)
 def widget(host, rows, left="90px", top="120px", disp="block", tag=""):
     js = WIDGET % {"disp": disp, "tag": json.dumps(tag), "left": json.dumps(left)[1:-1], "top": json.dumps(top)[1:-1], "rows": json.dumps(rows)}
