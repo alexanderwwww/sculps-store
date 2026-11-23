@@ -139,3 +139,12 @@ one that proves itself long term (and on Kraken Prop only as side information, n
 - **23 Nov ~03:15 Athens (Alex): "Ok so no Kraken, we only copy on the TradingView."** Whale copying = TradingView paper only. No Kraken copy.
 - **Kraken markets, 23 Nov ~04:10 Athens (Alex): "you can trade other stuff besides BTC, whatever is a good call and safe on Kraken."** tools/supercomputer/krakenscan.py scans BTC, ETH, SOL, HYPE, ZEC, XRP, NEAR, ADA, gold, SUI, LINK, AAVE (never DOGE) for break + retest on 15m in the busy windows, with proven whales net $5M+ on the same side; a daily 14:53 Athens task starts it. Proven whales now: BTC −$225M, ETH −$115M, HYPE −$68M, SOL −$31M, ZEC −$20M (all short).
 - **Going real, 23 Nov ~04:15 Athens (Alex): "maybe when you are sure your intelligence level will be good you can go into some real calls."** Bar to pass first: 20+ graded paper calls (whale copies + break-retest calls) with a positive total after fees. Until then real money only on a call where every check agrees (krakenscan).
+
+## THE NEVER-STOP LIST (Alex, 23 Nov 2026, ~04:20 Athens: "basically also copy the best trading in the world. Things you never stop")
+1. **Whale research**: tiers.py every few hours, who the proven winners are and what they hold (btc-whales).
+2. **Best trades**: study the best traders' trades (Tier S fills, the leaderboard) and copy them on paper (whalecopy.py).
+3. **News**: check crypto/market news every check-in (web search), write what moved and why (trading-why).
+4. **Practice trading**: TradingView paper, all the time (whale copies, break-retest calls).
+5. **Real trading only on filtered, gold calls**: every check agrees (krakenscan.py), when it is obvious.
+6. **Deep research**: every outcome asks why (trading-why), 6-year tests before trusting a rule.
+7. **Memes**: memeauto.py, research gate, break + retest, fast scalps, 0.1618 SOL.
