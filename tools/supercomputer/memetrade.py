@@ -7,7 +7,7 @@
 import json, re, sys, time, urllib.request
 AG = "https://daytrader.gardenbuddystore.workers.dev/agent"
 CA = sys.argv[1]; A = sys.argv[2:]; SOL = A[A.index("--sol") + 1] if "--sol" in A else "0.1618"; DRY = "--dry" in A
-TP, TRAIL_ARM, TRAIL, SL, MAX_MIN = 0.25, 0.10, 0.12, -0.15, 12
+TP, TRAIL_ARM, TRAIL, SL, MAX_MIN = 0.15, 0.08, 0.10, -0.12, 12  # small profits, fast (Alex, 23 Nov 2026 04:35)
 def http(u, b=None):
     return json.load(urllib.request.urlopen(urllib.request.Request(u, data=b.encode() if b else None, headers={"content-type": "application/json", "user-agent": "memetrade"}), timeout=20))
 def line(cmd, wait=20):
@@ -79,12 +79,22 @@ if DRY: log("dry run: stopped at the button"); sys.exit(0)
 p0, _ = price(); click(b); time.sleep(5)
 have = holding(); log("bought" if have > 0 else "NOT BOUGHT", have, "tokens at about $", p0)
 if have <= 0: sys.exit(2)
-best, t0 = p0, time.time()
+best, t0 = p0, time.time(); hold_max, last_h, tick = 0, 0, 0
+# While in: watch the whole picture, not only the price (Alex: "when you are positioned on memes always observe the data: the
+# entries, the sales, all prices, how many people have it"). Buys vs sells and volume every tick, holders every ~30 s.
 while True:
     try: p, P = price()
     except Exception: time.sleep(4); continue
-    best = max(best, p); g = p / p0 - 1; why = None
+    best = max(best, p); g = p / p0 - 1; why = None; tick += 1
+    tx = (P.get("txns") or {}).get("m5", {}); b5, s5 = tx.get("buys", 0), tx.get("sells", 0); v5 = (P.get("volume") or {}).get("m5", 0)
+    if time.time() - last_h > 30:
+        hv = metric("Holders"); last_h = time.time()
+        if hv: hold_max = max(hold_max, hv)
+        log(f"in: {g:+.1%} (best {best / p0 - 1:+.1%}) buys/sells 5m {b5}/{s5} vol5m ${v5:,.0f} holders {hv}")
+    else: hv = None
     if g >= TP: why = f"take profit {g:+.0%}"
+    elif g >= 0.06 and s5 > b5 * 1.3: why = f"sellers taking over ({b5}/{s5}) at {g:+.0%}"
+    elif g >= 0.06 and hv and hold_max and hv < hold_max * 0.97: why = f"holders leaving ({hold_max:.0f} -> {hv:.0f}) at {g:+.0%}"
     elif best / p0 - 1 >= TRAIL_ARM and p <= best * (1 - TRAIL): why = f"trail out {g:+.0%} (best {best / p0 - 1:+.0%})"
     elif g <= SL: why = f"stop {g:+.0%}"
     elif time.time() - t0 > MAX_MIN * 60: why = f"time out {g:+.0%}"

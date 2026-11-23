@@ -57,3 +57,6 @@ minutes after the watcher flagged it: "don't trade rugs, there are better coins,
 - Size **0.1618 SOL** (the GMGN preset). memetrade.py default.
 - `tools/supercomputer/memeauto.py`: Trenches mover → research gate → at most **15 minutes** for the break + retest on the 1m
   chart → buy → fast exits → next coin. One coin never holds the night.
+- **While in a coin (Alex, 23 Nov 04:35: "you can grab small profits. When you are positioned on memes always observe the data,
+  the entries, the sales, all prices, how many people have it"):** memetrade.py logs buys/sells, 5m volume and holders while in,
+  and exits at +15%, or from +6% when sellers outnumber buyers 1.3:1 or holders drop 3% from their peak; trail 10% after +8%; −12%.
