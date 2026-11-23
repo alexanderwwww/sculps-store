@@ -44,6 +44,7 @@ while time.time() - t0 < 4 * 3600:
         elif x[3] < lo and lo < x[4] < hi and x[4] > x[1]: sig = (1, lo, hi, x[3] - (lo - x[3]) * 0.2, x[0], "sweep")  # swept the low -> long
     last = B[-1]; print(time.strftime("%H:%M"), "NQ", last[4], "signal" if sig else "", flush=True)
     if sig and sig[4] != done:
+      try:
         s, edge, hi, lo, ts = sig[:5]; p = tvpx()
         off = (p - last[4]) if p else 0
         if p:
@@ -54,4 +55,5 @@ while time.time() - t0 < 4 * 3600:
             r = subprocess.run([sys.executable, "/home/user/sculps-store/tools/supercomputer/papertrade.py", "OANDA:NAS100USD", side, "5", f"{tgt:.1f}", f"{stop:.1f}"], capture_output=True, text=True, timeout=300)
             print(r.stdout[-300:], r.stderr[-200:], flush=True); done = ts
             open("/home/user/sculps-store/.claude/skills/crt-945/nq-paper.log", "a").write(f"{time.strftime('%Y-%m-%d %H:%M')} UTC {side} TV {p} stop {stop:.1f} target {tgt:.1f} -> {'placed' if 'placed' in r.stdout else 'NOT placed'}\n")
+      except Exception as e: print("order step failed, loop goes on:", str(e)[:150], flush=True); done = sig[4]
     time.sleep(60)

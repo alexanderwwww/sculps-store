@@ -44,29 +44,36 @@ def retest(coin):
             held = (x[4] > edge and x[4] > x[1]) if sd > 0 else (x[4] < edge and x[4] < x[1])
             if (sd > 0 and x[4] < lo) or (sd < 0 and x[4] > hi): break
             if touched and held:
-                if k == len(K) - 1: return ("long" if sd > 0 else "short", x[4], edge - sd * (hi - lo), edge + sd * (hi - lo))
+                if k == len(K) - 1: return ("long" if sd > 0 else "short", x[4], edge - sd * (hi - lo), edge + sd * (hi - lo), x[0])
                 break
     return None
-t0 = time.time()
-while True:
-    calls = grade(load()); save(calls); print(time.strftime("%H:%M"), board(calls), flush=True)
+t0 = time.time(); seen = set(); nb = 0
+def tick():
+    global nb
+    calls = grade(load()); save(calls)
+    if time.time() - nb > 900: print(time.strftime("%H:%M"), board(calls), flush=True); nb = time.time()
     P = get("https://daytrader.gardenbuddystore.workers.dev/predict")
     for c in P.get("calls", []):
         coin = c["coin"]
         if any(x["coin"] == coin and not x.get("result") and x.get("paper") for x in calls): continue
         # THE rule (Alex, 23 Nov): break of the range, retest, then enter. Plus the machine leaning the same way (confident).
         sig = retest(coin)
-        if not sig: continue
+        if not sig or (coin, sig[4]) in seen: continue
+        seen.add((coin, sig[4]))  # each retest candle is judged once (polled every minute now)
         if sig[0] != c["side"] or abs(c["up4h"] - 0.5) < 0.12: print(time.strftime("%H:%M"), coin, "break-retest", sig[0], "but the machine does not agree, skipped", flush=True); continue
         now = int(time.time() * 1000); K = hl({"type": "candleSnapshot", "req": {"coin": coin, "interval": "1h", "startTime": now - 20 * 3600000, "endTime": now}})
         tr = [max(float(k["h"]) - float(k["l"]), abs(float(k["h"]) - float(K[i - 1]["c"])), abs(float(k["l"]) - float(K[i - 1]["c"]))) for i, k in enumerate(K) if i]
         atr = sum(tr[-14:]) / len(tr[-14:]); e = float(hl({"type": "allMids"})[coin]); s = 1 if c["side"] == "long" else -1
         dec = 0 if e > 1000 else (2 if e > 10 else 4)
         sl, tp = round(sig[2], dec), round(sig[3], dec)  # stop on the far side of the range, target one range past the edge
-        r = subprocess.run([sys.executable, os.path.join(HERE, "papertrade.py"), TV[coin], c["side"], "5", str(tp), str(sl)], capture_output=True, text=True, timeout=170)
+        try: r = subprocess.run([sys.executable, os.path.join(HERE, "papertrade.py"), TV[coin], c["side"], "5", str(tp), str(sl)], capture_output=True, text=True, timeout=300)
+        except subprocess.TimeoutExpired: print(time.strftime("%H:%M"), coin, "papertrade timed out (TradingView tab busy or stuck), not placed", flush=True); continue
         placed = "placed" in r.stdout
         print(time.strftime("%H:%M"), f"CALL {coin} {c['side']} @ {e} tp {tp} sl {sl} (machine up4h {c['up4h']})", "PAPER PLACED" if placed else "paper NOT placed: " + (r.stdout + r.stderr)[-200:], flush=True)
         if not placed: continue
         calls.append({"coin": coin, "side": c["side"], "at": now, "e": e, "tp": tp, "sl": sl, "up4h": c["up4h"], "paper": placed}); save(calls)
+while True:
+    try: tick()
+    except Exception as e: print(time.strftime("%H:%M"), "tick failed, retrying in 60 s:", str(e)[:150], flush=True)
     if ONCE or time.time() - t0 > HOURS * 3600: break
-    time.sleep(900)
+    time.sleep(60)
