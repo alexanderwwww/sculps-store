@@ -27,6 +27,7 @@ WIDGET = r"""((d) => { let w = document.getElementById('sc-pnl');
  const c = (n) => n == null ? '#f4f3ff' : n >= 0 ? '#2ee07a' : '#ff4d5e';
  const lg = [...document.images].find(i => /s3-symbol-logo|icons-uni/.test(i.src) && i.getBoundingClientRect().top < 200);
  let nm = ''; try { nm = TradingViewApi.activeChart().symbol().split(':').pop(); } catch (e) { const q = location.pathname.split('/'); nm = (/hyperliquid/.test(location.host) ? (q[2] || 'HYPERLIQUID') : q.pop()).toUpperCase(); }
+ if (/hyperliquid/.test(location.host) && !%(tag)s) nm = 'HYPERLIQUID';  // a coin name with no trade open read as a position (Alex 23 Nov)
  nm = nm.replace(/^NAS100USD$/, 'NASDAQ 100').replace(/-USD$|USDT?$/, '');
  const hd = `<div style="display:flex;align-items:center;gap:16px;margin-bottom:6px">${lg ? `<img src="${lg.src}" style="width:58px;height:58px;border-radius:50%%;background:#fff">` : ''}<span style="font-size:46px;letter-spacing:.02em">${nm}</span>${%(tag)s ? `<span style="font:800 20px Inter,sans-serif;padding:6px 14px;border-radius:12px;background:${/SHORT/.test(%(tag)s) ? '#ff4d5e' : '#2ee07a'};color:#0a0a12">${%(tag)s}</span>` : ''}</div>`;
  w.innerHTML = hd + `<div style="display:%(disp)s;gap:44px;align-items:flex-end">` + d.map(r => `<div><div style="font:700 14px -apple-system,Inter,sans-serif;letter-spacing:.14em;color:#2ee07a;margin-top:6px">${r[0]}</div><div style="font-size:${r[3]||52}px;color:${c(r[2])}">${r[1]}</div></div>`).join('') + '</div>';
