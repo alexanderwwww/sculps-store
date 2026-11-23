@@ -136,3 +136,4 @@ need to collect on all these waves" … "only way to gain".
 No break + retest = no trade. Only exception: the 9:45 candle setup (crt-945). Whales: tier them on long-term results; copy only
 one that proves itself long term (and on Kraken Prop only as side information, never copied signals).
 - **Copy, 23 Nov 03:05 Athens (Alex): "copy his moves on TradingView first, then let us give it a try, and also on Kraken the moment he is doing it … always stay safe even with him, if something goes wrong go out and take profit, let him drive you."** tools/supercomputer/whalecopy.py follows Tier S #2 on paper (stop 1.5%, target 2%, out the moment he closes or halves). Kraken next, after the paper copies prove the pipeline, sized to the death line.
+- **23 Nov ~03:15 Athens (Alex): "Ok so no Kraken, we only copy on the TradingView."** Whale copying = TradingView paper only. No Kraken copy.
