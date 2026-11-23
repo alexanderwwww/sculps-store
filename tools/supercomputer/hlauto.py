@@ -80,7 +80,10 @@ while time.time() - t0 < HRS * 3600:
         if open_: time.sleep(60); continue  # one trade at a time; its TP/SL are on the exchange
         net = whales()
         busy_coins = {o["coin"] for o in info({"type": "frontendOpenOrders", "user": ADDR})}  # once per scan, not 25 calls (429 risk)
-        for coin in top_coins():
+        # reborn check 4: the leaders first; while BTC/ETH/SOL are in the same move, the copying alts are not taken this scan
+        order = ["BTC", "ETH", "SOL"] + [c for c in top_coins() if c not in ("BTC", "ETH", "SOL")]
+        leader_sides = set()
+        for coin in order:
             if coin not in META: continue
             # a TP or SL left from an earlier trade on this coin would cut a new one (they are separate orders, 23 Nov inspector)
             if coin in busy_coins: continue
@@ -88,6 +91,11 @@ while time.time() - t0 < HRS * 3600:
             except Exception as ex: errs.append(f"{coin}: {ex}"); continue
             if not sig: continue
             side, e, stop, tgt, hi, lo = sig; wn = net.get(coin, 0)
+            if coin in ("BTC", "ETH", "SOL"): leader_sides.add(side)
+            elif side in leader_sides: print(time.strftime("%H:%M"), coin, side, "skip: a leader is in the same move (reborn 4)", flush=True); continue
+            # reborn check 3: not late. Skip if price already ran more than half of the way from the edge to the target.
+            edge = hi if side == "long" else lo
+            if abs(e - edge) > 0.5 * abs(tgt - edge): print(time.strftime("%H:%M"), coin, side, "skip: late, already ran past half (reborn 3)", flush=True); continue
             # Alex 23 Nov 09:30: "there is more stuff to trade ... what are you waiting". On Hyperliquid the break+retest is the
             # entry; the whales only veto (>= $1M against). Kraken Prop keeps the strict rule (whales >= $5M with us).
             agree = not ((wn > 0) != (side == "long") and abs(wn) >= 1e6)
