@@ -6,12 +6,21 @@
 # - ours hits its own stop/target -> done, wait for his next move
 # Every move is logged to .claude/skills/btc-whales/copy-log.md. Paper first; Kraken only after the paper record is good.
 #   python3 whalecopy.py [--hours 1.9] [--now]   (--now: also copy the positions he already holds)
-import json, os, subprocess, sys, time, urllib.request
+import json, os, subprocess, sys, time, urllib.error, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__)); LOG = os.path.join(HERE, "..", "..", ".claude", "skills", "btc-whales", "copy-log.md")
-WHALE = "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00"; TV = {"BTC": "CRYPTO:BTCUSD", "ETH": "CRYPTO:ETHUSD", "SOL": "CRYPTO:SOLUSD"}
+# 23 Nov 2026: the research worker (btc-whales/proven.py) found Tier S #2 0xecb63caa is a MARKET MAKER (thousands of fills a
+# day, its net position flips with its quotes), so it is not copyable. Followed now: the two proven DIRECTIONAL traders, each
+# on its own coins: 0x15a4f009 (1 losing month in 10, 61% wins, ~28 h holds; trades ETH) and 0x8e096995 (Tier S, $61M all-time,
+# swing; trades BTC). When both hold a coin on opposite sides, we stay out of it.
+WHALES = ["0x15a4f009bb324a3fb9e36137136b201e3fe0dfdb", "0x8e096995c3e4a3f0bc5b3ea1cba94de2aa4d70c9"]; TV = {"BTC": "CRYPTO:BTCUSD", "ETH": "CRYPTO:ETHUSD", "SOL": "CRYPTO:SOLUSD"}
 AG = "https://daytrader.gardenbuddystore.workers.dev/agent"
 A = sys.argv[1:]; HOURS = float(A[A.index("--hours") + 1]) if "--hours" in A else 1.9
-def hl(b): return json.load(urllib.request.urlopen(urllib.request.Request("https://api.hyperliquid.xyz/info", json.dumps(b).encode(), {"content-type": "application/json"}), timeout=20))
+def hl(b):
+    for k in range(5):  # Hyperliquid answers 429 when busy: wait and ask again
+        try: return json.load(urllib.request.urlopen(urllib.request.Request("https://api.hyperliquid.xyz/info", json.dumps(b).encode(), {"content-type": "application/json"}), timeout=20))
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or k == 4: raise
+            time.sleep(3 + 4 * k)
 def http(u, b=None): return json.load(urllib.request.urlopen(urllib.request.Request(u, data=b.encode() if b else None, headers={"content-type": "application/json", "user-agent": "copy"}), timeout=20))
 def line(cmd, wait=20):
     c = http(f"{AG}/cmd", json.dumps({"host": "www.tradingview.com", **cmd}))
@@ -25,11 +34,17 @@ def note(s):
     t = datetime.now(ZoneInfo("Europe/Athens")).strftime("%Y-%m-%d %H:%M")
     print(t, s, flush=True); open(LOG, "a").write(f"- {t} Athens · {s}\n")
 def his():
-    s = hl({"type": "clearinghouseState", "user": WHALE}); out = {}
-    for p in s.get("assetPositions", []):
-        q = p["position"]
-        if q["coin"] in TV: out[q["coin"]] = (float(q["szi"]), float(q["entryPx"]))
-    return out
+    out = {}
+    for w in WHALES:
+        s = hl({"type": "clearinghouseState", "user": w}); time.sleep(0.3)
+        for p in s.get("assetPositions", []):
+            q = p["position"]
+            if q["coin"] not in TV: continue
+            sz, e = float(q["szi"]), float(q["entryPx"])
+            if q["coin"] in out and out[q["coin"]][0] * sz < 0: out[q["coin"]] = (0.0, 0.0)  # they disagree: out
+            elif q["coin"] in out: out[q["coin"]] = (out[q["coin"]][0] + sz, e)
+            else: out[q["coin"]] = (sz, e)
+    return {c: v for c, v in out.items() if v[0] != 0}
 def ours():
     rows = line({"type": "read", "selector": "tbody"}, 25).get("text", "").split("\n")
     # the table puts the symbol on its own line, so a symbol anywhere in the positions table = we hold it (05:04 restart

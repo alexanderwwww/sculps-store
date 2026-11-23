@@ -212,7 +212,7 @@ def style(fm, pm):
         return "unknown (no fills)"
     fpd, mk = fm["fills_per_day"], fm["maker_share"]
     hold = fm.get("hold_h_median")
-    if fpd >= 2000:
+    if fpd >= 1000:
         return "MM/HFT"
     if fpd >= 300 and mk >= 0.7 and (hold is None or hold < 24):
         return "MM/HFT"
@@ -264,11 +264,11 @@ def main():
 
     for r in rows:
         r["score"] = score(r)
-        r["copyable"] = r.get("style") == "directional" and (r.get("portfolio", {}).get("months") or 0) >= 6
+        r["copyable"] = r.get("style") == "directional" and (r.get("portfolio", {}).get("months") or 0) >= 6 and (r.get("portfolio", {}).get("allTime_pnl") or 0) > 0
     rows.sort(key=lambda r: (r["copyable"], r["score"]), reverse=True)
     out = {"at": datetime.datetime.now(ATH).strftime("%Y-%m-%d %H:%M Athens"),
            "note": "score = history-age weight x (0.35 share of weeks positive + 0.35 share of months not losing + 0.3 min(pnl/maxDD/10,1)); "
-                   "copyable = directional style and >= 6 months of history. pnl curve DD excludes deposits/withdrawals; raw acct DD does not.",
+                   "copyable = directional style (under 1000 fills/day, not a maker-heavy sub-day holder), >= 6 months of history, allTime pnl > 0. pnl curve DD excludes deposits/withdrawals; raw acct DD does not.",
            "runtime_s": round(time.time() - t0),
            "wallets": rows}
     json.dump(out, open(os.path.join(HERE, "proven.json"), "w"), indent=1)

@@ -71,3 +71,12 @@ A = $10M+, B = $2M+. The top 20 (tiers.json) on BTC right now: **SHORT $247M vs 
 Copy candidate if it keeps proving itself: **Tier S #2 `0xecb63caa…`** ($232M all-time, +$27M month, +$5.6M week, $85M account,
 short BTC/ETH/SOL/HYPE now) — the one already flagged as the wallet that sells tops. Copy only on Hyperliquid, after its
 forward record holds; on Kraken Prop whales give the side only.
+
+## Who is copyable (proven.py, research worker, 23 Nov 2026 ~05:40 Athens; proven.json)
+- **14 of the 19 top wallets are market makers / HFT (4,000–180,000 fills a day): NOT copyable.** Their "position" is quoting
+  inventory. That includes Tier S #2 `0xecb63caa…`, which we had been copying. Its "shorts" were market-making stock.
+- Directional, copyable: `0x15a4f009…` (A: 1 losing month in 10, 61% wins over 46 trades, ~28 h hold; ETH short $52M from
+  2,002), `0x8e096995…` (S: $61M all-time, swing, BTC short 294 BTC from 64,360), `0x418aa6bf…` (A, borderline: 99.6% maker
+  fills but 373 h holds), `0x807a2e2e…`, `0x45d26f28…` (S, $100M but a $39M drawdown), `0x6859da14…` (holds for weeks).
+- No wallet is smooth: positive weeks 48–66%, losing months 30–45%. Copy the side and the patience, never blindly.
+- whalecopy.py now follows `0x15a4f009` + `0x8e096995` (out of a coin when they disagree).
