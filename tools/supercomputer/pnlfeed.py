@@ -132,7 +132,7 @@ while True:
     POP = "(()=>{let n=0;for(const re of [/Sale ends in/,/Get AI Copilot/,/% off/]){const els=[...document.querySelectorAll('body *')].filter(e=>!e.closest('#sc-pnl')&&re.test(e.innerText||'')&&e.getBoundingClientRect().width>200);if(!els.length)continue;let t=els[els.length-1];while(t.parentElement&&t.parentElement!==document.body){const st=getComputedStyle(t.parentElement);if(st.position==='fixed'){t=t.parentElement;break}t=t.parentElement}const x=t.querySelector('[class*=close],[aria-label*=lose]');if(x){x.click();n++}}return n})()"
     # line() raises on any agent HTTP hiccup and this block sat outside every try, so one failed call ended the whole feeder
     L = open("/tmp/tv.lock", "w"); fcntl.flock(L, fcntl.LOCK_EX)
-    try: line({"type": "eval", "host": "www.tradingview.com", "js": POP}, 10); r1 = widget("www.tradingview.com", rows_tv, "1080px", "105px", tag=tag(t.get("positions")))
+    try: line({"type": "eval", "host": "www.tradingview.com", "js": POP}, 10); r1 = widget("www.tradingview.com", rows_tv, "80px", "150px", tag=tag(t.get("positions")))  # over the volume bars, bottom-left: the zoomed candles stay clear
     except Exception as e: print("popups", e, flush=True)
     finally: L.close()  # release the TradingView lock (a missing close here froze this feeder and nq15 on 23 Nov)
     watch("kraken", "pro.kraken.com", k.get("positions"), keq)
