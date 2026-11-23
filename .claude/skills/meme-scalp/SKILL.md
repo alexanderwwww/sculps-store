@@ -40,3 +40,13 @@ only, with 0%-tax coins; the scalp log decides after 30 trades.
 3. **Chart has to be good:** a run, then a pullback that holds, then buyers back. Never the top of the candle.
 4. Size 0.052 SOL, take profit in steps (+10/20/30/40%, let a runner run), fees ~5% round trip in mind. Every trade reported in chat.
 - **Memes, 23 Nov 01:15 (Alex: "if you find only a good meme call early, only then go"):** buy only EARLY in a good meme, never late in the run.
+
+## Fast, but never a rug (23 Nov 2026, 02:30 Athens)
+Alex: "memes you gotta trade them fast no bs … they are not stable and u dont hold them" and right after, when Hippos rugged −98%
+minutes after the watcher flagged it: "don't trade rugs, there are better coins, only enter on valid research and narrative".
+- Narrative first (Claude judges: a story people talk about today, real X/website), then `tools/supercomputer/memetrade.py <CA>`.
+- memetrade.py refuses unless: top 10 ≤ 30%, dev ≤ 5%, insiders ≤ 10%, snipers ≤ 10%, phishing ≤ 5%, holders ≥ 300,
+  liquidity ≥ $25K, age ≥ 20 min, an X or website. Then 0.052 SOL in, out on +25%, a 12% fall from the best after +10%, −15%, or 12 min.
+- GMGN panel facts (live, 23 Nov): Buy button text "Buy  0.052 ($3.68)", presets 0.1618/0.1/0.052/0.01, Sell tab chips
+  10/25/50/100%, holder stats as "Top 10 24.35%", "DEV 0%", "Holders 463", "Snipers 0%", "Insiders 0%", "Phishing 8.8%".
+  The page container also starts with "Buy", so the button is matched by its exact text and height ≤ 40, never by "starts with".
