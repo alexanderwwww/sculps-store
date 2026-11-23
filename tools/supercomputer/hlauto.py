@@ -59,12 +59,14 @@ while time.time() - t0 < HRS * 3600:
             print(time.strftime("%H:%M"), coin, side, "at", e, "stop", round(stop, 6), "target", round(tgt, 6), f"whales ${wn / 1e6:+.1f}M", "AGREE" if agree else "skip", flush=True)
             if not agree: done.add(key); continue
             d = META[coin]["szDecimals"]; lev = META[coin]["maxLeverage"]
-            # Alex 23 Nov 13:33: "you go full size man". Full margin at 10x (90% of it, so fees and the mark price leave room).
-            # The stop still sits on the order; the range rule keeps it inside ~2% so it always fires long before liquidation (~9%).
-            qty = eq * min(lev, 10) * 0.9 / e
+            # Alex 23 Nov 13:36: "go 70 percent, full leverage". 70% of the account as margin at the coin's maximum leverage.
+            # Safety that cannot be skipped: the stop must sit well inside the liquidation distance (about 0.93/lev for 70% margin),
+            # so the stop fires first. A setup whose stop is further than 0.6/lev away is skipped.
+            if abs(e - stop) / e >= 0.6 / lev: print(f"  stop {abs(e - stop) / e:.2%} too wide for {lev}x, liquidation would come first, skip", flush=True); done.add(key); continue
+            qty = 0.70 * eq * lev / e
             qty = math.floor(qty * 10 ** d) / 10 ** d
             if qty * e < 10: print("  too small for Hyperliquid's $10 minimum, skip", flush=True); done.add(key); continue
-            cmd = [sys.executable, "hltrade.py", coin, side, f"{qty:.{d}f}", px(tgt), px(stop)] + (["--dry"] if DRY else [])
+            cmd = [sys.executable, "hltrade.py", coin, side, f"{qty:.{d}f}", px(tgt), px(stop), "--lev", str(lev)] + (["--dry"] if DRY else [])
             line({"type": "front", "host": "app.hyperliquid.xyz"}, 15)  # Alex watches on the TV: show the tab that trades
             r = subprocess.run(cmd, cwd=HERE, capture_output=True, text=True, timeout=180)
             print("  ", " ".join(cmd[1:]), "->", (r.stdout.strip().splitlines() or ["?"])[-1], r.stderr.strip()[-200:], flush=True)

@@ -29,6 +29,18 @@ must(line({"type": "click", "text": "Buy / Long" if SIDE == "long" else "Sell / 
 mk = [e for e in line({"type": "query", "selector": "div,span,button", "max": 3000}).get("els", []) if (e.get("text") or "").strip() == "Market" and (e.get("rect") or [0])[0] > 1100]
 if mk: x, y, w, h = mk[0]["rect"]; line({"type": "click", "point": [x + w // 2, y + h // 2], "expect": "Market"})
 time.sleep(0.6)
+# --lev N: set this coin's leverage first (Alex 23 Nov: "go 70 percent, full leverage"). The leverage button sits under an
+# overlay at the top right, so it is clicked in the page itself; the dialog's own input gets an id, then Confirm, then read back.
+LEV = sys.argv[sys.argv.index("--lev") + 1] if "--lev" in sys.argv else None
+if LEV:
+    def levnow(): return line({"type": "eval", "js": "(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.offsetParent&&/^\\d+x$/.test(b.innerText.trim())&&b.getBoundingClientRect().x>1500);return b?b.innerText.trim():null})()"}).get("value")
+    if levnow() != f"{LEV}x":
+        line({"type": "eval", "js": "[...document.querySelectorAll('button')].find(b=>b.offsetParent&&/^\\d+x$/.test(b.innerText.trim())&&b.getBoundingClientRect().x>1500).click()"}); time.sleep(1.2)
+        line({"type": "eval", "js": "(()=>{const i=[...document.querySelectorAll('input')].find(x=>{if(!x.offsetParent)return false;let p=x;for(let k=0;k<8&&p;k++){p=p.parentElement;if(p&&/Adjust Leverage/.test(p.innerText))return true}return false});if(i)i.id='sc-lev';return !!i})()"})
+        must(line({"type": "fill", "selector": "#sc-lev", "value": LEV}), "leverage"); time.sleep(0.5)
+        line({"type": "eval", "js": "(()=>{const i=document.getElementById('sc-lev');let p=i;for(let k=0;k<10&&p;k++){p=p.parentElement;const b=p&&[...p.querySelectorAll('button')].find(b=>/^Confirm$/.test(b.innerText.trim()));if(b){b.click();return true}}return false})()"}); time.sleep(2.5)
+        if levnow() != f"{LEV}x": sys.exit(f"STOPPED at leverage: page shows {levnow()}, wanted {LEV}x")
+    print("leverage", levnow())
 # the page's first <input> is a hidden one at 0,0 (seen 23 Nov on the SOL sale), so the size goes in by its "Size" label
 # "Size" is also a column header, so the order ticket's size box (the first visible text input on the right side) gets an id first
 line({"type": "eval", "js": "(()=>{const i=[...document.querySelectorAll('input')].filter(x=>x.offsetParent&&x.type!=='checkbox'&&x.getBoundingClientRect().x>1300&&x.getBoundingClientRect().width>100)[0];if(i)i.id='sc-size';return !!i})()"})
