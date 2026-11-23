@@ -34,12 +34,21 @@ WIDGET = r"""((d) => { let w = document.getElementById('sc-pnl');
  return 'ok'; })(%(rows)s)"""
 # THE MONEY POP-UP (Alex 23 Nov: "the profit money should be a pop up on the chart like GTA, crazy good"): when a trade opens
 # or closes, a huge number rises over the chart and fades: green +$ for a win, red -$ for a loss, white for an opened trade.
-POPUP = r"""((t, col, sub) => { if (!document.getElementById('sc-pop-css')) { const st = document.createElement('style'); st.id = 'sc-pop-css';
- st.textContent = '@keyframes scpop{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}22%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1;transform:translate(-50%,-70%) scale(1)}100%{opacity:0;transform:translate(-50%,-110%) scale(1)}}';
- document.head.appendChild(st); }
- const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;top:45%;z-index:2147483001;pointer-events:none;text-align:center;animation:scpop 4.5s ease-out forwards;font:900 150px -apple-system,Inter,sans-serif;color:' + col + ';-webkit-text-stroke:5px #000;text-shadow:0 8px 0 #000,0 0 40px ' + col;
- d.innerHTML = t + (sub ? '<div style="font:900 44px -apple-system,Inter,sans-serif;-webkit-text-stroke:2px #000;letter-spacing:.08em">' + sub + '</div>' : '');
- document.body.appendChild(d); setTimeout(() => d.remove(), 4600); return 'pop'; })(__ARGS__)"""
+POPUP = r"""((t, col, sub) => {
+ // a full-width dark band across the screen, the number counting up in heavy slanted gold/red letters with a black outline,
+ // a cash "ka-ching" made in the browser, then it slides away (Alex 23 Nov: "more like GTA")
+ const amt = parseFloat(String(t).replace(/[^0-9.]/g, '')) || 0, money = /\$/.test(t), sign = t.trim()[0];
+ if (!document.getElementById('sc-pop-css')) { const st = document.createElement('style'); st.id = 'sc-pop-css';
+  st.textContent = '@keyframes scband{0%{opacity:0;transform:translateY(-50%) scaleY(0)}8%{opacity:1;transform:translateY(-50%) scaleY(1)}85%{opacity:1}100%{opacity:0;transform:translateY(-50%) scaleY(1)}}@keyframes scin{0%{transform:scale(2.4);opacity:0}14%{transform:scale(1);opacity:1}100%{transform:scale(1.04)}}';
+  document.head.appendChild(st); }
+ const band = document.createElement('div'); band.style.cssText = 'position:fixed;left:0;right:0;top:42%;z-index:2147483001;pointer-events:none;text-align:center;padding:26px 0 30px;background:linear-gradient(90deg,rgba(0,0,0,0),rgba(0,0,0,.82) 18%,rgba(0,0,0,.82) 82%,rgba(0,0,0,0));animation:scband 5.2s ease-out forwards';
+ const big = document.createElement('div'); big.style.cssText = 'font:italic 900 140px Impact,"Arial Black",Inter,sans-serif;letter-spacing:.02em;color:' + col + ';-webkit-text-stroke:4px #000;text-shadow:6px 6px 0 #000;animation:scin .9s cubic-bezier(.2,1.6,.4,1) forwards';
+ const small = document.createElement('div'); small.style.cssText = 'font:italic 900 46px Impact,"Arial Black",Inter,sans-serif;letter-spacing:.12em;color:#fff;-webkit-text-stroke:2px #000;text-shadow:4px 4px 0 #000;margin-top:4px'; small.textContent = sub || '';
+ band.appendChild(big); band.appendChild(small); document.body.appendChild(band);
+ if (money) { const t0 = performance.now(); const tick = (n) => { const k = Math.min(1, (n - t0) / 1100); big.textContent = sign + '$' + (amt * k).toFixed(2); if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); } else big.textContent = t;
+ try { const a = new (window.AudioContext || window.webkitAudioContext)(); const beep = (f, at, d) => { const o = a.createOscillator(), g = a.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(.08, a.currentTime + at); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + at + d); o.connect(g); g.connect(a.destination); o.start(a.currentTime + at); o.stop(a.currentTime + at + d); };
+  if (sign === '-' || sign === '−') { beep(330, 0, .25); beep(220, .22, .5); } else { beep(988, 0, .09); beep(1319, .09, .35); beep(1568, .3, .45); } } catch (e) {}
+ setTimeout(() => band.remove(), 5300); return 'pop'; })(__ARGS__)"""
 def popup(host, text, color, sub=""):
     try: return line({"type": "front", "host": host}, 10) and line({"type": "eval", "host": host, "js": POPUP.replace("__ARGS__", ", ".join(json.dumps(x) for x in (text, color, sub)))}, 10).get("value")
     except Exception as e: return str(e)
@@ -48,10 +57,10 @@ def watch(venue, host, pos, eq):
     if eq is None: return
     was = OPEN.get(venue)
     if pos and not (was and was[0]):
-        OPEN[venue] = (pos, eq); popup(host, (pos[0] if isinstance(pos[0], str) else str(pos[0])).upper(), "#ffffff", "TRADE OPEN"); open("/tmp/screen-hold", "w").close()
+        OPEN[venue] = (pos, eq); popup(host, (pos[0] if isinstance(pos[0], str) else str(pos[0])).upper(), "#ffffff", "TRADE ON"); open("/tmp/screen-hold", "w").close()
     elif not pos and was and was[0]:
         d = round(eq - was[1], 2); OPEN[venue] = ([], eq); open("/tmp/screen-hold", "w").close()
-        popup(host, ("+" if d >= 0 else "−") + f"${abs(d):,.2f}", "#2ee07a" if d >= 0 else "#ff4d5e", "PROFIT" if d >= 0 else "LOSS")
+        popup(host, ("+" if d >= 0 else "−") + f"${abs(d):,.2f}", "#ffd23f" if d >= 0 else "#ff4d5e", "PAID" if d >= 0 else "STOPPED OUT")
     elif not was: OPEN[venue] = (pos, eq)
 def widget(host, rows, left="90px", top="120px", disp="block", tag=""):
     js = WIDGET % {"disp": disp, "tag": json.dumps(tag), "left": json.dumps(left)[1:-1], "top": json.dumps(top)[1:-1], "rows": json.dumps(rows)}
