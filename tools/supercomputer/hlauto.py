@@ -55,6 +55,9 @@ def grade():  # "you must learn to earn": every signal, taken or not, is graded 
     if ch:
         open(JOURNAL, "w").write("".join(json.dumps(r) + "\n" for r in rows))
         g = [r for r in rows if r.get("result") in ("stop", "target")]
+        for v in (True, False):
+            s_ = [r for r in g if bool(r.get("fib_h")) == v and "fib_h" in r]
+            if s_: print(f"  learn: fib zone={v}: {sum(r['result'] == 'target' for r in s_)}/{len(s_)} hit target first", flush=True)
         for k in ("sure", "trend", "busy"):
             for v in (True, False):
                 s_ = [r for r in g if r.get(k) == v]
@@ -88,8 +91,16 @@ while time.time() - t0 < HRS * 3600:
             vol = sum(x[5] for x in K[-4:]) / 4 / max(1e-9, sum(x[5] for x in K[-96:]) / len(K[-96:])); push = vol >= 1.3
             hr = dt.datetime.now(ZoneInfo("Europe/Athens")).hour; busy = 15 <= hr < 19 or hr >= 22 or hr < 1
             sure = agree and trend and push and busy
+            # Fibonacci on several scales (Alex 23 Nov): is the entry inside the 0.5-0.786 pullback of the last 6h / 12h / 24h swing?
+            # Logged with every signal; it becomes a filter only once the graded journal / edge-lab proves it.
+            fibz = []
+            for nb in (24, 48, 96):
+                W = K[-nb:]; H_, L_ = max(x[2] for x in W), min(x[3] for x in W)
+                if H_ > L_:
+                    r = (H_ - e) / (H_ - L_) if side == "long" else (e - L_) / (H_ - L_)
+                    if 0.5 <= r <= 0.786: fibz.append(nb // 4)
             journal({"t": int(time.time()), "coin": coin, "side": side, "e": e, "stop": stop, "tgt": tgt, "whales": round(wn), "trend": trend,
-                     "vol": round(vol, 2), "busy": busy, "sure": sure})
+                     "vol": round(vol, 2), "busy": busy, "sure": sure, "fib_h": fibz})
             agree = sure
             print(time.strftime("%H:%M"), coin, side, "at", e, "stop", round(stop, 6), "target", round(tgt, 6), f"whales ${wn / 1e6:+.1f}M", "AGREE" if agree else "skip", flush=True)
             if not agree: done.add(key); continue
