@@ -15,7 +15,7 @@ def kr():
     p = line({"type": "page", "host": "pro.kraken.com"}, 20); a = p.get("account") or {}
     # open positions: the Side cells of Kraken's positions table ("Long"/"Short"), read off the page itself
     try: sides = json.loads(line({"type": "eval", "host": "pro.kraken.com", "js": "JSON.stringify([...document.querySelectorAll('div,td,span')].filter(e => !e.children.length && /^(Long|Short)$/.test(e.textContent.trim()) && e.getBoundingClientRect().top > 600).map(e => e.textContent.trim()))"}, 15).get("value") or "[]")
-    except Exception: sides = []
+    except Exception: sides = None  # unknown, not "no trade": a failed read must not fire a fake PAID/STOPPED OUT pop-up
     return {"equity": a.get("equity"), "balance": a.get("balance"), "positions": sides}
 # THE WIDGET (Alex 23 Nov: "an extra widget PnL for each trading thing that I'm gonna be able to see on the white space of the
 # TV"): a big box drawn into the empty top-left of the TradingView chart and of the Kraken page, updated by this feeder every
@@ -58,10 +58,11 @@ def popup(host, text, color, sub=""):
     except Exception as e: return str(e)
 OPEN = {}  # venue -> (positions, equity when the trade opened)
 def watch(venue, host, pos, eq):
-    if eq is None: return
+    if eq is None or pos is None: return  # a missed read is not a trade opening or closing
     was = OPEN.get(venue)
     if pos and not (was and was[0]):
-        OPEN[venue] = (pos, eq); popup(host, (pos[0] if isinstance(pos[0], str) else str(pos[0])).upper(), "#ffffff", "TRADE ON"); open("/tmp/screen-hold", "w").close()
+        OPEN[venue] = (pos, eq); open("/tmp/screen-hold", "w").close()  # hold the rotator first, so it cannot move off the tab mid pop-up
+        popup(host, (pos[0] if isinstance(pos[0], str) else str(pos[0])).upper(), "#ffffff", "TRADE ON")
     elif not pos and was and was[0]:
         d = round(eq - was[1], 2); OPEN[venue] = ([], eq); open("/tmp/screen-hold", "w").close()
         popup(host, ("+" if d >= 0 else "−") + f"${abs(d):,.2f}", "#ffd23f" if d >= 0 else "#ff4d5e", "PAID" if d >= 0 else "STOPPED OUT")
