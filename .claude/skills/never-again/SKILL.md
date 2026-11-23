@@ -62,3 +62,8 @@ is running on the same tab/app/account before acting, one job per shared resourc
 - Wrong: the bot read the 15m break and the 24h average and bought a bounce inside a daily downtrend while the whales shorted the market.
 - Rule: before ANY entry, read the 4h and the daily. Both must point the trade's way, or there is no trade. Tested: with the trend, 61% win and +0.32R; against it, 37% and -0.21R (edge-lab).
 - And: a rule change that removes a filter (on 23 Nov the trend check was dropped from hlauto) must be re-tested with the bigger timeframe in place before it goes live.
+
+## Never the random coin (24 Nov 2026, Alex, furious, about WLD: "out of all the coins … some random ass coin … BTC had the same candle")
+- When BTC and an alt print the same move, the trade is on the leader (BTC/ETH/SOL), never on a small coin that copies it.
+- Never buy right after a long extended candle and its first dip ("the worst possible time"). Wait for the retest that holds WITH the 4h + daily trend.
+- If the rules block every good setup all day while the market runs, that is a rules bug: report it the same day and test the fix. Sitting still isn't safety.
