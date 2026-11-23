@@ -29,3 +29,4 @@ An entry without a "why" backed by data is not allowed. A "why" that changes not
   with the page's exact current text, trade lock file stops the watcher, half sold at the first target.
 - **2026-11-23 · Whale-copy shorts (Tier S #2) +$1,105 paper within the hour.** WHY: following the proven winner's side in a
   downtrend; 15:1 proven whales short. CHANGE: none yet, keep counting toward the 20-call bar.
+- **2026-11-23 04:25 · Alex's read: "a short candle is coming, ~1% from now, but we are mid range, it might come back."** To grade at 08:25 Athens against the 15m candles (did BTC touch −1%? did it come back?).
