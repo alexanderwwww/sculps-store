@@ -1,3 +1,38 @@
+const SCREEN_HTML = `<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>PnL screen</title>
+<style>:root{--bg:#07070c;--card:#12121c;--txt:#f4f3ff;--dim:#8c89b8;--up:#2ee07a;--dn:#ff4d5e;--gold:#ffc94a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:600 2vw/1.2 -apple-system,BlinkMacSystemFont,"SF Pro Display",Inter,sans-serif;height:100vh;display:grid;grid-template-rows:auto 1fr auto}
+header{display:flex;justify-content:space-between;align-items:baseline;padding:1.2vw 2vw;color:var(--dim)}header b{color:var(--txt);font-size:2.4vw;letter-spacing:.04em}
+main{display:grid;grid-template-columns:1fr 1fr;gap:1.6vw;padding:0 2vw}
+.card{background:var(--card);border-radius:1.6vw;padding:2vw;display:flex;flex-direction:column;gap:1vw;border:1px solid #23233a}
+.name{font-size:1.6vw;color:var(--dim);text-transform:uppercase;letter-spacing:.12em}
+.big{font-size:7vw;font-weight:800;letter-spacing:-.03em;line-height:1}
+.row{display:flex;justify-content:space-between;font-size:1.9vw}.row span{color:var(--dim)}
+.up{color:var(--up)}.dn{color:var(--dn)}.gold{color:var(--gold)}
+.bar{height:1.2vw;border-radius:1vw;background:#23233a;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--dn),var(--gold),var(--up))}
+.pos{font-size:1.5vw;color:var(--txt);min-height:2vw}footer{padding:1vw 2vw;color:var(--dim);font-size:1.2vw;text-align:right}
+@media (max-width:800px){body{font-size:4vw}main{grid-template-columns:1fr}.big{font-size:14vw}.row{font-size:4vw}.name{font-size:3.4vw}}</style></head><body>
+<header><b>SUPERCOMPUTER · PnL</b><span id=clock></span></header>
+<main>
+<section class=card><div class=name>TradingView · paper</div><div class=big id=tvPnl>—</div><div class=row><span>today</span><b id=tvToday>—</b></div>
+<div class=row><span>equity</span><b id=tvEq>—</b></div><div class=row><span>open now</span><b id=tvUn>—</b></div><div class=pos id=tvPos></div></section>
+<section class=card><div class=name>Kraken · prop eval</div><div class=big id=krEq>—</div><div class=row><span>to the $5,600 goal</span><b id=krGoal>—</b></div>
+<div class=bar><i id=krBar style="width:0"></i></div><div class=row><span>room above $4,850</span><b id=krRoom>—</b></div><div class=pos id=krPos></div></section>
+</main><footer id=foot>waiting for the first read…</footer>
+<script>
+const $=(i)=>document.getElementById(i), f=(n,d=2)=>(n<0?"−":"")+"$"+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}), cls=(e,n)=>{e.className=n>0?"up":n<0?"dn":""};
+function tick(){ $("clock").textContent=new Date().toLocaleTimeString("en-GB",{timeZone:"Europe/Athens",hour:"2-digit",minute:"2-digit",second:"2-digit"})+" Athens"; }
+async function load(){ try{ const j=await (await fetch("/pnl",{cache:"no-store"})).json(); const t=j.tv||{}, k=j.kraken||{};
+ if(t.equity!=null){ const total=t.equity-100000; $("tvPnl").textContent=f(total,0); $("tvPnl").className="big "+(total>=0?"up":"dn");
+  $("tvEq").textContent=f(t.equity); $("tvUn").textContent=f(t.unrealized||0); cls($("tvUn"),t.unrealized||0);
+  const today=t.realized!=null&&j.tvDayStart!=null?(t.realized-j.tvDayStart)+(t.unrealized||0):null; $("tvToday").textContent=today==null?"—":f(today); if(today!=null)cls($("tvToday"),today);
+  $("tvPos").textContent=(t.positions||[]).join("  ·  ")||"no open position"; }
+ if(k.equity!=null){ $("krEq").textContent=f(k.equity); $("krEq").className="big "+(k.equity>=5000?"up":"gold");
+  $("krGoal").textContent=f(5600-k.equity); const pct=Math.max(0,Math.min(100,(k.equity-4850)/(5600-4850)*100)); $("krBar").style.width=pct+"%";
+  $("krRoom").textContent=f(k.equity-4850); cls($("krRoom"),k.equity-4850-50); $("krPos").textContent=(k.positions||[]).join("  ·  ")||"no open position"; }
+ $("foot").textContent="updated "+Math.round((Date.now()-(j.at||0))/1000)+" s ago · read live from your tabs";
+ }catch(e){ $("foot").textContent="no data yet"; } }
+tick(); setInterval(tick,1000); load(); setInterval(load,5000);
+</script></body></html>`;
 import { tick, fresh, todayBars, WATCH, RULES } from "./engine.mjs";
 import PAGE from "./page.html";
 import FIVEPAGE from "./five.html";
@@ -405,6 +440,17 @@ export default {
     // SYMBIOTE feed for the office (Alex, 23 Nov 2026: "upload one small crystal that is the symbiote … a purple glowing crystal
     // that comes from the ground … make your meme coin people throw calls"). memeauto.py posts every coin it sees, the filter's
     // verdict, every buy and every result; the radar room reads it. Last 60 events + running counts. No keys (rule 34).
+    // BIG PnL SCREEN for the TV across the room (Alex 23 Nov: "make one big screen of my PnL … for each trading screen,
+    // TradingView and Kraken"). pnlfeed.py posts what it reads off his own tabs every ~20 s; /screen shows it, huge.
+    if (u.pathname === "/pnl" && req.method === "POST") {
+      let b; try { b = JSON.parse(await req.text()); } catch { return new Response("bad json", { status: 400 }); }
+      const P = (await env.KV.get("pnl", "json")) || {}; const day = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);
+      if (b.tv && b.tv.realized != null && (P.tvDay !== day || P.tvDayStart == null)) { P.tvDay = day; P.tvDayStart = b.tv.realized; }
+      if (b.tv) P.tv = b.tv; if (b.kraken) P.kraken = b.kraken; P.at = Date.now();
+      await env.KV.put("pnl", JSON.stringify(P)); return new Response(JSON.stringify({ ok: true }), { headers: { "access-control-allow-origin": "*", "content-type": "application/json" } });
+    }
+    if (u.pathname === "/pnl") return new Response(JSON.stringify((await env.KV.get("pnl", "json")) || {}), { headers: { "access-control-allow-origin": "*", "content-type": "application/json", "cache-control": "no-store" } });
+    if (u.pathname === "/screen") return new Response(SCREEN_HTML, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     if (u.pathname === "/memes" && req.method === "POST") {
       let e; try { e = JSON.parse(await req.text()); } catch { return new Response("bad json", { status: 400 }); }
       const M = (await env.KV.get("memes", "json")) || { events: [], stats: { seen: 0, refused: 0, calls: 0, buys: 0, wins: 0, losses: 0, net: 0 } };
