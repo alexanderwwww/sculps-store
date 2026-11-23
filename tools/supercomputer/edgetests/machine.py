@@ -234,6 +234,7 @@ def rule1(data, out):
                     res, bars = fine_window(F, s["t"], 90); filled = maker_fill(bars, side, lim)
                 st_ = stats.setdefault(lbl, dict(sig=0, fill=0, res={}, filled_base=[], missed_base=[]))
                 st_["sig"] += 1; st_["res"][res] = st_["res"].get(res, 0) + 1
+                if filled: st_.setdefault("fby", {})[res] = st_.setdefault("fby", {}).get(res, 0) + 1
                 base_r = (s["x"] - e) / abs(e - stop) * side - TAKER_RT * e / abs(e - stop)
                 if not filled: st_["missed_base"].append(base_r); continue
                 st_["fill"] += 1; st_["filled_base"].append(base_r)
@@ -245,7 +246,7 @@ def rule1(data, out):
     res = report("Rule 1: maker-only (ALO) entry + resting ALO take-profit, stop = taker trigger", B, out)
     for lbl, s in stats.items():
         fb, mb = s["filled_base"], s["missed_base"]
-        out.append(f"  {lbl}: fill rate {s['fill']}/{s['sig']} = {s['fill'] / max(1, s['sig']):.0%} (fill window graded on {s['res']}); "
+        out.append(f"  {lbl}: fill rate {s['fill']}/{s['sig']} = {s['fill'] / max(1, s['sig']):.0%} (fill window graded on {s['res']}; fills by candle size {s.get('fby')}: the 1m count is the honest 90-s fill rate, 5m/15m overstate it); "
                    f"taker-R of the SAME signals: filled {st.mean(fb) if fb else float('nan'):+.3f} vs missed {st.mean(mb) if mb else float('nan'):+.3f} (adverse selection if filled < missed)")
         res[lbl + " fill"] = dict(fill_rate=round(s["fill"] / max(1, s["sig"]), 3), filled_taker_r=round(st.mean(fb), 4) if fb else None, missed_taker_r=round(st.mean(mb), 4) if mb else None)
     return res
