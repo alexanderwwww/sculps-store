@@ -33,6 +33,14 @@ def plan(src_, sym):
     s = 1 if side == "long" else -1
     return side, e, e - s * 1.0 * atr, e + s * 1.5 * atr, up1 == up4 == upd  # 1h, 4h AND daily all the same way
 BAD = set()
+def tv_has(tv):  # ask TradingView's own symbol search before ever opening a symbol (24 Nov: SKY, ZRO, JUP showed "symbol doesn't exist")
+    ex, sym = tv.split(":")
+    try:
+        d = get(f"https://symbol-search.tradingview.com/symbol_search/v3/?text={sym}&exchange={ex}&search_type=undefined&domain=production")
+        return any(x.get("symbol") == sym for x in d.get("symbols", []))
+    except Exception: return True  # search down: let papertrade's own checks decide
+for _n, (_s, _y, _tv) in list(MK.items()):
+    if _tv.startswith("CRYPTO:") and not tv_has(_tv): BAD.add(_tv); print("no TradingView chart, dropped:", _n, flush=True)
 def home_view(have):  # after each round the TV shows a real chart (Alex 24 Nov: "this coin is not showing any chart")
     sym = sorted(have)[0] if have else "CRYPTO:BTCUSD"
     L = open("/tmp/tv.lock", "w"); fcntl.flock(L, fcntl.LOCK_EX)
@@ -58,7 +66,7 @@ while time.time() - t0 < HRS * 3600:
             open(JOURNAL, "a").write(json.dumps({"t": int(time.time()), "mkt": name, "tv": tv, "side": side, "e": e, "stop": stop, "tgt": tgt, "trend_agree": agree, "placed": ok}) + "\n")
             print(time.strftime("%H:%M"), name, side, "@", e, "tp", round(tgt, dec), "sl", round(stop, dec), "4h agrees" if agree else "4h disagrees", "-> PLACED" if ok else "-> not placed: " + (r.stdout + r.stderr)[-160:].replace("\n", " "), flush=True)
             if ok: have.add(tv)
-            elif "ticket not right" in r.stdout + r.stderr or "doesn" in r.stdout: BAD.add(tv)  # TradingView has no such symbol: never again
+            elif any(k in r.stdout + r.stderr for k in ("ticket not right", "doesn", "no TradingView price")): BAD.add(tv)  # TradingView has no such symbol: never again
         except Exception as ex:
             print(time.strftime("%H:%M"), name, "error", ex, flush=True)
     try: home_view(open_symbols())
