@@ -12,7 +12,7 @@ src = open(os.path.join(HERE, "krakenscan.py")).read().split("t0 = time.time()")
 _argv = sys.argv; sys.argv = [sys.argv[0]]; exec(src); sys.argv = _argv  # bars(), retest(), whales(), MK from the scanner itself
 A = sys.argv[1:]; HRS = float(A[A.index("--hours") + 1]) if "--hours" in A else 6; DRY = "--dry" in A
 ADDR = "0x654A6C36ac8f61057b8bC0f8cf1508210F9F259a"
-SKIP = {"BTC"}
+SKIP = {"BTC", "DOGE"}  # BTC: Alex 23 Nov; DOGE: never (his standing rule)
 def info(body):
     for i in range(5):
         try: return json.load(urllib.request.urlopen(urllib.request.Request("https://api.hyperliquid.xyz/info", data=json.dumps(body).encode(), headers={"content-type": "application/json"}), timeout=15))
@@ -21,6 +21,14 @@ def info(body):
             time.sleep(3 * (i + 1))
     raise RuntimeError("hyperliquid 429")
 META = {u["name"]: u for u in info({"type": "meta"})["universe"]}
+def top_coins(n=25):  # Hyperliquid's busiest perps right now (read live, never a fixed list)
+    m, ctx = info({"type": "metaAndAssetCtxs"})
+    v = sorted(((float(c["dayNtlVlm"]), u["name"]) for u, c in zip(m["universe"], ctx) if not u.get("isDelisted")), reverse=True)
+    return [c for _, c in v if c not in SKIP][:n]
+def hlbars(coin):  # closed 15m candles from Hyperliquid itself, same shape as the Kraken scanner's bars()
+    now = int(time.time() * 1000)
+    c = info({"type": "candleSnapshot", "req": {"coin": coin, "interval": "15m", "startTime": now - 30 * 3600 * 1000, "endTime": now}})
+    return [(x["t"], float(x["o"]), float(x["h"]), float(x["l"]), float(x["c"])) for x in c if x["T"] < now]
 def px(p):  # Hyperliquid prices: at most 5 significant figures
     return f"{float(f'{p:.5g}'):f}".rstrip("0").rstrip(".")
 def account():
@@ -35,9 +43,9 @@ while time.time() - t0 < HRS * 3600:
         eq, open_ = account()
         if open_: time.sleep(60); continue  # one trade at a time; its TP/SL are on the exchange
         net = whales()
-        for sym, coin in MK.items():
-            if not coin or coin in SKIP or coin not in META: continue
-            try: sig = retest(bars(sym))
+        for coin in top_coins():
+            if coin not in META: continue
+            try: sig = retest(hlbars(coin))
             except Exception: continue
             if not sig: continue
             side, e, stop, tgt, hi, lo = sig; wn = net.get(coin, 0)
@@ -60,5 +68,5 @@ while time.time() - t0 < HRS * 3600:
             done.add(key); break
     except Exception as ex:
         print(time.strftime("%H:%M"), "error", ex, flush=True)
-    time.sleep(300)
+    time.sleep(900 - time.time() % 900 + 20)  # wake 20 s after each 15m candle closes, when a retest candle is fresh
 print("hlauto done", flush=True)
