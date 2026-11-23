@@ -19,9 +19,22 @@ def tvpx():
     return float(m.group(1).replace(",", ""))
 L0 = open("/tmp/tv.lock", "w"); fcntl.flock(L0, fcntl.LOCK_EX)
 line({"type": "go", "host": H, "url": "/chart/GBourfmU/?symbol=OANDA%3ANAS100USD&interval=15"}); time.sleep(14); line({"type": "front", "host": H}); L0.close()
+# Yahoo's NQ feed goes stale for long stretches (23 Nov 05:00-06:55 Athens it returned the same bar), so the live candles are
+# built here from TradingView's own price (read every ~20 s under the lock); Yahoo only seeds the older history.
+LIVE = {}  # 15m bucket start (s) -> [o, h, l, c]
+def live_bars(hist):
+    p = tvpx(); now = time.time()
+    if p:
+        b = int(now // 900 * 900); x = LIVE.setdefault(b, [p, p, p, p]); x[1] = max(x[1], p); x[2] = min(x[2], p); x[3] = p
+    if not LIVE: return hist
+    first = min(LIVE); old = [h for h in hist if h[0] < first]
+    # Yahoo is NQ futures, TradingView is the OANDA CFD: shift the history by the offset seen at the join
+    off = (LIVE[first][0] - old[-1][4]) if old else 0
+    merged = [(t, o + off, h + off, l + off, c + off) for t, o, h, l, c in old] + [(b, *LIVE[b]) for b in sorted(LIVE)]
+    cur = int(now // 900 * 900); return [m for m in merged if m[0] < cur]  # closed bars only
 done = None; t0 = time.time()
 while time.time() - t0 < 4 * 3600:
-    try: B = bars()
+    try: B = live_bars(bars())
     except Exception as e: print("bars", e, flush=True); time.sleep(30); continue
     sig = None
     for i in range(len(B) - 12, len(B) - 1):
@@ -46,7 +59,7 @@ while time.time() - t0 < 4 * 3600:
     if sig and sig[4] != done:
       try:
         s, edge, hi, lo, ts = sig[:5]; p = tvpx()
-        off = (p - last[4]) if p else 0
+        off = 0
         if p:
             if len(sig) > 5:  # sweep: stop beyond the wick (hi/lo carry it), target the opposite side of the range
                 stop = (hi if s < 0 else lo) + off; tgt = (lo if s < 0 else hi) + off
@@ -56,4 +69,4 @@ while time.time() - t0 < 4 * 3600:
             print(r.stdout[-300:], r.stderr[-200:], flush=True); done = ts
             open("/home/user/sculps-store/.claude/skills/crt-945/nq-paper.log", "a").write(f"{time.strftime('%Y-%m-%d %H:%M')} UTC {side} TV {p} stop {stop:.1f} target {tgt:.1f} -> {'placed' if 'placed' in r.stdout else 'NOT placed'}\n")
       except Exception as e: print("order step failed, loop goes on:", str(e)[:150], flush=True); done = sig[4]
-    time.sleep(60)
+    time.sleep(20)
