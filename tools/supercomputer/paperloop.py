@@ -5,11 +5,17 @@
 # the range, target one range height past the edge. Each call is graded from real Hyperliquid 5m candles (target first,
 # stop first, or 8h time-out) into calls.json, so the scoreboard says whether the system has earned real money on Kraken.
 #   python3 paperloop.py [--hours 2] [--once]
-import json, os, subprocess, sys, time, urllib.request
+import json, os, subprocess, sys, time, urllib.error, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__)); DB = os.path.join(HERE, "..", "..", ".claude", "skills", "drifting", "paper-calls.json")
 TV = {"BTC": "CRYPTO:BTCUSD", "ETH": "CRYPTO:ETHUSD", "SOL": "CRYPTO:SOLUSD"}
 A = sys.argv[1:]; HOURS = float(A[A.index("--hours") + 1]) if "--hours" in A else 2; ONCE = "--once" in A
-def hl(b): return json.load(urllib.request.urlopen(urllib.request.Request("https://api.hyperliquid.xyz/info", json.dumps(b).encode(), {"content-type": "application/json"}), timeout=20))
+def hl(b):
+    # Hyperliquid answers 429 when busy (23 Nov 07:20 and 07:22 UTC: two whole ticks lost, a retest candle can be missed): wait, ask again
+    for k in range(5):
+        try: return json.load(urllib.request.urlopen(urllib.request.Request("https://api.hyperliquid.xyz/info", json.dumps(b).encode(), {"content-type": "application/json"}), timeout=20))
+        except urllib.error.HTTPError as e:
+            if e.code != 429 or k == 4: raise
+            time.sleep(3 + 4 * k)
 def get(u): return json.load(urllib.request.urlopen(urllib.request.Request(u, headers={"user-agent": "paperloop"}), timeout=20))
 def load(): return json.load(open(DB)) if os.path.exists(DB) else []
 def save(c): json.dump(c, open(DB, "w"), indent=1)
