@@ -74,3 +74,9 @@ Tested on Hyperliquid's 25 busiest perps, 3 weeks of 15m data, 596 break+retest 
 | inside those hours | 225 | 52% | +0.11 |
 | trend + volume push + busy hours ("sure") | 127 | 58% | +0.16 |
 Rule now in hlauto: it trades only "sure" signals (all three checks plus no whale against). That gives about 6 trades a day across 25 coins. Every live signal, taken or skipped, is written to trading-why/hl-journal.jsonl and graded by itself 30 min later, so the rule keeps learning from live results.
+
+## 23 Nov 14:00 Athens: inspector fixes before the first full-size window
+- TP/SL prices: px() kept 5 significant figures but ignored Hyperliquid's max of 6 minus szDecimals decimals, so ACE and FARTCOIN orders would have been rejected. Fixed.
+- The journal wrote the same signal again after a restart or a second retest, which counted grades twice. It now checks the file before writing.
+- `hltrade --dry` still changed leverage on the account. Dry now only reports it.
+- hlauto restarted on 479ea75a.
