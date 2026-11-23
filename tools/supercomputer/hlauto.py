@@ -12,7 +12,7 @@ src = open(os.path.join(HERE, "krakenscan.py")).read().split("t0 = time.time()")
 _argv = sys.argv; sys.argv = [sys.argv[0]]; exec(src); sys.argv = _argv  # bars(), retest(), whales(), MK from the scanner itself
 A = sys.argv[1:]; HRS = float(A[A.index("--hours") + 1]) if "--hours" in A else 6; DRY = "--dry" in A
 ADDR = "0x654A6C36ac8f61057b8bC0f8cf1508210F9F259a"
-SKIP = {"BTC", "DOGE"}  # BTC: Alex 23 Nov; DOGE: never (his standing rule)
+SKIP = {"BTC", "DOGE", "TRUMP"}  # BTC: Alex 23 Nov; DOGE: never (his standing rule)
 def info(body):
     for i in range(5):
         try: return json.load(urllib.request.urlopen(urllib.request.Request("https://api.hyperliquid.xyz/info", data=json.dumps(body).encode(), headers={"content-type": "application/json"}), timeout=15))
@@ -59,7 +59,7 @@ while time.time() - t0 < HRS * 3600:
             print(time.strftime("%H:%M"), coin, side, "at", e, "stop", round(stop, 6), "target", round(tgt, 6), f"whales ${wn / 1e6:+.1f}M", "AGREE" if agree else "skip", flush=True)
             if not agree: done.add(key); continue
             d = META[coin]["szDecimals"]; lev = META[coin]["maxLeverage"]
-            qty = 0.10 * eq / abs(e - stop)                       # 10% of the account lost if the stop is hit
+            qty = 0.20 * eq / abs(e - stop)                       # Alex 23 Nov 13:30 "go size on the correct call": 20% of the account at the stop
             qty = min(qty, eq * min(lev, 10) * 0.9 / e)           # never more than the margin allows at 10x
             qty = math.floor(qty * 10 ** d) / 10 ** d
             if qty * e < 10: print("  too small for Hyperliquid's $10 minimum, skip", flush=True); done.add(key); continue

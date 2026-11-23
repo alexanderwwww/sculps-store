@@ -53,7 +53,7 @@ An entry without a "why" backed by data is not allowed. A "why" that changes not
 ## 23 Nov 10:45 Athens: first self-run Hyperliquid trade, TRUMP long
 - Why in: TRUMP closed above its 12h range (0.8989), then the 10:45 15m candle came back to the line and closed green above it (break + retest). No whale was against it. Entry 0.90674, 295.1 TRUMP (about $267, 4.8x on $55.37).
 - Risk: stop 0.8877, so -$5.62 (10% of the account). Target 0.93828, so +$9.31. Both are on the exchange as trigger orders, checked through the API right after the fill.
-- Result: open. Fill in the outcome and its why when it closes.
+- Result: closed by hand at 13:31 Athens at 0.89985 for -$2.03 (Alex: "get off Trump, there is the whole world to trade"). It never reached the stop; it drifted for 2h45 with no follow-through. Why it failed: TRUMP's break was small (0.4% over the edge) and the whole market was flat while whales stayed short. Lesson: a break with no volume behind it on a meme-like perp is weak. TRUMP is now skipped, and risk per trade is raised to 20% of the account at the stop (Alex: "go size on the correct call").
 
 ## 23 Nov 10:58 Athens: inspector findings
 - pnlfeed: the TradingView pop-up and box update had no error handling. One line() hiccup would have killed the feeder and frozen the TV boxes. Fixed in 518a0a9a; the feeder was restarted on it.
