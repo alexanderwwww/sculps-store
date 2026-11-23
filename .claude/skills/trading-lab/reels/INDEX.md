@@ -12,3 +12,4 @@
 - orb-retest-1to3 · pasted transcript · NY 15m opening range, break, 1m retest + rejection, stop 20-25 NQ points, 1:3 · untested, backtest queued 2026-11-22
 - 2026-11-22 algovistra-sweep-fvg.md — sweep + FVG retest. Tested with fees: not an edge alone; timing tool only (skill sweep-fvg).
 - fomo-family.md — fomo.family trading app reel: referral funnel, login-walled data, no auto copy; not adopted
+- setuprush-tap-trading.md: tap-the-grid 'scalping' = binary-option gambling, hype; took the big on-chart money pop-up idea

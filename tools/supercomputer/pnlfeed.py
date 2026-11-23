@@ -32,6 +32,27 @@ WIDGET = r"""((d) => { let w = document.getElementById('sc-pnl');
  const hd = `<div style="display:flex;align-items:center;gap:16px;margin-bottom:6px">${lg ? `<img src="${lg.src}" style="width:58px;height:58px;border-radius:50%%;background:#fff">` : ''}<span style="font-size:46px;letter-spacing:.02em">${nm}</span>${%(tag)s ? `<span style="font:800 20px Inter,sans-serif;padding:6px 14px;border-radius:12px;background:${/SHORT/.test(%(tag)s) ? '#ff4d5e' : '#2ee07a'};color:#0a0a12">${%(tag)s}</span>` : ''}</div>`;
  w.innerHTML = hd + `<div style="display:%(disp)s;gap:44px;align-items:flex-end">` + d.map(r => `<div><div style="font:700 14px -apple-system,Inter,sans-serif;letter-spacing:.14em;color:#2ee07a;margin-top:6px">${r[0]}</div><div style="font-size:${r[3]||52}px;color:${c(r[2])}">${r[1]}</div></div>`).join('') + '</div>';
  return 'ok'; })(%(rows)s)"""
+# THE MONEY POP-UP (Alex 23 Nov: "the profit money should be a pop up on the chart like GTA, crazy good"): when a trade opens
+# or closes, a huge number rises over the chart and fades: green +$ for a win, red -$ for a loss, white for an opened trade.
+POPUP = r"""((t, col, sub) => { if (!document.getElementById('sc-pop-css')) { const st = document.createElement('style'); st.id = 'sc-pop-css';
+ st.textContent = '@keyframes scpop{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}22%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1;transform:translate(-50%,-70%) scale(1)}100%{opacity:0;transform:translate(-50%,-110%) scale(1)}}';
+ document.head.appendChild(st); }
+ const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:50%;top:45%;z-index:2147483001;pointer-events:none;text-align:center;animation:scpop 4.5s ease-out forwards;font:900 150px -apple-system,Inter,sans-serif;color:' + col + ';-webkit-text-stroke:5px #000;text-shadow:0 8px 0 #000,0 0 40px ' + col;
+ d.innerHTML = t + (sub ? '<div style="font:900 44px -apple-system,Inter,sans-serif;-webkit-text-stroke:2px #000;letter-spacing:.08em">' + sub + '</div>' : '');
+ document.body.appendChild(d); setTimeout(() => d.remove(), 4600); return 'pop'; })(__ARGS__)"""
+def popup(host, text, color, sub=""):
+    try: return line({"type": "front", "host": host}, 10) and line({"type": "eval", "host": host, "js": POPUP.replace("__ARGS__", ", ".join(json.dumps(x) for x in (text, color, sub)))}, 10).get("value")
+    except Exception as e: return str(e)
+OPEN = {}  # venue -> (positions, equity when the trade opened)
+def watch(venue, host, pos, eq):
+    if eq is None: return
+    was = OPEN.get(venue)
+    if pos and not (was and was[0]):
+        OPEN[venue] = (pos, eq); popup(host, (pos[0] if isinstance(pos[0], str) else str(pos[0])).upper(), "#ffffff", "TRADE OPEN"); open("/tmp/screen-hold", "w").close()
+    elif not pos and was and was[0]:
+        d = round(eq - was[1], 2); OPEN[venue] = ([], eq); open("/tmp/screen-hold", "w").close()
+        popup(host, ("+" if d >= 0 else "−") + f"${abs(d):,.2f}", "#2ee07a" if d >= 0 else "#ff4d5e", "PROFIT" if d >= 0 else "LOSS")
+    elif not was: OPEN[venue] = (pos, eq)
 def widget(host, rows, left="90px", top="120px", disp="block", tag=""):
     js = WIDGET % {"disp": disp, "tag": json.dumps(tag), "left": json.dumps(left)[1:-1], "top": json.dumps(top)[1:-1], "rows": json.dumps(rows)}
     try: return line({"type": "eval", "host": host, "js": js}, 15).get("value")
@@ -83,11 +104,13 @@ while True:
     try: line({"type": "eval", "host": "www.tradingview.com", "js": POP}, 10); r1 = widget("www.tradingview.com", rows_tv, "1080px", "105px", tag=tag(t.get("positions")))
     except Exception as e: print("popups", e, flush=True)
     finally: L.close()  # release the TradingView lock (a missing close here froze this feeder and nq15 on 23 Nov)
+    watch("kraken", "pro.kraken.com", k.get("positions"), keq)
     r2 = widget("pro.kraken.com", rows_kr, "420px", "660px", "flex", tag(k.get("positions")))  # the empty positions area under the chart, not on the candles
     h = out.get("hl") or {}
     if h.get("equity") is not None:
         hp = round(h["equity"] - HLSTART, 2)
         rows_hl = [["BALANCE", f"${h['equity']:,.2f}", None, 64], ["P&L", money(hp), hp, 40]] + ([["TRADE RUNNING", money(h["unrealized"]), h["unrealized"], 40]] if h.get("unrealized") is not None else [])
+        watch("hl", "app.hyperliquid.xyz", h.get("positions"), h["equity"])
         widget("app.hyperliquid.xyz", rows_hl, "420px", "560px", "flex", tag(h.get("positions")))
     print(time.strftime("%H:%M:%S"), json.dumps(out)[:200], flush=True); time.sleep(20)
 
