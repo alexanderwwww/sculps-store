@@ -107,3 +107,8 @@ Rule now in hlauto: it trades only "sure" signals (all three checks plus no whal
 ## 23 Nov 20:20 Athens: the whales reloaded their shorts after the rally
 - Net shorts of the proven directional whales, 17:20 to 20:20: ETH -15M to -132M, BTC -160M to -209M, SOL -10M to -29M, HYPE -47M to -53M. They covered into the squeeze and then shorted the top again, harder than in the morning.
 - Effect: hlauto's whale veto blocks every alt long (NEAR, AAVE, ETH and BNB were all skipped this evening). A short break + retest is what our rules would take now.
+
+## 23 Nov 22:00 Athens: Hyperliquid WLD long (first trade on the edge-lab rule, full size)
+- Why in: WLD broke above its 12h range at 0.23916 and the 22:00 15m candle retested and held. Busy window (22-01), no whale against it ($0), trend up, volume 1.8x.
+- Order: 1,547.7 WLD at 0.24059 (about $372, 10x = WLD's max, 70% of the $53 account as margin). TP 0.2478 (+3.0%, about +$11.1), SL 0.23484 (-2.4%, about -$8.9). Liquidation is at 0.2172, below the stop. Both triggers were checked live on the exchange.
+- Result: open. Fill in on close.
