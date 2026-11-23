@@ -14,9 +14,14 @@ def bars():
 def tvpx():
     L = open("/tmp/tv.lock", "w"); fcntl.flock(L, fcntl.LOCK_EX)
     s = line({"type": "read", "host": H, "selector": "body", "max": 800}, 20).get("text", "")
-    m = re.search(r"NAS100USD[\s\S]{0,200}?\nC\s*\n([\d,]+\.\d+)", s)
+    # The live price is the SELL/BUY pair (bid/ask) under the symbol, NOT the legend's "C": the legend shows whatever candle the
+    # mouse is over (23 Nov 06:00 UTC it read 25,200 / 26,204 while NAS100 traded 25,890, and that fake close became a 15m bar).
+    m = re.search(r"NAS100USD[\s\S]{0,400}?\n([\d,]+\.\d+)\nSELL\n[\d.,]*\n?([\d,]+\.\d+)\nBUY", s)
     if not m: line({"type": "go", "host": H, "url": "/chart/GBourfmU/?symbol=OANDA%3ANAS100USD&interval=15"}); time.sleep(14); return None
-    return float(m.group(1).replace(",", ""))
+    p = (float(m.group(1).replace(",", "")) + float(m.group(2).replace(",", ""))) / 2
+    last = LIVE[max(LIVE)][3] if LIVE and time.time() - max(LIVE) < 1800 else None  # only against a fresh bar (reopen gaps are real)
+    if last and abs(p / last - 1) > 0.01: print("tvpx: rejected", p, "vs last", last, flush=True); return None  # a 1% jump in 20 s is a misread
+    return round(p, 1)
 L0 = open("/tmp/tv.lock", "w"); fcntl.flock(L0, fcntl.LOCK_EX)
 line({"type": "go", "host": H, "url": "/chart/GBourfmU/?symbol=OANDA%3ANAS100USD&interval=15"}); time.sleep(14); line({"type": "front", "host": H}); L0.close()
 # Yahoo's NQ feed goes stale for long stretches (23 Nov 05:00-06:55 Athens it returned the same bar), so the live candles are
