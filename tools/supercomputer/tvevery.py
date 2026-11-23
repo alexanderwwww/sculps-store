@@ -40,6 +40,9 @@ while time.time() - t0 < HRS * 3600:
         if tv in have: continue
         try:
             side, e, stop, tgt, agree = plan(src_, sym)
+            # Alex 24 Nov 01:55: "even if it's down, why would you enter long on the downtrend". Only when the 1h AND 4h agree.
+            if not agree:
+                print(time.strftime("%H:%M"), name, side, "skip: 1h and 4h disagree, no trade against the bigger trend", flush=True); continue
             dec = 1 if e > 1000 else (2 if e > 10 else (4 if e > 0.1 else 6))
             r = subprocess.run([sys.executable, os.path.join(HERE, "papertrade.py"), tv, side, "2", f"{tgt:.{dec}f}", f"{stop:.{dec}f}", f"{e}"], capture_output=True, text=True, timeout=240)
             ok = "placed" in r.stdout and "NOT" not in r.stdout
