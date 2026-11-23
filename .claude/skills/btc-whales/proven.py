@@ -128,29 +128,67 @@ def fill_metrics(fills):
     coins = {}
     for f in fills:
         coins[f["coin"]] = coins.get(f["coin"], 0) + 1
-    # round trips on BTC/ETH/SOL perps
-    trades = []
+    # BTC/ETH/SOL perps. Whales scale in and out and are rarely flat, so:
+    #  - a "closed trade" = a run of closing fills on one coin with no gap > 1 h;
+    #    its pnl = sum(closedPnl) - fees; win rate is over these.
+    #  - hold time = FIFO lot matching (each closed unit vs the oldest open unit),
+    #    size-weighted; units already open before the window are counted apart.
+    trades, lot_holds, pre_sz, tot_sz = [], [], 0.0, 0.0
     for c in MAJORS:
-        open_t, acc, live = None, 0.0, False
-        for f in (x for x in fills if x["coin"] == c):
-            s0 = float(f["startPosition"])
-            dz = float(f["sz"]) * (1 if f["side"] == "B" else -1)
-            s1 = s0 + dz
-            eps = 1e-9 * max(abs(s0), abs(s1), 1)
-            if not live:
-                if abs(s0) <= eps and abs(s1) > eps:     # opened from flat inside window
-                    open_t, acc, live = f["time"], -float(f["fee"]), True
-                continue
-            acc += float(f["closedPnl"]) - float(f["fee"])
-            if abs(s1) <= eps or (s0 > 0) != (s1 > 0):  # flat or flipped
-                trades.append((c, acc, (f["time"] - open_t) / 3600))
-                if abs(s1) > eps:                        # flip opens a new one
-                    open_t, acc = f["time"], 0.0
+        cf = [x for x in fills if x["coin"] == c]
+        if not cf:
+            continue
+        lots = []                                      # [open_time or None, size>0]
+        s0 = float(cf[0]["startPosition"])
+        if abs(s0) > 0:
+            lots.append([None, abs(s0)])
+        run, last_t = None, None
+        for f in cf:
+            sp = float(f["startPosition"])
+            sz = float(f["sz"])
+            dz = sz if f["side"] == "B" else -sz
+            closing = sp != 0 and (sp > 0) != (dz > 0)
+            red = min(sz, abs(sp)) if closing else 0.0
+            # FIFO close
+            left = red
+            while left > 1e-12 and lots:
+                take = min(left, lots[0][1])
+                tot_sz += take
+                if lots[0][0] is None:
+                    pre_sz += take
                 else:
-                    live = False
+                    lot_holds.append(((f["time"] - lots[0][0]) / 3600, take))
+                lots[0][1] -= take
+                left -= take
+                if lots[0][1] <= 1e-12:
+                    lots.pop(0)
+            if sz - red > 1e-12:                       # opening part (or flip remainder)
+                if red > 0:
+                    lots = []
+                lots.append([f["time"], sz - red])
+            if red > 0:
+                pnl = float(f["closedPnl"]) - float(f["fee"])
+                if run and f["time"] - last_t <= 3600000:
+                    run[1] += pnl
+                else:
+                    if run:
+                        trades.append(run)
+                    run = [c, pnl]
+                last_t = f["time"]
+        if run:
+            trades.append(run)
     closes = [float(f["closedPnl"]) for f in fills
               if f["coin"] in MAJORS and float(f["closedPnl"]) != 0]
-    holds = [h for _, _, h in trades]
+    def wmed(pairs):
+        if not pairs:
+            return None
+        pairs = sorted(pairs)
+        half, acc = sum(w for _, w in pairs) / 2, 0.0
+        for h, w in pairs:
+            acc += w
+            if acc >= half:
+                return round(h, 2)
+    holds = [h for h, _ in lot_holds]
     return {
         "fills": len(fills),
         "window": f"{athens(fills[0]['time'])} -> {athens(fills[-1]['time'])}",
@@ -162,8 +200,9 @@ def fill_metrics(fills):
         "major_trades": len(trades),
         "major_win_rate": round(sum(1 for t in trades if t[1] > 0) / len(trades), 3) if trades else None,
         "major_trade_pnl": round(sum(t[1] for t in trades)),
-        "hold_h_median": round(statistics.median(holds), 2) if holds else None,
-        "hold_h_mean": round(statistics.mean(holds), 2) if holds else None,
+        "hold_h_median": wmed(lot_holds),             # size-weighted, FIFO, in-window lots
+        "hold_h_mean": round(sum(h * w for h, w in lot_holds) / sum(w for _, w in lot_holds), 2) if lot_holds else None,
+        "closed_from_pre_window_share": round(pre_sz / tot_sz, 3) if tot_sz else None,
         "major_closing_fill_win_rate": round(sum(1 for x in closes if x > 0) / len(closes), 3) if closes else None,
     }
 
@@ -173,15 +212,14 @@ def style(fm, pm):
         return "unknown (no fills)"
     fpd, mk = fm["fills_per_day"], fm["maker_share"]
     hold = fm.get("hold_h_median")
-    turnover = pm.get("allTime_vlm", 0) / max(pm.get("acct_now") or 1, 1)
-    if fpd >= 2000 or (fpd >= 300 and mk >= 0.7):
+    if fpd >= 2000:
+        return "MM/HFT"
+    if fpd >= 300 and mk >= 0.7 and (hold is None or hold < 24):
         return "MM/HFT"
     if hold is not None and fm["major_trades"] >= 30 and hold < 0.25:
         return "HFT/scalper"
-    if mk >= 0.85 and fpd >= 100:
+    if mk >= 0.9 and fpd >= 100 and (hold is None or hold < 24):
         return "MM-like"
-    if turnover > 5000 and fpd >= 300:
-        return "MM/HFT"
     return "directional"
 
 
