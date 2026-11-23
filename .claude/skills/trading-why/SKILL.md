@@ -1,0 +1,31 @@
+---
+name: trading-why
+description: The trading "why" journal. Every trade, call or market move observed gets one entry - what happened, WHY it happened (with the evidence), and what changes because of it (a rule, a script, a skill). Load before any trade and after every exit; add an entry each time.
+---
+# Why it happened (Alex, 23 Nov 2026: "keep learning. Everything you learn and observe, you will ask why it happened. Then you
+# will build skills and answers inside it. Whatever works for you. Always save in your memory and on the repo your intelligence.")
+
+## How to write an entry
+`date · market · what happened · WHY (evidence: numbers, candles, wallets) · what changes (rule / script / skill, with the path)`
+An entry without a "why" backed by data is not allowed. A "why" that changes nothing is still written, as "confirmed".
+
+## Entries
+- **2026-11-22 23:58 · HL BTC long, stopped −$6.** WHY: entered on a touch of the range low with no green 5m close, against a
+  7-day downtrend and with the proven whales short. CHANGE: break + retest + confirming close is the only entry (drifting SKILL).
+- **2026-11-22 · Kraken orders sized 0 / digits cut.** WHY: the price boxes reformatted while typed and the stand-in test page
+  had step attributes the real page lacks, so tests hid it. CHANGE: whole-value set first, Kraken instrument precision, stand-in fixed.
+- **2026-11-22 · Alex's top-candle short lost on BTC/ETH/SOL.** WHY: a long red candle at the high is as often a flush before
+  continuation; alone it carries no edge. CHANGE: used only as the confirming candle (playbook), learner forward-tests it.
+- **2026-11-23 · CRT 9:45 on crypto lost (−0.22R, 1,267 trades).** WHY: the 9:45 New York open drives index futures, not
+  24h crypto; even before fees −0.02R. CHANGE: CRT stays for index day trading only (crt-945).
+- **2026-11-23 · Break + retest alone ≈ breakeven over 3,628 BTC setups.** WHY: 54% of first breaks are fake and taker fees eat
+  tight stops. CHANGE: limit orders, wide stop beyond the range, busy window, whales + machine on top (btc-whales).
+- **2026-11-23 · Ninja wrong before 4 of 5 big moves.** WHY: he scalps size against the move and gets run over; the long-term
+  winners (Tier S) were short. CHANGE: whale side = tiers.py proven winners, not the loudest burst.
+- **2026-11-23 · Memes: PRIVI, Hippos (−98% rug), CrimeCat, PCRY, cCAT refused.** WHY: no real X/site, thin liquidity, phishing
+  wallets, minutes old. CHANGE: research gate in memetrade.py; watcher wakes only on coins with liquidity and socials.
+- **2026-11-23 03:49 · Hedge: right coin, −0.005 SOL.** WHY: +34% was reached, but the Sell click expected the button's old live
+  $ value and missed twice; the watcher also navigated the GMGN tab away mid-trade; fees/tax ~5% round trip. CHANGE: clicks retry
+  with the page's exact current text, trade lock file stops the watcher, half sold at the first target.
+- **2026-11-23 · Whale-copy shorts (Tier S #2) +$1,105 paper within the hour.** WHY: following the proven winner's side in a
+  downtrend; 15:1 proven whales short. CHANGE: none yet, keep counting toward the 20-call bar.
