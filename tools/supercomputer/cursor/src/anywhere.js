@@ -78,6 +78,25 @@ async function glide(e, label) {
   const r = e.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2;
   try { await u.moveTo(x, y); if (label) u.say(esc(label)); } catch {}
 }
+// POPUPS (Alex 2026-11-23: "anything that comes on the screen, you must close or go through them, click them as a human"):
+// a visible modal, banner or overlay that is NOT a trade confirmation gets its close / dismiss / accept button pressed.
+// Trade confirmations are never touched here (their words are refused), the trade code answers those itself.
+const POPUP = '[role="dialog"],[role="alertdialog"],[aria-modal="true"],[class*="modal" i],[class*="popup" i],[class*="overlay" i],[class*="cookie" i],[class*="banner" i],[id*="cookie" i]';
+const DISMISS = /^(×|✕|x|close|dismiss|got it|ok|okay|accept|accept all|allow all|i agree|agree|continue|no thanks|not now|maybe later|skip|later|understood|confirm and continue)$/i;
+const TRADEWORD = /\b(buy|sell|long|short|place|order|trade|close position|withdraw|transfer|deposit)\b/i;
+function clearPopups() {
+  const out = [];
+  for (const box of [...document.querySelectorAll(POPUP)].filter((b) => shown(b))) {
+    if (TRADEWORD.test(txt(box).slice(0, 400))) continue; // a trade confirmation: not ours to dismiss
+    const btn = [...box.querySelectorAll('button,[role="button"],a,[aria-label]')].find((b) => shown(b) && (DISMISS.test(txt(b).trim()) || /close|dismiss/i.test(b.getAttribute("aria-label") || "")));
+    if (btn) { try { press(btn); out.push(txt(box).slice(0, 60) || btn.getAttribute("aria-label")); } catch {} }
+  }
+  return out;
+}
+// what really sits on top of an element (a popup over a button means the click would land on the popup)
+function covered(e) { const r = e.getBoundingClientRect(); const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return top && top !== e && !e.contains(top) && !top.contains(e) ? top : null; }
+async function lookNow() { return new Promise((res) => { try { chrome.runtime.sendMessage({ t: "look", quality: 45 }, (x) => res(x && x.ok ? x.jpeg : null)); } catch { res(null); } }); }
+
 async function run(c) {
   if (c.type === "ping") { const u = ui(); const cs = u && getComputedStyle(u.cur); return { ok: true, build: BUILD, host: HOST, url: location.pathname + location.search, cursor: !!u, seen: !!cs && +cs.opacity > 0.9 && !/grayscale/.test(cs.filter), tabInFront: !document.hidden }; }
   if (c.type === "go") { const to = new URL(String(c.url || ""), location.href); setTimeout(() => location.assign(to.href), 400); return { going: to.href }; } // any page, same tab
@@ -91,6 +110,8 @@ async function run(c) {
     const r = await new Promise((res) => { try { chrome.runtime.sendMessage({ t: "mainKeys", keys, mods, hold: +c.hold || 80, into: !!c.into }, (x) => res(x || { ok: false, error: chrome.runtime.lastError && chrome.runtime.lastError.message })); } catch (e) { res({ ok: false, error: String(e) }); } });
     if (!r.ok) return { error: `keys not pressed: ${r.error}` };
     return { keys: ks.map((k) => k.code), on: describe(t) }; }
+  if (c.type === "clear") return { cleared: clearPopups() };
+  if (c.type === "look") { const r = await new Promise((res) => { try { chrome.runtime.sendMessage({ t: "look", quality: +c.quality || 50 }, (x) => res(x || { ok: false, error: chrome.runtime.lastError && chrome.runtime.lastError.message })); } catch (e) { res({ ok: false, error: String(e) }); } }); return r.ok ? { jpeg: r.jpeg } : r; }
   if (c.type === "cdp" || c.type === "eval" || c.type === "reload" || c.type === "shot" || c.type === "tabs") { // see background.js: hands and eyes
     const ask = (m) => new Promise((res) => { try { chrome.runtime.sendMessage(m, (x) => res(x || { ok: false, error: chrome.runtime.lastError && chrome.runtime.lastError.message })); } catch (e) { res({ ok: false, error: String(e) }); } });
     if (c.type === "tabs") return ask({ t: "tabs" });
@@ -120,9 +141,22 @@ async function run(c) {
     }
     if (e && c.expect && txt(e).toLowerCase() !== String(c.expect).trim().toLowerCase()) return { error: `that is "${txt(e).slice(0, 60)}", not "${c.expect}"`, found: describe(e) };
     if (e) rowGuard(e, c);
-    if (!e) return { error: `no "${c.text || c.selector}" on the page`, controls: controls(120) };
+    let cleared = [];
+    if (!e || covered(e)) { cleared = clearPopups(); if (cleared.length) { await wait(400); if (!e && !c.point) e = c.selector ? document.querySelector(c.selector) : findByText(c.text, c.within); } }
+    if (!e) return { error: `no "${c.text || c.selector}" on the page`, cleared, controls: controls(120), jpeg: c.look === false ? undefined : await lookNow() };
     await glide(e, c.label || txt(e).slice(0, 40)); const sell = /sell|short/i.test(txt(e)); if (UI && /place-and-modify|side-control/.test(e.getAttribute("data-name") || "")) UI.ripple(sell ? "sell" : "buy");
-    press(e); await wait(+c.wait || 500); return { clicked: describe(e), controls: controls(120) };
+    press(e); await wait(+c.wait || 500);
+    // CHECK IT WENT THROUGH (Alex: "always check if your trade goes through … otherwise see what's going on on the page"):
+    // with verify = a selector or exact text that must appear after the click, wait up to 6 s; if it never does, clear popups,
+    // and answer with what the page shows (dialog texts + a picture) instead of a silent "clicked".
+    if (c.verify) {
+      const ok = () => { try { return c.verify.startsWith("text:") ? findByText(c.verify.slice(5)) : [...document.querySelectorAll(c.verify)].find((x) => shown(x, false)); } catch { return null; } };
+      let v = null; for (let i = 0; i < 30 && !(v = ok()); i++) await wait(200);
+      if (!v) { const pops = [...document.querySelectorAll(POPUP)].filter((b) => shown(b)).map((b) => txt(b).slice(0, 160)); cleared = cleared.concat(clearPopups());
+        return { clicked: describe(e), verified: false, popups: pops, cleared, jpeg: await lookNow() }; }
+      return { clicked: describe(e), verified: true, cleared };
+    }
+    return { clicked: describe(e), cleared, controls: controls(120) };
   }
   if (c.type === "fill") { // by CSS selector, or by the visible label text next to an input
     let e = c.selector ? document.querySelector(c.selector) : null;

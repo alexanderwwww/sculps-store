@@ -117,6 +117,18 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
   cdp(sender.tab.id, m.method, m.params).then((r) => reply({ ok: true, result: r }), (e) => reply({ ok: false, error: String(e && e.message || e) }));
   return true;
 });
+// EYES without the debugger (Alex 2026-11-23: "can you build some yourself in the extension?"): the asking tab is brought to
+// the front and Chrome's own captureVisibleTab takes the picture, exactly what the screen shows, no debugging bar.
+chrome.runtime.onMessage.addListener((m, sender, reply) => {
+  if (!m || m.t !== "look" || !sender.tab) return;
+  (async () => {
+    await chrome.tabs.update(sender.tab.id, { active: true }); await chrome.windows.update(sender.tab.windowId, { focused: true });
+    await new Promise((z) => setTimeout(z, 500));
+    const url = await chrome.tabs.captureVisibleTab(sender.tab.windowId, { format: "jpeg", quality: m.quality || 50 });
+    return { ok: true, jpeg: url.split(",")[1] };
+  })().then(reply, (e) => reply({ ok: false, error: String(e && e.message || e) }));
+  return true;
+});
 // every open tab (title, url, which is in front), so Claude knows where everything is
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
   if (!m || m.t !== "tabs") return;
