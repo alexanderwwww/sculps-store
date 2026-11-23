@@ -105,6 +105,9 @@ while time.time() - t0 < HRS * 3600:
             line({"type": "front", "host": "app.hyperliquid.xyz"}, 15)  # Alex watches on the TV: show the tab that trades
             r = subprocess.run(cmd, cwd=HERE, capture_output=True, text=True, timeout=180)
             print("  ", " ".join(cmd[1:]), "->", (r.stdout.strip().splitlines() or ["?"])[-1], r.stderr.strip()[-200:], flush=True)
+            if "FILLED" in r.stdout and "NOT FILLED" not in r.stdout:  # the TV shows WHY this trade exists (Alex: "the visuals")
+                json.dump({"coin": coin, "side": side, "entry": e, "stop": stop, "target": tgt,
+                           "why": f"BREAK {'ABOVE' if side == 'long' else 'BELOW'} {px(hi if side == 'long' else lo)} + RETEST HELD · TREND {'UP' if side == 'long' else 'DOWN'} · VOLUME {vol:.1f}x"}, open("/tmp/hl-trade.json", "w"))
             done.add(key); break
     except Exception as ex:
         print(time.strftime("%H:%M"), "error", ex, flush=True)

@@ -30,7 +30,11 @@ WIDGET = r"""((d) => { let w = document.getElementById('sc-pnl');
  if (/hyperliquid/.test(location.host) && !%(tag)s) nm = 'HYPERLIQUID';  // a coin name with no trade open read as a position (Alex 23 Nov)
  nm = nm.replace(/^NAS100USD$/, 'NASDAQ 100').replace(/-USD$|USDT?$/, '');
  const hd = `<div style="display:flex;align-items:center;gap:16px;margin-bottom:6px">${lg ? `<img src="${lg.src}" style="width:58px;height:58px;border-radius:50%%;background:#fff">` : ''}<span style="font-size:46px;letter-spacing:.02em">${nm}</span>${%(tag)s ? `<span style="font:800 20px Inter,sans-serif;padding:6px 14px;border-radius:12px;background:${/SHORT/.test(%(tag)s) ? '#ff4d5e' : '#2ee07a'};color:#0a0a12">${%(tag)s}</span>` : ''}</div>`;
- w.innerHTML = hd + `<div style="display:%(disp)s;gap:44px;align-items:flex-end">` + d.map(r => `<div><div style="font:700 14px -apple-system,Inter,sans-serif;letter-spacing:.14em;color:#2ee07a;margin-top:6px">${r[0]}</div><div style="font-size:${r[3]||52}px;color:${c(r[2])}">${r[1]}</div></div>`).join('') + '</div>';
+ // countdown to the next 15m candle close = when the bots decide; ticks every second on its own (Alex: "prepare the visuals")
+ if (!window.__scTick) window.__scTick = setInterval(() => { const e = document.getElementById('sc-cd'); if (!e) return; const s = 900 - Math.floor(Date.now() / 1000) %% 900;
+   e.textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s %% 60).padStart(2, '0'); e.style.color = s <= 10 ? '#ffd23f' : '#f4f3ff'; e.style.transform = s <= 10 ? 'scale(1.15)' : 'none'; }, 250);
+ const cd = `<div style="display:flex;align-items:center;gap:12px;margin-top:10px"><span style="font:700 14px Inter,sans-serif;letter-spacing:.14em;color:#2ee07a">NEXT CHECK</span><span id="sc-cd" style="font:900 30px Inter,sans-serif;transition:transform .2s">--:--</span></div>`;
+ w.innerHTML = hd + `<div style="display:%(disp)s;gap:44px;align-items:flex-end">` + d.map(r => `<div><div style="font:700 14px -apple-system,Inter,sans-serif;letter-spacing:.14em;color:#2ee07a;margin-top:6px">${r[0]}</div><div style="font-size:${r[3]||52}px;color:${c(r[2])}">${r[1]}</div></div>`).join('') + '</div>' + cd;
  return 'ok'; })(%(rows)s)"""
 # THE MONEY POP-UP (Alex 23 Nov: "the profit money should be a pop up on the chart like GTA, crazy good"): when a trade opens
 # or closes, a huge number rises over the chart and fades: green +$ for a win, red -$ for a loss, white for an opened trade.
@@ -118,7 +122,11 @@ while True:
     h = out.get("hl") or {}
     if h.get("equity") is not None:
         hp = round(h["equity"] - HLSTART, 2)
-        rows_hl = [["BALANCE", f"${h['equity']:,.2f}", None, 64], ["P&L", money(hp), hp, 40]] + ([["TRADE RUNNING", money(h["unrealized"]), h["unrealized"], 40]] if h.get("unrealized") is not None else [])
+        why = None
+        if h.get("positions"):
+            try: why = json.load(open("/tmp/hl-trade.json")).get("why")
+            except Exception: why = None
+        rows_hl = [["BALANCE", f"${h['equity']:,.2f}", None, 64], ["P&L", money(hp), hp, 40]] + ([["TRADE RUNNING", money(h["unrealized"]), h["unrealized"], 40]] if h.get("unrealized") is not None else []) + ([["WHY", why, None, 20]] if why else [])
         watch("hl", "app.hyperliquid.xyz", h.get("positions"), h["equity"])
         widget("app.hyperliquid.xyz", rows_hl, "420px", "560px", "flex", tag(h.get("positions")))
     print(time.strftime("%H:%M:%S"), json.dumps(out)[:200], flush=True); time.sleep(20)
