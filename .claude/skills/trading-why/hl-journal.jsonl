@@ -2,3 +2,4 @@
 {"t": 1795453222, "coin": "ETH", "side": "long", "e": 1768.9, "stop": 1723.3000000000002, "tgt": 1806.1000000000001, "whales": -65226249, "trend": true, "vol": 2.11, "busy": false, "sure": false, "fib_h": [6, 12, 24], "atr_pct": 100}
 {"t": 1795453228, "coin": "BNB", "side": "long", "e": 565.61, "stop": 556.94, "tgt": 575.51, "whales": -168030, "trend": true, "vol": 2.79, "busy": false, "sure": false, "fib_h": [6, 12, 24], "atr_pct": 100}
 {"t": 1795456807, "coin": "NEAR", "side": "long", "e": 3.0567, "stop": 2.9934000000000003, "tgt": 3.159, "whales": -6301633, "trend": true, "vol": 1.21, "busy": false, "sure": false, "fib_h": [6, 12, 24], "atr_pct": 91}
+{"t": 1795457726, "coin": "AAVE", "side": "long", "e": 98.99, "stop": 97.0935, "tgt": 101.87999999999998, "whales": -3915598, "trend": true, "vol": 1.18, "busy": false, "sure": false, "fib_h": [24], "atr_pct": 86}
