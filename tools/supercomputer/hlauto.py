@@ -59,8 +59,9 @@ while time.time() - t0 < HRS * 3600:
             print(time.strftime("%H:%M"), coin, side, "at", e, "stop", round(stop, 6), "target", round(tgt, 6), f"whales ${wn / 1e6:+.1f}M", "AGREE" if agree else "skip", flush=True)
             if not agree: done.add(key); continue
             d = META[coin]["szDecimals"]; lev = META[coin]["maxLeverage"]
-            qty = 0.20 * eq / abs(e - stop)                       # Alex 23 Nov 13:30 "go size on the correct call": 20% of the account at the stop
-            qty = min(qty, eq * min(lev, 10) * 0.9 / e)           # never more than the margin allows at 10x
+            # Alex 23 Nov 13:33: "you go full size man". Full margin at 10x (90% of it, so fees and the mark price leave room).
+            # The stop still sits on the order; the range rule keeps it inside ~2% so it always fires long before liquidation (~9%).
+            qty = eq * min(lev, 10) * 0.9 / e
             qty = math.floor(qty * 10 ** d) / 10 ** d
             if qty * e < 10: print("  too small for Hyperliquid's $10 minimum, skip", flush=True); done.add(key); continue
             cmd = [sys.executable, "hltrade.py", coin, side, f"{qty:.{d}f}", px(tgt), px(stop)] + (["--dry"] if DRY else [])
