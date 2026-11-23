@@ -65,3 +65,4 @@ minutes after the watcher flagged it: "don't trade rugs, there are better coins,
   only. Memes = break + retest, OR momentum with space: within +35% of the breakout level, two green 1m closes, buyers ≥ 1.3×
   sellers over 5m. The research gate applies to both.
 - **Entry, final (Alex, 23 Nov 05:25: "buy only on proven position retest … only when prices drop you gonna buy, never the top"):** memes too = break, then the price DROPS back to the breakout level and holds, then buy. No momentum entries. GMGN shows 0.1618 as "0.162" on the button; memetrade matches the amount within 2%.
+- **"Trade X" means trade X ON VALID DATA, never right away (Alex, 23 Nov 05:32, after FLY: "I said trade it only on valid data, not right away, I can do that myself").** When Alex names a coin, the job is to watch it and enter only when the rule confirms (break, drop back, proven retest, research gate). Never buy the moment he names it.
