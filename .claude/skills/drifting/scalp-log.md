@@ -33,3 +33,4 @@ Every scalp: time (Athens), side, size, entry, stop, target, why (whale read), r
 - 23 Nov 01:13 Athens · PAPER TradingView BTC SHORT 1.6032 @ ~60,900 · TP 60,550 · SL 61,120 · call A (lower-high zone, Tier S #2 short at 60,835)
 - 23 Nov 01:13 Athens · PAPER gold SHORT 67 oz @ 3,566.74 · SL moved 3,580→3,573 · TP 3,557.3 (1.5R, ~$420 risk) · BTC paper short stopped earlier (~−$366)
 - 23 Nov 01:33 Athens · PAPER BTC SHORT 1.5843 @ 61,063 · TP 60,600 · SL 61,320 · first GOOD call of the price machine (BTC up-4h 34%, confident record 63%, +0.28%/call after fees)
+- 23 Nov 03:49 Athens · GMGN BUY Hedge (7S8k…pump) 0.052 SOL ($3.66) @ ~$0.0001297, mc ~$122K · break 03:23 above 0.000109, retest held 03:46 · holders clean (top10 15%, dev 0, insiders 0, snipers 0, phishing 2.9%, 1,442 holders), X + site · exits +25% / trail / −15% / 12 min
