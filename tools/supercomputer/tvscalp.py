@@ -14,7 +14,7 @@ MK = {"BTC": ("hl", "BTC", "CRYPTO:BTCUSD"), "ETH": ("hl", "ETH", "CRYPTO:ETHUSD
 def all_coins(n=20):
     m, ctx = get("https://api.hyperliquid.xyz/info", {"type": "metaAndAssetCtxs"})
     v = sorted(((float(c["dayNtlVlm"]), u["name"]) for u, c in zip(m["universe"], ctx) if not u.get("isDelisted")), reverse=True)
-    return [c for _, c in v if c.isalpha() and c.isupper() and c not in ("BTC", "ETH", "DOGE", "PAXG", "TRUMP")][:n]
+    return [c for _, c in v if c.isalpha() and c.isupper() and c not in ("BTC", "ETH", "DOGE", "PAXG", "TRUMP", "MON", "VVV", "LIT", "PUMP")][:n]
 JOURNAL = os.path.join(HERE, "..", "..", ".claude", "skills", "trading-why", "scalp-journal.jsonl")
 def get(u, body=None):
     for i in range(5):
