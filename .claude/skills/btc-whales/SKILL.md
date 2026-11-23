@@ -54,3 +54,13 @@ the record covers recent weeks, not 6 months. Everything below is what the API r
 GMGN's Smart / KOL / Monitor lists do not render in a background tab (0 rows read). The per-coin numbers DO (Insiders,
 Snipers, Dev, Top 10, Phishing on the token page) and memetrade.py checks them. Wallet-level meme whale tracking and X
 narrative need the GMGN tab in front or Grok (Alex: "we need Grok for that").
+
+## Alex's break-and-retest rule tested (retest6y.py, 6 years BTC 15m, 3,628 setups)
+- Mechanical version (12h range ≤ 3%, 15m close out, retest within 6h holds): before fees **+0.02R**, i.e. a coin flip with a
+  tiny edge. With taker fees (0.12% round trip) and a tight stop: −0.30R. The fee is the killer when the stop is tight.
+- Stop on the far side of the range (wide) + **limit orders (maker 0.04% round trip)**: −0.02R; in the **15:00–19:00 Athens
+  window +0.006R, 58% wins**. Breakeven, not a profit machine by itself.
+- So the rule is the entry FORM (it keeps every trade at a clear level with a clear stop), and the edge has to come from the
+  other checks on top: whale side, the price machine, the busy window. Use limit orders, not market, wherever possible.
+- paperloop.py trades exactly this on paper (break-retest + machine agreeing) and grades every call into
+  `.claude/skills/drifting/paper-calls.json` before anything goes to Kraken.
