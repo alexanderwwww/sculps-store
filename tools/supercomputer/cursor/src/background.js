@@ -93,6 +93,15 @@ chrome.runtime.onStartup.addListener(checkUpdate); chrome.runtime.onInstalled.ad
 
 // Hotkeys must be pressed from the page's own side: an event made in the extension's world reaches the page with keyCode 0,
 // and hotkey libraries (GMGN's Space + Q…) read keyCode. The content script asks; this runs the keys in the page (MAIN world).
+// Bring the asking tab to the front, the way a person clicks its tab (Alex 2026-11-23: "make the cursor travel everywhere so
+// you can change the tabs when I ask and show me trades, like a human would"). Activates the tab and focuses its window.
+chrome.runtime.onMessage.addListener((m, sender, reply) => {
+  if (!m || m.t !== "front" || !sender.tab) return;
+  chrome.tabs.update(sender.tab.id, { active: true })
+    .then(() => chrome.windows.update(sender.tab.windowId, { focused: true }))
+    .then(() => reply({ ok: true }), (e) => reply({ ok: false, error: String(e && e.message || e) }));
+  return true;
+});
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
   if (!m || m.t !== "mainKeys" || !sender.tab) return;
   chrome.scripting.executeScript({ target: { tabId: sender.tab.id, frameIds: [sender.frameId || 0] }, world: "MAIN", args: [m.keys, m.mods, m.hold || 80, !!m.into],

@@ -46,6 +46,7 @@ async function agentRun(c) {
   if (c.type === "query") { // read-only look at the page, so a new feature is built from evidence (rule 12)
     return { url: location.pathname, els: [...document.querySelectorAll(c.selector || "canvas")].slice(0, +c.max || 30).map((e) => { const r = e.getBoundingClientRect(); return { tag: e.tagName.toLowerCase(), id: e.id || null, cls: String(e.className || "").slice(0, 120), text: (e.innerText || e.textContent || "").replace(/\s+/g, " ").trim().slice(0, 160), rect: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)], src: e.getAttribute && (e.getAttribute("src") || null), sameOrigin: e.tagName === "IFRAME" ? (() => { try { return !!e.contentDocument; } catch { return false; } })() : undefined }; }) };
   }
+  if (c.type === "front") { const r = await new Promise((res) => { try { chrome.runtime.sendMessage({ t: "front" }, (x) => res(x || { ok: false })); } catch (e) { res({ ok: false, error: String(e) }); } }); return { front: !!r.ok, error: r.error }; }
   if (c.type === "hover") { const ok = window.__scHover ? await window.__scHover(String(c.label || "ready · not pressed").replace(/[<>&]/g, "")) : false; return { hovered: ok, ...agentDump() }; }
   if (c.type === "on") { if (window.__scOn) window.__scOn(); return { ok: true }; }
   if (c.type === "go") { const to = new URL(String(c.url || ""), location.href); if (to.host !== location.host) return { error: "go stays on Kraken" }; setTimeout(() => location.assign(to.href), 400); return { going: to.href }; }
