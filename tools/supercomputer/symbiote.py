@@ -118,6 +118,7 @@ def sweep():
         except Exception as e: log(f"gmgn line: {str(e)[:80]}")
     with lock:  # forget mints older than 6 h, keep memory bounded
         for m in [m for m, c in coins.items() if now - c["t"] > KEEP_S]: del coins[m]
+        for m in [m for m, t in flagged.items() if now - t > 3600]: del flagged[m]
         if len(coins) > MAX_COINS:
             for m in sorted(coins, key=lambda m: coins[m]["t"])[:len(coins) - MAX_COINS]: del coins[m]
         for m, c in coins.items():  # launch market cap in USD, from PumpPortal's SOL figure
@@ -198,7 +199,8 @@ def write_stats(asked, priced_now, calls, secs):
          "mayhem": sum(1 for c in pump if c["mayhem"]), "priced": len(priced), "priced_share": round(len(priced) / max(len(cs), 1), 3),
          "migrated": sum(1 for c in priced if c.get("dex") and c["dex"] != "pumpfun"), "non_sol_quote": sum(1 for c in priced if c.get("solq") is False),
          "moved_2x": mv(2), "moved_5x": mv(5), "moved_10x": mv(10), "reached_30k": sum(1 for c in priced if c["peak"] >= 30_000),
-         "rugged_80pct_off_peak": rug, "below_half_of_launch": dead,
+         "rugged_80pct_off_peak": rug, "rugged_90pct_off_peak": sum(1 for c in priced if c["peak"] and c["last"] is not None and c["last"] <= 0.1 * c["peak"]),
+         "below_half_of_launch": dead,
          "paper_all_coins": {"n": len(paper), "avg_return": round(sum(paper) / len(paper), 3) if paper else None,
                              "winners": sum(1 for r in paper if r > 0), "median": round(sorted(paper)[len(paper) // 2], 3) if paper else None},
          "pump_fun_launches": part(pump), "gmgn_trenches": part([c for c in cs if c["src"] == "gmgn"]),

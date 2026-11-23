@@ -1,62 +1,63 @@
 {
- "updated": "2026-11-23 04:37:38",
- "updated_utc": 1795408658,
+ "updated": "2026-11-23 04:39:59",
+ "updated_utc": 1795408799,
  "running_min": 1.1,
  "window": "last 6 hours of launches (rolling)",
  "since_start": {
-  "launches": 5,
+  "launches": 9,
   "ws_reconnects": 0,
   "gmgn_seen": 46,
   "flags": 0,
   "ds_calls": 4,
   "ds_errors": 0
  },
- "tracked": 51,
- "pump_launches": 5,
+ "tracked": 55,
+ "pump_launches": 9,
  "gmgn_coins": 46,
- "mayhem": 0,
- "priced": 42,
- "priced_share": 0.824,
- "migrated": 29,
- "non_sol_quote": 4,
+ "mayhem": 3,
+ "priced": 44,
+ "priced_share": 0.8,
+ "migrated": 28,
+ "non_sol_quote": 3,
  "moved_2x": 0,
  "moved_5x": 0,
  "moved_10x": 0,
- "reached_30k": 21,
+ "reached_30k": 20,
  "rugged_80pct_off_peak": 0,
- "below_half_of_launch": 0,
+ "rugged_90pct_off_peak": 0,
+ "below_half_of_launch": 1,
  "paper_all_coins": {
-  "n": 41,
-  "avg_return": 0.011,
-  "winners": 7,
+  "n": 43,
+  "avg_return": -0.007,
+  "winners": 10,
   "median": 0.0
  },
  "pump_fun_launches": {
-  "coins": 5,
-  "priced": 0,
+  "coins": 9,
+  "priced": 2,
   "moved_2x": 0,
   "moved_5x": 0,
   "reached_30k": 0,
   "rugged_80pct_off_peak": 0,
-  "paper_avg_return": null,
-  "paper_winners": 0
+  "paper_avg_return": -0.485,
+  "paper_winners": 1
  },
  "gmgn_trenches": {
   "coins": 46,
   "priced": 42,
   "moved_2x": 0,
   "moved_5x": 0,
-  "reached_30k": 21,
+  "reached_30k": 20,
   "rugged_80pct_off_peak": 0,
-  "paper_avg_return": 0.011,
-  "paper_winners": 7
+  "paper_avg_return": 0.016,
+  "paper_winners": 9
  },
  "flags_queued": 0,
  "last_sweep": {
-  "asked": 51,
+  "asked": 55,
   "priced": 45,
   "dexscreener_calls": 2,
-  "seconds": 3.4
+  "seconds": 3.7
  },
- "sol_usd": 71.18
+ "sol_usd": 71.24
 }

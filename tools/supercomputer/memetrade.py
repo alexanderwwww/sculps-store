@@ -63,7 +63,11 @@ for _ in range(6):  # the holder panel loads after the chart
     M = {k: metric(k) for k in ["Top 10", "DEV", "Holders", "Snipers", "Insiders", "Phishing"]}
     if M["Holders"] is not None and M["Top 10"] is not None: break
     time.sleep(4)
-_, P = price(); liq = (P.get("liquidity") or {}).get("usd", 0); age = (time.time() * 1000 - (P.get("pairCreatedAt") or 0)) / 60000
+_, P = price(); liq = (P.get("liquidity") or {}).get("usd", 0)
+# age from the OLDEST pair: a coin that migrated off pump.fun gets a fresh PumpSwap/Raydium pair and must not read as 'young' (23 Nov)
+_all = http("https://api.dexscreener.com/latest/dex/tokens/" + CA).get("pairs") or [P]
+_born = min([x.get("pairCreatedAt") for x in _all if x.get("pairCreatedAt")] or [P.get("pairCreatedAt") or 0])
+age = (time.time() * 1000 - _born) / 60000
 soc = ((P.get("info") or {}).get("socials") or []) + ((P.get("info") or {}).get("websites") or [])
 bad = [x for x, ok in [("top 10 > 30%", (M["Top 10"] or 99) <= 30), ("dev > 5%", (M["DEV"] or 0) <= 5), ("insiders > 10%", (M["Insiders"] or 0) <= 10),
        ("snipers > 10%", (M["Snipers"] or 0) <= 10), ("phishing > 5%", (M["Phishing"] or 0) <= 5), ("holders < 300", (M["Holders"] or 0) >= 300),
