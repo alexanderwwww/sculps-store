@@ -51,7 +51,7 @@ def on_launch(j):
 async def ws_loop():
     while True:
         try:
-            async with websockets.connect(WSS, ping_interval=20, ping_timeout=20, max_size=2 ** 20) as ws:
+            async with websockets.connect(WSS, ping_interval=None, close_timeout=5, max_size=2 ** 20) as ws:  # no pings: PumpPortal dropped a pinging client (23 Nov)
                 await ws.send(json.dumps({"method": "subscribeNewToken"}))
                 log("pumpportal: subscribed")
                 async for raw in ws:
@@ -182,6 +182,12 @@ def write_stats(asked, priced_now, calls, secs):
     pump = [c for c in cs if c["src"] == "pump"]
     def base(c): return c["mc0"] or c["mc1"]
     priced = [c for c in cs if c["mc1"] is not None]
+    def part(L):  # one block per source, so pump.fun launches are never mixed with the GMGN list
+        P = [c for c in L if c["mc1"] is not None]; r = [c["last"] / base(c) - 1 for c in P if base(c) and c["last"] is not None]
+        return {"coins": len(L), "priced": len(P), "moved_2x": sum(1 for c in P if base(c) and c["peak"] >= 2 * base(c)),
+                "moved_5x": sum(1 for c in P if base(c) and c["peak"] >= 5 * base(c)), "reached_30k": sum(1 for c in P if c["peak"] >= 30_000),
+                "rugged_80pct_off_peak": sum(1 for c in P if c["peak"] and c["last"] is not None and c["last"] <= 0.2 * c["peak"] and c["peak"] >= 1.2 * (base(c) or c["peak"])),
+                "paper_avg_return": round(sum(r) / len(r), 3) if r else None, "paper_winners": sum(1 for x in r if x > 0)}
     mv = lambda k: sum(1 for c in priced if base(c) and c["peak"] >= k * base(c))
     rug = sum(1 for c in priced if c["peak"] and c["last"] is not None and c["last"] <= 0.2 * c["peak"] and c["peak"] >= 1.2 * (base(c) or c["peak"]))
     dead = sum(1 for c in priced if c["last"] is not None and base(c) and c["last"] < 0.5 * base(c))
@@ -195,6 +201,7 @@ def write_stats(asked, priced_now, calls, secs):
          "rugged_80pct_off_peak": rug, "below_half_of_launch": dead,
          "paper_all_coins": {"n": len(paper), "avg_return": round(sum(paper) / len(paper), 3) if paper else None,
                              "winners": sum(1 for r in paper if r > 0), "median": round(sorted(paper)[len(paper) // 2], 3) if paper else None},
+         "pump_fun_launches": part(pump), "gmgn_trenches": part([c for c in cs if c["src"] == "gmgn"]),
          "flags_queued": cnt["flags"], "last_sweep": {"asked": asked, "priced": priced_now, "dexscreener_calls": calls, "seconds": round(secs, 1)}, "sol_usd": sol_usd[0]}
     try:
         os.makedirs(os.path.dirname(STATS), exist_ok=True); tmp = STATS + ".tmp"
