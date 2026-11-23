@@ -10,3 +10,4 @@
 - 2026-11-23 05:20 Athens · ETH: he added, 4949.89 -> 9029.63 (we hold ours)
 - 2026-11-23 05:21 Athens · BTC: he added, 106.544 -> 225.638 (we hold ours)
 - 2026-11-23 05:38 Athens · start, he holds ETH SHORT 30020.9 from 2002.03, BTC SHORT 294.36 from 64360.6
+- 2026-11-23 06:49 Athens · start, he holds ETH SHORT 30020.9 from 2002.03, BTC SHORT 294.36 from 64360.6
