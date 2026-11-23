@@ -83,3 +83,9 @@ Rule now in hlauto: it trades only "sure" signals (all three checks plus no whal
 
 ## 23 Nov: edge-lab (research + backtests, `.claude/skills/edge-lab/SKILL.md`)
 - Headline: busy hours 15-19 / 22-01 Athens are the only intraday crypto edge positive after fees in both halves in three tests (+0.08 to +0.10R); with maker entries +0.13R (n 258). The famous intraday papers, candle patterns, ICT, funding and cascade fades lost on crypto.
+
+## 23 Nov 16:00 Athens: Nasdaq break+retest long hit its target (+2R)
+- Why in: the 15m close broke above the 4h range at 25,788 and the retest held (nq15), with entry at 25,879.2, stop 25,784.7, target 26,067.0.
+- Result: target hit when Nasdaq ran from about 25,900 to 26,834 (+3.6%) in about 30 min before the US open. +187.8 pts = +2.0R. On the funded size (5 MNQ, $10/pt) that is about +$1,878.
+- Shown on TradingView as a drawn box only: the paper ticket failed because TradingView Paper Trading is not connected on the Windows laptop.
+- Lesson: the break + retest on the index caught the start of a news-sized move. The fixed target left most of it on the table (target 26,067 vs the high near 26,840). A trail after +1R would have kept more; test it in edge-lab before using it.
