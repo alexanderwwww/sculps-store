@@ -179,6 +179,10 @@ cut out and huge, spec chips, every fact written on the image.
    uses (a tab, an app, a worker, an account): know what it will do, test it where it cannot hurt him, and make sure nothing
    else running can collide with it. When something breaks: no "you're right, it was X's fault", no "I didn't notice".
    Fix it, prove it, and state the result in one line.
+   **Every test is a full simulation of the real job** (Alex, same day: "in your tests run always a simulation to see if you
+   can do it, or if the code is correct"): the whole flow, end to end, the way it runs on his machine (real browser, the real
+   line, the extension loaded, the other jobs running beside it), not pieces tested alone. Nothing ships until the simulation
+   has done the job start to finish.
 
 Every one of these cost him a build he had to open, find broken, and hand back. They
 are not style notes.
