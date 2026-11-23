@@ -49,3 +49,8 @@ An entry without a "why" backed by data is not allowed. A "why" that changes not
 ## 23 Nov 09:20 Athens: paperloop skipped minutes on Hyperliquid 429s
 - What: Hyperliquid answered 429 (too many requests) twice. Each one threw away the whole minute's grading and retest checks, so a retest candle could be missed.
 - Fix: hl() in paperloop.py now retries up to 5 times on a 429, the same way whalecopy.py does. Commit 94af6ba9, and paperloop was restarted on it.
+
+## 23 Nov 10:45 Athens: first self-run Hyperliquid trade, TRUMP long
+- Why in: TRUMP closed above its 12h range (0.8989), then the 10:45 15m candle came back to the line and closed green above it (break + retest). No whale was against it. Entry 0.90674, 295.1 TRUMP (about $267, 4.8x on $55.37).
+- Risk: stop 0.8877, so -$5.62 (10% of the account). Target 0.93828, so +$9.31. Both are on the exchange as trigger orders, checked through the API right after the fill.
+- Result: open. Fill in the outcome and its why when it closes.
