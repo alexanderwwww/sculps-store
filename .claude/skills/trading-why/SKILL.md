@@ -111,4 +111,6 @@ Rule now in hlauto: it trades only "sure" signals (all three checks plus no whal
 ## 23 Nov 22:00 Athens: Hyperliquid WLD long (first trade on the edge-lab rule, full size)
 - Why in: WLD broke above its 12h range at 0.23916 and the 22:00 15m candle retested and held. Busy window (22-01), no whale against it ($0), trend up, volume 1.8x.
 - Order: 1,547.7 WLD at 0.24059 (about $372, 10x = WLD's max, 70% of the $53 account as margin). TP 0.2478 (+3.0%, about +$11.1), SL 0.23484 (-2.4%, about -$8.9). Liquidation is at 0.2172, below the stop. Both triggers were checked live on the exchange.
-- Result: open. Fill in on close.
+- Result: STOPPED at 00:43 Athens at 0.2345 (the stop was 0.23484 and it filled 0.3% lower on the stop-market). -$9.43 plus $0.33 fees = -$9.76, about -18% of the account. Account now $43.37 USDC. The pop-up fired (screen-hold touched 00:44).
+- Why it lost: the breakout had no follow-through in the late window. The whole market was being shorted hard by the proven whales (BTC -225M, ETH -125M), and WLD has no whale position of its own, so the veto couldn't see that. Idea to grade (not a rule yet): veto alt longs when the proven whales are net short more than $100M on BTC. Log it in the journal and test it in edge-lab before using it.
+- Sizing note: at 70% margin x max leverage, one stop costs about 18% of the account. That is Alex's chosen size. Tell him the number in the morning report.

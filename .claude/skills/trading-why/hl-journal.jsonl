@@ -4,5 +4,5 @@
 {"t": 1795456807, "coin": "NEAR", "side": "long", "e": 3.0567, "stop": 2.9934000000000003, "tgt": 3.159, "whales": -6301633, "trend": true, "vol": 1.21, "busy": false, "sure": false, "fib_h": [6, 12, 24], "atr_pct": 91, "result": "stop"}
 {"t": 1795457726, "coin": "AAVE", "side": "long", "e": 98.99, "stop": 97.0935, "tgt": 101.87999999999998, "whales": -3915598, "trend": true, "vol": 1.18, "busy": false, "sure": false, "fib_h": [24], "atr_pct": 86, "result": "stop"}
 {"t": 1795458625, "coin": "XMR", "side": "long", "e": 508.55, "stop": 499.85, "tgt": 523.19, "whales": -483511, "trend": true, "vol": 0.84, "busy": false, "sure": false, "fib_h": [6], "atr_pct": 86, "result": "stop"}
-{"t": 1795458628, "coin": "TAO", "side": "long", "e": 193.86, "stop": 190.305, "tgt": 198.80999999999997, "whales": 0, "trend": true, "vol": 0.51, "busy": false, "sure": false, "fib_h": [6, 12, 24], "atr_pct": 86}
-{"t": 1795464028, "coin": "WLD", "side": "long", "e": 0.24018, "stop": 0.23484, "tgt": 0.24780000000000002, "whales": 0, "trend": true, "vol": 1.85, "busy": true, "sure": true, "fib_h": [24], "atr_pct": 80}
+{"t": 1795458628, "coin": "TAO", "side": "long", "e": 193.86, "stop": 190.305, "tgt": 198.80999999999997, "whales": 0, "trend": true, "vol": 0.51, "busy": false, "sure": false, "fib_h": [6, 12, 24], "atr_pct": 86, "result": "stop"}
+{"t": 1795464028, "coin": "WLD", "side": "long", "e": 0.24018, "stop": 0.23484, "tgt": 0.24780000000000002, "whales": 0, "trend": true, "vol": 1.85, "busy": true, "sure": true, "fib_h": [24], "atr_pct": 80, "result": "stop"}
