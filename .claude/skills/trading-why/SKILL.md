@@ -94,3 +94,8 @@ Rule now in hlauto: it trades only "sure" signals (all three checks plus no whal
 - 9:45 CRT: NQ closed 26,599 against a 4H high of 26,102, ES 7,212 against 7,142. Price never came back inside the range, so no call. CRT is a reversal setup, and on a +3% trend day it correctly stays out.
 - Hyperliquid: the rally (BTC 61k to 63k, SOL 72.7 to 76.8, ETH 1,732 to 1,798) never came back to retest, so break + retest had no entry. The one SOL long it saw at 15:30 was vetoed by whales ($33M short) and then hit its target. That's one whale veto that cost a winner; keep grading it in the journal before changing the veto.
 - Open question for edge-lab: on news-size trend days, a "break and go" entry (no retest) would have caught the move. Test it before it is ever used.
+
+## 23 Nov 17:00 Athens: inspector finds a missed 16:00 scan
+- hlauto started at 15:59:51 and a scan takes about 37 s, so it finished after 16:00. The wake-up timer then jumped to 16:15, and the 16:00 close was never scanned. Fix (d44789f2): if a close passes during a scan, scan again at once. retest() also now refuses an entry that is already past its target. Coin read errors are printed instead of swallowed.
+- Nothing was lost: the only 16:00 signal was a broken ZEC long (entry already past target, whales $20M against).
+- nq15 had stopped at its 4 h limit. It was restarted together with hlauto on the fixed code.
