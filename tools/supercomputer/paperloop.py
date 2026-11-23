@@ -35,6 +35,13 @@ def grade(calls):
 def board(calls):
     d = [c for c in calls if c.get("result")]; R = sum(c["R"] for c in d)
     return f"paper calls graded {len(d)}, open {len(calls) - len(d)}, wins {sum(1 for c in d if c['R'] > 0)}, total {R:+.1f}R" + (f", avg {R / len(d):+.2f}R" if d else "")
+def htf_ok(coin, side):  # Alex 24 Nov: never against the bigger trend. 4h AND daily close on our side of their 20-bar average.
+    now = int(time.time() * 1000)
+    for iv, back in (("4h", 6 * 86400000), ("1d", 40 * 86400000)):
+        try: cl = [float(x["c"]) for x in hl({"type": "candleSnapshot", "req": {"coin": coin, "interval": iv, "startTime": now - back, "endTime": now}})][-21:-1]
+        except Exception: return False
+        if len(cl) < 20 or (side == "long") != (cl[-1] > sum(cl) / len(cl)): return False
+    return True
 def retest(coin):
     """Alex's rule on live 15m candles: 12h range inside 3%, a 15m close outside it, then a retest of that edge that closes back
     on the break side. True only when the LAST closed candle is that retest close. Returns (side, entry, stop, target)."""
@@ -67,6 +74,7 @@ def tick():
         if not sig or (coin, sig[4]) in seen: continue
         seen.add((coin, sig[4]))  # each retest candle is judged once (polled every minute now)
         if sig[0] != c["side"] or abs(c["up4h"] - 0.5) < 0.12: print(time.strftime("%H:%M"), coin, "break-retest", sig[0], "but the machine does not agree, skipped", flush=True); continue
+        if not htf_ok(coin, c["side"]): print(time.strftime("%H:%M"), coin, c["side"], "against the 4h/daily trend, skipped (never-again 24 Nov)", flush=True); continue
         now = int(time.time() * 1000); K = hl({"type": "candleSnapshot", "req": {"coin": coin, "interval": "1h", "startTime": now - 20 * 3600000, "endTime": now}})
         tr = [max(float(k["h"]) - float(k["l"]), abs(float(k["h"]) - float(K[i - 1]["c"])), abs(float(k["l"]) - float(K[i - 1]["c"]))) for i, k in enumerate(K) if i]
         atr = sum(tr[-14:]) / len(tr[-14:]); e = float(hl({"type": "allMids"})[coin]); s = 1 if c["side"] == "long" else -1

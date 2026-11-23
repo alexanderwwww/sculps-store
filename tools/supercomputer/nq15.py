@@ -22,6 +22,16 @@ def tvpx():
     last = LIVE[max(LIVE)][3] if LIVE and time.time() - max(LIVE) < 1800 else None  # only against a fresh bar (reopen gaps are real)
     if last and abs(p / last - 1) > 0.01: print("tvpx: rejected", p, "vs last", last, flush=True); return None  # a 1% jump in 20 s is a misread
     return round(p, 1)
+def nq_htf_ok(side):  # 4h AND daily close of NQ futures on the trade's side of their 20-bar average
+    def closes(iv, rng):
+        j = json.load(urllib.request.urlopen(urllib.request.Request(f"https://query1.finance.yahoo.com/v8/finance/chart/NQ=F?interval={iv}&range={rng}", headers={"user-agent": "Mozilla/5.0"}), timeout=20))["chart"]["result"][0]
+        return [c for c in j["indicators"]["quote"][0]["close"] if c is not None]
+    try:
+        h = closes("1h", "30d"); h4 = [h[i + 3] for i in range(0, len(h) - 3, 4)]; d = closes("1d", "3mo")
+    except Exception: return False
+    for cl in (h4[-21:-1], d[-21:-1]):
+        if len(cl) < 20 or (side == "long") != (cl[-1] > sum(cl) / len(cl)): return False
+    return True
 L0 = open("/tmp/tv.lock", "w"); fcntl.flock(L0, fcntl.LOCK_EX)
 line({"type": "go", "host": H, "url": "/chart/GBourfmU/?symbol=OANDA%3ANAS100USD&interval=15"}); time.sleep(14); line({"type": "front", "host": H}); L0.close()
 # Yahoo's NQ feed goes stale for long stretches (23 Nov 05:00-06:55 Athens it returned the same bar), so the live candles are
@@ -74,6 +84,7 @@ while time.time() - t0 < 4 * 3600:
             # target 4.8 points away and the stop 199 below (0.02R). Skip when the price already ran most of the way, or past a side.
             if s * (p - stop) <= 0 or s * (tgt - p) < 0.5 * s * (p - stop):
                 print(f"  skip: price {p} already ran toward the target ({s * (tgt - p):.1f} left vs {s * (p - stop):.1f} risk)", flush=True); done = ts; raise StopIteration
+            if not nq_htf_ok(side): print(f"  skip: {side} is against the NQ 4h/daily trend (never-again 24 Nov)", flush=True); done = ts; raise StopIteration
             r = subprocess.run([sys.executable, "/home/user/sculps-store/tools/supercomputer/papertrade.py", "OANDA:NAS100USD", side, "5", f"{tgt:.1f}", f"{stop:.1f}"], capture_output=True, text=True, timeout=300)
             print(r.stdout[-300:], r.stderr[-200:], flush=True); done = ts
             open("/home/user/sculps-store/.claude/skills/crt-945/nq-paper.log", "a").write(f"{time.strftime('%Y-%m-%d %H:%M')} UTC {side} TV {p} stop {stop:.1f} target {tgt:.1f} -> {'placed' if 'placed' in r.stdout else 'NOT placed'}\n")
