@@ -103,3 +103,7 @@ Rule now in hlauto: it trades only "sure" signals (all three checks plus no whal
 ## 23 Nov 17:20 Athens: the whales covered into the rally
 - Proven directional whales' net shorts, 14:20 to 17:20 Athens: ETH -79M to -15M, SOL -33M to -10M, BTC -203M to -160M, HYPE -66M to -47M. They bought back into the +3% rally, a short squeeze. Since 11:20 ETH has gone from -124M to -15M.
 - Effect on our rules: fewer whale vetoes on longs now (SOL and ETH are under or near the $1M veto line soon). Kraken still needs whales WITH us at $5M or more, and none are long.
+
+## 23 Nov 20:20 Athens: the whales reloaded their shorts after the rally
+- Net shorts of the proven directional whales, 17:20 to 20:20: ETH -15M to -132M, BTC -160M to -209M, SOL -10M to -29M, HYPE -47M to -53M. They covered into the squeeze and then shorted the top again, harder than in the morning.
+- Effect: hlauto's whale veto blocks every alt long (NEAR, AAVE, ETH and BNB were all skipped this evening). A short break + retest is what our rules would take now.
