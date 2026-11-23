@@ -23,6 +23,9 @@ hist = {}  # ca -> [(t, mc)]
 t0 = time.time(); went = 0
 while time.time() - t0 < max_min * 60:
     try:
+        import os
+        LOCK = "/tmp/gmgn-trade.lock"  # memetrade.py holds the GMGN tab while it trades: never navigate it away (23 Nov 2026, Hedge)
+        if os.path.exists(LOCK) and time.time() - os.path.getmtime(LOCK) < 3600: time.sleep(30); continue
         if time.time() - went > 600: line({"type": "go", "url": "/?chain=sol"}); went = time.time(); time.sleep(15)
         cas = []
         for e in line({"type": "query", "selector": 'a[href*="/sol/token/"]', "max": 120}).get("els", []):

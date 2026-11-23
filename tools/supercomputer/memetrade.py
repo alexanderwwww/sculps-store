@@ -26,10 +26,20 @@ def find(pred):
         t = (e.get("text") or "").strip()
         if pred(t, e["rect"]): return e
 def click(e):
-    x, y, w, h = e["rect"]; r = line({"type": "click", "point": [x + w // 2, y + h // 2], "expect": (e.get("text") or "").strip()})
-    if not r.get("clicked"): raise SystemExit(f"click failed on {e.get('text')!r}: {r.get('error')}")
-    time.sleep(1.2)
-def tab(name): click(find(lambda t, r: t == name and 80 <= r[2] <= 110))
+    # Buy/Sell buttons carry the live $ value ("Sell 0.063 ($4.42)"), which changes every tick: retry at once with the text
+    # the page just showed (23 Nov 2026: the first take-profit missed its Sell click this way).
+    x, y, w, h = e["rect"]; exp = (e.get("text") or "").strip()
+    for _ in range(8):
+        r = line({"type": "click", "point": [x + w // 2, y + h // 2], "expect": exp})
+        if r.get("clicked"): time.sleep(1.2); return
+        exp = ((r.get("found") or {}).get("text") or exp).strip()
+    raise SystemExit(f"click failed on {e.get('text')!r}: {r.get('error')}")
+def tab(name):
+    for _ in range(6):  # the panel can still be loading
+        e = find(lambda t, r: t == name and 80 <= r[2] <= 110)
+        if e: return click(e)
+        time.sleep(3)
+    raise SystemExit(f"no {name} tab on the page")
 def price():
     p = http("https://api.dexscreener.com/latest/dex/tokens/" + CA).get("pairs") or []
     p = max(p, key=lambda x: (x.get("liquidity") or {}).get("usd", 0)); return float(p["priceUsd"]), p
@@ -38,6 +48,8 @@ def holding():
     e = find(lambda t, r: ty + 25 <= r[1] <= ty + 50 and r[0] > 1560 and r[2] < 120 and t[:1].isdigit())
     t = (e.get("text") or "0").split()[0] if e else "0"; m = {"K": 1e3, "M": 1e6, "B": 1e9}
     return float(t[:-1]) * m[t[-1]] if t[-1] in m else float(t.replace(",", "") or 0)
+import atexit, os
+open("/tmp/gmgn-trade.lock", "w").write(CA); atexit.register(lambda: os.path.exists("/tmp/gmgn-trade.lock") and os.remove("/tmp/gmgn-trade.lock"))
 line({"type": "go", "url": f"/sol/token/{CA}"}); time.sleep(12)
 # Research gate (Alex: "don't trade rugs … only enter on valid research and narrative"). The narrative is judged before this runs;
 # here the coin's own numbers must be clean or nothing is bought.
