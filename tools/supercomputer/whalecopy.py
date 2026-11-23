@@ -46,6 +46,7 @@ def his():
             else: out[q["coin"]] = (sz, e)
     return {c: v for c, v in out.items() if v[0] != 0}
 def ours():
+    import fcntl; L = open("/tmp/tv.lock", "w"); fcntl.flock(L, fcntl.LOCK_EX)
     rows = line({"type": "read", "selector": "tbody"}, 25).get("text", "").split("\n")
     # the table puts the symbol on its own line, so a symbol anywhere in the positions table = we hold it (05:04 restart
     # copied all three again because it looked for "Short" on the same line)
@@ -56,6 +57,7 @@ def open_copy(coin, side):
     r = subprocess.run([sys.executable, os.path.join(HERE, "papertrade.py"), TV[coin], side, "5", str(tp), str(sl)], capture_output=True, text=True, timeout=170)
     note(f"COPY {coin} {side.upper()} at ~{e} (tp {tp}, sl {sl}) -> " + ("paper placed" if "placed" in r.stdout else "paper NOT placed " + r.stdout[-120:]))
 def close_copy(coin, why):
+    import fcntl; L = open("/tmp/tv.lock", "w"); fcntl.flock(L, fcntl.LOCK_EX)
     rows = line({"type": "read", "selector": "tbody"}, 25).get("text", "").split("\n"); rows = [r for r in rows if r.strip()]
     idx = next((i for i, r in enumerate(rows) if TV[coin] in r), None)
     if idx is None: note(f"{coin}: he {why}, ours already closed"); return

@@ -15,6 +15,10 @@ def line(cmd, wait=20):
     return {"error": "no answer"}
 def vals(): return [e.get("value") for e in line({"type": "query", "selector": "input[inputmode=decimal]", "max": 8}).get("els", [])]
 def button(): return line({"type": "read", "selector": "[data-name=place-and-modify-button]"}).get("text", "")
+# ONE job on the TradingView tab at a time (23 Nov 2026, 06:52: the whale copier's BTC ticket was filled while another job had
+# switched the chart to Nasdaq, so BTC's stop and target sat on a NAS100 ticket). Every TV job takes /tmp/tv.lock first.
+import fcntl
+LOCK = open("/tmp/tv.lock", "w"); fcntl.flock(LOCK, fcntl.LOCK_EX)
 line({"type": "go", "url": "/chart/GBourfmU/?symbol=" + urllib.parse.quote(SYM, safe="")}); time.sleep(14)
 line({"type": "front"})  # TradingView comes to the front for every paper trade, so Alex sees it (build 853+)
 if not button(): line({"type": "click", "text": "Trade"}); time.sleep(3)
@@ -36,7 +40,7 @@ dp = max(len(str(TP).split(".")[-1]) if "." in str(TP) else 0, 2)
 line({"type": "fill", "selector": "input[inputmode=decimal]:not([aria-label])", "value": str(TP)})
 line({"type": "fill", "selector": "div:has(input[role=switch]):has(input[inputmode=decimal]) ~ div:has(input[role=switch]):has(input[inputmode=decimal]) input[inputmode=decimal]", "value": str(SL)})
 v = vals(); b = button()
-ok = len(v) >= 3 and abs(float(v[1]) - TP) < 1e-6 * max(1, TP) + 1e-9 and abs(float(v[2]) - SL) < 1e-6 * max(1, SL) + 1e-9 and b.startswith("Sell" if SIDE == "short" else "Buy")
+ok = SYM.split(":")[-1] in b and len(v) >= 3 and abs(float(v[1]) - TP) < 1e-6 * max(1, TP) + 1e-9 and abs(float(v[2]) - SL) < 1e-6 * max(1, SL) + 1e-9 and b.startswith("Sell" if SIDE == "short" else "Buy")
 print("ticket", v, b.replace("\n", " "))
 if not ok: sys.exit("ticket not right, nothing placed")
 line({"type": "click", "selector": "[data-name=place-and-modify-button]"}); time.sleep(4)
