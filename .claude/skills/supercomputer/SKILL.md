@@ -95,3 +95,6 @@ description: supercomputer — Alex's eyes-only trading assistant: a Chrome exte
 - Every trading tab has a dark box with the balance, the P&L, the running trade P&L, WHY (the setup), and a NEXT CHECK countdown to the 15m close. The labels are green, never purple.
 - Money pop-up (pnlfeed.py `popup`, `watch`): a full-width dark band with the Pricedown font (Typodermic's free font, the classic game-money look). Green `+$x` PAID with a cash sound on a win, red `-$x` STOPPED OUT on a loss, white "LONG ETH / TRADE ON" when a trade opens. The font is loaded into the page as bytes (fonts/pricedown.otf, gitignored, re-downloaded from dafont if missing).
 - rotator.py brings the next tab up every 20 s. A trade or a pop-up holds the screen for 3 minutes (/tmp/screen-hold).
+
+## TradingView look (24 Nov 2026, Alex: "make my chart appear like setuprush")
+Chart overrides through TradingViewApi.activeChart().applyOverrides: background #d9d6cf, up candles #ffffff and down candles #141414 with #141414 borders and wicks, light grid. Studies: "Moving Average" 20 (createStudy rejects "Moving Average Exponential" and "EMA" here) and "Relative Strength Index" 14.
