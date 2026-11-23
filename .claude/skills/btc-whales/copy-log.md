@@ -16,3 +16,4 @@
 - 2026-11-23 06:52 Athens · COPY BTC SHORT at ~61150.5 (tp 59927.0, sl 62068.0) -> paper NOT placed ticket ['5.00', '59927.0', '62068.0'] Sell 8.9 NAS100USD MARKET
 NOT SEEN in positions 
 
+- 2026-11-23 06:55 Athens · start, he holds ETH SHORT 30020.9 from 2002.03, BTC SHORT 294.36 from 64360.6
