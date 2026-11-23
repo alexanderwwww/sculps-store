@@ -90,7 +90,9 @@ while time.time() - t0 < HRS * 3600:
             sma = sum(x[4] for x in K[-96:]) / len(K[-96:]); trend = (e > sma) if side == "long" else (e < sma)
             vol = sum(x[5] for x in K[-4:]) / 4 / max(1e-9, sum(x[5] for x in K[-96:]) / len(K[-96:])); push = vol >= 1.3
             hr = dt.datetime.now(ZoneInfo("Europe/Athens")).hour; busy = 15 <= hr < 19 or hr >= 22 or hr < 1
-            sure = agree and trend and push and busy
+            # edge-lab (23 Nov, 3 tests, both halves of the data): busy hours carry the edge; trend and volume lost out-of-sample in
+            # 2 of 3 tests, so they are logged in the journal but no longer block a trade.
+            sure = agree and busy
             # Fibonacci on several scales (Alex 23 Nov): is the entry inside the 0.5-0.786 pullback of the last 6h / 12h / 24h swing?
             # Logged with every signal; it becomes a filter only once the graded journal / edge-lab proves it.
             fibz = []
