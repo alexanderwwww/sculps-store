@@ -45,6 +45,8 @@ while time.time() - t0 < HRS * 3600:
         net = whales()
         for coin in top_coins():
             if coin not in META: continue
+            # a TP or SL left from an earlier trade on this coin would cut a new one (they are separate orders, 23 Nov inspector)
+            if coin in {o["coin"] for o in info({"type": "frontendOpenOrders", "user": ADDR})}: continue
             try: sig = retest(hlbars(coin))
             except Exception: continue
             if not sig: continue

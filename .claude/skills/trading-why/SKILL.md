@@ -54,3 +54,7 @@ An entry without a "why" backed by data is not allowed. A "why" that changes not
 - Why in: TRUMP closed above its 12h range (0.8989), then the 10:45 15m candle came back to the line and closed green above it (break + retest). No whale was against it. Entry 0.90674, 295.1 TRUMP (about $267, 4.8x on $55.37).
 - Risk: stop 0.8877, so -$5.62 (10% of the account). Target 0.93828, so +$9.31. Both are on the exchange as trigger orders, checked through the API right after the fill.
 - Result: open. Fill in the outcome and its why when it closes.
+
+## 23 Nov 10:58 Athens: inspector findings
+- pnlfeed: the TradingView pop-up and box update had no error handling. One line() hiccup would have killed the feeder and frozen the TV boxes. Fixed in 518a0a9a; the feeder was restarted on it.
+- hlauto: the TP and SL go in as two separate orders. When one fires, the other can stay open and later cut a new trade on the same coin. hlauto now skips any coin that still has an open order. The running copy picks this up at its next restart, which happens once TRUMP closes, so it cannot break the open trade.
