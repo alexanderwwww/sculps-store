@@ -2,6 +2,8 @@
 name: aquarius-trader
 description: The one skill that runs Aquarius's trading: whale following, market reading, Fibonacci setups, Time Machine replay, the trader-* skills, the Council and the risk limits, as one always-hunting loop that never sits idle. Use whenever the work touches how Aquarius picks, sizes, takes or learns from a trade.
 ---
+
+> **Superseded on trading rules by `.claude/skills/reborn/SKILL.md` (24 Nov 2026).** Where this file disagrees with reborn, reborn wins.
 # aquarius-trader (Alex, 2026-11-16: "one skill to manage all of them, but never stuck without trades, always slurping opportunities")
 
 ## RULEBOOK v2 (2026-11-18). Alex: "remake clean rules because your old rules suck... you and Grok together."

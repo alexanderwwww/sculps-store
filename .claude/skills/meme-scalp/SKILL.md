@@ -2,6 +2,8 @@
 name: meme-scalp
 description: GMGN memecoin scalping, tested — which entry and exit rules survive the ~5% round-trip cost (GMGN fee, token tax, priority, slippage), the one rule allowed live, sizing, and the scanner. Load before any GMGN/meme trade, when Alex says memes, GMGN, scalp a coin, or "small profit every time".
 ---
+
+> **Superseded on trading rules by `.claude/skills/reborn/SKILL.md` (24 Nov 2026).** Where this file disagrees with reborn, reborn wins.
 # Meme scalping (Alex 2026-11-22: "find strategy and rules so you can win small profit every time")
 
 ## The test (backtest.py here: 25 hot Solana pools from GeckoTerminal, 5m candles ~3 days, 5% round-trip cost)

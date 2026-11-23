@@ -2,6 +2,8 @@
 name: trader-master
 description: The master trader — runs the 11 installed day-trader skills in the right order as one pipeline (scan -> news -> entry -> exit -> Time Machine -> budget -> risk -> alerts -> broker), with Alex's own rules on top. Use when Alex says "trade", "find me a trade", "day trade", "master trader", "run the pipeline", "what should I buy today", "time machine", or anything about US stocks/day trading. For Solana memecoins use Ultra (tools/autotrader), not this.
 ---
+
+> **Superseded on trading rules by `.claude/skills/reborn/SKILL.md` (24 Nov 2026).** Where this file disagrees with reborn, reborn wins.
 # trader-master (installed 2026-11-14, Alex: "install this as well and make the master one as a skill… the time machine is good")
 
 Source: github.com/Jakeschincariol/day-trader-skill (MIT), copied into .claude/skills/trader-* after reading the code (only free public data: Yahoo, Nasdaq Trader, SEC EDGAR, House Clerk) and running its 315 tests (all passed). Each step's own SKILL.md is the reference; this file is the order and the law.

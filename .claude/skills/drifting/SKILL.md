@@ -2,6 +2,8 @@
 name: drifting
 description: Alex's crypto trading style ("drifting"), copied from the whale he named Ninja (Hyperliquid 0x1f250df59a777d61cb8bd043c12970f3afe4f925). Load whenever the work touches how Alex trades crypto, where to short, Ninja, whale signals on the widget, or "drifting".
 ---
+
+> **Superseded on trading rules by `.claude/skills/reborn/SKILL.md` (24 Nov 2026).** Where this file disagrees with reborn, reborn wins.
 # drifting (Alex, 2026-11-22: "this is exactly my trading style … lock in that style")
 
 Ninja = Hyperliquid wallet 0x1f250df59a777d61cb8bd043c12970f3afe4f925 (~$6M account, 40x cross, BTC only, short-biased).
