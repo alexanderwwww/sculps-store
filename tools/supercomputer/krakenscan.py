@@ -31,6 +31,16 @@ def retest(K):
                     return ("long" if s > 0 else "short", x[4], edge - s * 0.5 * (hi - lo), edge + s * (hi - lo), hi, lo)
                 break
     return None
+def htf_ok(sym, side):
+    now = int(time.time())
+    for tf, back in (("4h", 30 * 4 * 3600), ("1d", 40 * 86400)):
+        try: c = get(f"https://futures.kraken.com/api/charts/v1/trade/{sym}/{tf}?from={now - back}")["candles"]
+        except Exception: return False
+        cl = [float(x["close"]) for x in c][-21:-1]
+        if len(cl) < 20: return False
+        avg = sum(cl) / len(cl)
+        if (side == "long") != (cl[-1] > avg): return False
+    return True
 def whales():
     f = os.path.join(TIERS, "tiers.json")
     if not os.path.exists(f) or time.time() - os.path.getmtime(f) > 3600: subprocess.run([sys.executable, "tiers.py"], cwd=TIERS, capture_output=True, timeout=300)
@@ -49,6 +59,9 @@ while time.time() - t0 < HOURS * 3600:
             if not sig: continue
             side, e, stop, tgt, hi, lo = sig; wn = net.get(coin, 0) if coin else 0
             agree = (wn > 0) == (side == "long") and abs(wn) >= 5e6
+            # Alex 24 Nov after the WLD stop: "you traded long when it was trending down". Never against the bigger trend:
+            # the 4h and the daily close must both sit on the trade's side of their 20-bar average.
+            agree = agree and htf_ok(sym, side)
             print(time.strftime("%H:%M"), f"{sym} break-retest {side} at {e} (range {lo}-{hi}); proven whales net ${wn / 1e6:+.1f}M", "AGREE" if agree else "do not agree, skip", flush=True)
             if agree:
                 print(json.dumps({"sym": sym, "side": side, "entry": e, "stop": round(stop, 6), "target": round(tgt, 6), "whales": round(wn)})); sys.exit(0)

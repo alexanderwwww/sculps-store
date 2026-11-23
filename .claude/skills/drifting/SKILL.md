@@ -163,3 +163,7 @@ one that proves itself long term (and on Kraken Prop only as side information, n
 
 ## Hyperliquid is Alex's (24 Nov 2026 01:00: "I'll trade there, don't trade")
 - hlauto.py is OFF. No Hyperliquid order of any kind from the agent until Alex says so in his own words. Watching, reading and the P&L box are fine.
+
+## Never against the bigger trend (Alex, 24 Nov 2026 01:05, furious after the WLD long: "you traded long when it was trending down… not even a 5-year-old would do that")
+- What went wrong: the WLD long read only the 15m break and the 24h average. The bigger picture was down: the whole market was being sold and the whales were shorting $225M BTC. One timeframe was read as the whole chart.
+- Rule for every bot (Kraken in krakenscan.py now, and any future Hyperliquid or paper bot): a long needs the 4h AND the daily close above their 20-bar average; a short needs both below. On top of that come the whale and market checks. If the timeframes disagree, there is no trade.
