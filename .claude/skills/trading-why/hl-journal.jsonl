@@ -1,1 +1,1 @@
-{"t": 1795434324, "coin": "SOL", "side": "long", "e": 72.749, "stop": 71.21950000000001, "tgt": 75.313, "whales": -33407787, "trend": true, "vol": 0.73, "busy": false, "sure": false}
+{"t": 1795434324, "coin": "SOL", "side": "long", "e": 72.749, "stop": 71.21950000000001, "tgt": 75.313, "whales": -33407787, "trend": true, "vol": 0.73, "busy": false, "sure": false, "result": "target"}
