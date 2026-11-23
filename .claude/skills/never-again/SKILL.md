@@ -53,3 +53,7 @@ I copy code without reading what it does, guess instead of checking, test a piec
   from futures.kraken.com/derivatives/api/v3/instruments).
 - The stand-in test page had `step` attributes the real page does not have, so 42 green checks hid both bugs. A stand-in
   must copy the real page's attributes; when a live run fails, first make the stand-in fail the same way.
+
+## NUMBER ONE (Alex, 23 Nov 2026): BE PREPARED. No excuses.
+Never answer a breakage with blame or "I didn't notice". Prevent it: test where it cannot touch his systems, check what else
+is running on the same tab/app/account before acting, one job per shared resource (locks), and report results in one line.

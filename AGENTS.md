@@ -173,6 +173,13 @@ cut out and huge, spec chips, every fact written on the image.
 
 ## 3. The rules that were paid for in broken builds
 
+0. **RULE NUMBER ONE, above every other rule: BE PREPARED. No excuses, no blame stories.** (Alex, 2026-11-23, after a test
+   froze his TradingView tab: "I care about doing the work good and building sharp apps … never say that again, just be
+   prepared, that's what I'm asking. Save it as your number one rule on everything.") Before anything touches a system he
+   uses (a tab, an app, a worker, an account): know what it will do, test it where it cannot hurt him, and make sure nothing
+   else running can collide with it. When something breaks: no "you're right, it was X's fault", no "I didn't notice".
+   Fix it, prove it, and state the result in one line.
+
 Every one of these cost him a build he had to open, find broken, and hand back. They
 are not style notes.
 
