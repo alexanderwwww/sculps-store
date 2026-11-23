@@ -70,8 +70,13 @@ while time.time() - t0 < 4 * 3600:
                 stop = (hi if s < 0 else lo) + off; tgt = (lo if s < 0 else hi) + off
             else: off = off; stop = edge - s * 0.5 * (hi - lo) + off; tgt = edge + s * (hi - lo) + off
             side = "long" if s > 0 else "short"; print(f"BREAK+RETEST {side}: NQ edge {edge}, TV price {p}, stop {stop:.1f}, target {tgt:.1f}", flush=True)
+            # stop/target come from the range edge, the entry is the live price: 23 Nov 09:16 it tried a long at 26040.7 with the
+            # target 4.8 points away and the stop 199 below (0.02R). Skip when the price already ran most of the way, or past a side.
+            if s * (p - stop) <= 0 or s * (tgt - p) < 0.5 * s * (p - stop):
+                print(f"  skip: price {p} already ran toward the target ({s * (tgt - p):.1f} left vs {s * (p - stop):.1f} risk)", flush=True); done = ts; raise StopIteration
             r = subprocess.run([sys.executable, "/home/user/sculps-store/tools/supercomputer/papertrade.py", "OANDA:NAS100USD", side, "5", f"{tgt:.1f}", f"{stop:.1f}"], capture_output=True, text=True, timeout=300)
             print(r.stdout[-300:], r.stderr[-200:], flush=True); done = ts
             open("/home/user/sculps-store/.claude/skills/crt-945/nq-paper.log", "a").write(f"{time.strftime('%Y-%m-%d %H:%M')} UTC {side} TV {p} stop {stop:.1f} target {tgt:.1f} -> {'placed' if 'placed' in r.stdout else 'NOT placed'}\n")
+      except StopIteration: pass  # skipped on purpose above, already logged
       except Exception as e: print("order step failed, loop goes on:", str(e)[:150], flush=True); done = sig[4]
     time.sleep(20)
