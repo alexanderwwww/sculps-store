@@ -8,3 +8,4 @@
 - 2026-11-23 05:08 Athens · COPY ETH SHORT at ~1713.75 (tp 1679.0, sl 1739.0) -> paper placed
 - 2026-11-23 05:09 Athens · COPY SOL SHORT at ~70.6495 (tp 69.24, sl 71.71) -> paper placed
 - 2026-11-23 05:20 Athens · ETH: he added, 4949.89 -> 9029.63 (we hold ours)
+- 2026-11-23 05:21 Athens · BTC: he added, 106.544 -> 225.638 (we hold ours)
