@@ -124,3 +124,14 @@ need to collect on all these waves" … "only way to gain".
 - **Kraken, 23 Nov ~02:00 Athens (Alex: "I opened Kraken, but this is only for safe trades. If you are not 100% sure that it is going there, do not trade. If you make profit and you feel uncertainty, you can go out. Whenever you trade, full size and full leverage. That is why it is serious."):** Kraken orders only on a call where every check agrees (level, confirming candle, whale side, the price machine GOOD on the same side, the busy window). Size = the biggest the stop allows above the $4,850 death line (the guard refuses anything bigger). In profit and the picture turns unclear: close and keep the money. No apologies, results.
 - **Goal, 23 Nov ~02:20 Athens (Alex): Kraken equity $5,600.** Any Kraken market, only sure setups, take profit. Memes: trade them FAST, pump-and-dump coins, never hold; in and out on the move.
 - **Focus, 23 Nov ~02:50 Athens (Alex): "Trading is only what you are gonna do. Anything else we do, do not care about it. If it is something, I am gonna let you know."** Only trading until he says otherwise. Memes: always research meme whales, insiders and X/internet narrative before a buy.
+
+## THE ENTRY RULE, everywhere (Alex, 23 Nov 2026, ~03:00 Athens)
+> "You always wait for the price to break out of the highest and lowest point. Then it breaks out. Then it makes a retest.
+> Then you can enter. It is a rule, only trade like that. Besides the 9:45 candle, who has a unique strategy. That applies to
+> all trades or phases, both day trading, stable coins, meme coins."
+1. Mark the range: the highest high and lowest low of the consolidation.
+2. Wait for a candle to CLOSE outside it (the break).
+3. Wait for price to come back to that edge (the retest) and hold: a candle closes back in the break's direction.
+4. Enter there. Stop just beyond the retest; target about the range height (6y data: real breaks run ~2%).
+No break + retest = no trade. Only exception: the 9:45 candle setup (crt-945). Whales: tier them on long-term results; copy only
+one that proves itself long term (and on Kraken Prop only as side information, never copied signals).
