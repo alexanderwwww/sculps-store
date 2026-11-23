@@ -57,3 +57,8 @@ I copy code without reading what it does, guess instead of checking, test a piec
 ## NUMBER ONE (Alex, 23 Nov 2026): BE PREPARED. No excuses.
 Never answer a breakage with blame or "I didn't notice". Prevent it: test where it cannot touch his systems, check what else
 is running on the same tab/app/account before acting, one job per shared resource (locks), and report results in one line.
+
+## Never trade one timeframe (24 Nov 2026, the WLD long, -$9.76, Alex: "you traded long when it was trending down, not even a 5-year-old would do that")
+- Wrong: the bot read the 15m break and the 24h average and bought a bounce inside a daily downtrend while the whales shorted the market.
+- Rule: before ANY entry, read the 4h and the daily. Both must point the trade's way, or there is no trade. Tested: with the trend, 61% win and +0.32R; against it, 37% and -0.21R (edge-lab).
+- And: a rule change that removes a filter (on 23 Nov the trend check was dropped from hlauto) must be re-tested with the bigger timeframe in place before it goes live.

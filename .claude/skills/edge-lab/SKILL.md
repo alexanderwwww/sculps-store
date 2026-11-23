@@ -170,3 +170,13 @@ migration + 0.7× hold, bundle/first-20, authorities, Jupiter sell quote) only o
 `python3 tools/supercomputer/edgetests/majors.py [--rules 1,1x,2,3,4,5,7]` · `candles.py` · `index.py` · `machine.py [--only 1,2,3,4,5,6]` ·
 `library_ideas.py [--only 1,2,4,5]` (2 runs both the A regime gate and the A exits).
 Rerun monthly: the 15m window is only 52 days, and every "thin" verdict above changes with more data.
+
+## The bigger-trend rule (24 Nov 2026, after the WLD long against the daily downtrend)
+Test: tools/supercomputer/edgetests/mtf_trend.py. Hyperliquid top-25 perps, 15m break + retest in the busy hours, 3 weeks, fees in, graded on whether target or stop came first.
+| version | trades | win | avg R | first 2/3 | last 1/3 |
+|---|---|---|---|---|---|
+| busy hours, no trend check | 214 | 49% | +0.05 | +0.06 | +0.02 |
+| **busy + 4h AND daily close on our side of their 20-bar average** | **105** | **61%** | **+0.32** | **+0.31** | **+0.34** |
+| busy + against the 4h or daily (the WLD trade) | 109 | 37% | -0.21 | -0.10 | -0.42 |
+| busy + 4h/daily + BTC daily with us | 103 | 60% | +0.31 | +0.31 | +0.30 |
+PROVEN: trading with the 4h and daily trend is the biggest single improvement found so far, six times the edge. Trading against it loses. This is now required in every bot (krakenscan.py enforces it), and in any Hyperliquid bot if Alex ever turns one back on.
