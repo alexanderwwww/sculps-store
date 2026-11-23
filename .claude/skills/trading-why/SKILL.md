@@ -45,3 +45,7 @@ An entry without a "why" backed by data is not allowed. A "why" that changes not
 - What: pnlfeed.py took /tmp/tv.lock to draw the TradingView widget, but a later edit put `L.close()` behind a `#` comment. The lock was never released; the next loop blocked on its own lock, and nq15.py (same lock) stopped reading prices from 07:45.
 - Why: an edit appended a comment to the end of a line that still had code after it.
 - Rule: any line that takes tv.lock releases it on the same line or in a `finally`. After every edit to a lock line, check /proc/locks while the job runs.
+
+## 23 Nov 09:20 Athens: paperloop skipped minutes on Hyperliquid 429s
+- What: Hyperliquid answered 429 (too many requests) twice. Each one threw away the whole minute's grading and retest checks, so a retest candle could be missed.
+- Fix: hl() in paperloop.py now retries up to 5 times on a 429, the same way whalecopy.py does. Commit 94af6ba9, and paperloop was restarted on it.
