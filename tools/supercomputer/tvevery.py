@@ -32,6 +32,12 @@ def plan(src_, sym):
     except Exception: upd = None
     s = 1 if side == "long" else -1
     return side, e, e - s * 1.0 * atr, e + s * 1.5 * atr, up1 == up4 == upd  # 1h, 4h AND daily all the same way
+BAD = set()
+def home_view(have):  # after each round the TV shows a real chart (Alex 24 Nov: "this coin is not showing any chart")
+    sym = sorted(have)[0] if have else "CRYPTO:BTCUSD"
+    L = open("/tmp/tv.lock", "w"); fcntl.flock(L, fcntl.LOCK_EX)
+    try: line({"type": "eval", "host": "www.tradingview.com", "js": "(async()=>{const c=TradingViewApi.activeChart();c.setSymbol(%s);await new Promise(r=>setTimeout(r,3000));c.setResolution('5');return c.symbol()})()" % json.dumps(sym)}, 20)
+    finally: L.close()
 t0 = time.time()
 print(time.strftime("%H:%M"), "tvevery on (paper),", len(MK), "markets:", ", ".join(MK), flush=True)
 while time.time() - t0 < HRS * 3600:
@@ -40,6 +46,7 @@ while time.time() - t0 < HRS * 3600:
     for name, (src_, sym, tv) in MK.items():
         if have is None: break
         if tv in have: continue
+        if tv in BAD: continue
         try:
             side, e, stop, tgt, agree = plan(src_, sym)
             # Alex 24 Nov 01:55: "even if it's down, why would you enter long on the downtrend". Only when the 1h AND 4h agree.
@@ -51,6 +58,9 @@ while time.time() - t0 < HRS * 3600:
             open(JOURNAL, "a").write(json.dumps({"t": int(time.time()), "mkt": name, "tv": tv, "side": side, "e": e, "stop": stop, "tgt": tgt, "trend_agree": agree, "placed": ok}) + "\n")
             print(time.strftime("%H:%M"), name, side, "@", e, "tp", round(tgt, dec), "sl", round(stop, dec), "4h agrees" if agree else "4h disagrees", "-> PLACED" if ok else "-> not placed: " + (r.stdout + r.stderr)[-160:].replace("\n", " "), flush=True)
             if ok: have.add(tv)
+            elif "ticket not right" in r.stdout + r.stderr or "doesn" in r.stdout: BAD.add(tv)  # TradingView has no such symbol: never again
         except Exception as ex:
             print(time.strftime("%H:%M"), name, "error", ex, flush=True)
+    try: home_view(open_symbols())
+    except Exception as ex: print('home view', ex, flush=True)
     time.sleep(max(20, 300 - time.time() % 300 + 15))  # every 5m close
