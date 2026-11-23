@@ -2,3 +2,4 @@
 {"t": 1795476876, "mkt": "ETH", "tv": "CRYPTO:ETHUSD", "side": "short", "e": 1717.5, "stop": 1722.9785714285715, "tgt": 1709.2821428571428, "trend_agree": false, "placed": true}
 {"t": 1795477027, "mkt": "BTC", "tv": "CRYPTO:BTCUSD", "side": "short", "e": 61361.0, "stop": 61503.71428571428, "tgt": 61146.92857142857, "trend_agree": false, "placed": true}
 {"t": 1795477097, "mkt": "GOLD", "tv": "OANDA:XAUUSD", "side": "long", "e": 3633.86, "stop": 3632.75, "tgt": 3635.525, "trend_agree": true, "placed": false}
+{"t": 1795477200, "mkt": "SILVER", "tv": "OANDA:XAGUSD", "side": "long", "e": 43.1482, "stop": 43.09892857142857, "tgt": 43.22210714285715, "trend_agree": true, "placed": true}
