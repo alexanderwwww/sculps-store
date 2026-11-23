@@ -19,3 +19,4 @@ NOT SEEN in positions
 - 2026-11-23 06:55 Athens · start, he holds ETH SHORT 30020.9 from 2002.03, BTC SHORT 294.36 from 64360.6
 - 2026-11-23 08:49 Athens · copier stopped (time limit), positions stay with their stops
 - 2026-11-23 08:49 Athens · start, he holds ETH SHORT 30020.9 from 2002.03, BTC SHORT 294.36 from 64360.6
+- 2026-11-23 10:43 Athens · copier stopped (time limit), positions stay with their stops
