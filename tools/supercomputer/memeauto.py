@@ -42,8 +42,17 @@ while time.time() - t0 < HOURS * 3600:
             if g.returncode == 0: young = False
             elif "younger than 20 min" not in g.stdout: log(f"{c['sym']}: gate refused later, next coin"); break
             else: continue
-        if len(C) - 1 > i and k[3] <= lv * 1.08 and k[4] > lv and k[4] > k[1]:
-            log(f"{c['sym']}: retest held at {k[4]:.8g} (level {lv:.8g}), BUY")
+        retest_ok = len(C) - 1 > i and k[3] <= lv * 1.08 and k[4] > lv and k[4] > k[1]
+        # Memes may also be scalped on momentum when there is space (Alex, 23 Nov 04:45: "the meme coins you can even scrape them
+        # perfectly for profits if you see there is space"): still close to the breakout (<= +35%), last two 1m candles green,
+        # buyers 1.3x sellers over 5m. Stable markets (BTC, ETH, SOL, gold) keep the strict break + retest.
+        try:
+            Pq = max(get("https://api.dexscreener.com/latest/dex/tokens/" + ca).get("pairs") or [], key=lambda x: (x.get("liquidity") or {}).get("usd", 0))
+            t5 = (Pq.get("txns") or {}).get("m5", {}); b5, s5 = t5.get("buys", 0), t5.get("sells", 0)
+        except Exception: b5 = s5 = 0
+        space_ok = lv < k[4] <= lv * 1.35 and k[4] > k[1] and C[-2][4] > C[-2][1] and b5 >= 1.3 * max(s5, 1)
+        if retest_ok or space_ok:
+            log(f"{c['sym']}: {'retest held' if retest_ok else f'momentum with space (buys/sells {b5}/{s5})'} at {k[4]:.8g} (level {lv:.8g}), BUY")
             b = subprocess.run([sys.executable, os.path.join(HERE, "memetrade.py"), ca], capture_output=True, text=True, timeout=1500)
             out = b.stdout.strip().splitlines(); log(" / ".join(out[-4:])); bought = True
             open(LOG, "a").write(f"- {time.strftime('%Y-%m-%d %H:%M')} UTC · autopilot {c['sym']} ({ca[:6]}…) · " + " / ".join(out[-3:]) + "\n")

@@ -60,3 +60,7 @@ minutes after the watcher flagged it: "don't trade rugs, there are better coins,
 - **While in a coin (Alex, 23 Nov 04:35: "you can grab small profits. When you are positioned on memes always observe the data,
   the entries, the sales, all prices, how many people have it"):** memetrade.py logs buys/sells, 5m volume and holders while in,
   and exits at +20% (Alex: "15 not enough … like 20, but if you see bad ground you leave"), or from +6% when sellers outnumber buyers 1.3:1 or holders drop 3% from their peak; trail 10% after +8%; −12%.
+- **Two kinds of entry (Alex, 23 Nov 04:45: "for serious size trades or generally you wait for retest and you enter, for stable.
+  The meme coins you can even scrape them perfectly for profits if you see there is space"):** stable markets = break + retest
+  only. Memes = break + retest, OR momentum with space: within +35% of the breakout level, two green 1m closes, buyers ≥ 1.3×
+  sellers over 5m. The research gate applies to both.
