@@ -10,3 +10,4 @@
 {"t": 1795477588, "mkt": "MON", "tv": "CRYPTO:MONUSD", "side": "short", "e": 0.011319, "stop": 0.011387428571428571, "tgt": 0.011216357142857142, "trend_agree": true, "placed": false}
 {"t": 1795477728, "mkt": "SKY", "tv": "CRYPTO:SKYUSD", "side": "short", "e": 0.040188, "stop": 0.040383357142857144, "tgt": 0.03989496428571429, "trend_agree": true, "placed": false}
 {"t": 1795477821, "mkt": "SKY", "tv": "CRYPTO:SKYUSD", "side": "short", "e": 0.040188, "stop": 0.040383357142857144, "tgt": 0.03989496428571429, "trend_agree": true, "placed": false}
+{"t": 1795478190, "mkt": "SKY", "tv": "CRYPTO:SKYUSD", "side": "short", "e": 0.040323, "stop": 0.04051592857142857, "tgt": 0.04003360714285714, "trend_agree": true, "placed": false}
