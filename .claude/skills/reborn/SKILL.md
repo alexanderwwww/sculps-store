@@ -29,3 +29,7 @@ If the checks block every good move while the market runs (23 Nov: 16 of 20 morn
 
 ## How to talk about it
 Results first, in money, Athens time. A loss gets one line of why and one line of what changed. No apology speeches and no excuses (rule 0).
+
+## The why comes BEFORE the trade (Alex, 24 Nov 2026: "no explanation why you would do this move before")
+- Every real trade writes its reason first: all seven checks with numbers, entry, stop, target, risk in $. It shows big on the TV (sc-why), sits in /tmp/hl-why-next.txt, and waits 60 s before placing. `touch /tmp/hl-stop` cancels it.
+- In chat, Alex gets the why before the entry, not after.
