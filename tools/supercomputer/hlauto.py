@@ -71,10 +71,11 @@ while time.time() - t0 < HRS * 3600:
         except Exception as ex: print("grade", ex, flush=True)
         if open_: time.sleep(60); continue  # one trade at a time; its TP/SL are on the exchange
         net = whales()
+        busy_coins = {o["coin"] for o in info({"type": "frontendOpenOrders", "user": ADDR})}  # once per scan, not 25 calls (429 risk)
         for coin in top_coins():
             if coin not in META: continue
             # a TP or SL left from an earlier trade on this coin would cut a new one (they are separate orders, 23 Nov inspector)
-            if coin in {o["coin"] for o in info({"type": "frontendOpenOrders", "user": ADDR})}: continue
+            if coin in busy_coins: continue
             try: K = hlbars(coin); sig = retest(K)
             except Exception: continue
             if not sig: continue
