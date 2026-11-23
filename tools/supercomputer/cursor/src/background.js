@@ -93,6 +93,36 @@ chrome.runtime.onStartup.addListener(checkUpdate); chrome.runtime.onInstalled.ad
 
 // Hotkeys must be pressed from the page's own side: an event made in the extension's world reaches the page with keyCode 0,
 // and hotkey libraries (GMGN's Space + Q…) read keyCode. The content script asks; this runs the keys in the page (MAIN world).
+// HANDS AND EYES ON ANY TAB, NO NEW BUILD NEEDED (Alex 2026-11-23: "when I tell you to fix something … you can give him any
+// command … eyes on the screen in real time … if you need to reload the tab, you reload it … I don't have to make new
+// versions of the app for any minor mistake"). Claude sends {t:"cdp", method, params} through the line; this attaches Chrome's
+// DevTools protocol to the asking tab and runs it: Runtime.evaluate (any JS, past the page's CSP), Page.reload,
+// Page.captureScreenshot (the eyes), Input.dispatchMouseEvent / dispatchKeyEvent (real clicks and keys). Native page dialogs
+// ("Leave site?") are answered automatically so a tab can never freeze the line again.
+const attached = new Set();
+async function cdp(tabId, method, params) {
+  const t = { tabId };
+  if (!attached.has(tabId)) {
+    await chrome.debugger.attach(t, "1.3"); attached.add(tabId);
+    try { await chrome.debugger.sendCommand(t, "Page.enable"); } catch {}
+  }
+  return chrome.debugger.sendCommand(t, method, params || {});
+}
+chrome.debugger.onDetach.addListener((src) => attached.delete(src.tabId));
+chrome.debugger.onEvent.addListener((src, method, params) => {
+  if (method === "Page.javascriptDialogOpening") chrome.debugger.sendCommand({ tabId: src.tabId }, "Page.handleJavaScriptDialog", { accept: true }).catch(() => {});
+});
+chrome.runtime.onMessage.addListener((m, sender, reply) => {
+  if (!m || m.t !== "cdp" || !sender.tab) return;
+  cdp(sender.tab.id, m.method, m.params).then((r) => reply({ ok: true, result: r }), (e) => reply({ ok: false, error: String(e && e.message || e) }));
+  return true;
+});
+// every open tab (title, url, which is in front), so Claude knows where everything is
+chrome.runtime.onMessage.addListener((m, sender, reply) => {
+  if (!m || m.t !== "tabs") return;
+  chrome.tabs.query({}).then((ts) => reply({ ok: true, tabs: ts.map((t) => ({ id: t.id, title: (t.title || "").slice(0, 80), url: t.url, active: t.active, window: t.windowId })) }), (e) => reply({ ok: false, error: String(e) }));
+  return true;
+});
 // Bring the asking tab to the front, the way a person clicks its tab (Alex 2026-11-23: "make the cursor travel everywhere so
 // you can change the tabs when I ask and show me trades, like a human would"). Activates the tab and focuses its window.
 chrome.runtime.onMessage.addListener((m, sender, reply) => {

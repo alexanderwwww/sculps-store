@@ -46,6 +46,14 @@ async function agentRun(c) {
   if (c.type === "query") { // read-only look at the page, so a new feature is built from evidence (rule 12)
     return { url: location.pathname, els: [...document.querySelectorAll(c.selector || "canvas")].slice(0, +c.max || 30).map((e) => { const r = e.getBoundingClientRect(); return { tag: e.tagName.toLowerCase(), id: e.id || null, cls: String(e.className || "").slice(0, 120), text: (e.innerText || e.textContent || "").replace(/\s+/g, " ").trim().slice(0, 160), rect: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)], src: e.getAttribute && (e.getAttribute("src") || null), sameOrigin: e.tagName === "IFRAME" ? (() => { try { return !!e.contentDocument; } catch { return false; } })() : undefined }; }) };
   }
+  if (c.type === "cdp" || c.type === "eval" || c.type === "reload" || c.type === "shot" || c.type === "tabs") { // see background.js: hands and eyes
+    const ask = (m) => new Promise((res) => { try { chrome.runtime.sendMessage(m, (x) => res(x || { ok: false, error: chrome.runtime.lastError && chrome.runtime.lastError.message })); } catch (e) { res({ ok: false, error: String(e) }); } });
+    if (c.type === "tabs") return ask({ t: "tabs" });
+    if (c.type === "reload") { setTimeout(() => ask({ t: "cdp", method: "Page.reload", params: { ignoreCache: !!c.hard } }), 300); return { reloading: true }; }
+    if (c.type === "eval") { const r = await ask({ t: "cdp", method: "Runtime.evaluate", params: { expression: String(c.js || ""), returnByValue: true, awaitPromise: true } }); return r.ok ? { value: r.result && r.result.result && r.result.result.value, exception: r.result && r.result.exceptionDetails && r.result.exceptionDetails.text } : r; }
+    if (c.type === "shot") { const r = await ask({ t: "cdp", method: "Page.captureScreenshot", params: { format: "jpeg", quality: +c.quality || 45, ...(c.clip ? { clip: { ...c.clip, scale: 1 } } : {}) } }); return r.ok ? { jpeg: r.result.data } : r; }
+    return ask({ t: "cdp", method: c.method, params: c.params });
+  }
   if (c.type === "front") { const r = await new Promise((res) => { try { chrome.runtime.sendMessage({ t: "front" }, (x) => res(x || { ok: false })); } catch (e) { res({ ok: false, error: String(e) }); } }); return { front: !!r.ok, error: r.error }; }
   if (c.type === "hover") { const ok = window.__scHover ? await window.__scHover(String(c.label || "ready · not pressed").replace(/[<>&]/g, "")) : false; return { hovered: ok, ...agentDump() }; }
   if (c.type === "on") { if (window.__scOn) window.__scOn(); return { ok: true }; }

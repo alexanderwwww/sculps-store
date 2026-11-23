@@ -91,6 +91,14 @@ async function run(c) {
     const r = await new Promise((res) => { try { chrome.runtime.sendMessage({ t: "mainKeys", keys, mods, hold: +c.hold || 80, into: !!c.into }, (x) => res(x || { ok: false, error: chrome.runtime.lastError && chrome.runtime.lastError.message })); } catch (e) { res({ ok: false, error: String(e) }); } });
     if (!r.ok) return { error: `keys not pressed: ${r.error}` };
     return { keys: ks.map((k) => k.code), on: describe(t) }; }
+  if (c.type === "cdp" || c.type === "eval" || c.type === "reload" || c.type === "shot" || c.type === "tabs") { // see background.js: hands and eyes
+    const ask = (m) => new Promise((res) => { try { chrome.runtime.sendMessage(m, (x) => res(x || { ok: false, error: chrome.runtime.lastError && chrome.runtime.lastError.message })); } catch (e) { res({ ok: false, error: String(e) }); } });
+    if (c.type === "tabs") return ask({ t: "tabs" });
+    if (c.type === "reload") { setTimeout(() => ask({ t: "cdp", method: "Page.reload", params: { ignoreCache: !!c.hard } }), 300); return { reloading: true }; }
+    if (c.type === "eval") { const r = await ask({ t: "cdp", method: "Runtime.evaluate", params: { expression: String(c.js || ""), returnByValue: true, awaitPromise: true } }); return r.ok ? { value: r.result && r.result.result && r.result.result.value, exception: r.result && r.result.exceptionDetails && r.result.exceptionDetails.text } : r; }
+    if (c.type === "shot") { const r = await ask({ t: "cdp", method: "Page.captureScreenshot", params: { format: "jpeg", quality: +c.quality || 45, ...(c.clip ? { clip: { ...c.clip, scale: 1 } } : {}) } }); return r.ok ? { jpeg: r.result.data } : r; }
+    return ask({ t: "cdp", method: c.method, params: c.params });
+  }
   if (c.type === "front" || c.type === "show") { // front: bring this tab forward; show: front + glide the cursor to a thing, no click
     const r = await new Promise((res) => { try { chrome.runtime.sendMessage({ t: "front" }, (x) => res(x || { ok: false, error: chrome.runtime.lastError && chrome.runtime.lastError.message })); } catch (e) { res({ ok: false, error: String(e) }); } });
     if (c.type === "front") return { front: !!r.ok, error: r.error };

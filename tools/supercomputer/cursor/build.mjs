@@ -38,7 +38,7 @@ const manifest = {
     { matches: ["<all_urls>"], exclude_matches: ["https://pro.kraken.com/*", `${OFFICE}/*`], js: ["anywhere.js"], run_at: "document_idle" },
   ],
   externally_connectable: { matches: [`${OFFICE}/*`, ...t(["http://127.0.0.1/*"])] },
-  permissions: ["storage", "alarms", "downloads", "scripting"],
+  permissions: ["storage", "alarms", "downloads", "scripting", "debugger", "tabs"],
   host_permissions: ["<all_urls>", "https://api.kraken.com/*", "https://futures.kraken.com/*", ...(updateUrl ? [new URL(updateUrl).origin + "/*"] : [])],
 };
 writeFileSync(join(out, "manifest.json"), JSON.stringify(manifest, null, 2));
