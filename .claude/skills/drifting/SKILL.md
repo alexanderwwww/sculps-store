@@ -156,3 +156,7 @@ one that proves itself long term (and on Kraken Prop only as side information, n
 - Every setup gets the Fibonacci levels (0.382, 0.5, 0.618, 0.786, plus 1.272 and 1.618 extensions) of the last swing measured on 1m, 5m, 15m, 1h, 4h and 1D, all at once. A level where several timeframes agree is a confluence zone.
 - Use: a retest that lands in a 0.5–0.786 confluence zone ranks above one that doesn't; targets snap to the nearest 1.272 or 1.618 extension when it sits inside the planned target.
 - It goes live as a filter only after the edge-lab backtest proves it on real data with fees (same rule as everything else). Until then it is computed and logged with every signal in the Hyperliquid journal so the live grades show whether it helps.
+
+## Hyperliquid size and direction (Alex, 24 Nov 2026 00:50, after the WLD stop: "Don't ever trade like that on Hyperliquid")
+- No more 70% margin at maximum leverage. A stop costs at most 5% of the account (about $2 on $43), notional at most 3x the account, leverage at most 5x.
+- No trade against the market's whales: when the proven whales are net short BTC by $100M or more, there are no alt longs. When they are net long $100M or more, there are no alt shorts.

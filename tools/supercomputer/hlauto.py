@@ -84,6 +84,10 @@ while time.time() - t0 < HRS * 3600:
             # Alex 23 Nov 09:30: "there is more stuff to trade ... what are you waiting". On Hyperliquid the break+retest is the
             # entry; the whales only veto (>= $1M against). Kraken Prop keeps the strict rule (whales >= $5M with us).
             agree = not ((wn > 0) != (side == "long") and abs(wn) >= 1e6)
+            # Alex 24 Nov 00:50, after the WLD stop: "don't ever trade like that on Hyperliquid". No trade against the market's
+            # whales: if the proven whales are net short BTC by $100M or more, no alt longs (and net long $100M+, no alt shorts).
+            bw = net.get("BTC", 0)
+            if (side == "long" and bw <= -100e6) or (side == "short" and bw >= 100e6): agree = False
             key = (coin, side, round(e, 6))
             if key in done: continue
             # "Only go when you are sure" (Alex 23 Nov 13:40): at this size every check must agree, not just the retest.
@@ -118,10 +122,12 @@ while time.time() - t0 < HRS * 3600:
             # Safety that cannot be skipped: the stop must sit well inside the liquidation distance (about 0.93/lev for 70% margin),
             # so the stop fires first. A setup whose stop is further than 0.6/lev away is skipped.
             if abs(e - stop) / e >= 0.6 / lev: print(f"  stop {abs(e - stop) / e:.2%} too wide for {lev}x, liquidation would come first, skip", flush=True); done.add(key); continue
-            qty = 0.70 * eq * lev / e
+            # Size (Alex 24 Nov: "don't ever trade like that"): 70% margin at max leverage cost 18% of the account on one stop.
+            # Back to risk-based: a stop costs at most 5% of the account, and never more than 3x the account in notional.
+            qty = min(0.05 * eq / abs(e - stop), 3 * eq / e)
             qty = math.floor(qty * 10 ** d) / 10 ** d
             if qty * e < 10: print("  too small for Hyperliquid's $10 minimum, skip", flush=True); done.add(key); continue
-            cmd = [sys.executable, "hltrade.py", coin, side, f"{qty:.{d}f}", px(tgt, d), px(stop, d), "--lev", str(lev)] + (["--dry"] if DRY else [])
+            cmd = [sys.executable, "hltrade.py", coin, side, f"{qty:.{d}f}", px(tgt, d), px(stop, d), "--lev", str(min(lev, 5))] + (["--dry"] if DRY else [])
             line({"type": "front", "host": "app.hyperliquid.xyz"}, 15)  # Alex watches on the TV: show the tab that trades
             r = subprocess.run(cmd, cwd=HERE, capture_output=True, text=True, timeout=180)
             print("  ", " ".join(cmd[1:]), "->", (r.stdout.strip().splitlines() or ["?"])[-1], r.stderr.strip()[-200:], flush=True)
