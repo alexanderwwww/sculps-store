@@ -57,7 +57,8 @@ while time.time() - t0 < HOURS * 3600:
             t5 = (Pq.get("txns") or {}).get("m5", {}); b5, s5 = t5.get("buys", 0), t5.get("sells", 0)
         except Exception: b5 = s5 = 0
         space_ok = lv < k[4] <= lv * 1.35 and k[4] > k[1] and C[-2][4] > C[-2][1] and b5 >= 1.3 * max(s5, 1)
-        if retest_ok or space_ok:
+        space_ok = False  # Alex, 23 Nov 05:25: "buy only on proven position retest … only when prices drop, never the top" (momentum entries off)
+        if retest_ok:
             log(f"{c['sym']}: {'retest held' if retest_ok else f'momentum with space (buys/sells {b5}/{s5})'} at {k[4]:.8g} (level {lv:.8g}), BUY")
             feed("call", c["sym"], "retest held, BUY" if retest_ok else "momentum with space, BUY")
             b = subprocess.run([sys.executable, os.path.join(HERE, "memetrade.py"), ca], capture_output=True, text=True, timeout=1500)

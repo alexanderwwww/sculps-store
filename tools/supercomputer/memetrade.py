@@ -72,7 +72,9 @@ log("research:", M, f"liq ${liq:,.0f}", f"age {age:.0f} min", "socials", len(soc
 if bad and "--force" not in A: log("REFUSED:", ", ".join(bad)); sys.exit(3)
 tab("Buy"); click(find(lambda t, r: t == SOL and r[2] < 80))
 import re
-b = find(lambda t, r: re.fullmatch(r"Buy\s+(?:[\ue000-\uf8ff]\s*)?" + re.escape(SOL) + r"\s*\(\$[\d.,]+\)", t) and r[2] > 250 and r[3] <= 40)
+def _amt(t):  # GMGN rounds the amount on the button: 0.1618 shows as "Buy 0.162 ($11.57)" (23 Nov 2026, FLY)
+    m = re.fullmatch(r"Buy\s+(?:[\ue000-\uf8ff]\s*)?([\d.]+)\s*\(\$[\d.,]+\)", t); return float(m.group(1)) if m else None
+b = find(lambda t, r: _amt(t) is not None and abs(_amt(t) - float(SOL)) <= float(SOL) * 0.02 and r[2] > 250 and r[3] <= 40)
 if not b: raise SystemExit("no Buy button showing the amount " + SOL)
 log("buy button:", b["text"])
 if DRY: log("dry run: stopped at the button"); sys.exit(0)
