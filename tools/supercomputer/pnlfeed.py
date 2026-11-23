@@ -26,10 +26,10 @@ WIDGET = r"""((d) => { let w = document.getElementById('sc-pnl');
  const f = (n) => n == null ? '—' : (n < 0 ? '−' : '+') + '$' + Math.abs(n).toLocaleString('en-US', {maximumFractionDigits: 0});
  const c = (n) => n == null ? '#f4f3ff' : n >= 0 ? '#2ee07a' : '#ff4d5e';
  const lg = [...document.images].find(i => /s3-symbol-logo|icons-uni/.test(i.src) && i.getBoundingClientRect().top < 200);
- let nm = ''; try { nm = TradingViewApi.activeChart().symbol().split(':').pop(); } catch (e) { nm = location.pathname.split('/').pop().toUpperCase(); }
+ let nm = ''; try { nm = TradingViewApi.activeChart().symbol().split(':').pop(); } catch (e) { const q = location.pathname.split('/'); nm = (/hyperliquid/.test(location.host) ? (q[2] || 'HYPERLIQUID') : q.pop()).toUpperCase(); }
  nm = nm.replace(/^NAS100USD$/, 'NASDAQ 100').replace(/-USD$|USDT?$/, '');
  const hd = `<div style="display:flex;align-items:center;gap:16px;margin-bottom:6px">${lg ? `<img src="${lg.src}" style="width:58px;height:58px;border-radius:50%%;background:#fff">` : ''}<span style="font-size:46px;letter-spacing:.02em">${nm}</span>${%(tag)s ? `<span style="font:800 20px Inter,sans-serif;padding:6px 14px;border-radius:12px;background:${/SHORT/.test(%(tag)s) ? '#ff4d5e' : '#2ee07a'};color:#0a0a12">${%(tag)s}</span>` : ''}</div>`;
- w.innerHTML = hd + `<div style="display:%(disp)s;gap:44px;align-items:flex-end">` + d.map(r => `<div><div style="font:700 14px -apple-system,Inter,sans-serif;letter-spacing:.14em;color:#8c89b8;margin-top:6px">${r[0]}</div><div style="font-size:${r[3]||52}px;color:${c(r[2])}">${r[1]}</div></div>`).join('') + '</div>';
+ w.innerHTML = hd + `<div style="display:%(disp)s;gap:44px;align-items:flex-end">` + d.map(r => `<div><div style="font:700 14px -apple-system,Inter,sans-serif;letter-spacing:.14em;color:#2ee07a;margin-top:6px">${r[0]}</div><div style="font-size:${r[3]||52}px;color:${c(r[2])}">${r[1]}</div></div>`).join('') + '</div>';
  return 'ok'; })(%(rows)s)"""
 def widget(host, rows, left="90px", top="120px", disp="block", tag=""):
     js = WIDGET % {"disp": disp, "tag": json.dumps(tag), "left": json.dumps(left)[1:-1], "top": json.dumps(top)[1:-1], "rows": json.dumps(rows)}
@@ -40,6 +40,20 @@ def tag(pos):  # "LONG" / "SHORT" chip next to the name while a trade is open
     x = json.dumps(pos[0]).upper()
     return "SHORT" if ("SHORT" in x or "SELL" in x or "-" in x.split("SIZE")[-1][:6]) else "LONG"
 def money(n): return "—" if n is None else ("−" if n < 0 else "+") + "$" + f"{abs(n):,.2f}"
+HLADDR = "0x654A6C36ac8f61057b8bC0f8cf1508210F9F259a"  # Alex's new Hyperliquid (Windows), 23 Nov
+HLSTART = 55.33  # its value in dollars when it was handed over (0.7699 SOL); P&L counts from here
+def hlpost(t):
+    r = urllib.request.urlopen(urllib.request.Request("https://api.hyperliquid.xyz/info", data=json.dumps({"type": t, "user": HLADDR}).encode(), headers={"content-type": "application/json"}), timeout=15)
+    return json.load(r)
+def hl():  # straight from Hyperliquid's API: perps account + spot coins at live prices
+    c = hlpost("clearinghouseState"); sp = hlpost("spotClearinghouseState")
+    mids = json.load(urllib.request.urlopen(urllib.request.Request("https://api.hyperliquid.xyz/info", data=b'{"type":"allMids"}', headers={"content-type": "application/json"}), timeout=15))
+    alias = {"USOL": "SOL", "UBTC": "BTC", "UETH": "ETH"}
+    spot = sum(float(b["total"]) * (1.0 if b["coin"] in ("USDC", "USDT0", "USDH") else float(mids.get(alias.get(b["coin"], b["coin"]), 0))) for b in sp.get("balances", []))
+    pos = [p["position"] for p in c.get("assetPositions", []) if float(p["position"]["szi"])]
+    upnl = sum(float(p["unrealizedPnl"]) for p in pos)
+    return {"equity": round(spot + (float(c["marginSummary"]["accountValue"]) if not any(b["coin"] == "USDC" for b in sp.get("balances", [])) else 0) , 2), "unrealized": round(upnl, 2) if pos else None,
+            "positions": [("SHORT " if float(p["szi"]) < 0 else "LONG ") + p["coin"] for p in pos]}
 KSTART = 4984.84  # Kraken equity when the TV screen started (23 Nov 2026); P&L counts from here
 while True:
     out = {}
@@ -49,6 +63,8 @@ while True:
     except Exception as e: print("kraken", e, flush=True)
     try: urllib.request.urlopen(urllib.request.Request("https://daytrader.gardenbuddystore.workers.dev/pnl", data=json.dumps(out).encode(), headers={"content-type": "application/json", "user-agent": "pnlfeed"}), timeout=15)
     except Exception as e: print("post", e, flush=True)
+    try: out["hl"] = hl()
+    except Exception as e: print("hl", e, flush=True)
     t, k = out.get("tv") or {}, out.get("kraken") or {}
     tvp = (t["equity"] - 100000) if t.get("equity") is not None else None
     # Alex 23 Nov: "I just want to see my real P&L ... the P&L running when you make a trade". So: total P&L since the start,
@@ -60,5 +76,10 @@ while True:
     rows_kr = [["P&L", money(kpnl), kpnl, 64]] + ([["TRADE RUNNING", money(kopen), kopen, 44]] if kopen is not None else [])
     L = open("/tmp/tv.lock", "w"); fcntl.flock(L, fcntl.LOCK_EX); r1 = widget("www.tradingview.com", rows_tv, "1080px", "105px", tag=tag(t.get("positions"))); L.close()  # release the TradingView lock (a missing close here froze this feeder and nq15 on 23 Nov)
     r2 = widget("pro.kraken.com", rows_kr, "420px", "660px", "flex", tag(k.get("positions")))  # the empty positions area under the chart, not on the candles
+    h = out.get("hl") or {}
+    if h.get("equity") is not None:
+        hp = round(h["equity"] - HLSTART, 2)
+        rows_hl = [["BALANCE", f"${h['equity']:,.2f}", None, 64], ["P&L", money(hp), hp, 40]] + ([["TRADE RUNNING", money(h["unrealized"]), h["unrealized"], 40]] if h.get("unrealized") is not None else [])
+        widget("app.hyperliquid.xyz", rows_hl, "420px", "560px", "flex", tag(h.get("positions")))
     print(time.strftime("%H:%M:%S"), json.dumps(out)[:200], flush=True); time.sleep(20)
 

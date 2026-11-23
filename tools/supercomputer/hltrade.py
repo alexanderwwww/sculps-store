@@ -28,7 +28,12 @@ must(line({"type": "click", "text": "Buy / Long" if SIDE == "long" else "Sell / 
 mk = [e for e in line({"type": "query", "selector": "div,span,button", "max": 3000}).get("els", []) if (e.get("text") or "").strip() == "Market" and (e.get("rect") or [0])[0] > 1100]
 if mk: x, y, w, h = mk[0]["rect"]; line({"type": "click", "point": [x + w // 2, y + h // 2], "expect": "Market"})
 time.sleep(0.6)
-must(line({"type": "fill", "selector": "input", "value": SIZE}), "size")
+# the page's first <input> is a hidden one at 0,0 (seen 23 Nov on the SOL sale), so the size goes in by its "Size" label
+# "Size" is also a column header, so the order ticket's size box (the first visible text input on the right side) gets an id first
+line({"type": "eval", "js": "(()=>{const i=[...document.querySelectorAll('input')].filter(x=>x.offsetParent&&x.type!=='checkbox'&&x.getBoundingClientRect().x>1300&&x.getBoundingClientRect().width>100)[0];if(i)i.id='sc-size';return !!i})()"})
+must(line({"type": "fill", "selector": "#sc-size", "value": SIZE}), "size")
+# TP/SL boxes only exist after the "Take Profit / Stop Loss" checkbox is ticked
+if "TP Price" not in body(): must(line({"type": "click", "text": "Take Profit / Stop Loss"}), "tp/sl checkbox"); time.sleep(0.8)
 must(line({"type": "fill", "label": "TP Price", "value": TP}), "take profit")
 must(line({"type": "fill", "label": "SL Price", "value": SL}), "stop loss")
 before = position(); print("position before:", before)
@@ -37,7 +42,15 @@ print("ticket:", ticket[:520])
 if DRY: print("DRY: stopped before Place Order"); sys.exit(0)
 if before is None: sys.exit("STOPPED before Place Order: no Current Position on the ticket, the fill could not be checked")
 must(line({"type": "click", "text": "Place Order"}), "place"); time.sleep(1.5)
-line({"type": "click", "selector": "[class*=modal] button"}); time.sleep(4)
+time.sleep(1); t0 = body()
+if "Confirm Order" in t0:  # the confirm card's action button reads Buy/Long or Sell/Short; the first modal button is the X, never click by position
+    js = ("JSON.stringify((()=>{const h=[...document.querySelectorAll('div')].filter(d=>d.offsetParent&&/^Confirm Order/.test(d.innerText.trim())).pop();"
+          "let m=h;while(m&&!m.querySelector('button'))m=m.parentElement;const b=m&&[...m.querySelectorAll('button')].find(x=>/buy|long|sell|short/i.test(x.innerText));"
+          "if(!b)return null;const r=b.getBoundingClientRect();return [b.innerText.trim(),r.x+r.width*0.85,r.y+r.height/2]})())")
+    cb = json.loads(line({"type": "eval", "js": js}).get("value") or "null")
+    if not cb: sys.exit("STOPPED at confirm: no Buy/Sell button on the Confirm Order card")
+    print("confirm button:", cb[0]); must(line({"type": "click", "point": [int(cb[1]), int(cb[2])]}), "confirm")
+time.sleep(4)
 t = body(); after = position(t)
 m = re.search(r"Open Orders \((\d+)\)", t)
 print("after:", "position", before, "->", after, "| open orders:", m.group(1) if m else 0)
