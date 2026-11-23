@@ -58,3 +58,8 @@ An entry without a "why" backed by data is not allowed. A "why" that changes not
 ## 23 Nov 10:58 Athens: inspector findings
 - pnlfeed: the TradingView pop-up and box update had no error handling. One line() hiccup would have killed the feeder and frozen the TV boxes. Fixed in 518a0a9a; the feeder was restarted on it.
 - hlauto: the TP and SL go in as two separate orders. When one fires, the other can stay open and later cut a new trade on the same coin. hlauto now skips any coin that still has an open order. The running copy picks this up at its next restart, which happens once TRUMP closes, so it cannot break the open trade.
+
+## 23 Nov 11:16 Athens: nq15 tried a 0.02R Nasdaq long
+- What: the stop and target came from the range edge, but the entry was the live price. A long at 26,040.7 had only 4.8 points to the target and 199 to the stop, a 0.02R trade. It was stopped only because the paper ticket was broken: the trading panel is closed, so "ticket []".
+- Fix (73aadcfa): skip a trade when price is already past the stop or less than half the risk is left to the target. The 11:31 short (2.3R) still passes. nq15 was restarted on the fix, and paperloop was restarted for 12 h.
+- Still open: TradingView's Paper Trading panel must be connected on the Windows laptop, or no paper ticket can be placed.
