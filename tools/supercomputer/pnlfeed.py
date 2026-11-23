@@ -13,22 +13,34 @@ def tv():
     return {"equity": g("Equity"), "realized": g("Realized PnL"), "unrealized": g("Unrealized PnL"), "positions": pos[:4]}
 def kr():
     p = line({"type": "page", "host": "pro.kraken.com"}, 20); a = p.get("account") or {}
-    return {"equity": a.get("equity"), "positions": []}
+    # open positions: the Side cells of Kraken's positions table ("Long"/"Short"), read off the page itself
+    try: sides = json.loads(line({"type": "eval", "host": "pro.kraken.com", "js": "JSON.stringify([...document.querySelectorAll('div,td,span')].filter(e => !e.children.length && /^(Long|Short)$/.test(e.textContent.trim()) && e.getBoundingClientRect().top > 600).map(e => e.textContent.trim()))"}, 15).get("value") or "[]")
+    except Exception: sides = []
+    return {"equity": a.get("equity"), "balance": a.get("balance"), "positions": sides}
 # THE WIDGET (Alex 23 Nov: "an extra widget PnL for each trading thing that I'm gonna be able to see on the white space of the
 # TV"): a big box drawn into the empty top-left of the TradingView chart and of the Kraken page, updated by this feeder every
 # 20 s through the line (no fetch from the page, so the sites' own security rules cannot block it).
 WIDGET = r"""((d) => { let w = document.getElementById('sc-pnl');
  if (!w) { w = document.createElement('div'); w.id = 'sc-pnl'; document.body.appendChild(w);
-  w.style.cssText = 'position:fixed;left:%(left)s;top:%(top)s;z-index:2147483000;pointer-events:none;font:800 34px -apple-system,BlinkMacSystemFont,Inter,sans-serif;padding:18px 26px;border-radius:22px;background:rgba(10,10,18,.88);color:#f4f3ff;box-shadow:0 10px 40px rgba(0,0,0,.35);min-width:360px;display:%(disp)s;gap:44px;align-items:flex-end'; }
+  w.style.cssText = 'position:fixed;left:%(left)s;top:%(top)s;z-index:2147483000;pointer-events:none;font:800 34px -apple-system,BlinkMacSystemFont,Inter,sans-serif;padding:18px 26px;border-radius:22px;background:rgba(10,10,18,.88);color:#f4f3ff;box-shadow:0 10px 40px rgba(0,0,0,.35);min-width:360px'; }
  const f = (n) => n == null ? '—' : (n < 0 ? '−' : '+') + '$' + Math.abs(n).toLocaleString('en-US', {maximumFractionDigits: 0});
  const c = (n) => n == null ? '#f4f3ff' : n >= 0 ? '#2ee07a' : '#ff4d5e';
- w.innerHTML = d.map(r => `<div><div style="font:700 14px -apple-system,Inter,sans-serif;letter-spacing:.14em;color:#8c89b8;margin-top:6px">${r[0]}</div><div style="font-size:${r[3]||52}px;color:${c(r[2])}">${r[1]}</div></div>`).join('');
+ const lg = [...document.images].find(i => /s3-symbol-logo|icons-uni/.test(i.src) && i.getBoundingClientRect().top < 200);
+ let nm = ''; try { nm = TradingViewApi.activeChart().symbol().split(':').pop(); } catch (e) { nm = location.pathname.split('/').pop().toUpperCase(); }
+ nm = nm.replace(/^NAS100USD$/, 'NASDAQ 100').replace(/-USD$|USDT?$/, '');
+ const hd = `<div style="display:flex;align-items:center;gap:16px;margin-bottom:6px">${lg ? `<img src="${lg.src}" style="width:58px;height:58px;border-radius:50%%;background:#fff">` : ''}<span style="font-size:46px;letter-spacing:.02em">${nm}</span>${%(tag)s ? `<span style="font:800 20px Inter,sans-serif;padding:6px 14px;border-radius:12px;background:${/SHORT/.test(%(tag)s) ? '#ff4d5e' : '#2ee07a'};color:#0a0a12">${%(tag)s}</span>` : ''}</div>`;
+ w.innerHTML = hd + `<div style="display:%(disp)s;gap:44px;align-items:flex-end">` + d.map(r => `<div><div style="font:700 14px -apple-system,Inter,sans-serif;letter-spacing:.14em;color:#8c89b8;margin-top:6px">${r[0]}</div><div style="font-size:${r[3]||52}px;color:${c(r[2])}">${r[1]}</div></div>`).join('') + '</div>';
  return 'ok'; })(%(rows)s)"""
-def widget(host, rows, left="90px", top="120px", disp="block"):
-    js = WIDGET % {"disp": disp, "left": json.dumps(left)[1:-1], "top": json.dumps(top)[1:-1], "rows": json.dumps(rows)}
+def widget(host, rows, left="90px", top="120px", disp="block", tag=""):
+    js = WIDGET % {"disp": disp, "tag": json.dumps(tag), "left": json.dumps(left)[1:-1], "top": json.dumps(top)[1:-1], "rows": json.dumps(rows)}
     try: return line({"type": "eval", "host": host, "js": js}, 15).get("value")
     except Exception as e: return str(e)
-def money(n): return None if n is None else ("−" if n < 0 else "+") + "$" + f"{abs(n):,.0f}"
+def tag(pos):  # "LONG" / "SHORT" chip next to the name while a trade is open
+    if not pos: return ""
+    x = json.dumps(pos[0]).upper()
+    return "SHORT" if ("SHORT" in x or "SELL" in x or "-" in x.split("SIZE")[-1][:6]) else "LONG"
+def money(n): return "—" if n is None else ("−" if n < 0 else "+") + "$" + f"{abs(n):,.2f}"
+KSTART = 4984.84  # Kraken equity when the TV screen started (23 Nov 2026); P&L counts from here
 while True:
     out = {}
     try: out["tv"] = tv()
@@ -39,11 +51,14 @@ while True:
     except Exception as e: print("post", e, flush=True)
     t, k = out.get("tv") or {}, out.get("kraken") or {}
     tvp = (t["equity"] - 100000) if t.get("equity") is not None else None
-    rows_tv = [["TRADINGVIEW PAPER", money(tvp) if tvp is not None else "open the paper panel", tvp, 52], ["OPEN NOW", money(t.get("unrealized")), t.get("unrealized"), 30],
-               ["KRAKEN PROP", f"${k['equity']:,.2f}" if k.get("equity") else "—", (k.get("equity") or 0) - 4984.84 if k.get("equity") else None, 30]]
-    rows_kr = [["KRAKEN PROP", f"${k['equity']:,.2f}" if k.get("equity") else "—", (k.get("equity") or 0) - 4984.84 if k.get("equity") else None, 52],
-               ["ROOM ABOVE $4,850", money((k.get("equity") or 0) - 4850) if k.get("equity") else "—", 1, 30], ["TO THE $5,600 GOAL", money(5600 - (k.get("equity") or 0)) if k.get("equity") else "—", None, 30]]
-    L = open("/tmp/tv.lock", "w"); fcntl.flock(L, fcntl.LOCK_EX); r1 = widget("www.tradingview.com", rows_tv, "330px", "150px"); L.close()
-    r2 = widget("pro.kraken.com", rows_kr, "420px", "690px", "flex")  # the empty positions area under the chart, not on the candles
+    # Alex 23 Nov: "I just want to see my real P&L ... the P&L running when you make a trade". So: total P&L since the start,
+    # and while a trade is open, that trade's running P&L. No equity, no death line, no goal on the TV.
+    keq, kbal = k.get("equity"), k.get("balance")
+    kpnl = round(keq - KSTART, 2) if keq else None
+    kopen = round(keq - kbal, 2) if (keq and kbal and k.get("positions")) else None
+    rows_tv = [["P&L", money(tvp), tvp, 64]] + ([["TRADE RUNNING", money(t.get("unrealized")), t.get("unrealized"), 44]] if t.get("positions") else [])
+    rows_kr = [["P&L", money(kpnl), kpnl, 64]] + ([["TRADE RUNNING", money(kopen), kopen, 44]] if kopen is not None else [])
+    L = open("/tmp/tv.lock", "w"); fcntl.flock(L, fcntl.LOCK_EX); r1 = widget("www.tradingview.com", rows_tv, "1080px", "105px", tag=tag(t.get("positions"))); L.close()  # release the TradingView lock (a missing close here froze this feeder and nq15 on 23 Nov)
+    r2 = widget("pro.kraken.com", rows_kr, "420px", "660px", "flex", tag(k.get("positions")))  # the empty positions area under the chart, not on the candles
     print(time.strftime("%H:%M:%S"), json.dumps(out)[:200], flush=True); time.sleep(20)
 

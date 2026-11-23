@@ -40,3 +40,8 @@ An entry without a "why" backed by data is not allowed. A "why" that changes not
 - **2026-11-23 06:00 · nq15 recorded a fake Nasdaq price (25,200).** WHY (hourly inspector): tvpx() read the chart legend's C value, which shows the candle under the mouse, not the live price; one fake bar widened the 4h range past 1% and blocked every break signal for hours. CHANGE: tvpx reads the middle of the live SELL/BUY quote and rejects readings >1% off the recent candles; nq15 restarted.
 - **2026-11-23 · Nasdaq 10-unit short won +$737.** WHY: shorted under the 25,880 range top after the 05:29 sweep wick, same side as the proven whales and the risk-off news; target = range low 25,780. CHANGE: none, this is the template trade (funded size, box drawn, take profit at the range low).
 - **2026-11-23 07:00 · hltrade.py could report a fill that never happened.** WHY (hourly inspector): its check looked only for '0.0… ' in the position text, so a missing panel or an old position read as FILLED and a 10 SOL fill read as NOT FILLED. CHANGE: reads the signed position before and after the order; FILLED only when it moved by half the size or more; no readable position = no order.
+
+## 23 Nov 07:46 Athens: the PnL feeder froze itself and the Nasdaq trader
+- What: pnlfeed.py took /tmp/tv.lock to draw the TradingView widget, but a later edit put `L.close()` behind a `#` comment. The lock was never released; the next loop blocked on its own lock, and nq15.py (same lock) stopped reading prices from 07:45.
+- Why: an edit appended a comment to the end of a line that still had code after it.
+- Rule: any line that takes tv.lock releases it on the same line or in a `finally`. After every edit to a lock line, check /proc/locks while the job runs.
