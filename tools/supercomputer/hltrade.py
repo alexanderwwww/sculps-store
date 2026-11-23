@@ -34,7 +34,8 @@ time.sleep(0.6)
 LEV = sys.argv[sys.argv.index("--lev") + 1] if "--lev" in sys.argv else None
 if LEV:
     def levnow(): return line({"type": "eval", "js": "(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.offsetParent&&/^\\d+x$/.test(b.innerText.trim())&&b.getBoundingClientRect().x>1500);return b?b.innerText.trim():null})()"}).get("value")
-    if levnow() != f"{LEV}x":
+    if levnow() != f"{LEV}x" and DRY: print("DRY: leverage is", levnow(), "would set", f"{LEV}x")  # a dry run never changes the account
+    elif levnow() != f"{LEV}x":
         line({"type": "eval", "js": "[...document.querySelectorAll('button')].find(b=>b.offsetParent&&/^\\d+x$/.test(b.innerText.trim())&&b.getBoundingClientRect().x>1500).click()"}); time.sleep(1.2)
         line({"type": "eval", "js": "(()=>{const i=[...document.querySelectorAll('input')].find(x=>{if(!x.offsetParent)return false;let p=x;for(let k=0;k<8&&p;k++){p=p.parentElement;if(p&&/Adjust Leverage/.test(p.innerText))return true}return false});if(i)i.id='sc-lev';return !!i})()"})
         must(line({"type": "fill", "selector": "#sc-lev", "value": LEV}), "leverage"); time.sleep(0.5)

@@ -29,15 +29,18 @@ def hlbars(coin):  # closed 15m candles from Hyperliquid itself, same shape as t
     now = int(time.time() * 1000)
     c = info({"type": "candleSnapshot", "req": {"coin": coin, "interval": "15m", "startTime": now - 30 * 3600 * 1000, "endTime": now}})
     return [(x["t"], float(x["o"]), float(x["h"]), float(x["l"]), float(x["c"]), float(x["v"])) for x in c if x["T"] < now]
-def px(p):  # Hyperliquid prices: at most 5 significant figures
-    return f"{float(f'{p:.5g}'):f}".rstrip("0").rstrip(".")
+def px(p, d=0):  # Hyperliquid perp prices: at most 5 significant figures AND at most 6 - szDecimals decimals (ACE, FARTCOIN broke the second)
+    return f"{round(float(f'{p:.5g}'), 6 - d):f}".rstrip("0").rstrip(".")
 def account():
     c = info({"type": "clearinghouseState", "user": ADDR}); sp = info({"type": "spotClearinghouseState", "user": ADDR})
     usdc = sum(float(b["total"]) for b in sp.get("balances", []) if b["coin"] == "USDC")
     pos = [p["position"]["coin"] for p in c.get("assetPositions", []) if float(p["position"]["szi"])]
     return usdc, pos  # unified account: the USDC is the margin
 JOURNAL = os.path.join(HERE, "..", "..", ".claude", "skills", "trading-why", "hl-journal.jsonl")
-def journal(r): open(JOURNAL, "a").write(json.dumps(r) + "\n")
+def journal(r):  # one row per setup (same breakout = same stop/target), also across restarts, so the grades are not counted twice
+    k = lambda x: (x["coin"], x["side"], round(x["stop"], 8), round(x["tgt"], 8), x["sure"])
+    if os.path.exists(JOURNAL) and any(l.strip() and k(json.loads(l)) == k(r) for l in open(JOURNAL)): return
+    open(JOURNAL, "a").write(json.dumps(r) + "\n")
 def grade():  # "you must learn to earn": every signal, taken or not, is graded later by what price did first (target or stop)
     if not os.path.exists(JOURNAL): return
     rows = [json.loads(l) for l in open(JOURNAL) if l.strip()]; ch = False
@@ -98,7 +101,7 @@ while time.time() - t0 < HRS * 3600:
             qty = 0.70 * eq * lev / e
             qty = math.floor(qty * 10 ** d) / 10 ** d
             if qty * e < 10: print("  too small for Hyperliquid's $10 minimum, skip", flush=True); done.add(key); continue
-            cmd = [sys.executable, "hltrade.py", coin, side, f"{qty:.{d}f}", px(tgt), px(stop), "--lev", str(lev)] + (["--dry"] if DRY else [])
+            cmd = [sys.executable, "hltrade.py", coin, side, f"{qty:.{d}f}", px(tgt, d), px(stop, d), "--lev", str(lev)] + (["--dry"] if DRY else [])
             line({"type": "front", "host": "app.hyperliquid.xyz"}, 15)  # Alex watches on the TV: show the tab that trades
             r = subprocess.run(cmd, cwd=HERE, capture_output=True, text=True, timeout=180)
             print("  ", " ".join(cmd[1:]), "->", (r.stdout.strip().splitlines() or ["?"])[-1], r.stderr.strip()[-200:], flush=True)
