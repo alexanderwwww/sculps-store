@@ -67,3 +67,8 @@ scores zero minus fees there. Only real candles can show whether the 9:45 move e
   (paper on TradingView, e.g. NASDAQ:TSLA, NASDAQ:AAPL, NASDAQ:NVDA). Method: the opening range (first 15 minutes after 16:30)
   of the day's biggest movers (gaps, news); a 5m close out of that range, a retest that holds, enter; stop on the other side of
   the retest; target 2R. Same rule as everything else: break, retest, enter. Nasdaq index (OANDA:NAS100USD) all day.
+
+## The daily show on TradingView (Alex, 23 Nov: "when it's time you will open TradingView and do exactly what you must and show me how you do that, because we're gonna do it every single day")
+- **16:24 Athens (weekdays), scheduled task "9:45 prep on TradingView":** the TV holds on TradingView. It opens OANDA:SPX500USD on 5m and draws the previous 4H high and low (09:00-13:00 Athens) with labels, plus a line at the 16:45 candle. Alex gets two lines saying what would trigger the trade.
+- **16:57 Athens, "CRT 9:45 daily call":** decides. On a call it draws the long/short position box and places it on paper, then watches it to target or stop. With no call, it says why with the levels.
+- The screen stays on TradingView from 16:24 until the trade is done (/tmp/screen-hold stops the tab rotation).
