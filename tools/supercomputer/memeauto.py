@@ -21,30 +21,36 @@ def level(C):
         hi = max(x[2] for x in C[i - 10:i])
         if C[i][4] > hi * 1.03: return hi, i
     return None, None
+def unlock():
+    try: os.remove("/tmp/gmgn-trade.lock")
+    except OSError: pass
 skip = set(); t0 = time.time()
 while time.time() - t0 < HOURS * 3600:
     r = subprocess.run([sys.executable, os.path.join(HERE, "trenches.py"), "--max-min", "30", "--skip", ",".join(skip) or "x"], capture_output=True, text=True)
     hit = [l for l in r.stdout.splitlines() if l.startswith("{")]
-    if not hit: continue
+    if not hit: log("trenches: nothing moved (" + (r.stderr.strip().splitlines() or ["no output"])[-1][:120] + ")"); continue
     c = json.loads(hit[-1]); ca = c["ca"]; skip.add(ca); log(f"moving: {c['sym']} mc ${c['mc']:,.0f} liq ${c['liq']:,.0f}")
     feed("seen", c["sym"], f"{c['sym']} moving: mc ${c['mc'] / 1e3:,.0f}K, liq ${c['liq'] / 1e3:,.0f}K", c.get("m5"))
-    g = subprocess.run([sys.executable, os.path.join(HERE, "memetrade.py"), ca, "--dry"], capture_output=True, text=True, timeout=170)
+    try: g = subprocess.run([sys.executable, os.path.join(HERE, "memetrade.py"), ca, "--dry"], capture_output=True, text=True, timeout=170)
+    except subprocess.TimeoutExpired:  # a killed memetrade never runs its atexit, and its lock would freeze trenches.py for an hour
+        unlock(); log(f"{c['sym']}: gate timed out, next coin"); continue
     log("gate: " + " | ".join(l[9:] for l in g.stdout.splitlines() if "research" in l or "REFUSED" in l)[:300])
     why = next((l.split("REFUSED:")[1].strip() for l in g.stdout.splitlines() if "REFUSED:" in l), "")
     if g.returncode != 0 and "REFUSED: younger than 20 min" not in g.stdout: feed("refused", c["sym"], why or "filter said no"); continue  # anything but youth is a hard no
     feed("passed", c["sym"], "filter passed" if g.returncode == 0 else "clean, waiting until 20 min old")
     young = "younger than 20 min" in g.stdout
-    pool = c["url"].rstrip("/").split("/")[-1]; t1 = time.time(); bought = False
+    pool = c.get("pair") or c["url"].rstrip("/").split("/")[-1];  # pairAddress: the DexScreener url is lowercased and GeckoTerminal 404s on it t1 = time.time(); bought = False
     while time.time() - t1 < 15 * 60:
         time.sleep(30)
         try: C = candles(pool)
-        except Exception: continue
+        except Exception as e: log(f"{c['sym']}: candles failed ({str(e)[:60]})"); continue
         lv, i = level(C)
         if not lv: continue
         k = C[-1]
         if k[4] < lv * 0.93: log(f"{c['sym']}: lost the breakout level, next coin"); break
         if young:  # re-check the gate once it is old enough
-            g = subprocess.run([sys.executable, os.path.join(HERE, "memetrade.py"), ca, "--dry"], capture_output=True, text=True, timeout=170)
+            try: g = subprocess.run([sys.executable, os.path.join(HERE, "memetrade.py"), ca, "--dry"], capture_output=True, text=True, timeout=170)
+            except subprocess.TimeoutExpired: unlock(); continue
             if g.returncode == 0: young = False
             elif "younger than 20 min" not in g.stdout: log(f"{c['sym']}: gate refused later, next coin"); break
             else: continue

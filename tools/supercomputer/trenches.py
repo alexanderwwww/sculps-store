@@ -27,8 +27,8 @@ while time.time() - t0 < max_min * 60:
         LOCK = "/tmp/gmgn-trade.lock"  # memetrade.py holds the GMGN tab while it trades: never navigate it away (23 Nov 2026, Hedge)
         if os.path.exists(LOCK) and time.time() - os.path.getmtime(LOCK) < 3600: time.sleep(30); continue
         if time.time() - went > 600: line({"type": "go", "url": "/?chain=sol"}); went = time.time(); time.sleep(15)
-        cas = []
-        for e in line({"type": "query", "selector": 'a[href*="/sol/token/"]', "max": 120}).get("els", []):
+        cas = []  # the Trenches cards are <div href="/sol/token/…">, not <a>: an a[...] selector saw only the sidebar (23 Nov fix)
+        for e in line({"type": "query", "selector": '[href*="/sol/token/"]', "max": 200}).get("els", []):
             ca = (e.get("href") or "").split("/sol/token/")[-1].split("?")[0]
             if ca and ca not in cas and ca not in skip: cas.append(ca)
         for ca in list(hist): 
@@ -53,7 +53,7 @@ while time.time() - t0 < max_min * 60:
             # wake only for coins that could pass the research gate (23 Nov: PRIVI, Hippos, CrimeCat, PCRY were all junk or rugs)
             if mc >= 30_000 and mc >= 2 * old[-1] and b > s and b >= 30 and vol5 >= 5_000 and liq >= 20_000 and has_soc:
                 print(json.dumps({"ca": ca, "sym": p["baseToken"]["symbol"], "name": p["baseToken"].get("name"), "mc": mc, "mc10m_ago": old[-1], "liq": round(liq),
-                                  "vol5m": vol5, "buys5": b, "sells5": s, "m5": (p.get("priceChange") or {}).get("m5"), "url": p.get("url"),
+                                  "vol5m": vol5, "buys5": b, "sells5": s, "m5": (p.get("priceChange") or {}).get("m5"), "url": p.get("url"), "pair": p.get("pairAddress"),
                                   "socials": [x.get("url") for x in ((p.get("info") or {}).get("socials") or [])] + [x.get("url") for x in ((p.get("info") or {}).get("websites") or [])]}))
                 sys.exit(0)
     except SystemExit: raise
