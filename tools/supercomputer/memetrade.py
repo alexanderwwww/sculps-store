@@ -4,7 +4,7 @@
 # +25%, a 12% drop from the best price after +10%, -15%, or 12 minutes. Every element is found again before each click (GMGN
 # moves the panel after a reload), and every click names the exact text it expects, so it never presses the wrong thing.
 #   python3 memetrade.py <CA> [--sol 0.052] [--dry]
-import json, sys, time, urllib.request
+import json, re, sys, time, urllib.request
 AG = "https://daytrader.gardenbuddystore.workers.dev/agent"
 CA = sys.argv[1]; A = sys.argv[2:]; SOL = A[A.index("--sol") + 1] if "--sol" in A else "0.052"; DRY = "--dry" in A
 TP, TRAIL_ARM, TRAIL, SL, MAX_MIN = 0.25, 0.10, 0.12, -0.15, 12
@@ -32,7 +32,8 @@ def click(e):
     for _ in range(8):
         r = line({"type": "click", "point": [x + w // 2, y + h // 2], "expect": exp})
         if r.get("clicked"): time.sleep(1.2); return
-        exp = ((r.get("found") or {}).get("text") or exp).strip()
+        m = re.search(r'that is "(.*)", not "', r.get("error") or "")  # the exact text the page has now
+        exp = (m.group(1) if m else ((r.get("found") or {}).get("text") or exp)).strip()
     raise SystemExit(f"click failed on {e.get('text')!r}: {r.get('error')}")
 def tab(name):
     for _ in range(6):  # the panel can still be loading
