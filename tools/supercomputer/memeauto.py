@@ -9,6 +9,9 @@ HERE = os.path.dirname(os.path.abspath(__file__)); A = sys.argv[1:]; HOURS = flo
 LOG = os.path.join(HERE, "..", "..", ".claude", "skills", "drifting", "scalp-log.md")
 def get(u): return json.load(urllib.request.urlopen(urllib.request.Request(u, headers={"accept": "application/json", "user-agent": "memeauto"}), timeout=20))
 def log(s): print(time.strftime("%H:%M:%S"), s, flush=True)
+def feed(kind, sym, text, chg=None):  # the Symbiote crystal in the office radar room reads this (daytrader /memes)
+    try: urllib.request.urlopen(urllib.request.Request("https://daytrader.gardenbuddystore.workers.dev/memes", data=json.dumps({"kind": kind, "sym": sym, "text": text, "chg": chg}).encode(), headers={"content-type": "application/json", "user-agent": "memeauto"}), timeout=10)
+    except Exception: pass
 def candles(pool):
     o = get(f"https://api.geckoterminal.com/api/v2/networks/solana/pools/{pool}/ohlcv/minute?aggregate=1&limit=40")
     return sorted(o["data"]["attributes"]["ohlcv_list"])[:-1]  # closed candles only: [t, o, h, l, c, v]
@@ -24,9 +27,12 @@ while time.time() - t0 < HOURS * 3600:
     hit = [l for l in r.stdout.splitlines() if l.startswith("{")]
     if not hit: continue
     c = json.loads(hit[-1]); ca = c["ca"]; skip.add(ca); log(f"moving: {c['sym']} mc ${c['mc']:,.0f} liq ${c['liq']:,.0f}")
+    feed("seen", c["sym"], f"{c['sym']} moving: mc ${c['mc'] / 1e3:,.0f}K, liq ${c['liq'] / 1e3:,.0f}K", c.get("m5"))
     g = subprocess.run([sys.executable, os.path.join(HERE, "memetrade.py"), ca, "--dry"], capture_output=True, text=True, timeout=170)
     log("gate: " + " | ".join(l[9:] for l in g.stdout.splitlines() if "research" in l or "REFUSED" in l)[:300])
-    if g.returncode != 0 and "REFUSED: younger than 20 min" not in g.stdout: continue  # anything but youth is a hard no
+    why = next((l.split("REFUSED:")[1].strip() for l in g.stdout.splitlines() if "REFUSED:" in l), "")
+    if g.returncode != 0 and "REFUSED: younger than 20 min" not in g.stdout: feed("refused", c["sym"], why or "filter said no"); continue  # anything but youth is a hard no
+    feed("passed", c["sym"], "filter passed" if g.returncode == 0 else "clean, waiting until 20 min old")
     young = "younger than 20 min" in g.stdout
     pool = c["url"].rstrip("/").split("/")[-1]; t1 = time.time(); bought = False
     while time.time() - t1 < 15 * 60:
@@ -53,8 +59,13 @@ while time.time() - t0 < HOURS * 3600:
         space_ok = lv < k[4] <= lv * 1.35 and k[4] > k[1] and C[-2][4] > C[-2][1] and b5 >= 1.3 * max(s5, 1)
         if retest_ok or space_ok:
             log(f"{c['sym']}: {'retest held' if retest_ok else f'momentum with space (buys/sells {b5}/{s5})'} at {k[4]:.8g} (level {lv:.8g}), BUY")
+            feed("call", c["sym"], "retest held, BUY" if retest_ok else "momentum with space, BUY")
             b = subprocess.run([sys.executable, os.path.join(HERE, "memetrade.py"), ca], capture_output=True, text=True, timeout=1500)
             out = b.stdout.strip().splitlines(); log(" / ".join(out[-4:])); bought = True
+            import re as _re
+            mv = _re.search(r"move ([+-][\d.]+)%", b.stdout); bt = "bought" in b.stdout
+            if bt: feed("buy", c["sym"], "bought 0.1618 SOL")
+            if mv: feed("result", c["sym"], out[-1][-90:], float(mv.group(1)))
             open(LOG, "a").write(f"- {time.strftime('%Y-%m-%d %H:%M')} UTC · autopilot {c['sym']} ({ca[:6]}…) · " + " / ".join(out[-3:]) + "\n")
             break
     if not bought: log(f"{c['sym']}: no clean retest in 15 min, next coin")

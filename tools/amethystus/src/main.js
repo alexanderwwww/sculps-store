@@ -470,7 +470,7 @@ function frame(now) {
     chief: { notes: S.notes, reading: WD.atDesk ? S.chiefReading : 0, side: S.decision?.side, present: WD.atDesk, smoke: WD.smoke },
     people: [WD.alex, WD.perla].filter((p) => p.room === "office"),
     drawPeople: (c2, list) => { for (const p of list) drawPerson(c2, p, T); } }));
-  if (ART.radar) drawRoom(rooms.radar, (c) => renderRadar(c, ART.radar, { t: T, radar: S.radar, world: WD }));
+  if (ART.radar) drawRoom(rooms.radar, (c) => renderRadar(c, ART.radar, { t: T, radar: S.radar, world: WD, memes: S.memes, sym: S.sym }));
   if (ART.home) drawRoom(rooms.home, (c) => renderHome(c, ART.home, { t: T, world: WD }));
   drawCam(WD); houseText(WD);
   dialogTick(dt);
@@ -566,6 +566,14 @@ async function pollRadar() {
   if (bp) S.bp = bp; if (ins) S.ins = ins;
   S.radar = shapeRadar(S.bp, S.ins, Date.now()); renderBoard();
 }
+// SYMBIOTE (Alex 2026-11-23): the meme autopilot posts every coin it sees, the filter's verdict, each call and each result to
+// daytrader /memes; the crystal and the meme team in the radar room show it. Real events only.
+async function pollMemes() {
+  try { const j = await (await fetch(`${RADAR_URL}/memes`, { cache: "no-store", signal: AbortSignal.timeout(10000) })).json();
+    S.sym = { events: j.events || [], stats: j.stats || {}, now: j.now || Date.now(), got: Date.now() };
+    S.memes = (j.events || []).filter((e) => e.kind === "result" || e.kind === "seen").slice(0, 2).map((e) => ({ sym: e.sym, chg: e.chg ?? 0 }));
+  } catch {}
+}
 function renderBoard() {
   const R = S.radar, none = (t) => `<li class="muted">${t}</li>`;
   $("#board-meta").textContent = R.ok ? `top ${R.accounts} Hyperliquid wallets · ${R.read} read · ${athens(R.at)} Athens · insider watch ${R.watched}` : "reading the top 100 Hyperliquid wallets…";
@@ -587,6 +595,7 @@ async function boot() {
   await Promise.all([loadArt(), loadRooms()]).catch((e) => S.errors.push(e.message));
   pollHouse(); setInterval(pollHouse, 2500);
   pollRadar(); setInterval(pollRadar, 60e3);
+  pollMemes(); setInterval(pollMemes, 15e3);
   link.start();
   const health = async () => { try { const r = await fetch("/relay/health"); if (!r.ok) return; const j = await r.json(); S.relay = true; if (j.engine && !S.watcherOn) startEngineStream(); else if (j.engineStarting && !S.watcherOn) setTimeout(health, 15000); } catch {} };
   await startWatcher(); // the 24/7 online watcher first; the local engine stream and the page's own feeds are the fallback

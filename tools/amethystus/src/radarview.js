@@ -130,6 +130,52 @@ function memeDesk(ctx, S, t) {
     ctx.fillStyle = "rgba(8,6,24,0.8)"; ctx.fillRect(p.x - tw / 2 - 1, p.y + 2, tw + 2, 7); text(ctx, p.tag, p.x - tw / 2, p.y + 3, "#c77dff"); }
 }
 
+// SYMBIOTE crystal (Alex 2026-11-23: "a purple glowing crystal that comes from the ground in pixel art", next to the meme
+// workers, "working as symbiote from the other app but updated and clean"). It breathes faster when coins are moving, flashes
+// green on a win and red on a loss, and its counts are the autopilot's real counts (daytrader /memes).
+export const CRYSTAL = { x: 284, y: 181 }; // on the floor left of the meme screen, never on the couch (Alex: "not on the couch")
+const SHARDS = [ // pixel facets [dx, dy, w, h, shade] around the base point, drawn tall in the middle like a cluster from the ground
+  [-2, -18, 4, 18, 2], [-1, -21, 2, 3, 3], [2, -12, 3, 12, 1], [3, -14, 1, 2, 2], [-5, -10, 3, 10, 1], [-5, -12, 1, 2, 2],
+  [-1, -14, 1, 12, 3], [5, -6, 2, 6, 0], [-7, -5, 2, 5, 0]];
+const SHADE = ["#4a1d7a", "#7b2fd0", "#a259ff", "#e6c8ff"];
+export function crystal(ctx, S, t) {
+  const { x, y } = CRYSTAL, sym = S.sym, ev = sym?.events || [], now = sym ? sym.now + (Date.now() - sym.got) : Date.now();
+  const busy = ev.filter((e) => now - e.at < 120e3).length, last = ev[0], fresh = last && now - last.at < 20e3;
+  const speed = 1.2 + Math.min(4, busy) * 0.6, pulse = 0.5 + 0.5 * Math.sin(t * speed * Math.PI);
+  const tint = fresh && last.kind === "result" ? (last.chg > 0 ? "62,224,122" : "255,77,94") : "190,110,255";
+  const g = ctx.createRadialGradient(x, y - 9, 1, x, y - 9, 16 + pulse * 4);
+  g.addColorStop(0, `rgba(${tint},${0.45 + 0.25 * pulse})`); g.addColorStop(1, `rgba(${tint},0)`);
+  ctx.fillStyle = g; ctx.fillRect(x - 22, y - 32, 44, 40);
+  ctx.fillStyle = "#24132f"; ctx.fillRect(x - 9, y - 1, 18, 2); ctx.fillStyle = "#3a2150"; ctx.fillRect(x - 7, y - 2, 14, 1); // ground mound
+  for (const [dx, dy, w, h, k] of SHARDS) { ctx.fillStyle = SHADE[k]; ctx.fillRect(x + dx, y + dy, w, h); }
+  ctx.fillStyle = `rgba(255,240,255,${0.4 + 0.6 * pulse})`; ctx.fillRect(x - 1, y - 16 + Math.floor(pulse * 6), 1, 2); // inner light
+  for (let i = 0; i < 3; i++) { const a = t * 0.9 + i * 2.1, r = 9 + 3 * Math.sin(t + i); // sparkles
+    if ((Math.floor(t * 4 + i) % 4) !== 0) { ctx.fillStyle = "#e6c8ff"; ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y - 10 + Math.sin(a) * r * 0.6), 1, 1); } }
+  const st = sym?.stats || {}, lab = "SYMBIOTE", tw = textWidth(lab), lx = x - 10, ly = y - 14; // labels on the floor to its left
+  ctx.fillStyle = "rgba(8,6,24,0.85)"; ctx.fillRect(lx - tw - 1, ly, tw + 2, 7); text(ctx, lab, lx - tw, ly + 1, "#c77dff");
+  const line = sym ? `${st.seen || 0} SEEN ${st.buys || 0} IN` : "WAKING", lw = textWidth(line);
+  ctx.fillStyle = "rgba(8,6,24,0.85)"; ctx.fillRect(lx - lw - 1, ly + 7, lw + 2, 7); text(ctx, line, lx - lw, ly + 8, sym ? WHITE : DIM);
+}
+// The meme team throws calls: each trader says the latest real event of its kind for 25 s (SNIPE = calls, buys, results;
+// HYPE = coins moving; DEGEN = what the filter refused or passed).
+const SAYS = { SNIPE: ["call", "buy", "result"], HYPE: ["seen"], DEGEN: ["refused", "passed"] };
+function short(e) {
+  const s = String(e.sym || "").toUpperCase().slice(0, 6);
+  if (e.kind === "result") return `${s} ${e.chg > 0 ? "+" : ""}${Math.round(e.chg)}%`;
+  if (e.kind === "call") return `BUY ${s}`; if (e.kind === "buy") return `IN ${s}`;
+  if (e.kind === "seen") return `${s} UP`; if (e.kind === "refused") return `NO ${s}`; return `OK ${s}`;
+}
+function calls(ctx, S, t) {
+  const sym = S.sym; if (!sym) return; const now = sym.now + (Date.now() - sym.got);
+  // one speaker at a time (they stand 15 px apart, two bubbles overlap), taking turns every 4 s
+  const live = MEME_TEAM.map((p) => [p, sym.events.find((x) => SAYS[p.tag].includes(x.kind))]).filter(([, e]) => e && now - e.at <= 25e3);
+  if (!live.length) return; const [p, e] = live[Math.floor(t / 4) % live.length];
+  {
+    const msg = short(e), w = textWidth(msg) + 4, bx = Math.round(p.x - w / 2), by = p.y - 26 - (Math.floor(t * 2) % 2);
+    ctx.fillStyle = "rgba(245,240,255,0.95)"; ctx.fillRect(bx, by, w, 8); ctx.fillRect(p.x - 1, by + 8, 2, 2);
+    text(ctx, msg, bx + 2, by + 1, e.kind === "result" ? (e.chg > 0 ? "#1d8f4e" : "#c2263a") : e.kind === "refused" ? "#c2263a" : "#3b1466");
+  }
+}
 export function renderRadar(ctx, BG, S) {
   const t = S.t, R = S.radar, w = S.world;
   ctx.imageSmoothingEnabled = false;
@@ -139,6 +185,8 @@ export function renderRadar(ctx, BG, S) {
   for (const k of Object.keys(SIDES)) sideScreen(ctx, k, R, t);
   radarTable(ctx, R, t);
   memeDesk(ctx, S, t);
+  crystal(ctx, S, t);
+  calls(ctx, S, t);
   ANALYSTS.forEach(([x, y], i) => sprite(ctx, `analyst.${i}`, x, y - (Math.floor(t * 2 + i * 0.6) % 2) * 0.5));
   for (const p of [w.alex, w.perla].filter((p) => p.room === "radar").sort((a, b) => a.y - b.y)) drawPerson(ctx, p, t);
 }

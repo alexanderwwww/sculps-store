@@ -402,6 +402,19 @@ export default {
       return new Response(JSON.stringify(list), { headers: cors }); }
     if (u.pathname === "/predict") { const P = u.searchParams.get("run") ? await runPredict(env) : (await env.KV.get("predict","json")) || {}; return new Response(JSON.stringify(predictBoard(P), null, 1), { headers: { "access-control-allow-origin": "*", "content-type": "application/json" } }); }
     if (u.pathname === "/learn") { const L = u.searchParams.get("run") ? await runLearn(env) : (await env.KV.get("learn","json")) || { open: [], done: [] }; return new Response(JSON.stringify(learnBoard(L), null, 1), { headers: { "access-control-allow-origin": "*", "content-type": "application/json" } }); }
+    // SYMBIOTE feed for the office (Alex, 23 Nov 2026: "upload one small crystal that is the symbiote … a purple glowing crystal
+    // that comes from the ground … make your meme coin people throw calls"). memeauto.py posts every coin it sees, the filter's
+    // verdict, every buy and every result; the radar room reads it. Last 60 events + running counts. No keys (rule 34).
+    if (u.pathname === "/memes" && req.method === "POST") {
+      let e; try { e = JSON.parse(await req.text()); } catch { return new Response("bad json", { status: 400 }); }
+      const M = (await env.KV.get("memes", "json")) || { events: [], stats: { seen: 0, refused: 0, calls: 0, buys: 0, wins: 0, losses: 0, net: 0 } };
+      const k = String(e.kind || "").slice(0, 12), ev = { at: Date.now(), kind: k, sym: String(e.sym || "").slice(0, 12), text: String(e.text || "").slice(0, 80), chg: Number.isFinite(+e.chg) ? +e.chg : null };
+      M.events = [ev, ...M.events].slice(0, 60);
+      if (k === "seen") M.stats.seen++; if (k === "refused") M.stats.refused++; if (k === "call") M.stats.calls++; if (k === "buy") M.stats.buys++;
+      if (k === "result" && ev.chg != null) { if (ev.chg > 0) M.stats.wins++; else M.stats.losses++; M.stats.net = +(M.stats.net + ev.chg).toFixed(2); }
+      await env.KV.put("memes", JSON.stringify(M)); return new Response(JSON.stringify({ ok: true }), { headers: { "access-control-allow-origin": "*", "content-type": "application/json" } });
+    }
+    if (u.pathname === "/memes") { const M = (await env.KV.get("memes", "json")) || { events: [], stats: {} }; return new Response(JSON.stringify({ now: Date.now(), ...M }), { headers: { "access-control-allow-origin": "*", "content-type": "application/json" } }); }
     if (u.pathname === "/signals") { const after=+u.searchParams.get("after")||0; const list=((await env.KV.get("signals","json"))||[]).filter(x=>x.at>after&&!String(x.coin).startsWith("@")&&x.usd>=(x.name==="Ninja"?1e5:5e5)); return new Response(JSON.stringify({now:Date.now(),signals:list}),{headers:{"access-control-allow-origin":"*","content-type":"application/json"}}); }
     if (u.pathname === "/insiders") return new Response(JSON.stringify({ list: (await env.KV.get("ins_list","json")), now: (await env.KV.get("ins_last","json")), events: (await env.KV.get("ins_events","json"))||[] }), { headers: { "access-control-allow-origin": "*", "content-type": "application/json" } });
     if (u.pathname === "/bigpositions") return new Response((await env.KV.get("bp_out"))||JSON.stringify({at:null,longs:[],shorts:[],coins:[],wallets:[],flows:[],totals:{long:0,short:0}}), { headers: { "access-control-allow-origin": "*", "content-type": "application/json", "cache-control": "no-store" } });
