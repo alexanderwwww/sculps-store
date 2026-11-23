@@ -7,7 +7,7 @@
 import json, re, sys, time, urllib.request
 AG = "https://daytrader.gardenbuddystore.workers.dev/agent"
 CA = sys.argv[1]; A = sys.argv[2:]; SOL = A[A.index("--sol") + 1] if "--sol" in A else "0.1618"; DRY = "--dry" in A
-TP, TRAIL_ARM, TRAIL, SL, MAX_MIN = 0.15, 0.08, 0.10, -0.12, 12  # small profits, fast (Alex, 23 Nov 2026 04:35)
+TP, TRAIL_ARM, TRAIL, SL, MAX_MIN = 0.20, 0.08, 0.10, -0.12, 12  # Alex, 23 Nov 2026 04:40: "15 not enough, like 20, but if you see bad ground you leave"
 def http(u, b=None):
     return json.load(urllib.request.urlopen(urllib.request.Request(u, data=b.encode() if b else None, headers={"content-type": "application/json", "user-agent": "memetrade"}), timeout=20))
 def line(cmd, wait=20):
