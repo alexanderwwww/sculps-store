@@ -32,7 +32,9 @@ def his():
     return out
 def ours():
     rows = line({"type": "read", "selector": "tbody"}, 25).get("text", "").split("\n")
-    return {c: r for c in TV for r in rows if TV[c] in r and ("Short" in r or "Long" in r)}
+    # the table puts the symbol on its own line, so a symbol anywhere in the positions table = we hold it (05:04 restart
+    # copied all three again because it looked for "Short" on the same line)
+    return {c: True for c in TV if any(TV[c] in r for r in rows)}
 def open_copy(coin, side):
     e = float(hl({"type": "allMids"})[coin]); s = 1 if side == "long" else -1; dec = 0 if e > 1000 else 2
     tp, sl = round(e * (1 + s * 0.02), dec), round(e * (1 - s * 0.015), dec)
