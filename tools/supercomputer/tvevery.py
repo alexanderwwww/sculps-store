@@ -36,7 +36,8 @@ BAD = set()
 def tv_has(tv):  # ask TradingView's own symbol search before ever opening a symbol (24 Nov: SKY, ZRO, JUP showed "symbol doesn't exist")
     ex, sym = tv.split(":")
     try:
-        d = get(f"https://symbol-search.tradingview.com/symbol_search/v3/?text={sym}&exchange={ex}&search_type=undefined&domain=production")
+        import urllib.request as _u
+        d = json.load(_u.urlopen(_u.Request(f"https://symbol-search.tradingview.com/symbol_search/v3/?text={sym}&exchange={ex}&search_type=undefined&domain=production", headers={"origin": "https://www.tradingview.com", "user-agent": "Mozilla/5.0"}), timeout=10))
         return any(x.get("symbol") == sym for x in d.get("symbols", []))
     except Exception: return True  # search down: let papertrade's own checks decide
 for _n, (_s, _y, _tv) in list(MK.items()):
