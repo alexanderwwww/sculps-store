@@ -50,3 +50,10 @@ minutes after the watcher flagged it: "don't trade rugs, there are better coins,
 - GMGN panel facts (live, 23 Nov): Buy button text "Buy  0.052 ($3.68)", presets 0.1618/0.1/0.052/0.01, Sell tab chips
   10/25/50/100%, holder stats as "Top 10 24.35%", "DEV 0%", "Holders 463", "Snipers 0%", "Insiders 0%", "Phishing 8.8%".
   The page container also starts with "Buy", so the button is matched by its exact text and height ≤ 40, never by "starts with".
+
+## Autopilot and size (Alex, 23 Nov 2026, 04:05 Athens)
+> "go into more and bigger position, 0.16 SOL, and make some fast scalps … you always wait for the validation entry and then
+> you go, but don't wait one coin all night, this is memes, so go on. U took some profit before, good."
+- Size **0.1618 SOL** (the GMGN preset). memetrade.py default.
+- `tools/supercomputer/memeauto.py`: Trenches mover → research gate → at most **15 minutes** for the break + retest on the 1m
+  chart → buy → fast exits → next coin. One coin never holds the night.

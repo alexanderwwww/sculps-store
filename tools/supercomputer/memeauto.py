@@ -1,0 +1,52 @@
+# ΑΠΟΛΛΩΝ
+# The meme autopilot (Alex, 23 Nov 2026, 04:05 Athens: "go into more and bigger position, 0.16 SOL, and make some fast scalps …
+# you always wait for the validation entry and then you go, but don't wait on one coin all night, this is memes, so go on").
+# Loop: Trenches watcher finds a coin that is moving -> research gate (memetrade --dry) -> wait at most 15 minutes for Alex's
+# break + retest on the 1m chart -> memetrade buys 0.1618 SOL and sells fast. Then the next coin. Every coin seen is skipped after.
+#   python3 memeauto.py [--hours 1.9]
+import json, os, subprocess, sys, time, urllib.request
+HERE = os.path.dirname(os.path.abspath(__file__)); A = sys.argv[1:]; HOURS = float(A[A.index("--hours") + 1]) if "--hours" in A else 1.9
+LOG = os.path.join(HERE, "..", "..", ".claude", "skills", "drifting", "scalp-log.md")
+def get(u): return json.load(urllib.request.urlopen(urllib.request.Request(u, headers={"accept": "application/json", "user-agent": "memeauto"}), timeout=20))
+def log(s): print(time.strftime("%H:%M:%S"), s, flush=True)
+def candles(pool):
+    o = get(f"https://api.geckoterminal.com/api/v2/networks/solana/pools/{pool}/ohlcv/minute?aggregate=1&limit=40")
+    return sorted(o["data"]["attributes"]["ohlcv_list"])[:-1]  # closed candles only: [t, o, h, l, c, v]
+def level(C):
+    """The breakout level: the high of the range the coin sat in before its first close above that range (10-candle range)."""
+    for i in range(10, len(C)):
+        hi = max(x[2] for x in C[i - 10:i])
+        if C[i][4] > hi * 1.03: return hi, i
+    return None, None
+skip = set(); t0 = time.time()
+while time.time() - t0 < HOURS * 3600:
+    r = subprocess.run([sys.executable, os.path.join(HERE, "trenches.py"), "--max-min", "30", "--skip", ",".join(skip) or "x"], capture_output=True, text=True)
+    hit = [l for l in r.stdout.splitlines() if l.startswith("{")]
+    if not hit: continue
+    c = json.loads(hit[-1]); ca = c["ca"]; skip.add(ca); log(f"moving: {c['sym']} mc ${c['mc']:,.0f} liq ${c['liq']:,.0f}")
+    g = subprocess.run([sys.executable, os.path.join(HERE, "memetrade.py"), ca, "--dry"], capture_output=True, text=True, timeout=170)
+    log("gate: " + " | ".join(l[9:] for l in g.stdout.splitlines() if "research" in l or "REFUSED" in l)[:300])
+    if g.returncode != 0 and "REFUSED: younger than 20 min" not in g.stdout: continue  # anything but youth is a hard no
+    young = "younger than 20 min" in g.stdout
+    pool = c["url"].rstrip("/").split("/")[-1]; t1 = time.time(); bought = False
+    while time.time() - t1 < 15 * 60:
+        time.sleep(30)
+        try: C = candles(pool)
+        except Exception: continue
+        lv, i = level(C)
+        if not lv: continue
+        k = C[-1]
+        if k[4] < lv * 0.93: log(f"{c['sym']}: lost the breakout level, next coin"); break
+        if young:  # re-check the gate once it is old enough
+            g = subprocess.run([sys.executable, os.path.join(HERE, "memetrade.py"), ca, "--dry"], capture_output=True, text=True, timeout=170)
+            if g.returncode == 0: young = False
+            elif "younger than 20 min" not in g.stdout: log(f"{c['sym']}: gate refused later, next coin"); break
+            else: continue
+        if len(C) - 1 > i and k[3] <= lv * 1.08 and k[4] > lv and k[4] > k[1]:
+            log(f"{c['sym']}: retest held at {k[4]:.8g} (level {lv:.8g}), BUY")
+            b = subprocess.run([sys.executable, os.path.join(HERE, "memetrade.py"), ca], capture_output=True, text=True, timeout=1500)
+            out = b.stdout.strip().splitlines(); log(" / ".join(out[-4:])); bought = True
+            open(LOG, "a").write(f"- {time.strftime('%Y-%m-%d %H:%M')} UTC · autopilot {c['sym']} ({ca[:6]}…) · " + " / ".join(out[-3:]) + "\n")
+            break
+    if not bought: log(f"{c['sym']}: no clean retest in 15 min, next coin")
+log("autopilot stopped (time limit)")

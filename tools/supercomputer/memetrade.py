@@ -6,7 +6,7 @@
 #   python3 memetrade.py <CA> [--sol 0.052] [--dry]
 import json, re, sys, time, urllib.request
 AG = "https://daytrader.gardenbuddystore.workers.dev/agent"
-CA = sys.argv[1]; A = sys.argv[2:]; SOL = A[A.index("--sol") + 1] if "--sol" in A else "0.052"; DRY = "--dry" in A
+CA = sys.argv[1]; A = sys.argv[2:]; SOL = A[A.index("--sol") + 1] if "--sol" in A else "0.1618"; DRY = "--dry" in A
 TP, TRAIL_ARM, TRAIL, SL, MAX_MIN = 0.25, 0.10, 0.12, -0.15, 12
 def http(u, b=None):
     return json.load(urllib.request.urlopen(urllib.request.Request(u, data=b.encode() if b else None, headers={"content-type": "application/json", "user-agent": "memetrade"}), timeout=20))
