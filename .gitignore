@@ -43,3 +43,4 @@ private/
 tools/aquarius/.keys.json
 tools/daytrader/research/data/
 tools/supercomputer/pnlfeed-live.output
+tools/supercomputer/*-live.output
