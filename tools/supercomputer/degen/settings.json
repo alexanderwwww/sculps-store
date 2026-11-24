@@ -32,10 +32,10 @@
   "min_buy_share60": 0.5
  },
  "exit": {
-  "tp": 0.12,
+  "tp": 0.15,
   "sl": -0.08,
-  "trail_arm": 0.072,
-  "trail": 0.042,
+  "trail_arm": 0.1,
+  "trail": 0.04,
   "max_hold_s": 90,
   "sellers_x": 99,
   "xs_sell_15s": false,
@@ -62,5 +62,6 @@
  },
  "gap_hold_s": 0,
  "_alex_24nov_1125": "Alex: 'GMGN go trade, you will scalp'. Looser flow/quiet filters so it trades; size the preset nearest 0.1 SOL ('size 0.1 or 0.12 is ok'). pick < 1 = target SOL.",
- "_phishing": "Alex 24 Nov ~11:30: 'if I can go on GMGN and trade, you can too' -> GMGN phishing % no longer blocks a buy (dev selling and the biggest buyer dumping still exit)."
+ "_phishing": "Alex 24 Nov ~11:30: 'if I can go on GMGN and trade, you can too' -> GMGN phishing % no longer blocks a buy (dev selling and the biggest buyer dumping still exit).",
+ "_alex_exits_24nov_1147": "Alex: 'your whole mission every minute is a winning trade, 10%, 15%'. TP +15%; from +10% a 4% trail locks the win."
 }
