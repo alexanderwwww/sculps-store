@@ -60,8 +60,8 @@ ok(!!drawnOk, `X Scalper drawn with the chart's own tools: ${JSON.stringify(draw
 // the same signals as the shared module on the same candles
 const bars = (await A.evaluate(async () => (await window.TradingViewApi.activeChart().exportData({})).data)).map((r) => ({ t: r[0] * 1000, o: r[1], h: r[2], l: r[3], c: r[4], v: r[5] }));
 const ref = xscalper(bars), inView = ref.signals.filter((s) => s.i >= bars.length - 300).slice(-12), k1 = await shapesOf(A);
-const last4 = Math.min(4, inView.length); ok((k1.arrow_up || 0) + (k1.arrow_down || 0) === last4 && (k1.rectangle || 0) === last4 * 2, `clean look: the last ${last4} BUY/SELL arrows and ${last4 * 2} target/stop boxes`);
-ok((k1.text || 0) === Math.min(4, ref.marks.filter((m) => m.i >= bars.length - 300 && m.kind === "TP").length), `clean look: only the last TP marks, no R: ${k1.text || 0}`);
+const allSig = ref.signals.filter((x) => x.i >= bars.length - 400).length; ok((k1.rectangle || 0) === allSig * 2 && (k1.trend_line || 0) === allSig, `every trade in view: ${allSig} signals -> ${k1.rectangle} target/stop boxes and ${k1.trend_line} dashed lines, no arrows: ${!k1.arrow_up && !k1.arrow_down}`);
+ok((k1.text || 0) <= allSig * 3 && (k1.text || 0) >= allSig, `tags + capped TP crosses: ${k1.text || 0} texts for ${allSig} trades`);
 const badge = await A.evaluate(() => document.getElementById("scx-last")?.textContent || "");
 ok(!badge, `clean look: no badge over the chart`);
 ok((await front()) === "youtube", "YouTube is in front after v1");

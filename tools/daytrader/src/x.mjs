@@ -15,7 +15,7 @@ import ZIP from "../x/ext.zip";
 import { xscalper } from "../../supercomputer/pine/xscalper.js";
 import { tfOf, sourceFor, aggregate } from "../../supercomputer/pine/tf.js";
 
-export const AGENT_V = 10;
+export const AGENT_V = 12;
 export const MATCHES = ["pro.kraken.com", "www.tradingview.com", "app.hyperliquid.xyz", "gmgn.ai"];
 // the GTA timer shows on these hosts; the chart signals on every page with a TradingView chart (the core also injects the
 // agent into any other page whose content script finds a TradingView charting-library frame)
@@ -104,7 +104,7 @@ function chartMain(X, xscalper, TF) {
     const now = Date.now(), base = HL.find((h) => h.iv === src.iv), span = Math.min(5000, 500 * (src.per || 31)) * base.n * IVMS[base.unit];
     const j = await (await fetch("https://api.hyperliquid.xyz/info", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type: "candleSnapshot", req: { coin, interval: src.iv, startTime: now - span, endTime: now } }) })).json();
     if (!Array.isArray(j) || !j.length) { // not a Hyperliquid coin: indexes, gold, stocks through our line's Yahoo reader (Nasdaq etc.)
-      const Y = { NAS100: "NQ=F", NAS100USD: "NQ=F", US100: "NQ=F", NQ: "NQ=F", NQ1: "NQ=F", MNQ1: "NQ=F", NDX: "^NDX", SPX500: "ES=F", SPX500USD: "ES=F", US500: "ES=F", ES1: "ES=F", SPX: "^GSPC", XAUUSD: "GC=F", GOLD: "GC=F", XAU: "GC=F", XAGUSD: "SI=F", SILVER: "SI=F", XAG: "SI=F", US30: "YM=F", DJI: "^DJI", USOIL: "CL=F", WTI: "CL=F" };
+      const Y = { NAS100: "NQ=F", NAS100USD: "NQ=F", US100: "NQ=F", NQ: "NQ=F", NQ1: "NQ=F", MNQ1: "NQ=F", NDX: "^NDX", SPX500: "ES=F", SP500: "ES=F", SP500USD: "ES=F", "XYZ:SP500": "ES=F", SPX500USD: "ES=F", US500: "ES=F", ES1: "ES=F", SPX: "^GSPC", XAUUSD: "GC=F", GOLD: "GC=F", XAU: "GC=F", XAGUSD: "SI=F", SILVER: "SI=F", XAG: "SI=F", US30: "YM=F", DJI: "^DJI", USOIL: "CL=F", WTI: "CL=F" };
       const raw0 = sym().split(":").pop().toUpperCase(), yt = Y[raw0] || Y[coin] || raw0;
       const YI = [["1m", "m", 1], ["5m", "m", 5], ["15m", "m", 15], ["30m", "m", 30], ["60m", "h", 1], ["1d", "d", 1], ["1wk", "w", 1], ["1mo", "M", 1]].map(([iv, unit, n]) => ({ iv, unit, n }));
       const ys = TF.sourceFor(tf, YI); if (!ys) throw new Error(`no public candles for ${res()}`);
@@ -130,44 +130,54 @@ function chartMain(X, xscalper, TF) {
     const key = `${sym()}|${res()}|${bars.length}|${bars[bars.length - 1].t}|${bars[bars.length - 1].c}`;
     if (!force && key === st.key) return;
     st.key = key; st.err = null;
-    const r = xscalper(bars), n = bars.length, from = Math.max(0, n - 300), sec = (t) => Math.floor(t / 1000), barMs = bars[n - 1].t - bars[n - 2].t;
+    // X Scalper v2, the Pro Scalper look (research 24 Nov): a fading red cloud above price and a fading green cloud below,
+    // small solid BUY/SELL tags, TP crosses, one-bar reversal stripes, and the reel's target/stop boxes ending where the
+    // trade closes with a dashed entry-to-exit line. Every signal in view, behind the candles.
+    const r = xscalper(bars), n = bars.length, sec = (t) => Math.floor(t / 1000);
+    let first = 0; try { const vr = st.chart.getVisibleRange(); if (vr && vr.from) { const f0 = vr.from * 1000; first = Math.max(0, bars.findIndex((b) => b.t >= f0) - 150); } } catch (e) {}
+    const from = Math.max(first, n - 400);
     clear();
-    const line = (k, color, width) => { const pts = []; for (let i = from; i < n; i++) { const v = r.rows[i][k]; if (v != null) pts.push({ time: sec(bars[i].t), price: v }); }
-      if (pts.length > 1) return keep(st.chart.createMultipointShape(pts, { shape: "polyline", ...LOCK, overrides: { linecolor: color, linewidth: width, fillBackground: false, backgroundColor: "rgba(0,0,0,0)", transparency: 100, linestyle: 0 } })); };
-    // Alex 24 Nov: the indicator in purples (light lavender = up, deep violet = down); BUY/SELL and their boxes stay green/red
-    const PU = "#c9a7ff", PD = "#7b2cff";
-    // ONE smooth band like the reel (Alex 24 Nov: "too much going on, I want that exactly, smooth and perfect"): the space between
-    // the fast and slow lines of the smoothed price, filled soft, one piece per trend run (lavender up, violet down).
-    const runs = []; let k0 = from;
-    for (let i = from + 1; i <= n; i++) if (i === n || r.rows[i].dir !== r.rows[k0].dir) { runs.push([k0, Math.min(i, n - 1)]); k0 = i; }
-    for (const [a, b] of runs.slice(-14)) {
-      const up = r.rows[a].dir === 1, col = up ? PU : PD, pts = [];
-      for (let i = a; i <= b; i++) if (r.rows[i].fast != null) pts.push({ time: sec(bars[i].t), price: r.rows[i].fast });
-      for (let i = b; i >= a; i--) if (r.rows[i].slow != null) pts.push({ time: sec(bars[i].t), price: r.rows[i].slow });
-      if (pts.length > 3) await keep(st.chart.createMultipointShape(pts, { shape: "polyline", ...LOCK, overrides: { linecolor: col, linewidth: 1, fillBackground: true, backgroundColor: col, transparency: 72 } }));
+    const CR = ["rgba(120,0,0,0.40)", "rgba(98,0,0,0.30)", "rgba(98,0,0,0.20)"], CG = ["rgba(0,120,4,0.40)", "rgba(7,69,9,0.30)", "rgba(7,69,9,0.20)"];
+    const back = (id) => { try { const s = st.chart.getShapeById(id); if (s && s.sendToBack) s.sendToBack(); } catch (e) {} };
+    const poly = async (pts, fill, tr) => { if (pts.length < 4) return; pts.push(pts[0]);
+      const id = await st.chart.createMultipointShape(pts, { shape: "polyline", filled: true, ...LOCK, overrides: { linecolor: fill, linewidth: 1, linestyle: 0, fillBackground: true, backgroundColor: fill, transparency: tr } });
+      if (id != null) { st.ids.push(id); back(id); } };
+    // clouds: 3 layers each, edge k to k+1, split where a value is missing (like Pine leaves gaps)
+    for (const [key, cols] of [["ob", CR], ["os", CG]]) for (let k = 0; k < 3; k++) {
+      let seg = [];
+      const flush = async () => { if (seg.length > 2) { const a = seg.map((i) => ({ time: sec(bars[i].t), price: r.rows[i][key][k] })), b2 = seg.slice().reverse().map((i) => ({ time: sec(bars[i].t), price: r.rows[i][key][k + 1] })); await poly(a.concat(b2), cols[k], [60, 70, 80][k]); } seg = []; };
+      for (let i = from; i < n; i++) { if (r.rows[i][key]) seg.push(i); else await flush(); }
+      await flush();
     }
-    const box = (t1, t2, hi, lo, color) => keep(st.chart.createMultipointShape([{ time: sec(t1), price: hi }, { time: sec(t2), price: lo }], { shape: "rectangle", ...LOCK, overrides: { color, backgroundColor: color, fillBackground: true, transparency: 86, linewidth: 0 } }));
-    for (const s of r.signals.filter((x) => x.i >= from).slice(-4)) {
-      const buy = s.side === "BUY", t2 = s.t + 30 * barMs;
-      await keep(st.chart.createShape({ time: sec(s.t), price: buy ? bars[s.i].l : bars[s.i].h }, { shape: buy ? "arrow_up" : "arrow_down", text: s.side, ...LOCK, overrides: { color: buy ? G : R, fontsize: 13, bold: true } }));
-      await box(s.t, t2, Math.max(s.tp, s.entry), Math.min(s.tp, s.entry), G);
-      await box(s.t, t2, Math.max(s.sl, s.entry), Math.min(s.sl, s.entry), R);
+    // trades: the reel's boxes (target green, stop red) from the signal to the bar the trade closes, and the dashed line
+    const sigs = r.signals.filter((x) => x.i >= from);
+    for (let q = 0; q < sigs.length; q++) {
+      const s = sigs[q], buy = s.side === "BUY", atr = r.rows[s.i].atr || 0, e = s.entry, sl = buy ? e - 1.5 * atr : e + 1.5 * atr, tp = buy ? e + 2 * (e - sl) : e - 2 * (sl - e);
+      const nextI = q + 1 < sigs.length ? sigs[q + 1].i : n - 1; let xi = nextI, xp = bars[nextI].c, won = false;
+      for (let i = s.i + 1; i <= nextI; i++) { const b = bars[i];
+        if (buy ? b.l <= sl : b.h >= sl) { xi = i; xp = sl; break; }
+        if (buy ? b.h >= tp : b.l <= tp) { xi = i; xp = tp; won = true; break; } }
+      const t1 = sec(s.t), t2 = sec(bars[Math.max(xi, s.i + 1)].t);
+      const box = async (hi, lo, col) => { const id = await st.chart.createMultipointShape([{ time: t1, price: hi }, { time: t2, price: lo }], { shape: "rectangle", ...LOCK, overrides: { color: col, backgroundColor: col, fillBackground: true, transparency: 80, linewidth: 1 } }); if (id != null) { st.ids.push(id); back(id); } };
+      await box(Math.max(tp, e), Math.min(tp, e), "rgba(46,160,67,0.35)");
+      await box(Math.max(sl, e), Math.min(sl, e), "rgba(190,40,50,0.35)");
+      await keep(st.chart.createMultipointShape([{ time: t1, price: e }, { time: t2, price: xp }], { shape: "trend_line", ...LOCK, overrides: { linecolor: "#9aa0a6", linestyle: 2, linewidth: 1 } }));
+      // the tag: small solid rectangle, BUY under the low, SELL over the high
+      await keep(st.chart.createShape({ time: t1, price: buy ? bars[s.i].l - 0.6 * atr : bars[s.i].h + 0.6 * atr }, { shape: "text", text: s.side, ...LOCK, overrides: { color: "#ffffff", bold: true, fontsize: 12, fillBackground: true, backgroundColor: buy ? "#00B306" : "#A90000", backgroundTransparency: 0, drawBorder: false } }));
     }
-    for (const m of r.marks.filter((x) => x.i >= from && x.kind === "TP").slice(-4))
-      await keep(st.chart.createShape({ time: sec(m.t), price: m.price }, { shape: "text", text: "✕ TP", ...LOCK, overrides: { color: m.side === "up" ? G : R, fontsize: 12, bold: true } }));
-    st.drawn = st.ids.length; st.at = Date.now(); st.signals = r.signals.length; st.last = r.last;
-    return;
-    // the last signal and its entry, top right of the chart
-    if (r.last) {
-      const frame = [...document.querySelectorAll('iframe[id^="tradingview_"], .chart-container, .chart-gui-wrapper, canvas')].map((e) => [e, e.getBoundingClientRect()]).filter(([, b]) => b.width > 300 && b.height > 200).sort((a, b) => b[1].width * b[1].height - a[1].width * a[1].height)[0];
-      const b = frame ? frame[1] : { top: 60, right: innerWidth - 10 };
-      const el = document.createElement("div"); el.id = "scx-last";
-      // below the GTA timer when the timer sits in the same corner
-      const tm = document.getElementById("sc-time"), tr = tm && tm.getBoundingClientRect();
-      const top = tr && tr.height && tr.left < b.right && tr.bottom > b.top ? tr.bottom + 8 : b.top + 8;
-      el.style.cssText = `position:fixed;top:${Math.round(top)}px;left:${Math.round(b.right - 190)}px;width:120px;z-index:2147483000;pointer-events:none;font:700 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;background:rgba(7,8,13,.88);border-radius:10px;padding:7px 10px;color:#eef0ff;display:flex;gap:8px;justify-content:space-between`;
-      el.innerHTML = `<span style="color:${r.last.side === "BUY" ? G : R}">${r.last.side}</span><span>${(+r.last.entry).toPrecision(6).replace(/\.?0+$/, "")}</span>`;
-      document.body.appendChild(el);
+    // TP crosses (#4CAF50): a long's above the high, a short's below the low
+    // at most 2 TP crosses per trade, only the first bar of each touch (not every bar inside the cloud)
+    const tps = []; { let lastI = -9, perTrade = 0, sigI = -1; const sIdx = r.signals.map((x) => x.i);
+      for (const m of r.marks.filter((x) => x.i >= from && x.kind === "TP")) { const cur = sIdx.filter((i) => i <= m.i).pop() ?? -1; if (cur !== sigI) { sigI = cur; perTrade = 0; }
+        if (m.i - lastI > 2 && perTrade < 2) { tps.push(m); perTrade++; } lastI = m.i; } }
+    for (const m of tps) {
+      const atr = r.rows[m.i].atr || 0;
+      await keep(st.chart.createShape({ time: sec(m.t), price: m.side === "up" ? m.price + 0.4 * atr : m.price - 0.4 * atr }, { shape: "text", text: "✕\nTP", ...LOCK, overrides: { color: "#4CAF50", bold: true, fontsize: 10 } }));
+    }
+    // reversal stripes: one bar, full height, 15%
+    for (const m of r.marks.filter((x) => x.i >= from && x.kind === "REV")) {
+      const id = await st.chart.createShape({ time: sec(m.t), price: m.price }, { shape: "vertical_line", ...LOCK, overrides: { linecolor: m.side === "up" ? "rgba(0,255,8,0.15)" : "rgba(255,0,0,0.15)", linewidth: 6, showTime: false } });
+      if (id != null) { st.ids.push(id); back(id); }
     }
     st.drawn = st.ids.length; st.at = Date.now(); st.signals = r.signals.length; st.last = r.last;
   }

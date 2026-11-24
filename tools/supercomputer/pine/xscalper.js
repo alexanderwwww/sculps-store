@@ -1,66 +1,55 @@
-// X Scalper in JS: a bar-by-bar port of x-scalper.pine (the one source of the logic for the chart overlay; the Python port
-// must give the same signals on the same candles: pine/compare.mjs). Pine semantics kept exactly:
-//   ta.variance(close,20) = population variance of the last 20 closes (na before 20 bars) · ta.atr = RMA of the true range
-//   (first TR = high-low, RMA seeded with the SMA of the first n) · ta.ema seeded with the SMA of the first n (na before) ·
-//   `var` state carried bar to bar, x[1] = the previous bar's value, any comparison with na is false.
-// Self-contained (no imports, no outer names): the daytrader worker sends this function's source into the chart pages.
-//   ta.vwma(close,50) = sum(close*volume)/sum(volume) over 50 bars; ta.highest/ta.lowest over 50 (na before 50 bars).
-//   A chart with NO volume at all (some pages give none) counts every bar as volume 1 (= the plain average): the Python
-//   port does the same.
-// bars: [{t, o, h, l, c, v?}] oldest first ->
-//   {rows: [{t, kal, atr, up, dn, dir, fast, slow, mid, obTop, obBot, osTop, osBot}],
-//    signals: [{i, t, side, entry, sl, tp, end}], marks: [{i, t, kind: "R" | "TP", side: "up" | "down", price}],
-//    last: {side, entry} | null}
+// X Scalper v2 (24 Nov 2026): rebuilt to look and behave like profitprotrading's "Pro Scalper", from what its published
+// style data and page say (its code is protected; nothing copied). Research: TradingView's settings/styles for the script,
+// its release notes, the author's open Kalman script (Loxx Kalman, sharpness 25, K 1).
+//   - signals: a Supertrend (factor 3, ATR 14) run on a Kalman-filtered close (price gain 0.5, velocity gain 0.01); a flip is
+//     BUY (below the bar) or SELL (above the bar), on the candle close, never repainted.
+//   - clouds: overbought above price = VWMA of the highest highs plus ATR steps, oversold below = VWMA of the lowest lows
+//     minus ATR steps; each cloud is 4 edges with 3 fills fading outwards; both always shown.
+//   - TP: a long's take-profit when the high reaches the overbought cloud with a higher high; a short's when the low reaches
+//     the oversold cloud with a lower low (can repeat on following bars).
+//   - reversal stripes: a one-bar tint when price pushes into the opposite cloud against the trend.
+// Self-contained (no imports): the daytrader worker sends this function's source into the chart pages.
+// bars [{t,o,h,l,c,v?}] oldest first -> {rows:[{t,kal,atr,dir,ob:[4],os:[4]}], signals:[{i,t,side,entry}],
+//   marks:[{i,t,kind:"TP"|"REV",side:"up"|"down",price}], last:{side,entry}|null}
 export function xscalper(bars, opt) {
-  const o = Object.assign({ q: 0.05, atrLen: 14, mult: 2.0, slAtr: 1.5, rr: 2.0, boxLen: 40, bandLen: 50, bandMul: 0.236 }, opt || {});
+  const o = Object.assign({ factor: 3, atrLen: 14, cloudLen: 14, obMult: 2, osMult: 2, sharp: 25, K: 1 }, opt || {});
   const hasVol = bars.some((b) => b.v != null && +b.v > 0), vol = (b) => (hasVol ? +(b.v || 0) : 1);
-  const marks = []; let last = null, prevOB = false, prevOS = false;
-  const isNa = (x) => x === null || x === undefined || Number.isNaN(x);
-  const rows = [], signals = [];
-  let kEst = null, kErr = 1.0, trSum = 0, atr = null, up = null, dn = null, dir = 1, prevKal = null;
-  let fast = null, slow = null; const fastSeed = [], slowSeed = [];
-  const ema = (prev, seed, x, n) => { if (prev === null) { seed.push(x); return seed.length >= n ? seed.slice(-n).reduce((a, b) => a + b, 0) / n : null; } const a = 2 / (n + 1); return a * x + (1 - a) * prev; };
+  const g1 = Math.sqrt(o.sharp * o.K / 100), g2 = o.K / 100;
+  const rows = [], signals = [], marks = [];
+  let kf = null, velo = 0, atr = null, trSum = 0, up = null, dn = null, dir = 1, prevKal = null, last = null, prevInOB = false, prevInOS = false;
+  const hh = [], ll = [];
   for (let i = 0; i < bars.length; i++) {
     const b = bars[i], c = +b.c, h = +b.h, l = +b.l;
-    // Kalman
-    let r = null;
-    if (i >= 19) { let m = 0; for (let j = i - 19; j <= i; j++) m += +bars[j].c; m /= 20; let v = 0; for (let j = i - 19; j <= i; j++) v += (+bars[j].c - m) ** 2; r = v / 20; }
-    if (isNa(r) || r === 0) r = 1.0;
-    if (kEst === null) kEst = c;
-    else { const p = kErr + o.q * r, gain = p / (p + r); kEst = kEst + gain * (c - kEst); kErr = (1 - gain) * p; }
-    const kal = kEst;
-    // ATR (RMA of TR)
+    // Kalman (position + velocity), leads price a little
+    if (kf === null) kf = c; else { const d = c - kf; velo = velo + d * g2; kf = kf + d * g1 + velo; }
+    const kal = kf;
+    // ATR: RMA of the true range
     const tr = i === 0 ? h - l : Math.max(h - l, Math.abs(h - +bars[i - 1].c), Math.abs(l - +bars[i - 1].c));
     if (i < o.atrLen) { trSum += tr; atr = i === o.atrLen - 1 ? trSum / o.atrLen : null; } else atr = (atr * (o.atrLen - 1) + tr) / o.atrLen;
     // Supertrend on the Kalman line
-    const up0 = atr === null ? null : kal - o.mult * atr, dn0 = atr === null ? null : kal + o.mult * atr;
+    const up0 = atr === null ? null : kal - o.factor * atr, dn0 = atr === null ? null : kal + o.factor * atr;
     const upPrev = up, dnPrev = dn;
-    up = upPrev === null ? up0 : (up0 === null ? null : (prevKal !== null && prevKal > upPrev ? Math.max(up0, upPrev) : up0));
-    dn = dnPrev === null ? dn0 : (dn0 === null ? null : (prevKal !== null && prevKal < dnPrev ? Math.min(dn0, dnPrev) : dn0));
+    up = up0 === null ? null : upPrev === null ? up0 : (prevKal !== null && prevKal > upPrev ? Math.max(up0, upPrev) : up0);
+    dn = dn0 === null ? null : dnPrev === null ? dn0 : (prevKal !== null && prevKal < dnPrev ? Math.min(dn0, dnPrev) : dn0);
     const before = dir;
     dir = dnPrev !== null && kal > dnPrev ? 1 : upPrev !== null && kal < upPrev ? -1 : dir;
-    const flipUp = dir === 1 && before === -1, flipDn = dir === -1 && before === 1;
-    // ribbon
-    fast = ema(fast, fastSeed, kal, 8); slow = ema(slow, slowSeed, kal, 34);
-    // VWMA bands: overbought / oversold zones
-    let mid = null, obTop = null, obBot = null, osTop = null, osBot = null;
-    if (i >= o.bandLen - 1) {
-      let pv = 0, vv = 0, hi = -Infinity, lo = Infinity;
-      for (let j = i - o.bandLen + 1; j <= i; j++) { const x = bars[j]; pv += +x.c * vol(x); vv += vol(x); hi = Math.max(hi, +x.h); lo = Math.min(lo, +x.l); }
-      if (vv > 0) { mid = pv / vv; const rng = hi - lo; obTop = mid + rng * (0.5 + o.bandMul); obBot = mid + rng * 0.5; osTop = mid - rng * 0.5; osBot = mid - rng * (0.5 + o.bandMul); }
+    // clouds: VWMA of the rolling highest high / lowest low, then ATR steps outwards
+    let hiN = -Infinity, loN = Infinity; for (let j = Math.max(0, i - o.cloudLen + 1); j <= i; j++) { hiN = Math.max(hiN, +bars[j].h); loN = Math.min(loN, +bars[j].l); }
+    hh.push({ x: hiN, v: vol(b) }); ll.push({ x: loN, v: vol(b) });
+    let ob = null, os = null;
+    if (i >= 2 * o.cloudLen - 2 && atr !== null) {
+      const vw = (arr) => { let s = 0, w = 0; for (let j = arr.length - o.cloudLen; j < arr.length; j++) { s += arr[j].x * arr[j].v; w += arr[j].v; } return w > 0 ? s / w : null; };
+      const H = vw(hh), L = vw(ll), sOB = o.obMult * atr * 0.2, sOS = o.osMult * atr * 0.2;
+      if (H !== null && L !== null) { ob = [0, 1, 2, 3].map((k) => H + atr * 0.25 + k * sOB); os = [0, 1, 2, 3].map((k) => L - atr * 0.25 - k * sOS); }
     }
-    const inOB = obBot !== null && h >= obBot, inOS = osTop !== null && l <= osTop;
-    if (prevOB && !inOB && dir === 1) marks.push({ i, t: b.t, kind: "R", side: "down", price: h });
-    if (prevOS && !inOS && dir === -1) marks.push({ i, t: b.t, kind: "R", side: "up", price: l });
-    if (dir === 1 && inOB && !prevOB) marks.push({ i, t: b.t, kind: "TP", side: "down", price: h });
-    if (dir === -1 && inOS && !prevOS) marks.push({ i, t: b.t, kind: "TP", side: "up", price: l });
-    prevOB = inOB; prevOS = inOS;
-    if (flipUp) last = { side: "BUY", entry: c }; if (flipDn) last = { side: "SELL", entry: c };
-    rows.push({ t: b.t, kal, atr, up, dn, dir, fast, slow, mid, obTop, obBot, osTop, osBot });
-    if ((flipUp || flipDn) && atr !== null) {
-      const e = c, sl = flipUp ? e - o.slAtr * atr : e + o.slAtr * atr, tp = flipUp ? e + o.rr * (e - sl) : e - o.rr * (sl - e);
-      signals.push({ i, t: b.t, side: flipUp ? "BUY" : "SELL", entry: e, sl, tp, end: i + o.boxLen });
-    }
+    const inOB = ob !== null && h >= ob[0], inOS = os !== null && l <= os[0];
+    if (dir === 1 && inOB && i > 0 && h > +bars[i - 1].h) marks.push({ i, t: b.t, kind: "TP", side: "up", price: h });
+    if (dir === -1 && inOS && i > 0 && l < +bars[i - 1].l) marks.push({ i, t: b.t, kind: "TP", side: "down", price: l });
+    if (dir === -1 && inOS && !prevInOS) marks.push({ i, t: b.t, kind: "REV", side: "up", price: l });
+    if (dir === 1 && inOB && !prevInOB) marks.push({ i, t: b.t, kind: "REV", side: "down", price: h });
+    prevInOB = inOB; prevInOS = inOS;
+    rows.push({ t: b.t, kal, atr, dir, ob, os });
+    if (atr !== null && before !== dir && i > o.atrLen) { const side = dir === 1 ? "BUY" : "SELL"; signals.push({ i, t: b.t, side, entry: c }); last = { side, entry: c }; }
     prevKal = kal;
   }
   return { rows, signals, marks, last };
