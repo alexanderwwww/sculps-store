@@ -76,3 +76,4 @@ scores zero minus fees there. Only real candles can show whether the 9:45 move e
 | 2026-11-23 | NQ/ES/BTC/ETH/SOL/gold | no call | 9:45 closed far above the 4H high (NQ 26,599 vs 26,102; ES 7,212 vs 7,142). Crypto swept both sides in the rally, so there was no CRT setup on the trend day |
 
 | 2026-11-24 | NQ 5m, 60 days (examples.py) | 13 setups in 50 sessions | 6 wins, 7 losses, avg -0.01R after costs: breakeven. Chart: charts/crt10-nq-24nov.png |
+| 2026-11-24 | XYZ100 (Kraken, Alex by hand) | LONG 0.6029 @ 26,342 after the 16:45 candle closed back above the 10:00-14:00 4H low (26,202) after the 26,085 sweep | closed early, about +$30. First live CRT trade. Lesson: the 4H range is the 10:00-14:00 Athens candle (Kraken/Hyperliquid 4h), not 09-13 |
