@@ -88,3 +88,17 @@ roughly flat year 2 except gold). A view, not a trader.
 - Boxes = the reel's recipe (24 Nov): always in the market; a trade runs from its tag to the next opposite tag. Big box = entry to
   exit price (blue for a winning buy, purple for a winning sell, the other colour if it lost); faint box on the other side = 1.5 ATR
   stop; dashed line entry -> exit. Colours: blue = buy, purple = sell (clouds, tags, boxes). No TP crosses, no stripes.
+
+## hl_scalp: the 24/7 leveraged dip scalp (Alex's order, 24 Nov 2026 10:40 Athens)
+- Job `hl_scalp` in run.py, settings `strategies.hl_scalp`, live through `live_override`. 24/7: his order overrides the schedule for
+  THIS rule only. BTC, ETH, SOL in that order (leader first), one position at a time, never stacked on resting orders or a coin X
+  already holds.
+- Entry: 5m bar, >= 1 ATR pullback from the 12-bar high without closing beyond the EMA50, EMA9 beyond EMA21 and rising our way,
+  bar closes beyond the previous bar's high; 1h AND 4h trend; seen within 45 s of the close. Stop beyond the dip +0.05%
+  (0.15-1.2%), target 1R, out at market after 90 min. WHY first (60 s, hl-stop cancels), then the live price is re-checked
+  (late / through stop / target >= 3x round trip) and re-sized at it; post-only limit at the bid/ask with TP/SL on the ticket
+  through the cursor, leverage set to 5x on the page (calc caps any rule at 5x / 5%), 1.5% risk, max 3x notional.
+- Exits are read back from the exchange's own fills (userFillsByTime dir "Close Long/Short", closedPnl, fee).
+- Day floor (its ONLY stop): rule's realised loss or the account's drop >= 6% of the day's starting equity -> `day_floor` in the
+  journal, rule off until the next Athens day.
+- 24-month test: IS -0.158R, OOS -0.203R, ~12 trades/day (hlscalp skill). Expect the floor to be hit often.

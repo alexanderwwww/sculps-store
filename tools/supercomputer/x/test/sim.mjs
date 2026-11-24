@@ -110,10 +110,65 @@ res = await runX("2026-11-24 22:15", "daily_trend", { env: { X_DEBUG: process.en
 ok(!!ev(J, "closed", "daily_trend:ETH")[0] && !!ev(J, "exit", "daily_trend:ETH")[0] && !X.pos.ETH, `flip -> closed on the page and journaled: ${JSON.stringify(ev(J, "exit", "daily_trend:ETH")[0] || res.out.slice(-300))}`);
 
 if (process.env.STOP_AFTER_C) { console.log(res.out.slice(-5000)); process.exit(1); }
+// ---- C2. HL SCALP (24/7, leverage): Tue 22:15, a valid 5m dip on ETH -> WHY -> re-check after the wait -> 5x on the page -> post-only
+//      LIMIT with TP/SL -> fill -> TP/SL read back; then its TP fills on the exchange (fills read back); then a second scalp held past
+//      max_hold_min is closed at market through the page; then the -6% day floor stops the rule with nothing sent ----
+{
+  const scalpS = (patch = {}) => settings({ live_override: ["daily_trend:ETH", "orb_btc:kraken", "hl_scalp"], ...patch });
+  const SS = scalpS(); X.reset(); X.fills = []; rmSync(join(JD, "x-state.json"), { force: true });
+  scenario("scalp", "2026-11-24 22:15"); X.whales[WH] = { ETH: 5e6 }; cut();
+  res = await runX("2026-11-24 22:15", "whales,hl_scalp", { settings: SS, env: { X_DEBUG: process.env.X_DEBUG || "" } }); J = since();
+  const w = ev(J, "why", "hl_scalp")[0], g = ev(J, "gate", "hl_scalp")[0], o = X.log.find((l) => l[0] === "order");
+  if (!o || process.env.X_DEBUG) console.log("SCALP DEBUG", JSON.stringify(J.filter((r) => r.job === "hl_scalp")).slice(0, 2500), res.out.slice(-3000));
+  ok(!!w && /^LONG ETH on hyperliquid/.test(w.why[0]) && w.why.some((x) => /1 trend: 1h close .* 4h close/.test(x)) && w.why.some((x) => /round trip/.test(x)), `scalp WHY first, with the 1h+4h trend and the 3x-cost line: ${w ? w.why.slice(0, 2).join(" | ") : res.out.slice(-600)}`);
+  ok(!!g && /x the .* round trip/.test(g.why) && J.indexOf(g) > J.indexOf(w), `price re-checked AFTER the WHY wait (late / stop / cost): ${g?.why}`);
+  ok(!!o && o[1].kind === "limit" && o[1].tif === "ALO" && +o[1].px === X.book.ETH[0] && +o[1].tp > +o[1].px && +o[1].sl < +o[1].px, `post-only LIMIT at the best bid with TP and SL on the same ticket: ${JSON.stringify(o && o[1])}`);
+  ok((await pages.hl.evaluate(() => document.getElementById("lev").textContent)) === "5x" && ev(J, "placed", "hl_scalp")[0]?.lev === 5, `leverage set to 5x on the page before the order (never above 5): page ${await pages.hl.evaluate(() => document.getElementById("lev").textContent)}`);
+  const pl = g?.plan || {}; ok(pl.risk_usd > 0 && pl.risk_usd <= X.equity * 0.015 + 1e-6 && pl.notional <= X.equity * 3 + 1e-6, `risk $${pl.risk_usd} <= 1.5% of $${X.equity}, notional $${pl.notional} <= 3x equity`);
+  ok(["filled", "protected", "open"].every((e) => ev(J, e, "hl_scalp")[0]), `fill and TP/SL read back from the info API: ${["filled", "protected", "open"].map((e) => e + ":" + !!ev(J, e, "hl_scalp")[0]).join(" ")}`);
+  const so = JSON.parse(readFileSync(join(JD, "x-state.json"), "utf8")).open.hl_scalp;
+  ok(so?.mode === "live" && so.coin === "ETH" && X.pos.ETH > 0, `one live scalp in X's state: ${JSON.stringify(so && { coin: so.coin, e: so.e, tgt: so.tgt, stop: so.stop })}`);
+  ok((await hidden("hl")) === "hidden" && (await frontTitle()) === "youtube", "the scalp happened in a BACKGROUND tab; YouTube stayed in front");
+  // one position at a time: the next round with another fresh dip does not open a second one
+  scenario("scalp", "2026-11-24 22:20"); cut(); const nOrd = X.log.filter((l) => l[0] === "order").length;
+  res = await runX("2026-11-24 22:20", "whales,hl_scalp", { settings: SS }); J = since();
+  ok(X.log.filter((l) => l[0] === "order").length === nOrd && !ev(J, "why", "hl_scalp").length, "one position at a time: no second scalp while one is open");
+  // its TP fills on the exchange: X reads the fills back, journals a TARGET exit with the exchange's own PnL
+  X.pos.ETH = 0; for (const q of X.orders) if (q.coin === "ETH" && q.state === "open") q.state = "filled";
+  X.fills = [{ coin: "ETH", px: String(so.tgt), sz: String(so.size), dir: "Close Long", closedPnl: "4.20", fee: "0.10", time: Date.parse("2026-11-24T20:16:00Z") }]; cut();
+  res = await runX("2026-11-24 22:21", "hl_scalp", { settings: SS }); J = since();
+  const xt = ev(J, "exit", "hl_scalp")[0];
+  ok(xt && xt.kind === "target" && Math.abs(xt.usd - 4.1) < 1e-6, `TP hit on the exchange -> exit read back from the fills: ${JSON.stringify(xt || res.out.slice(-400))}`);
+  // a second scalp, held past max_hold_min -> closed at market through the page's own Market close
+  X.reset(); X.fills = []; scenario("scalp", "2026-11-24 19:00"); cut();
+  res = await runX("2026-11-24 19:00", "whales,hl_scalp", { settings: SS }); J = since();
+  ok(!!ev(J, "open", "hl_scalp")[0] && X.pos.ETH > 0, "second scalp open");
+  const hold = JSON.parse(readFileSync(SS, "utf8")).strategies.hl_scalp.max_hold_min;
+  const m2 = 19 * 60 + hold + 5, c2 = `2026-11-24 ${String(Math.floor(m2 / 60)).padStart(2, "0")}:${String(m2 % 60).padStart(2, "0")}`; // same Athens day
+  cut(); res = await runX(c2, "hl_scalp", { settings: SS }); J = since();
+  const x2 = ev(J, "exit", "hl_scalp")[0];
+  ok(!!ev(J, "closed", "hl_scalp")[0] && x2?.kind === "time" && !X.pos.ETH, `held past ${hold} min -> closed at market through the page at ${c2}: ${JSON.stringify(x2 || res.out.slice(-400))}`);
+  // 24/7: Saturday 10:00 (outside every schedule window) still trades this rule
+  X.reset(); scenario("scalp", "2026-11-28 10:00"); cut();
+  res = await runX("2026-11-28 10:00", "whales,hl_scalp", { settings: SS }); J = since();
+  ok(!!ev(J, "open", "hl_scalp")[0] && !ev(J, "refused", "hl_scalp").length, `24/7: Saturday 10:00 Athens still scalps (his order overrides the schedule for this rule only): ${ev(J, "open", "hl_scalp").length ? "open" : JSON.stringify(J.filter((r) => r.job === "hl_scalp").map((r) => r.event + ":" + (r.reason || r.why || "")))}`);
+  X.pos.ETH = 0; X.fills = [{ coin: "ETH", px: "1", sz: "1", dir: "Close Long", closedPnl: String(-X.equity * 0.061), fee: "0", time: Date.parse("2026-11-28T08:01:00Z") }];
+  cut(); await runX("2026-11-28 10:02", "hl_scalp", { settings: SS }); J = since(); const Jstop = J;
+  ok(ev(J, "exit", "hl_scalp")[0]?.kind === "stop", "a stop read back from the fills");
+  // day floor: the rule lost 6.1% of the day's equity -> stopped for the day, nothing sent, even with a fresh dip
+  X.reset(); X.fills = []; scenario("scalp", "2026-11-28 10:15"); cut(); const before = X.log.length;
+  await runX("2026-11-28 10:15", "whales,hl_scalp", { settings: SS }); J = since();
+  const fl = ev(Jstop, "day_floor", "hl_scalp")[0] || ev(J, "day_floor", "hl_scalp")[0];
+  ok(!!fl && X.log.length === before && !ev(J, "why", "hl_scalp").length && !ev(J, "open", "hl_scalp").length, `day down 6%+ -> this rule stops for the day, logged once, nothing sent on the next fresh dip: ${fl?.reason}`);
+  scenario("scalp", "2026-11-29 10:15"); cut(); await runX("2026-11-29 10:15", "whales,hl_scalp", { settings: SS }); J = since();
+  ok(!!ev(J, "day_start", "hl_scalp")[0] && !!ev(J, "open", "hl_scalp")[0], "the next Athens day it trades again");
+  X.reset(); X.fills = []; rmSync(join(JD, "x-state.json"), { force: true });
+  ok((await frontTitle()) === "youtube", "YouTube still in front after every scalp scenario");
+}
 // ---- D. ORB 16:36: Kraken (live override) through the GENERIC cursor (served page agent), Hyperliquid paper ----
 // the Kraken tab runs the build-857 extension as on Alex's Mac (its old content script is still there) + page agent v21
 for (let i = 0; i < 60 && !(await pages.kr.evaluate(() => typeof window.__scxRun === "function")); i++) await sleep(250);
-ok(await pages.kr.evaluate(() => typeof window.__scxRun === "function" && window.__scxV === 21), "the served page agent v21 put the generic cursor on the Kraken tab (no new extension build)");
+ok(await pages.kr.evaluate(() => typeof window.__scxRun === "function" && window.__scxV >= 21), "the served page agent v21 put the generic cursor on the Kraken tab (no new extension build)");
 ok(await pages.kr.evaluate(() => { const r = document.getElementById("sc-autopilot-root")?.shadowRoot; const b = r && r.querySelector(".bar"); return !b || getComputedStyle(b).display === "none"; }),
   "the old Kraken-only bar (Supercomputer X ▶ Net profit … esc stops) is gone from the Kraken page");
 scenario("orb", "2026-11-24 16:36"); X.whales[WH] = { BTC: 3e6 }; cut();

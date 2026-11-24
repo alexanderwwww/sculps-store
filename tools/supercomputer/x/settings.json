@@ -32,7 +32,11 @@
    "market_path": "/trade/{coin}-usd",
    "limit_wait_s": 90,
    "limit_away": 0.001,
-   "limit_reposts": 3
+   "limit_reposts": 3,
+   "page_words": {
+    "equity": "^(account )?(equity|account value|portfolio value|portfolio)$",
+    "_equity": "24 Nov: the Prop page captions its equity 'Portfolio' (plain text, 'Portfolio 4,984.84 USD')"
+   }
   },
   "tvpaper": {
    "host": "www.tradingview.com",
@@ -119,6 +123,33 @@
    "tgt_r": 10.0,
    "flat_at": "23:00",
    "_what": "Nasdaq first 5m bar after the 16:30 open: its colour is the side, stop at its other end widened to 20 pts, skipped above 40 pts (does not fit $150), 10R or out at 23:00."
+  },
+  "hl_scalp": {
+   "on": true,
+   "venue": "hyperliquid",
+   "coins": [
+    "BTC",
+    "ETH",
+    "SOL"
+   ],
+   "tf": 5,
+   "dip": "pull",
+   "dip_bars": 12,
+   "dip_atr": 1.0,
+   "min_stop": 0.0015,
+   "max_stop": 0.012,
+   "tgt_r": 1.0,
+   "max_hold_min": 90,
+   "alo_secs": 90,
+   "alo_away": 0.001,
+   "fresh_s": 90,
+   "cost_x": 3.0,
+   "leverage": 5,
+   "risk_pct_per_stop": 0.015,
+   "day_floor_pct": 0.06,
+   "_what": "Alex 24 Nov 2026 10:40 Athens: 'Apply the same rules on Hyperliquid ... You can scalp ... with leverage.' 24/7 (his order overrides the schedule for THIS rule only). 5m bar: a valid dip (>= 1 ATR pullback from the 12-bar high, no close beyond the EMA50) in the 1h+4h trend, EMA9 beyond EMA21 and rising our way, the bar closes beyond the previous bar's high (momentum resuming). Stop beyond the dip + 0.05% (0.15%-1.2%), target 1R, out at market after 90 min. Target move must be >= 3x the round trip (maker in + taker out + slip). WHY first (60 s), then the price is re-checked (late / through the stop / 3x cost) and the post-only limit goes on through the cursor with TP and SL on it. Up to 5x leverage, 1.5% risk per stop, max 3x notional (calc), one position at a time. Day floor: -6% of the day's starting equity stops this rule until the next Athens day. That is its only stop.",
+   "_test": "hlscalp/dipscalp.py, 24 months Binance 1m (Oct 2024-Nov 2026), HL fees: chosen on the first 2/3 = dip-pull 5m 1R: IS -0.158R (n 6614), OOS -0.203R (n 2817), 45% win, ~12 trades/day. Every variant tested lost after fees. Alex was told and ordered it live anyway.",
+   "_fresh_s": "a round of X takes ~70 s live (24 Nov 11:13): a 5m dip seen up to 90 s after its bar closed still counts; the price is re-checked (late / stop / 3x cost) after the WHY wait anyway"
   }
  },
  "retired": {
@@ -144,7 +175,8 @@
   "daily_trend:ETH",
   "daily_trend:SOL",
   "daily_trend:BTC",
-  "orb_btc"
+  "orb_btc",
+  "hl_scalp"
  ],
  "_live_override": "rule names Alex switches live by hand, skipping the paper count, e.g. [\"daily_trend:ETH\"]. Journaled.",
  "_live_override_set": "Alex 24 Nov ~07:50 Athens: 'GMGN, Hyperliquid, Kraken, you can go' -> council rules live at council sizes (HL 1.5%/3x, Kraken $25, death line).",
@@ -192,5 +224,6 @@
   "col_market": "market|symbol|contract",
   "col_size": "^(size|quantity)",
   "col_side": "^side"
- }
+ },
+ "_live_override_set_hl_scalp": "Alex 24 Nov 2026 10:40 Athens: 'Apply the same rules on Hyperliquid as well. You can scalp. That's what I want. But there you will do it with leverage.' -> hl_scalp live (5x max, 1.5% risk, -6% day floor, 24/7)."
 }

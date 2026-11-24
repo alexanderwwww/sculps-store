@@ -36,7 +36,8 @@ export function makeExchange() {
     }
     if (q.type === "frontendOpenOrders") return u === ALEX ? X.orders.filter((o) => o.state === "open").map(ord) : [];
     if (q.type === "orderStatus") { const o = X.orders.find((x) => x.oid === +q.oid); return o ? { status: "order", order: { status: o.state, order: { origSz: String(o.sz), sz: String(o.left) } } } : { status: "unknownOid" }; }
-    if (q.type === "fundingHistory" || q.type === "userFillsByTime") return [];
+    if (q.type === "userFillsByTime") return (X.fills || []).filter((f) => f.time >= q.startTime);
+    if (q.type === "fundingHistory") return [];
     return { error: "stand-in: unknown info " + q.type };
   };
   X.cancel = (coin) => { let n = 0; for (const o of X.orders) if (o.coin === coin && o.state === "open" && !o.reduce) { o.state = "canceled"; n++; for (const c of o.children || []) if (c.state === "waiting") c.state = "canceled"; } return n; };

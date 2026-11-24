@@ -27,7 +27,7 @@ class X:
     def save(s): core.save_state(s.st)
 
     # ---------------- the one road every trade takes ----------------
-    def enter(s, rule, venue, coin, side, e, stop, tgt, size_factor, checks, market=None, crypto=True):
+    def enter(s, rule, venue, coin, side, e, stop, tgt, size_factor, checks, market=None, crypto=True, gate=None, limits=None):
         J = lambda ev, **kw: journal(rule, ev, **{"venue": venue, "coin": coin, "side": "long" if side > 0 else "short", **kw})
         st = learn.status_of(rule); paper = st != "live"  # a live rule takes the cursor road; in dry the cursor stops before pressing (real line)
         if venue == "tvpaper": paper = False  # TradingView paper IS paper money: the cursor places it there
@@ -40,7 +40,8 @@ class X:
             ok, why = s.spy.veto(coin, side); checks["whales"] = why
             if not ok: return J("refused", reason="whale veto: " + why, checks=checks)
         V = s.v(venue)
-        pl = V.plan(side, e, stop, tgt, market or coin, size_factor, entry_maker=venue == "hyperliquid")
+        lk = dict(limits=limits) if limits else {}  # a rule's own leverage / risk % (calc caps them at reborn's 5x / 5%)
+        pl = V.plan(side, e, stop, tgt, market or coin, size_factor, entry_maker=venue == "hyperliquid", **lk)
         if not pl.get("ok"): return J("refused", reason=pl.get("reason"), plan=pl, checks=checks)
         if not paper:
             try:
@@ -52,6 +53,13 @@ class X:
                  *[f"{k}: {v}" for k, v in checks.items()]]
         if not core.show_why(rule, lines, None if paper else V.host, 0 if paper else s.delay):
             return J("stopped", reason="hl-stop appeared during the WHY wait, not placed")
+        if gate:  # a scalp re-checks the price AFTER the WHY wait (late, through the stop, 3x cost) and is re-sized at that price
+            try: gok, gwhy, gpx = gate()
+            except Exception as ex: gok, gwhy, gpx = False, f"cannot read the price after the WHY wait ({ex})", None
+            if not gok: return J("skip", reason=gwhy)
+            pl = V.plan(side, gpx, stop, tgt, market or coin, size_factor, entry_maker=venue == "hyperliquid", **lk)
+            if not pl.get("ok"): return J("refused", reason=pl.get("reason"), plan=pl, checks=checks)
+            e = gpx; J("gate", why=gwhy, px=gpx, plan=pl)
         if paper:
             s.st["open"][rule] = dict(venue=venue, coin=coin, side=side, e=e, stop=stop, tgt=tgt, plan=pl, mode="paper", at=core.now_s(), filled=False)
             s.save(); return J("paper_open", e=e, stop=stop, tgt=tgt, plan=pl)
@@ -65,7 +73,7 @@ class X:
         s.st["open"][rule] = dict(venue=venue, coin=coin, side=side, e=res.get("entry") or e, stop=stop, tgt=tgt, plan=pl, mode="live", at=core.now_s(), size=res.get("size"))
         s.save(); return J("open", entry=res.get("entry"), size=res.get("size"))
 
-    def exit(s, rule, kind, px, why):
+    def exit(s, rule, kind, px, why, usd=None):
         o = s.st["open"].get(rule)
         if not o: return
         J = lambda ev, **kw: journal(rule, ev, **{"venue": o["venue"], "coin": o["coin"], **kw})
@@ -77,7 +85,11 @@ class X:
         fee = o["plan"].get("fees_target", 0)
         sd = o["side"]; d = abs(o["e"] - o["stop"]) or 1e-9
         R = ((px - o["e"]) * sd) / d - (o["plan"].get("fees_stop", 0) if kind != "target" else fee) / max(o["plan"].get("risk_usd", 1e-9), 1e-9)
-        usd = R * o["plan"].get("risk_usd", 0)
+        if usd is None: usd = R * o["plan"].get("risk_usd", 0)
+        else: R = usd / max(o["plan"].get("risk_usd", 1e-9), 1e-9)  # the exchange's own closedPnl minus fees, read back
+        dp = s.st.setdefault("day_pnl", {}); day = core.athens().strftime("%Y-%m-%d")
+        if dp.get("date") != day: dp.clear(); dp["date"] = day
+        dp[rule] = round(dp.get(rule, 0.0) + usd, 4)
         del s.st["open"][rule]; s.save()
         return J("exit", rule=rule, mode=o["mode"], kind=kind, px=px, R=round(R, 3), usd=round(usd, 2), why=why)
 
@@ -103,6 +115,17 @@ class X:
         try: pos = s.v(o["venue"]).positions().get(o["coin"])
         except Exception: return
         if not pos:
+            fl = None
+            try:  # the exchange's own fills say which side closed it, at what price, for how much (userFillsByTime: dir, px, closedPnl, fee)
+                b = getattr(s.v(o["venue"]), "b", None)
+                if b: fl = [x for x in b.fills_since(o["coin"], int(o["at"] * 1000) - 600_000) if x.get("coin") == o["coin"]]
+            except Exception: fl = None
+            cl = [x for x in (fl or []) if str(x.get("dir", "")).startswith("Close")]
+            if cl:
+                q = sum(float(x["sz"]) for x in cl); px = sum(float(x["px"]) * float(x["sz"]) for x in cl) / q
+                usd = sum(float(x.get("closedPnl") or 0) for x in cl) - sum(float(x.get("fee") or 0) for x in fl)
+                kind = "target" if abs(px - o["tgt"]) < abs(px - o["stop"]) else "stop"
+                return s.exit(rule, kind, px, "closed on the exchange by its own TP/SL (fills read back)", usd=round(usd, 4))
             kind = "target" if (last_px - o["tgt"]) * o["side"] >= -abs(o["tgt"]) * 0.001 else "stop"
             s.exit(rule, kind, o["tgt"] if kind == "target" else o["stop"], "position gone from the account (TP/SL on the exchange)")
 
@@ -124,10 +147,11 @@ class X:
             if o and o["mode"] == "live": s.manage_live(rule, last)
             pb = sig["pullback"]; side_w = "long" if sig["side"] > 0 else "short"
             if pb and rule not in s.st["open"] and s.st.get("last_pb", {}).get(rule) != pb["t"]:
-                s.st.setdefault("last_pb", {})[rule] = pb["t"]; s.save()
                 checks = {"1 daily trend": f"close {sig['close']:.6g} vs 20d avg {sig['ma']:.6g}: {side_w}", "2 setup": f"15m dip to EMA20 {pb['ema']:.6g} held",
                           "6 size": f"{w['name']} x{w['size']}", "7 TP/SL": "on the order, read back after the fill"}
-                s.enter(rule, P["venue"], c, sig["side"], pb["e"], pb["stop"], pb["tgt"], w["size"], checks)
+                if s.quiet_for_open(): out.append(f"{c} waits: the 16:35 opening-range minute keeps the loop"); continue
+                r = s.enter(rule, P["venue"], c, sig["side"], pb["e"], pb["stop"], pb["tgt"], w["size"], checks)
+                if not schedule_refusal(r): s.st.setdefault("last_pb", {})[rule] = pb["t"]; s.save()  # a schedule refusal keeps the signal for the window
             out.append(f"{c} {side_w}{' open' if rule in s.st['open'] else ''}")
         status("daily-trend", ", ".join(out))
     def job_orb(s):
@@ -154,6 +178,56 @@ class X:
             checks = {"1 trend": sig["trend"], "2 setup": f"16:30 5m bar {'green' if sig['side'] > 0 else 'red'} {sig['bar'][1]:.6g}->{sig['bar'][4]:.6g}", "6 size": f"{w['name']} x{w['size']}"}
             s.enter(rule, venue, c, sig["side"], e, stop, tgt, w["size"], checks, market=mk)
         status("orb", f"16:30 bar -> {'long' if sig['side'] > 0 else 'short'}")
+    def job_hl_scalp(s):
+        """The 24/7 leveraged dip scalp (Alex, 24 Nov 2026: "Apply the same rules on Hyperliquid ... you can scalp ... with leverage").
+        Every round: manage the one open scalp (TP/SL on the exchange, out at market after max_hold_min), then the day floor (-6% of
+        the day's starting equity stops THIS rule until tomorrow, Athens), then BTC, ETH, SOL in that order (the leader first)."""
+        P = s.S["strategies"]["hl_scalp"]; rule = "hl_scalp"; now = core.now_ms(); tf = P["tf"]
+        if not P.get("on"): return status("hl-scalp", "off in settings")
+        o = s.st["open"].get(rule)
+        if o:
+            B1 = M.candles(o["coin"], "1m", int(o["at"] * 1000) - 60_000, now); last = B1[-1][4] if B1 else o["e"]
+            if o["mode"] == "paper": s.manage_paper(rule, B1)
+            else: s.manage_live(rule, last)  # first: did its own TP/SL close it on the exchange?
+            if rule in s.st["open"] and core.now_s() - o["at"] > P["max_hold_min"] * 60: s.exit(rule, "time", last, f"out at market after {P['max_hold_min']} min")
+            o = s.st["open"].get(rule)
+            if o: return status("hl-scalp", f"{o['coin']} {'long' if o['side'] > 0 else 'short'} open @ {o['e']:.6g}, TP {o['tgt']:.6g}, SL {o['stop']:.6g}")
+        V = s.v(P["venue"]); day = core.athens().strftime("%Y-%m-%d"); D = s.st.get("hl_scalp_day") or {}
+        if D.get("day") != day:
+            D = dict(day=day, eq0=V.snapshot(P["coins"][0])["equity"], stopped=None); s.st["hl_scalp_day"] = D; s.save()
+            journal(rule, "day_start", equity=D["eq0"])
+        if D.get("stopped"): return status("hl-scalp", f"stopped for the day: {D['stopped']}")
+        lost = -min(0.0, (s.st.get("day_pnl", {}).get(rule, 0.0) if s.st.get("day_pnl", {}).get("date") == day else 0.0))
+        eq = V.snapshot(P["coins"][0])["equity"]; floor = P["day_floor_pct"] * D["eq0"]
+        if lost >= floor or D["eq0"] - eq >= floor:
+            D["stopped"] = f"day down ${max(lost, D['eq0'] - eq):.2f} >= {P['day_floor_pct']:.0%} of ${D['eq0']:.2f}"; s.save()
+            journal(rule, "day_floor", reason=D["stopped"], rule_pnl=-lost, equity=eq, eq0=D["eq0"]); return status("hl-scalp", "stopped for the day: " + D["stopped"])
+        A = s.S["all"]; lim = dict(max_leverage=P["leverage"], risk_pct_per_stop=P["risk_pct_per_stop"]); out = []
+        for c in P["coins"]:
+            B = ST.closed(M.candles(c, f"{tf}m", now - 600 * tf * M.MIN, now), tf, now)
+            B1h = ST.closed(M.candles(c, "1h", now - 40 * 3600_000, now), 60, now); B4h = ST.closed(M.candles(c, "4h", now - 160 * 3600_000, now), 240, now)
+            sig, why = ST.hl_scalp(B, B1h, B4h, now, P)
+            if not sig: out.append(f"{c} {why}"); continue
+            if s.st.get("last_scalp", {}).get(c) == sig["t"]: out.append(f"{c} dip already handled"); continue
+            if s.quiet_for_open(): out.append(f"{c} dip skipped: 16:33-16:41 the loop belongs to the opening range"); continue
+            s.st.setdefault("last_scalp", {})[c] = sig["t"]; s.save()
+            sd = 1 if sig["side"] == "long" else -1; snap = V.snapshot(c)
+            ok, cwhy = strats_gate(sig, sig["e"], snap, A, P)
+            if not ok: journal(rule, "skip", coin=c, reason=cwhy); out.append(f"{c} {cwhy}"); continue
+            try: rest = V.b.open_orders(c)
+            except Exception as ex: rest = [f"cannot read open orders ({ex})"]
+            if rest: journal(rule, "skip", coin=c, reason=f"{len(rest)} order(s) already resting on {c}: a scalp is never stacked on them"); out.append(f"{c} orders resting"); continue
+            def gate(c=c, sig=sig):
+                bid, ask = M.book(c); px = bid if sig["side"] == "long" else ask  # the price the post-only limit will rest at
+                g, w = strats_gate(sig, px, V.snapshot(c), A, P); return g, w, px
+            checks = {"1 trend": sig["trend"], "2 setup": f"{tf}m {'dip to the EMA20 held' if P['dip'] == 'ema' else 'pullback held, momentum resumed'} (EMA9 {'>' if sd > 0 else '<'} EMA21, rising our way)",
+                      "3 not late": "re-checked on the live price after this wait", "4 leader": f"{c} (BTC, ETH, SOL: leaders only)",
+                      "cost": cwhy, "6 size": f"{P['risk_pct_per_stop']:.1%} risk, up to {P['leverage']}x, max 3x notional, 24/7 (Alex's order)",
+                      "7 TP/SL": "on the order, read back after the fill", "test": P.get("_test", "")}
+            s.enter(rule, P["venue"], c, sd, sig["e"], sig["stop"], sig["tgt"], 1.0, checks, gate=gate, limits=lim)
+            out.append(f"{c} dip -> {sig['side']}")
+            if rule in s.st["open"]: break  # one position at a time
+        status("hl-scalp", ", ".join(out))
     def nq_bars(s):
         # Yahoo answers 429 to this shared IP often (88 errors in 2 h on 24 Nov), so retry with backoff and switch query1/query2.
         hosts = [venues.yahoo()] if "X_YAHOO" in os.environ else ["https://query1.finance.yahoo.com", "https://query2.finance.yahoo.com"]
@@ -198,8 +272,10 @@ class X:
             if o and o["mode"] == "live": s.manage_live(rid, B15[-1][4])
             last = [g for g in learn.TEMPLATES[r["template"]](B15, D, F, r["params"]) if g[0] == len(B15) - 1]
             if last and rid not in s.st["open"] and s.st.get("last_learn", {}).get(rid) != B15[-1][0]:
-                s.st.setdefault("last_learn", {})[rid] = B15[-1][0]; s.save(); i, sd, px, sl, tp, hold = last[0]
-                s.enter(rid, "hyperliquid", c, sd, px, sl, tp, w["size"], {"rule": f"{r['template']} {r['params']}", "backtest": json.dumps(r.get("backtest"))[:160]})
+                i, sd, px, sl, tp, hold = last[0]
+                if s.quiet_for_open(): continue
+                e = s.enter(rid, "hyperliquid", c, sd, px, sl, tp, w["size"], {"rule": f"{r['template']} {r['params']}", "backtest": json.dumps(r.get("backtest"))[:160]})
+                if not schedule_refusal(e): s.st.setdefault("last_learn", {})[rid] = B15[-1][0]; s.save()
         status("learned", f"{n} learned rules watching")
     def job_learn(s):
         if core.now_s() - s.st.get("learn_at", 0) < s.S["learn"]["every_h"] * 3600: return
@@ -218,7 +294,12 @@ class X:
         s.repaired[venue] = time.time(); host = s.v(venue).host
         r = core.line({"type": "reload", "tab": host}, 30); journal("x", "repair", venue=venue, host=host, error=err[:200], result=r)
 
-    JOBS = ["kraken_read", "whales", "daily_trend", "orb", "mnq", "learned", "learn", "council"]
+    JOBS = ["kraken_read", "whales", "mnq", "orb", "hl_scalp", "daily_trend", "learned", "learn", "council"]  # 16:35 rules first
+    def quiet_for_open(s):
+        """Mon-Fri 16:33-16:41 Athens: rules with a 60 s WHY wait (+ up to limit_wait_s for the fill) start no NEW entry, so the
+        serial loop is free for the 16:35-16:40 opening-range entries (orb, mnq), which run first in every round."""
+        a = core.athens(); m = a.hour * 60 + a.minute
+        return a.weekday() < 5 and 16 * 60 + 33 <= m < 16 * 60 + 41
     def tick(s):
         for name in s.jobs or s.JOBS:
             try: getattr(s, f"job_{name}")()
@@ -227,12 +308,26 @@ class X:
                 for v in ("hyperliquid", "kraken", "tvpaper"):
                     if v in s.V and s.V[v].host and s.V[v].host in msg: s.repair(v, msg)
 
+def schedule_refusal(r): return isinstance(r, dict) and r.get("event") == "refused" and "schedule" in str(r.get("reason", ""))
+
+def watched():
+    """The code and settings this worker runs: x/*.py, hlscalp/*.py, hltrade.py, schedule.py, settings.json."""
+    import glob
+    fs = glob.glob(os.path.join(HERE, "*.py")) + glob.glob(os.path.join(core.SC, "hlscalp", "*.py")) + [os.path.join(core.SC, f) for f in ("hltrade.py", "schedule.py")] + [core.settings_path()]
+    return {f: os.path.getmtime(f) for f in fs if os.path.exists(f)}
+
+def strats_gate(sig, px, snap, A, P):
+    import strats
+    return strats.dip_gate(sig["side"], sig["e"], sig["stop"], sig["tgt"], px, snap["maker"], snap["taker"], A["taker_slippage"], P["min_stop"], P.get("cost_x", 3.0))
+
 def child(a):
     jobs = a[a.index("--jobs") + 1].split(",") if "--jobs" in a else None
     cycles = int(a[a.index("--cycles") + 1]) if "--cycles" in a else None; every = float(a[a.index("--every") + 1]) if "--every" in a else 20
-    x = X(live="--live" in a, jobs=jobs); n = 0
+    x = X(live="--live" in a, jobs=jobs); n = 0; seen = watched()
     while cycles is None or n < cycles:
         x.tick(); n += 1
+        now = watched(); ch = sorted(os.path.relpath(f, core.SC) for f in set(now) | set(seen) if now.get(f) != seen.get(f))
+        if ch and cycles is None: journal("x", "reload", changed=ch); sys.exit(3)  # the supervisor starts the new code at once
         if cycles is None or n < cycles: time.sleep(every)
     journal("x", "stop", rounds=n)
 
@@ -243,11 +338,15 @@ def supervise(a):
         t0 = time.time(); rc = subprocess.call([sys.executable, os.path.abspath(__file__), "--child", *a])
         journal("x", "worker_exit", rc=rc, ran_s=round(time.time() - t0))
         if rc == 0 and "--cycles" in a: return
+        if rc == 3: back = 5; time.sleep(1); continue  # code or settings changed: restart on the new files now
         back = 5 if time.time() - t0 > 600 else min(60, back * 3); time.sleep(back)
 
 if __name__ == "__main__":
     a = sys.argv[1:]
     if "--probe" in a: import probe; probe.main(); sys.exit()
     if "--pine" in a: import pine_install; sys.exit(pine_install.main())
+    if "--cycles" in a and "X_TMP" not in os.environ:  # a test run never writes Alex's live /tmp status, state or journal
+        import tempfile; os.environ["X_TMP"] = tempfile.mkdtemp(prefix="x-test-"); os.environ.setdefault("X_JOURNAL_DIR", tempfile.mkdtemp(prefix="x-test-j-"))
+        print(f"test run: X_TMP={os.environ['X_TMP']} X_JOURNAL_DIR={os.environ['X_JOURNAL_DIR']}", file=sys.stderr)
     if "--child" in a or "--cycles" in a: child([x for x in a if x != "--child"])
     else: supervise(a)

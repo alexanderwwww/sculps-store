@@ -64,7 +64,7 @@ class Page:
             if not W.get(k): continue
             hit = next((x for x in v["values"] if re.search(W[k], x["label"], re.I)), None)
             out[k] = hit["value"] if hit else None
-        top = next((m for m in v["money"] if m.get("control") and not m.get("inForm")), None)
+        top = next((m for m in v["money"] if not m.get("inForm")), None)  # a control OR plain text ("Portfolio 4,984.84 USD", 24 Nov)
         if out.get("equity") is None and top: out["equity"] = top["value"]; out["equity_from"] = f'the balance at the top of the page "{top["text"]}"'
         if out.get("balance") is None and top: out["balance"] = top["value"]
         return out

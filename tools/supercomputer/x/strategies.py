@@ -72,3 +72,19 @@ def mnq_first5(B5, now_ms, P):
 def at_or_after(hhmm, now_ms, tz=TZ):
     d = dt.datetime.fromtimestamp(now_ms / 1000, tz); h, m = map(int, hhmm.split(":"))
     return (d.hour, d.minute) >= (h, m)
+
+def hl_scalp(B, B1h, B4h, now_ms, P):
+    """The 24/7 leveraged dip scalp on Hyperliquid (Alex, 24 Nov 2026). The signal is hlscalp/strats.dip, the SAME function the
+    24-month test ran (hlscalp/dipscalp.py). Only a dip on the LAST closed bar, seen within fresh_s of its close, and only with
+    the 1h AND 4h trend (reborn check 1). Returns (signal or None, why)."""
+    import strats
+    if len(B) < 70: return None, "not enough bars"
+    t_last = B[-1][0] + P["tf"] * MIN
+    sigs = [g for g in strats.dip(B, P, {}) if g["t"] == t_last]
+    if not sigs: return None, "no valid dip on the last bar"
+    if now_ms - t_last > P.get("fresh_s", 45) * 1000: return None, f"the dip bar closed {(now_ms - t_last) / 1000:.0f} s ago: stale"
+    why = ""
+    for g in sigs:
+        ok, why = trend_ok(B1h, B4h, 1 if g["side"] == "long" else -1)
+        if ok: return dict(g, trend=why), "ok"
+    return None, f"against the 1h/4h trend ({why})"

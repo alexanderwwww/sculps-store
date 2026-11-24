@@ -46,10 +46,12 @@ class HLPage:
         if not mk: raise CursorError(f'no "{word}" tab on the order ticket')
         x, y, w, h = mk[0]["rect"]; s.do({"type": "click", "point": [x + w // 2, y + h // 2], "expect": word}, f"{word} tab"); time.sleep(0.5)
     def leverage(s, lev):
+        # the Adjust Leverage box: the input of the SMALLEST visible element that says 'Adjust Leverage' (a fixed dialog has no offsetParent,
+        # and an ancestor walk from any input reaches <body>, which also 'contains' the words: the sim typed 5 into the ticket, 24 Nov 2026)
         now = s.js("(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.offsetParent&&/^\\d+x$/.test(b.innerText.trim())&&b.getBoundingClientRect().x>1500);return b?b.innerText.trim():null})()", "read leverage")
         if now == f"{lev}x": return now
         s.js("[...document.querySelectorAll('button')].find(b=>b.offsetParent&&/^\\d+x$/.test(b.innerText.trim())&&b.getBoundingClientRect().x>1500).click()", "open leverage"); time.sleep(1.2)
-        s.js("(()=>{const i=[...document.querySelectorAll('input')].find(x=>{if(!x.offsetParent)return false;let p=x;for(let k=0;k<8&&p;k++){p=p.parentElement;if(p&&/Adjust Leverage/.test(p.innerText))return true}return false});if(i)i.id='sc-lev';return !!i})()", "find leverage box")
+        s.js("(()=>{document.querySelectorAll('#sc-lev').forEach(e=>e.removeAttribute('id'));const t=[...document.querySelectorAll('body *')].filter(e=>e.getClientRects().length&&/Adjust Leverage/.test(e.innerText||'')).sort((a,b)=>(a.innerText||'').length-(b.innerText||'').length)[0];let p=t;while(p&&!p.querySelector('input'))p=p.parentElement;const i=p&&[...p.querySelectorAll('input')].find(x=>x.getClientRects().length&&!/^(checkbox|range|radio|hidden)$/.test(x.type));if(i)i.id='sc-lev';return !!i})()", "find leverage box")
         s.do({"type": "fill", "selector": "#sc-lev", "value": str(lev)}, "leverage"); time.sleep(0.5)
         s.js("(()=>{const i=document.getElementById('sc-lev');let p=i;for(let k=0;k<10&&p;k++){p=p.parentElement;const b=p&&[...p.querySelectorAll('button')].find(b=>/^Confirm$/.test(b.innerText.trim()));if(b){b.click();return true}}return false})()", "confirm leverage"); time.sleep(2)
         got = s.js("(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.offsetParent&&/^\\d+x$/.test(b.innerText.trim())&&b.getBoundingClientRect().x>1500);return b?b.innerText.trim():null})()", "read leverage")

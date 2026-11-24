@@ -59,6 +59,80 @@ class Strategies(unittest.TestCase):
         s, _ = ST.mnq_first5([(o, 100, 112, 99, 110, 1)], o + 6 * 60_000, P); self.assertEqual(s["pts"], 20)  # widened to 20
         s, why = ST.mnq_first5([(o, 100, 150, 99, 145, 1)], o + 6 * 60_000, P); self.assertIsNone(s); self.assertIn("does not fit", why)
 
+class HLScalp(unittest.TestCase):
+    """The 24/7 leveraged dip scalp (Alex, 24 Nov 2026)."""
+    def setUp(s):
+        import subprocess, datetime as dt
+        s.now = int(dt.datetime(2026, 11, 24, 22, 15, tzinfo=schedule.TZ).timestamp() * 1000) + 10_000
+        s.d = json.loads(subprocess.run([sys.executable, SCEN, "scalp", "2026-11-24 22:15"], capture_output=True, text=True).stdout)
+        s.P = core.settings()["strategies"]["hl_scalp"]
+    def bars(s, c, iv, mins): return ST.closed([tuple(b) for b in s.d[c][iv]], mins, s.now)
+    def test_limits_in_settings(s):
+        S = core.settings(); P = S["strategies"]["hl_scalp"]
+        s.assertLessEqual(P["leverage"], 5); s.assertLessEqual(P["risk_pct_per_stop"], 0.015); s.assertEqual(P["day_floor_pct"], 0.06)
+        s.assertIn("hl_scalp", S["live_override"]); s.assertEqual(learn.status_of("hl_scalp"), "live")
+    def test_dip_fires_only_on_the_dip_coin_with_the_trend(s):
+        tf = s.P["tf"]; iv = f"{tf}m"
+        sig, why = ST.hl_scalp(s.bars("ETH", iv, tf), s.bars("ETH", "1h", 60), s.bars("ETH", "4h", 240), s.now, s.P)
+        s.assertIsNotNone(sig, why); s.assertEqual(sig["side"], "long"); s.assertLess(sig["stop"], sig["e"]); s.assertGreater(sig["tgt"], sig["e"])
+        s.assertAlmostEqual(sig["tgt"] - sig["e"], s.P["tgt_r"] * (sig["e"] - sig["stop"]), places=6)
+        sig, why = ST.hl_scalp(s.bars("BTC", iv, tf), s.bars("BTC", "1h", 60), s.bars("BTC", "4h", 240), s.now, s.P); s.assertIsNone(sig)
+        down = [(t, o, h, l, c * 0.5, v) for t, o, h, l, c, v in s.bars("ETH", "4h", 240)][:-1] + [s.bars("ETH", "4h", 240)[-1][:4] + (1.0, 1)]
+        sig, why = ST.hl_scalp(s.bars("ETH", iv, tf), s.bars("ETH", "1h", 60), down, s.now, s.P); s.assertIsNone(sig); s.assertIn("against", why)
+        sig, why = ST.hl_scalp(s.bars("ETH", iv, tf), s.bars("ETH", "1h", 60), s.bars("ETH", "4h", 240), s.now + 120_000, s.P); s.assertIsNone(sig); s.assertIn("stale", why)
+    def test_gate_late_stop_cost(s):
+        import strats
+        g = lambda px, tgt=101.0: strats.dip_gate("long", 100.0, 99.0, tgt, px, 0.00015, 0.00045, 0.0002, 0.0015)
+        s.assertTrue(g(100.0)[0]); s.assertIn("late", g(100.6)[1]); s.assertIn("through the stop", g(98.9)[1])
+        ok, why = g(100.0, tgt=100.2); s.assertFalse(ok); s.assertIn("3x", why)  # 0.20% target < 3 x 0.08% round trip
+        s.assertTrue(strats.dip_gate("short", 100.0, 101.0, 99.0, 100.0, 0.00015, 0.00045, 0.0002, 0.0015)[0])
+    def test_calc_caps_a_rules_own_limits(s):
+        snap = dict(equity=1000.0, maker=0.00015, taker=0.00045, sz_decimals=4, venue_max_lev=25.0, min_notional=10.0, ts=time.time())
+        pl = calc.plan("hyperliquid", "long", 3000.0, 2985.0, 3015.0, snap, readers.settings(), limits=dict(max_leverage=20, risk_pct_per_stop=0.5))
+        s.assertTrue(pl["ok"], pl.get("reason")); s.assertEqual(pl["leverage"], 5); s.assertLessEqual(pl["risk_usd"], 1000 * 0.05 + 1e-9)
+        s.assertLessEqual(pl["notional"], 3 * 1000 + 1e-6)
+        pl = calc.plan("hyperliquid", "long", 3000.0, 2985.0, 3015.0, snap, readers.settings(), limits=dict(max_leverage=5, risk_pct_per_stop=0.015))
+        s.assertLessEqual(pl["risk_usd"], 15.0 + 1e-9); s.assertEqual(pl["leverage"], 5)
+    def test_same_signal_as_the_backtest(s):
+        import strats
+        tf = s.P["tf"]; B = s.bars("ETH", f"{tf}m", tf)
+        a = [g for g in strats.dip(B, s.P, {}) if g["t"] == B[-1][0] + tf * 60_000]
+        sig, _ = ST.hl_scalp(B, s.bars("ETH", "1h", 60), s.bars("ETH", "4h", 240), s.now, s.P)
+        s.assertEqual((a[0]["e"], a[0]["stop"], a[0]["tgt"]), (sig["e"], sig["stop"], sig["tgt"]))
+
+class AuditFixes(unittest.TestCase):
+    """Coordinator audit, 24 Nov 2026."""
+    def test_kraken_portfolio_plain_text(self):
+        import pagecursor, re
+        W = pagecursor.words(core.settings(), "kraken"); self.assertTrue(re.search(W["equity"], "Portfolio", re.I))
+        pg = pagecursor.Page.__new__(pagecursor.Page)
+        pg.values = lambda: {"values": [], "money": [{"text": "4,984.84 USD", "value": 4984.84, "control": False, "inForm": False}, {"text": "1 USD", "value": 1.0, "control": True, "inForm": True}]}
+        self.assertEqual(pg.account(W)["equity"], 4984.84)
+    def test_schedule_refusal_keeps_the_signal(self):
+        import run
+        self.assertTrue(run.schedule_refusal({"event": "refused", "reason": "outside Alex's schedule"}))
+        for r in (None, {"event": "refused", "reason": "whale veto"}, {"event": "open"}, {"event": "skip", "reason": "x"}): self.assertFalse(run.schedule_refusal(r))
+    def test_opening_range_keeps_the_loop(self):
+        import run
+        for clock, want in (("2026-11-24 16:34", True), ("2026-11-24 16:42", False), ("2026-11-24 16:20", False), ("2026-11-28 16:35", False)):
+            core._OFF = None; os.environ["X_CLOCK"] = clock
+            try: self.assertEqual(run.X.quiet_for_open(None), want, clock)
+            finally: del os.environ["X_CLOCK"]; core._OFF = None
+        self.assertLess(run.X.JOBS.index("orb"), run.X.JOBS.index("daily_trend")); self.assertLess(run.X.JOBS.index("mnq"), run.X.JOBS.index("orb"))
+    def test_worker_restarts_on_changed_settings(self):
+        import subprocess, shutil
+        d = tempfile.mkdtemp(); sp = os.path.join(d, "settings.json"); shutil.copy(core.settings_path(), sp)
+        env = dict(os.environ, X_TMP=d, X_JOURNAL_DIR=d, X_SETTINGS=sp, X_CLOCK="2026-11-24 12:00")
+        p = subprocess.Popen([sys.executable, os.path.join(X, "run.py"), "--child", "--jobs", "council", "--every", "0.5"], env=env)
+        time.sleep(3); os.utime(sp, (time.time() + 5, time.time() + 5))
+        self.assertEqual(p.wait(timeout=20), 3)
+        self.assertTrue(any(r["event"] == "reload" for r in core.read_journal(os.path.join(d, "x-journal.jsonl"))))
+    def test_cycles_run_without_x_tmp_never_touches_tmp(self):
+        import subprocess
+        env = {k: v for k, v in os.environ.items() if k not in ("X_TMP", "X_JOURNAL_DIR")}; env["X_CLOCK"] = "2026-11-24 12:00"
+        r = subprocess.run([sys.executable, os.path.join(X, "run.py"), "--cycles", "1", "--jobs", "council"], env=env, capture_output=True, text=True, timeout=60)
+        self.assertIn("test run: X_TMP=", r.stderr)
+
 class Learn(unittest.TestCase):
     def test_grade_needs_both_halves(self):
         self.assertEqual(learn.grade([(i, 1.0, 1) for i in range(40)], 30)["verdict"], "both halves positive")

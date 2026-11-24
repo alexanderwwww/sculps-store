@@ -58,6 +58,26 @@ def main(name, clock):
         NQ.append([t, o, max(o, p) + 1, min(o, p) - 1, p, 500]); t += 5 * MIN
     out["NQ"] = NQ
     return out
+def scalpbars(now, p0, tf, dip=True):
+    """tf-minute bars for 5 days rising slowly (1h AND 4h trend up, EMA9 > EMA21 rising); with dip=True the LAST closed bar wicks
+    0.4% under its EMA20 and closes back above it, green (a valid dip with momentum resuming: both strats.dip definitions fire)."""
+    end = now - now % (tf * MIN); n = 5 * 1440 // tf; B = []; p = p0
+    for i in range(n):
+        t = end - (n - i) * tf * MIN; o = p; p = p * (1 + 0.00003 * tf); B.append([t, o, max(o, p) * 1.00002, min(o, p) * 0.99998, p, 10.0])
+    if dip:
+        e = ema([b[4] for b in B[:-1]], 20)[-1]; b = B[-1]; b[1] = B[-2][4]; b[4] = b[1] * 1.0002; b[2] = b[4] * 1.00002; b[3] = e * 0.996
+    return B
+def scalp(now, dip_coin="ETH"):
+    import os
+    P = json.load(open(os.environ.get("X_SETTINGS") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "settings.json")))["strategies"]["hl_scalp"]
+    tf = P["tf"]; out = {"book": {}}
+    for c, p0 in {"BTC": 90000.0, "ETH": 3000.0, "SOL": 140.0}.items():
+        B = scalpbars(now, p0 * 0.97, tf, dip=c == dip_coin)
+        one = [[b[0] + k * MIN, b[1], b[2], b[3], b[4], 2.0] for b in B[-120:] for k in range(tf)] if tf > 1 else B
+        out[c] = {f"{tf}m": B, "1m": one, "1h": agg(B, 60), "4h": agg(B, 240), "1d": agg(B, 1440)}
+        last = B[-1][4]; out["book"][c] = [round(last * 0.9999, 1 if c != "SOL" else 3), round(last * 1.0001, 1 if c != "SOL" else 3)]
+    out["NQ"] = []
+    return out
 def learnbars(seed=7):
     """2 years of synthetic BTC: long trending legs with shallow pullbacks (a daily trend follower wins, fading big candles loses)."""
     random.seed(seed); t = 1730419200000; p = 60000.0; B15 = []; drift = 0.0006
@@ -71,4 +91,7 @@ def learnbars(seed=7):
     return {"BTC": {"15m": B15, "1d": D, "funding": {}}}
 if __name__ == "__main__":
     if sys.argv[1] == "learn": print(json.dumps(learnbars()))
+    elif sys.argv[1] in ("scalp", "scalpflat"):
+        now = int(dt.datetime.strptime(sys.argv[2], "%Y-%m-%d %H:%M").replace(tzinfo=TZ).timestamp() * 1000)
+        print(json.dumps(scalp(now, "ETH" if sys.argv[1] == "scalp" else None)))
     else: print(json.dumps(main(sys.argv[1], sys.argv[2])))

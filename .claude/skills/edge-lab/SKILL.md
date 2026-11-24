@@ -215,3 +215,7 @@ all negative. MNQ 60 days: too thin. Full table and files: .claude/skills/hlscal
 - Learn loop first pass (31 ideas, cursor fills, fees + funding, both halves): 14 paper (incl. donchian n20 on all three, trend_ma ETH n50,
   trend_ma+funding cap ETH/SOL, funding_fade BTC 0.3), 16 rejected (all cascade fade/follow, most ma variants), 1 collecting (whale agreement).
 - X Scalper (Kalman + Supertrend flips): loses on BTC/ETH/SOL 5/15/30m over 2 years and on memes after the 5% round trip. A view only.
+
+## 24/7 dip scalp with leverage (hlscalp/dipscalp.py, 24 Nov 2026)
+Valid dip in the 1h+4h trend, momentum resuming, target >= 3x round trip, 1m and 5m, 1-2R, 24/7, maker in: all 12 variants lose
+(-0.16 to -0.46R). Best on IS: dip-pull 5m 1R, IS -0.158R / OOS -0.203R. Live by Alex's order as `hl_scalp`, not because it tested well.

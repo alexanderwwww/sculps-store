@@ -50,3 +50,13 @@ schedule.py, 1h+4h trend, one trade at a time, every trade sized by calc at the 
 ## Not readable live yet
 Kraken Prop balance (needs a writer for /tmp/kraken-account.json), FundedNext balance/drawdown/commission (platform not connected;
 the MNQ commission used in the test is $1.90 round turn, the highest published third-party figure; FundedNext's page gives no number).
+
+## The 24/7 leveraged dip scalp (Alex, 24 Nov 2026 10:40 Athens: "Apply the same rules on Hyperliquid ... You can scalp ... with leverage")
+Test first (`hlscalp/dipscalp.py`, report `dipscalp-report.txt`): 24 months Binance 1m BTC/ETH/SOL, live HL fees (maker 0.015%,
+taker 0.045%, +0.02% slip on stops), 24/7, the 60 s WHY wait modelled, gate re-checked on the price after it, post-only fill-through,
+1h+4h trend, 5x / 1.5% / 3x notional through calc, -6% day floor. 12 variants (dip-ema / dip-pull x 1m / 5m x 1, 1.5, 2R).
+**Every variant loses after fees.** Chosen on the first 2/3 only: dip-pull 5m 1R, IS -0.158R (n 6,614), OOS -0.203R (n 2,817),
+45% win, ~12 trades a day; compounded it empties the account in each half even with the day floor. Alex had heard the 24-month
+verdict and ordered it live anyway: it runs as `hl_scalp` in Supercomputer X (settings.json strategies.hl_scalp, live_override).
+Signal = `strats.dip`, place-time checks = `strats.dip_gate` (late, through the stop, target >= 3x round trip): the same functions
+in the test and on the live road.
