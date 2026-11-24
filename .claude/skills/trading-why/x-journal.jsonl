@@ -206,3 +206,7 @@
 {"t": 1795512499.505, "athens": "2026-11-24 11:28:19", "job": "x", "event": "reload", "changed": ["hlscalp/calc.py", "x/settings.json"]}
 {"t": 1795512499.519, "athens": "2026-11-24 11:28:19", "job": "x", "event": "worker_exit", "rc": 3, "ran_s": 790}
 {"t": 1795512500.616, "athens": "2026-11-24 11:28:20", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
+{"t": 1795512913.545, "athens": "2026-11-24 11:35:13", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "BTC", "change_usd": 427411, "now_usd": -968181.32}
+{"t": 1795513029.467, "athens": "2026-11-24 11:37:09", "job": "x", "event": "repair", "venue": "kraken", "host": "pro.kraken.com", "error": "the generic cursor does not answer on pro.kraken.com: ping on pro.kraken.com: the line timed out (id mwui2moqjel): NOT done", "result": {"timeout": true, "id": "mwui2wu0yso"}}
+{"t": 1795513205.908, "athens": "2026-11-24 11:40:05", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
+{"t": 1795513224.537, "athens": "2026-11-24 11:40:24", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "BTC", "change_usd": -317945, "now_usd": -1286126.72}
