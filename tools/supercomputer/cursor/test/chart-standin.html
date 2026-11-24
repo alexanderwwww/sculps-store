@@ -1,0 +1,46 @@
+<!doctype html><html><head><meta charset="utf-8"><title>STAND-IN chart</title>
+<style>body{margin:0;background:#131722;color:#d1d4dc;font:12px sans-serif}#top{height:40px;display:flex;align-items:center;padding:0 12px;gap:10px}canvas{display:block}</style></head>
+<body><div id="top"><b id="sym"></b><span id="res"></span></div><div class="chart-container" style="width:1200px;height:600px"><canvas id="c" width="1200" height="600"></canvas></div>
+<script>
+// A STAND-IN for a page that carries TradingView's chart API (test/sim-x.mjs). It implements the calls the X Scalper agent
+// makes (activeChart, symbol, resolution, exportData, createShape, createMultipointShape, removeEntity, onSymbolChanged,
+// onIntervalChanged) the way the charting library documents them, and draws every shape so the result can be looked at.
+const q = new URLSearchParams(location.search);
+let SYM = "BINANCE:" + (q.get("sym") || "BTC") + "USDT", RES = "15", BARS = [];
+function gen(sym) { let seed = [...sym].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+  let p = 100 + (seed % 900), b = [], t0 = Math.floor(Date.now() / 900000) * 900 - 400 * 900;
+  for (let i = 0; i < 400; i++) { const o = p; p *= 1 + (Math.sin(i / 18) * 0.004 + (rnd() - 0.5) * 0.006); b.push({ time: t0 + i * 900, open: o, high: Math.max(o, p) * (1 + rnd() * 0.002), low: Math.min(o, p) * (1 - rnd() * 0.002), close: p, volume: 100 + rnd() * 50 }); }
+  return b; }
+BARS = gen(SYM);
+const shapes = new Map(); let nextId = 1; window.__shapes = shapes; window.__calls = [];
+const sub = () => { const fns = new Set(); return { subscribe: (o, f) => fns.add(f), unsubscribe: (o, f) => fns.delete(f), fire: () => fns.forEach((f) => f()) }; };
+const symEv = sub(), resEv = sub();
+const chart = {
+  symbol: () => SYM, resolution: () => RES,
+  exportData: async (o) => ({ schema: [{ type: "time" }, { type: "value", sourceType: "series", plotTitle: "open" }, { type: "value", sourceType: "series", plotTitle: "high" }, { type: "value", sourceType: "series", plotTitle: "low" }, { type: "value", sourceType: "series", plotTitle: "close" }, { type: "value", sourceType: "series", plotTitle: "volume" }],
+    data: BARS.map((b) => [b.time, b.open, b.high, b.low, b.close, b.volume]) }),
+  createShape: (p, o) => { window.__calls.push(["createShape", o.shape]); const id = "s" + nextId++; shapes.set(id, { pts: [p], o, sym: SYM }); return Promise.resolve(id); },
+  createMultipointShape: (p, o) => { window.__calls.push(["createMultipointShape", o.shape]); const id = "s" + nextId++; shapes.set(id, { pts: p, o, sym: SYM }); return id; },
+  removeEntity: (id) => { shapes.delete(id); },
+  onSymbolChanged: () => symEv, onIntervalChanged: () => resEv,
+};
+window.TradingViewApi = { activeChart: () => chart };
+window.__setSymbol = (s) => { SYM = "BINANCE:" + s + "USDT"; BARS = gen(SYM); symEv.fire(); };
+const cv = document.getElementById("c"), g = cv.getContext("2d");
+function frame() {
+  document.getElementById("sym").textContent = SYM; document.getElementById("res").textContent = RES + "m";
+  const view = BARS.slice(-160), t0 = view[0].time, dt = 900, W = 1100, H = 600;
+  let lo = Math.min(...view.map((b) => b.low)), hi = Math.max(...view.map((b) => b.high)); const pad = (hi - lo) * 0.25; lo -= pad; hi += pad;
+  const X = (t) => ((t - t0) / dt) * (W / 200) + 20, Y = (p) => H - ((p - lo) / (hi - lo)) * H;
+  g.fillStyle = "#131722"; g.fillRect(0, 0, 1200, 600);
+  for (const b of view) { g.strokeStyle = g.fillStyle = b.close >= b.open ? "#d9d6cf" : "#5a5a5a"; const x = X(b.time); g.beginPath(); g.moveTo(x, Y(b.high)); g.lineTo(x, Y(b.low)); g.stroke(); g.fillRect(x - 2, Math.min(Y(b.open), Y(b.close)), 4, Math.max(1, Math.abs(Y(b.open) - Y(b.close)))); }
+  for (const s of shapes.values()) { const o = s.o, ov = o.overrides || {};
+    if (o.shape === "polyline") { g.strokeStyle = ov.linecolor; g.lineWidth = ov.linewidth || 1; g.beginPath(); s.pts.forEach((p, i) => (i ? g.lineTo(X(p.time), Y(p.price)) : g.moveTo(X(p.time), Y(p.price)))); g.stroke(); g.lineWidth = 1; }
+    if (o.shape === "rectangle") { const [a, b] = s.pts; g.globalAlpha = 0.2; g.fillStyle = ov.backgroundColor; g.fillRect(X(a.time), Y(a.price), X(b.time) - X(a.time), Y(b.price) - Y(a.price)); g.globalAlpha = 1; }
+    if (o.shape === "arrow_up" || o.shape === "arrow_down") { const p = s.pts[0], x = X(p.time), y = Y(p.price), up = o.shape === "arrow_up"; g.fillStyle = ov.color; g.beginPath(); g.moveTo(x, up ? y + 4 : y - 4); g.lineTo(x - 7, up ? y + 16 : y - 16); g.lineTo(x + 7, up ? y + 16 : y - 16); g.fill(); g.font = "bold 12px sans-serif"; g.fillText(o.text, x - 14, up ? y + 30 : y - 22); }
+    if (o.shape === "text") { const p = s.pts[0]; g.fillStyle = ov.color; g.font = "bold 11px sans-serif"; g.fillText(o.text, X(p.time) - 6, Y(p.price) + (o.text === "R" ? -6 : 14)); }
+  }
+  requestAnimationFrame(frame);
+}
+frame();
+</script></body></html>
