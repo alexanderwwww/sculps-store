@@ -90,13 +90,13 @@ while time.time() - t0 < HOURS * 3600:
             out = b.stdout.strip().splitlines(); log(" / ".join(out[-4:])); bought = True
             import re as _re
             mv = _re.search(r"move ([+-][\d.]+)%", b.stdout); bt = "bought" in b.stdout
-            if bt: feed("buy", c["sym"], "bought 0.1618 SOL")
+            if bt: feed("buy", c["sym"], "bought 0.1 SOL")
             if mv: feed("result", c["sym"], out[-1][-90:], float(mv.group(1)))
             if mv:  # the GTA money pop-up on whatever Alex is watching, no tab switch (24 Nov)
                 try:
                     from gtapop import pop
                     solp = float(next((x["priceUsd"] for x in (get("https://api.dexscreener.com/latest/dex/tokens/So11111111111111111111111111111111111111112").get("pairs") or []) if (x.get("quoteToken") or {}).get("symbol") in ("USDC", "USDT")), 0))
-                    usd = 0.1618 * float(mv.group(1)) / 100 * solp
+                    usd = 0.1 * float(mv.group(1)) / 100 * solp
                     pop(("+" if usd >= 0 else "−") + f"${abs(usd):,.2f}", "#5fd35f" if usd >= 0 else "#ff4d5e", ("PAID · " if usd >= 0 else "STOPPED OUT · ") + c["sym"])
                 except Exception as ex: log(f"popup: {ex}")
             open(LOG, "a").write(f"- {time.strftime('%Y-%m-%d %H:%M')} UTC · autopilot {c['sym']} ({ca[:6]}…) · " + " / ".join(out[-3:]) + "\n")

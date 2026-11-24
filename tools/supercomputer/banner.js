@@ -6,7 +6,7 @@
   if (!b) { b = document.createElement('div'); b.id = id; document.body.appendChild(b);
     b.style.cssText = 'position:fixed;z-index:2147483001;pointer-events:none;text-align:left;';
     // placed on each site's empty space, never on its buttons or price scale (Alex 24 Nov: "you don't see anything, it must be somewhere else")
-    const POS = { 'www.tradingview.com': 'left:64px;top:118px', 'pro.kraken.com': 'left:60px;top:300px', 'app.hyperliquid.xyz': 'left:80px;top:300px' }; // left side on every site (Alex 24 Nov)
+    const POS = { 'www.tradingview.com': 'left:64px;top:118px', 'pro.kraken.com': 'left:60px;top:300px', 'app.hyperliquid.xyz': 'left:80px;top:300px', 'gmgn.ai': 'left:330px;top:450px' }; // left side on every site (Alex 24 Nov)
     b.style.cssText += (POS[location.hostname] || 'left:80px;top:120px') + ';font-family:Pricedown,Impact,sans-serif;line-height:.95';
     const st = document.createElement('style');
     st.textContent = '#sc-time,#sc-time *{font-family:Pricedown,Impact,sans-serif!important}@keyframes scPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}#sc-time .o{-webkit-text-stroke:1px #000;paint-order:stroke fill;text-shadow:2px 2px 0 #000}#sc-time .b{-webkit-text-stroke:1.5px #000;text-shadow:2px 2px 0 #000}';
