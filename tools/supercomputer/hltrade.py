@@ -77,12 +77,35 @@ class HLPage:
                 s.do({"type": "click", "text": "GTC"}, "time in force chooser (GTC)"); time.sleep(0.4)
                 s.do({"type": "click", "text": "ALO"}, "post only (ALO)"); time.sleep(0.4)
         if not tags.get("size"): raise CursorError("no Size box on the ticket")
+        if s.js(s.RO, "read Reduce Only") == "on": s.do({"type": "click", "text": "Reduce Only"}, "reduce only off (an entry is never reduce-only)"); time.sleep(0.4)
         s.do({"type": "fill", "selector": "#sc-size", "value": str(size)}, "size")
         if "TP Price" not in s.body(): s.do({"type": "click", "text": "Take Profit / Stop Loss"}, "tp/sl checkbox"); time.sleep(0.6)
-        s.do({"type": "fill", "label": "TP Price", "value": str(tp)}, "take profit")
+        if tp is not None: s.do({"type": "fill", "label": "TP Price", "value": str(tp)}, "take profit")  # whale_copy: stop only on the ticket
         s.do({"type": "fill", "label": "SL Price", "value": str(sl)}, "stop loss")
         t = s.body(); i = t.find("Available to Trade")
         return t[i:i + 600].replace("\n", " | ") if i >= 0 else t[-600:]
+    RO = ("(()=>{const l=[...document.querySelectorAll('label,span,div')].find(e=>e.getClientRects().length&&e.children.length===0&&e.innerText.trim()==='Reduce Only');if(!l)return 'none';"
+          "let p=l;for(let k=0;k<4&&p;k++){const i=p.querySelector('input[type=checkbox]');if(i)return i.checked?'on':'off';const a=p.querySelector('[aria-checked]')||(p.hasAttribute&&p.hasAttribute('aria-checked')?p:null);"
+          "if(a)return a.getAttribute('aria-checked')==='true'?'on':'off';p=p.parentElement}return 'unknown'})()")
+    def reduce_limit(s, coin, side, size, px):
+        """A reduce-only GTC LIMIT on the closing side (whale_copy's take profit legs). TO VERIFY on Alex's page (probe lists
+        "Reduce Only"): the Reduce Only box, GTC chosen back after an ALO entry. Returns the page's message (None = accepted)."""
+        s.goto(coin)
+        s.do({"type": "click", "text": "Buy / Long" if side == "long" else "Sell / Short"}, "side")
+        s.tab("Limit")
+        tags = json.loads(s.js(s.TAG, "find the ticket boxes") or "{}")
+        if not tags.get("price") or not tags.get("size"): raise CursorError("no Price/Size box on the Limit ticket")
+        s.do({"type": "fill", "selector": "#sc-price", "value": str(px)}, "take profit price")
+        seg = s.body().split("Place Order")[0][-600:]
+        if "ALO" in seg and "GTC" not in seg:  # an earlier post-only entry left ALO chosen: a take profit rests as GTC
+            s.do({"type": "click", "text": "ALO"}, "time in force chooser (ALO)"); time.sleep(0.4)
+            s.do({"type": "click", "text": "GTC"}, "good till cancel (GTC)"); time.sleep(0.4)
+        s.do({"type": "fill", "selector": "#sc-size", "value": str(size)}, "take profit size")
+        if "TP Price" in s.body(): s.do({"type": "click", "text": "Take Profit / Stop Loss"}, "tp/sl off"); time.sleep(0.4)
+        if s.js(s.RO, "read Reduce Only") != "on": s.do({"type": "click", "text": "Reduce Only"}, "reduce only"); time.sleep(0.4)
+        ro = s.js(s.RO, "read Reduce Only")
+        if ro == "off" or ro == "none": raise CursorError(f"Reduce Only is {ro} on the ticket: take profit not sent")
+        return s.submit()
     def submit(s):
         """Place Order, then the Confirm Order card's own Buy/Sell button (never the X). Returns any message the page shows."""
         s.do({"type": "click", "text": "Place Order"}, "place"); time.sleep(1.5)

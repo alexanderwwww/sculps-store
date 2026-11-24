@@ -13,12 +13,14 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import core
 from core import CursorError, journal, status
 import marketdata as M, strategies as ST, learn, venues, spy as SPY, schedule
-import readers, calc
+import readers, calc, threading
+import whalecopy
 
 class X:
     def __init__(s, live=False, jobs=None):
         s.S = core.settings(); s.live = live; s.press = live or core.local_line()
         s.mode = "live" if live else "dry"; s.V = {}; s.spy = SPY.Spy(s.S); s.st = core.load_state(); s.jobs = jobs; s.repaired = {}
+        s.wc = None; s.wc_lock = threading.Lock(); s.wc_thread = False
         s.delay = float(os.environ.get("X_WHY_DELAY", s.S["all"]["why_delay_s"]))
         journal("x", "start", mode=s.mode, press=s.press, line=core.line_url(), jobs=jobs)
     def v(s, name):
@@ -33,6 +35,7 @@ class X:
         if venue == "tvpaper": paper = False  # TradingView paper IS paper money: the cursor places it there
         if st not in ("paper", "live"): return J("skip", reason=f"rule status {st}")
         if rule in s.st["open"]: return None
+        if venue == "hyperliquid" and whalecopy.holding(): return J("skip", reason="whale_copy holds the Hyperliquid account (whole margin): no other rule enters")
         if s.st["halted"].get(venue): return J("skip", reason=f"{venue} halted after an unconfirmed order: Claude checks it before anything else")
         if os.path.exists(core.tmp("hl-stop")): return J("stopped", reason=f"{core.tmp('hl-stop')} exists")
         if size_factor <= 0: return J("refused", reason="outside Alex's schedule", checks=checks)
@@ -130,6 +133,20 @@ class X:
             s.exit(rule, kind, o["tgt"] if kind == "target" else o["stop"], "position gone from the account (TP/SL on the exchange)")
 
     # ---------------- jobs ----------------
+    def job_whale_copy(s):
+        """Alex, 24 Nov 2026 13:05: "Copy trade all 7 of them ... whoever moves first ... full leverage" (x/whalecopy.py). Live it
+        runs in its own thread every strategies.whale_copy.poll_s seconds (a round of the other jobs takes ~70 s)."""
+        if learn.status_of("whale_copy") != "live": return status("whale-copy", "not live (add whale_copy to live_override)")
+        with s.wc_lock:
+            if s.wc is None: s.wc = whalecopy.WhaleCopy(s)
+            s.wc.tick()
+    def wc_loop(s):
+        while True:
+            t0 = time.time()
+            try: s.job_whale_copy()
+            except Exception as e:
+                msg = f"{type(e).__name__}: {e}"; status("whale-copy", "ERROR " + msg[:160]); journal("x", "job_error", which="whale_copy", error=msg, trace=traceback.format_exc()[-800:])
+            time.sleep(max(0.5, float(s.S["strategies"]["whale_copy"].get("poll_s", 3)) - (time.time() - t0)))
     def job_kraken_read(s):
         try: eq = s.v("kraken").read_page(); status("kraken-read", f"equity ${eq:,.2f} -> {os.path.basename(s.v('kraken').file)}")
         except CursorError as e: status("kraken-read", f"NOT READ: {e}"); s.repair("kraken", str(e))
@@ -294,7 +311,7 @@ class X:
         s.repaired[venue] = time.time(); host = s.v(venue).host
         r = core.line({"type": "reload", "tab": host}, 30); journal("x", "repair", venue=venue, host=host, error=err[:200], result=r)
 
-    JOBS = ["kraken_read", "whales", "mnq", "orb", "hl_scalp", "daily_trend", "learned", "learn", "council"]  # 16:35 rules first
+    JOBS = ["whale_copy", "kraken_read", "whales", "mnq", "orb", "hl_scalp", "daily_trend", "learned", "learn", "council"]  # 16:35 rules first
     def quiet_for_open(s):
         """Mon-Fri 16:33-16:41 Athens: rules with a 60 s WHY wait (+ up to limit_wait_s for the fill) start no NEW entry, so the
         serial loop is free for the 16:35-16:40 opening-range entries (orb, mnq), which run first in every round."""
@@ -302,6 +319,7 @@ class X:
         return a.weekday() < 5 and 16 * 60 + 33 <= m < 16 * 60 + 41
     def tick(s):
         for name in s.jobs or s.JOBS:
+            if name == "whale_copy" and s.wc_thread: continue  # live: its own thread polls every few seconds
             try: getattr(s, f"job_{name}")()
             except Exception as e:
                 msg = f"{type(e).__name__}: {e}"; status(name, "ERROR " + msg[:160]); journal("x", "job_error", which=name, error=msg, trace=traceback.format_exc()[-800:])
@@ -324,10 +342,14 @@ def child(a):
     jobs = a[a.index("--jobs") + 1].split(",") if "--jobs" in a else None
     cycles = int(a[a.index("--cycles") + 1]) if "--cycles" in a else None; every = float(a[a.index("--every") + 1]) if "--every" in a else 20
     x = X(live="--live" in a, jobs=jobs); n = 0; seen = watched()
+    if cycles is None and "whale_copy" in (jobs or X.JOBS) and x.S["strategies"].get("whale_copy", {}).get("on"):
+        x.wc_thread = True; threading.Thread(target=x.wc_loop, daemon=True).start()
     while cycles is None or n < cycles:
         x.tick(); n += 1
         now = watched(); ch = sorted(os.path.relpath(f, core.SC) for f in set(now) | set(seen) if now.get(f) != seen.get(f))
-        if ch and cycles is None: journal("x", "reload", changed=ch); sys.exit(3)  # the supervisor starts the new code at once
+        if ch and cycles is None:
+            x.wc_lock.acquire(timeout=180)  # never cut a whale copy off in the middle of an order
+            journal("x", "reload", changed=ch); os._exit(3)  # the supervisor starts the new code at once
         if cycles is None or n < cycles: time.sleep(every)
     journal("x", "stop", rounds=n)
 

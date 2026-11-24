@@ -14,11 +14,11 @@ export function makeExchange() {
     const [bid, ask] = X.book[b.coin] || [0, 0]; const buy = b.side === "long";
     if (b.kind === "limit" && b.tif === "ALO" && (buy ? +b.px >= ask : +b.px <= bid)) return { error: "Post only order would have immediately matched" };
     if (+b.sz * +(b.px || ask) < 10) return { error: "Order must have minimum value of $10" };
-    const o = { coin: b.coin, side: buy ? "B" : "A", px: +(b.px || (buy ? ask : bid)), sz: +b.sz, left: +b.sz, oid: X.next++, state: "open", children: [] };
+    const o = { coin: b.coin, side: buy ? "B" : "A", px: +(b.px || (buy ? ask : bid)), sz: +b.sz, left: +b.sz, oid: X.next++, state: "open", children: [], reduce: !!b.reduce };
     if (b.tp) o.children.push({ coin: b.coin, side: buy ? "A" : "B", px: +b.tp, sz: +b.sz, left: +b.sz, oid: X.next++, reduce: true, trigger: true, kind: "tp", state: "waiting" });
     if (b.sl) o.children.push({ coin: b.coin, side: buy ? "A" : "B", px: +b.sl, sz: +b.sz, left: +b.sz, oid: X.next++, reduce: true, trigger: true, kind: "sl", state: "waiting" });
     X.orders.push(o, ...o.children); X.log.push(["order", b]);
-    if (b.kind === "market") X.fill(o); else setTimeout(() => { if (o.state === "open") X.fill(o); }, X.fillAfterMs);
+    if (b.kind === "market") X.fill(o); else if (!b.reduce) setTimeout(() => { if (o.state === "open") X.fill(o); }, X.fillAfterMs); // a reduce-only take profit rests until the test fills it
     return { ok: true, oid: o.oid };
   };
   X.info = (q) => {
@@ -31,8 +31,9 @@ export function makeExchange() {
     if (q.type === "userAbstraction") return "unifiedAccount";
     if (q.type === "spotClearinghouseState") return { balances: u === ALEX ? [{ coin: "USDC", total: String(X.equity) }] : [] };
     if (q.type === "clearinghouseState") {
+      if (u !== ALEX && X.wsz && X.wsz[u]) return { assetPositions: Object.entries(X.wsz[u]).filter(([, q]) => q).map(([coin, q]) => ({ position: { coin, szi: String(q), positionValue: String(Math.abs(q) * 1000) } })), marginSummary: { accountValue: "0", totalMarginUsed: "0" } }; // whale_copy's wallets: real sizes
       if (u !== ALEX) return { assetPositions: Object.entries(X.whales[u] || {}).map(([coin, v]) => ({ position: { coin, szi: String(v > 0 ? 1 : -1), positionValue: String(Math.abs(v)) } })), marginSummary: { accountValue: "0", totalMarginUsed: "0" } };
-      return { assetPositions: Object.entries(X.pos).filter(([, q]) => q).map(([coin, szi]) => ({ position: { coin, szi: String(szi), entryPx: String((X.entry || {})[coin] || 0), positionValue: "0" } })), marginSummary: { accountValue: "0", totalMarginUsed: "0" } };
+      return { assetPositions: Object.entries(X.pos).filter(([, q]) => q).map(([coin, szi]) => ({ position: { coin, szi: String(szi), entryPx: String((X.entry || {})[coin] || 0), positionValue: "0", liquidationPx: (X.liq || {})[coin] != null ? String(X.liq[coin]) : null } })), marginSummary: { accountValue: "0", totalMarginUsed: "0" } };
     }
     if (q.type === "frontendOpenOrders") return u === ALEX ? X.orders.filter((o) => o.state === "open").map(ord) : [];
     if (q.type === "orderStatus") { const o = X.orders.find((x) => x.oid === +q.oid); return o ? { status: "order", order: { status: o.state, order: { origSz: String(o.sz), sz: String(o.left) } } } : { status: "unknownOid" }; }
@@ -57,7 +58,7 @@ body{margin:0;background:#0f1a1f;color:#eee;font:14px sans-serif;width:1920px;he
 <div><span class=t id=tm>Market</span> <span class=t id=tl>Limit</span></div><div>Available to Trade <b id=av>0</b> USDC</div>
 <div id=pbox class=hide><div>Price (USDC) <input type=text id=px></div><div>TIF <span class=t id=tif>GTC</span><div id=tifm class=hide><span class=t>GTC</span> <span class=t>IOC</span> <span class=t>ALO</span></div></div></div>
 <div><div>Size <input type=text id=sz></div></div>
-<label><input type=checkbox id=tpsl> <span>Take Profit / Stop Loss</span></label>
+<label><input type=checkbox id=tpsl> <span>Take Profit / Stop Loss</span></label> <label><input type=checkbox id=ro> <span>Reduce Only</span></label>
 <div id=tpbox class=hide><div><label for=tp>TP Price</label> <input type=text id=tp></div><div><label for=sl>SL Price</label> <input type=text id=sl></div></div>
 <button id=place>Place Order</button><div id=msg></div><div>Current Position <span id=cur>0</span> ${coin}</div><button id=probe>probe</button></div>
 <div id=bottom><span class=t id=tpos>Positions</span> <span class=t id=tord>Open Orders</span>
@@ -73,7 +74,7 @@ $('probe').onclick=(e)=>fetch('/sim/probe?trusted='+e.isTrusted,{method:'POST'})
 $('place').onclick=()=>{const card=document.createElement('div');card.className='card';card.setAttribute('class','card modal');
  card.innerHTML='<div>Confirm Order</div><p>'+kind+' '+side+' '+E.sz.value+' '+C+'</p><button>×</button> <button>'+(side==='long'?'Buy / Long':'Sell / Short')+'</button>';document.body.appendChild(card);
  const bs=card.querySelectorAll('button');bs[0].onclick=()=>card.remove();
- bs[1].onclick=async()=>{card.remove();const r=await (await fetch('/sim/order',{method:'POST',body:JSON.stringify({coin:C,side,kind,tif,px:kind==='limit'?E.px.value:null,sz:E.sz.value,tp:$('tpsl').checked?E.tp.value:null,sl:$('tpsl').checked?E.sl.value:null})})).json();$('msg').textContent=r.error||'Order placed'}};
+ bs[1].onclick=async()=>{card.remove();const r=await (await fetch('/sim/order',{method:'POST',body:JSON.stringify({coin:C,side,kind,tif,px:kind==='limit'?E.px.value:null,sz:E.sz.value,tp:$('tpsl').checked?E.tp.value:null,sl:$('tpsl').checked?E.sl.value:null,reduce:$('ro').checked})})).json();$('msg').textContent=r.error||'Order placed'}};
 $('tpos').onclick=()=>{$('postab').classList.remove('hide');$('ordtab').classList.add('hide')};$('tord').onclick=()=>{$('ordtab').classList.remove('hide');$('postab').classList.add('hide')};
 async function poll(){try{const s=await (await fetch('/sim/state')).json();$('av').textContent=s.equity;$('cur').textContent=s.pos[C]||0;
  $('pos').innerHTML='<tr><th>Coin</th><th>Size</th><th>Close</th></tr>'+Object.entries(s.pos).filter(([,q])=>q).map(([c,q])=>'<tr><td>'+c+'</td><td>'+q+'</td><td><span class=t data-c="'+c+'">Market</span></td></tr>').join('');

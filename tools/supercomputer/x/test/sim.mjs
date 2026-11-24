@@ -114,7 +114,7 @@ if (process.env.STOP_AFTER_C) { console.log(res.out.slice(-5000)); process.exit(
 //      LIMIT with TP/SL -> fill -> TP/SL read back; then its TP fills on the exchange (fills read back); then a second scalp held past
 //      max_hold_min is closed at market through the page; then the -6% day floor stops the rule with nothing sent ----
 {
-  const scalpS = (patch = {}) => settings({ live_override: ["daily_trend:ETH", "orb_btc:kraken", "hl_scalp"], ...patch });
+  const scalpS = (patch = {}) => settings({ live_override: ["daily_trend:ETH", "orb_btc:kraken", "hl_scalp"], "strategies.hl_scalp.on": true, ...patch }); // off in Alex's file while whale_copy runs
   const SS = scalpS(); X.reset(); X.fills = []; rmSync(join(JD, "x-state.json"), { force: true });
   scenario("scalp", "2026-11-24 22:15"); X.whales[WH] = { ETH: 5e6 }; cut();
   res = await runX("2026-11-24 22:15", "whales,hl_scalp", { settings: SS, env: { X_DEBUG: process.env.X_DEBUG || "" } }); J = since();
@@ -123,7 +123,8 @@ if (process.env.STOP_AFTER_C) { console.log(res.out.slice(-5000)); process.exit(
   ok(!!w && /^LONG ETH on hyperliquid/.test(w.why[0]) && w.why.some((x) => /1 trend: 1h close .* 4h close/.test(x)) && w.why.some((x) => /round trip/.test(x)), `scalp WHY first, with the 1h+4h trend and the 3x-cost line: ${w ? w.why.slice(0, 2).join(" | ") : res.out.slice(-600)}`);
   ok(!!g && /x the .* round trip/.test(g.why) && J.indexOf(g) > J.indexOf(w), `price re-checked AFTER the WHY wait (late / stop / cost): ${g?.why}`);
   ok(!!o && o[1].kind === "limit" && o[1].tif === "ALO" && +o[1].px === X.book.ETH[0] && +o[1].tp > +o[1].px && +o[1].sl < +o[1].px, `post-only LIMIT at the best bid with TP and SL on the same ticket: ${JSON.stringify(o && o[1])}`);
-  ok((await pages.hl.evaluate(() => document.getElementById("lev").textContent)) === "5x" && ev(J, "placed", "hl_scalp")[0]?.lev === 5, `leverage set to 5x on the page before the order (never above 5): page ${await pages.hl.evaluate(() => document.getElementById("lev").textContent)}`);
+  { const SJ = JSON.parse(readFileSync(SS, "utf8")), lv = Math.min(SJ.strategies.hl_scalp.leverage, SJ.all.leverage_cap, 25); // Alex 24 Nov ~11:30: 20x on Hyperliquid (was 5x)
+    ok((await pages.hl.evaluate(() => document.getElementById("lev").textContent)) === `${lv}x` && ev(J, "placed", "hl_scalp")[0]?.lev === lv, `leverage set to ${lv}x on the page before the order (the settings cap): page ${await pages.hl.evaluate(() => document.getElementById("lev").textContent)}`); }
   const pl = g?.plan || {}; ok(pl.risk_usd > 0 && pl.risk_usd <= X.equity * 0.015 + 1e-6 && pl.notional <= X.equity * 3 + 1e-6, `risk $${pl.risk_usd} <= 1.5% of $${X.equity}, notional $${pl.notional} <= 3x equity`);
   ok(["filled", "protected", "open"].every((e) => ev(J, e, "hl_scalp")[0]), `fill and TP/SL read back from the info API: ${["filled", "protected", "open"].map((e) => e + ":" + !!ev(J, e, "hl_scalp")[0]).join(" ")}`);
   const so = JSON.parse(readFileSync(join(JD, "x-state.json"), "utf8")).open.hl_scalp;
@@ -164,6 +165,83 @@ if (process.env.STOP_AFTER_C) { console.log(res.out.slice(-5000)); process.exit(
   ok(!!ev(J, "day_start", "hl_scalp")[0] && !!ev(J, "open", "hl_scalp")[0], "the next Athens day it trades again");
   X.reset(); X.fills = []; rmSync(join(JD, "x-state.json"), { force: true });
   ok((await frontTitle()) === "youtube", "YouTube still in front after every scalp scenario");
+}
+
+// ---- W. WHALE COPY (Alex 24 Nov 13:05: "Copy trade all 7 of them ... whoever moves first ... full leverage"; stop 2% or 80% to
+//      liquidation; TPs +15/+50/+100% ROE, 1/3 each): baseline ignores what they hold -> a new BTC open -> WHY (short wait) -> 40x on the
+//      page -> market with the stop only -> fill -> stop + liquidation read back -> 3 reduce-only TPs on the exchange -> TP1 fills ->
+//      a second whale's open is skipped (one at a time) -> the whale cuts 55% -> closed through the page; then a flip, a stop, a
+//      missing stop (flattened + halted), DOGE / an unlisted coin skipped, and the ONE Hyperliquid tab opened in the background ----
+{
+  const W1 = "0x00000000000000000000000000000000000000b1", W2 = "0x00000000000000000000000000000000000000b2";
+  const wcS = (patch = {}) => settings({ live_override: ["daily_trend:ETH", "orb_btc:kraken", "whale_copy"], "strategies.whale_copy.on": true,
+    "strategies.whale_copy.wallets": [{ a: W1, name: "sim S#1" }, { a: W2, name: "sim S#2" }], ...patch });
+  const WS = wcS(); const wst = () => (existsSync(join(JD, "whale-copy-state.json")) ? JSON.parse(readFileSync(join(JD, "whale-copy-state.json"), "utf8")) : {});
+  const statusLine = () => (readFileSync(join(XT, "x-status.txt"), "utf8").split("\n").find((l) => / whale-copy: /.test(l)) || "");
+  X.reset(); X.fills = []; X.liq = {}; rmSync(join(JD, "x-state.json"), { force: true }); rmSync(join(JD, "whale-copy-state.json"), { force: true });
+  const eq0 = X.equity; X.equity = 43.44; X.book.BTC = [60000, 60001]; X.book.ETH = [3000, 3000.5]; X.wsz = { [W1]: { ETH: 3 }, [W2]: {} };
+  const runW = (clock, extra = {}) => runX(clock, "whale_copy", { settings: WS, ...extra });
+  cut(); res = await runW("2026-11-24 13:10"); J = since();
+  ok(!!ev(J, "baseline", "whale_copy")[0] && !X.log.length && /baseline taken/.test(statusLine()), `baseline: the ETH long W1 already holds is never copied: ${statusLine() || res.out.slice(-400)}`);
+  // W1 adds to ETH (not new), opens DOGE (never), W2 opens BTC long -> copied
+  X.wsz[W1] = { ETH: 5, DOGE: 1000 }; X.wsz[W2] = { BTC: 2 }; X.liq.BTC = 59000; cut();
+  res = await runW("2026-11-24 13:11", { env: { X_DEBUG: process.env.X_DEBUG || "" } }); J = since();
+  const ww = ev(J, "why", "whale_copy")[0], wo = X.log.find((l) => l[0] === "order"), wopen = ev(J, "open", "whale_copy")[0];
+  if (!wopen) console.log("WHALE DEBUG", JSON.stringify(J).slice(0, 3000), res.out.slice(-3000));
+  ok(/never traded/.test(ev(J, "skip", "whale_copy").find((r) => r.coin === "DOGE")?.reason || "") && !ev(J, "whale_open", "whale_copy").some((r) => r.coin === "ETH"), "DOGE skipped (standing rule); W1 adding to its ETH is not a new open");
+  ok(!!ww && /^COPY LONG BTC/.test(ww.why[0]) && J.indexOf(ww) < J.indexOf(wopen), `WHY first (2 s here, 5 s live): ${ww ? ww.why.join(" | ").slice(0, 300) : ""}`);
+  ok((await pages.hl.evaluate(() => document.getElementById("lev").textContent)) === "40x" && wopen?.lev === 40, `leverage set to BTC's max 40x (read from meta) on the page: ${await pages.hl.evaluate(() => document.getElementById("lev").textContent)}`);
+  const N = +wo?.[1].sz * 60001;
+  ok(wo && wo[1].kind === "market" && wo[1].side === "long" && !wo[1].tp && +wo[1].sl < 60000 && +wo[1].sl > 59000 && !wo[1].reduce, `MARKET long with the stop only on the ticket (no TP): ${JSON.stringify(wo && wo[1])}`);
+  ok(N > 43.44 * 40 * 0.89 && N <= 43.44 * 40 * 0.9 + 1, `whole free margin at 40x: $${N.toFixed(2)} of $${(43.44 * 40).toFixed(2)} max`);
+  const dl = (43.44 - N * 0.00045) / N - 1 / 80, slx = +wo?.[1].sl;
+  ok(Math.abs((60001 - slx) / 60001 - 0.8 * dl) < 0.0002 && 0.8 * dl < 0.02, `stop at 80% of the way to liquidation (${(dl * 100).toFixed(2)}% away), not 2%: ${(100 * (60001 - slx) / 60001).toFixed(2)}%`);
+  const tpo = X.orders.filter((o) => o.coin === "BTC" && o.reduce && !o.trigger && o.state === "open").sort((a, b) => a.px - b.px);
+  const tpw = [0.15, 0.5, 1.0].map((r) => +(60001 * (1 + r / 40)).toPrecision(5));
+  ok(tpo.length === 3 && tpo.every((o, i) => Math.abs(o.px - tpw[i]) < 1e-6) && Math.abs(tpo.reduce((a, o) => a + o.sz, 0) - X.pos.BTC) < 1e-9 && tpo.every((o) => o.side === "A"), `3 reduce-only take profits on the exchange at +15/+50/+100% ROE: ${tpo.map((o) => o.px + "x" + o.sz).join(", ")} (want ${tpw.join(", ")})`);
+  ok(!!ev(J, "protected", "whale_copy")[0]?.sl && ev(J, "protected", "whale_copy")[0].liq === 59000 && X.orders.some((o) => o.coin === "BTC" && o.trigger && o.kind === "sl" && o.state === "open"), `stop and liquidation read back: ${JSON.stringify(ev(J, "protected", "whale_copy")[0])}`);
+  ok(wst().open?.coin === "BTC" && (await hidden("hl")) === "hidden" && (await frontTitle()) === "youtube", "copy remembered in its own state; the order happened in the BACKGROUND tab, YouTube in front");
+  // TP1 fills; meanwhile W1 opens SOL -> skipped (one at a time)
+  X.fill(tpo[0]); X.wsz[W1].SOL = 10; X.book.SOL = [150, 150.02]; cut(); const nOrd = X.log.filter((l) => l[0] === "order").length;
+  res = await runW("2026-11-24 13:12"); J = since();
+  ok(!!ev(J, "tp_hit", "whale_copy")[0] && /one copied position/.test(ev(J, "skip", "whale_copy").find((r) => r.coin === "SOL")?.reason || "") && X.log.filter((l) => l[0] === "order").length === nOrd, `TP1 hit read back (left ${ev(J, "tp_hit", "whale_copy")[0]?.left}); W1's SOL open skipped: one copy at a time`);
+  ok(/BTC long copied from sim S#2/.test(statusLine()), `status: ${statusLine()}`);
+  // W2 cuts BTC 2 -> 0.9 (-55%) -> the rest closed through the page, the TPs left are cancelled
+  X.wsz[W2].BTC = 0.9; X.fills = [{ coin: "BTC", px: String(tpo[0].px), sz: String(tpo[0].sz), dir: "Close Long", closedPnl: "1.20", fee: "0.02", time: Date.parse("2026-11-24T11:11:30Z") }, { coin: "BTC", px: "60100", sz: "0.0174", dir: "Close Long", closedPnl: "1.72", fee: "0.47", time: Date.parse("2026-11-24T11:13:05Z") }];
+  cut(); res = await runW("2026-11-24 13:13"); J = since(); const wx = ev(J, "exit", "whale_copy")[0];
+  ok(!!ev(J, "closed", "whale_copy")[0] && wx?.kind === "whale" && /cut it to 45%/.test(wx.why) && !X.pos.BTC && !X.orders.some((o) => o.coin === "BTC" && o.state === "open") && Math.abs(wx.usd - 2.43) < 1e-6 && !wst().open, `whale cut 55% -> closed at market through the page, no order left: ${JSON.stringify(wx || res.out.slice(-400))}`);
+  // W2 flips BTC short -> copied short (stop above, TPs below); then W2 closes -> we close
+  X.fills = []; X.liq = {}; X.wsz[W2].BTC = -1.5; cut(); res = await runW("2026-11-24 13:14"); J = since();
+  const fo = [...X.log].reverse().find((l) => l[0] === "order" && !l[1].reduce);
+  ok(fo?.[1].side === "short" && +fo[1].sl > 60000 && X.pos.BTC < 0 && X.orders.filter((o) => o.coin === "BTC" && o.reduce && !o.trigger && o.state === "open" && o.px < 60000 && o.side === "B").length === 3, `flip -> SHORT copied, stop ${fo?.[1].sl} above, 3 TPs below`);
+  delete X.wsz[W2].BTC; cut(); res = await runW("2026-11-24 13:15"); J = since();
+  ok(ev(J, "exit", "whale_copy")[0]?.why === "the whale closed it" && !X.pos.BTC, "whale closed -> ours closed");
+  // the stop fills on the exchange: W1 flips ETH short -> copied; the position vanishes with a close at the stop
+  X.wsz[W1].ETH = -4; cut(); res = await runW("2026-11-24 13:16"); J = since(); const eo = wst().open;
+  ok(eo?.coin === "ETH" && eo.lev === 25 && eo.side === -1, `ETH flip copied at ETH's max 25x: ${JSON.stringify(eo && { e: eo.entry, sl: eo.sl, lev: eo.lev })}`);
+  X.pos.ETH = 0; for (const o of X.orders) if (o.coin === "ETH" && o.state === "open") o.state = "canceled";
+  X.fills = [{ coin: "ETH", px: String(eo?.sl), sz: String(eo?.size), dir: "Close Short", closedPnl: "-14.00", fee: "0.30", time: Date.parse("2026-11-24T11:17:00Z") }];
+  cut(); res = await runW("2026-11-24 13:17"); J = since();
+  ok(ev(J, "exit", "whale_copy")[0]?.kind === "stop" && Math.abs(ev(J, "exit", "whale_copy")[0].usd + 14.3) < 1e-6 && !wst().open, `stop hit on the exchange -> exit read back from the fills: ${JSON.stringify(ev(J, "exit", "whale_copy")[0])}`);
+  // an unlisted coin is skipped; the stop missing after a fill -> flattened and halted, nothing after it
+  X.fills = []; X.wsz[W2] = { FAKECOIN: 100 }; cut(); res = await runW("2026-11-24 13:18"); J = since();
+  ok(/main perp list/.test(ev(J, "skip", "whale_copy").find((r) => r.coin === "FAKECOIN")?.reason || ""), "a coin not on Hyperliquid's main list is skipped");
+  X.dropTpsl = true; X.wsz[W2] = { FAKECOIN: 100, BTC: 3 }; cut(); res = await runW("2026-11-24 13:19"); J = since(); X.dropTpsl = false;
+  ok(!!ev(J, "flattened", "whale_copy")[0] && !X.pos.BTC && wst().halted && !ev(J, "open", "whale_copy").length, `stop not on the exchange after the fill -> flattened and HALTED: ${wst().halted}`);
+  X.wsz[W1].BTC = 1; cut(); const nO = X.log.filter((l) => l[0] === "order").length; res = await runW("2026-11-24 13:20"); J = since();
+  ok(X.log.filter((l) => l[0] === "order").length === nO && /HALTED/.test(statusLine()), `halted: nothing more is sent: ${statusLine()}`);
+  // the ONE tab: a Hyperliquid host with no tab open -> ONE background tab opened; the next run (and a restart without state) reuses it
+  const hl2 = await serve(X), HL2 = `127.0.0.1:${hl2.port}`; rmSync(join(JD, "whale-copy-state.json"), { force: true });
+  const nTabs = ((await cmd({ type: "tabs" })).result?.tabs || []).length;
+  cut(); res = await runW("2026-11-24 13:21", { env: { X_HL_HOST: HL2 } }); J = since();
+  const t2 = ((await cmd({ type: "tabs" })).result?.tabs || []); const mine = t2.filter((t) => (t.url || "").includes(HL2));
+  ok(mine.length === 1 && !mine[0].active && t2.length === nTabs + 1 && ev(J, "tab_open", "whale_copy")[0]?.hl_tabs === 1 && (await frontTitle()) === "youtube", `no Hyperliquid tab -> exactly ONE opened in the background (tabs ${nTabs} -> ${t2.length}), YouTube in front: ${JSON.stringify(ev(J, "tab_open", "whale_copy")[0] || res.out.slice(-300))}`);
+  await runW("2026-11-24 13:22", { env: { X_HL_HOST: HL2 } }); rmSync(join(JD, "whale-copy-state.json"), { force: true }); await runW("2026-11-24 13:23", { env: { X_HL_HOST: HL2 } });
+  const t3 = ((await cmd({ type: "tabs" })).result?.tabs || []);
+  ok(t3.filter((t) => (t.url || "").includes(HL2)).length === 1 && t3.length === t2.length, `two more runs (one without its state, like a restart): still ONE Hyperliquid tab, ${t3.length} tabs`);
+  const p2 = ctx.pages().find((p) => p.url().includes(HL2)); if (p2) await p2.close(); hl2.srv.close();
+  X.reset(); X.fills = []; X.wsz = {}; X.liq = {}; X.equity = eq0; rmSync(join(JD, "whale-copy-state.json"), { force: true }); rmSync(join(JD, "x-state.json"), { force: true });
+  ok((await frontTitle()) === "youtube", "YouTube still in front after every whale copy scenario");
 }
 // ---- D. ORB 16:36: Kraken (live override) through the GENERIC cursor (served page agent), Hyperliquid paper ----
 // the Kraken tab runs the build-857 extension as on Alex's Mac (its old content script is still there) + page agent v21

@@ -144,3 +144,42 @@ class Learn(unittest.TestCase):
         self.assertEqual(T[0][2], 0.3)
 
 if __name__ == "__main__": unittest.main()
+
+class WhaleCopyRule(unittest.TestCase):
+    """Alex, 24 Nov 2026 13:05: copy the 7 whales, first mover wins, max leverage, stop 2% / 80% to liquidation, TPs +15/+50/+100% ROE."""
+    def test_settings(s):
+        import whalecopy as W
+        S = core.settings(); P = S["strategies"]["whale_copy"]
+        s.assertEqual(len(P["wallets"]), 7); s.assertEqual(P["leverage"], "max"); s.assertEqual(P["max_positions"], 1)
+        s.assertEqual((P["stop_pct"], P["stop_liq_frac"], P["tp_roe"], P["exit_reduce"], P["why_delay_s"]), (0.02, 0.8, [0.15, 0.5, 1.0], 0.5, 5))
+        s.assertIn("whale_copy", S["live_override"]); s.assertFalse(S["strategies"]["hl_scalp"]["on"])
+        tiers = {w["a"] for w in json.load(open(os.path.join(core.ROOT, ".claude/skills/btc-whales/tiers.json")))["whales"]}
+        for w in P["wallets"]: s.assertIn(w["a"], tiers)
+    def test_new_opens_only_flat_or_flip(s):
+        import whalecopy as W
+        s.assertEqual(W.new_opens({"BTC": 5}, {"BTC": 7, "ETH": -2, "SOL": 3}), [("ETH", -2, 0.0), ("SOL", 3, 0.0)])
+        s.assertEqual(W.new_opens({"BTC": 5}, {"BTC": -1}), [("BTC", -1, 5)])
+        s.assertEqual(W.new_opens({"BTC": 5}, {}), [])
+    def test_banned(s):
+        import whalecopy as W
+        for c in ("DOGE", "kDOGE", "TRUMP", "doge"): s.assertTrue(W.banned(c, {"DOGE", "TRUMP"}), c)
+        for c in ("BTC", "KAITO"): s.assertFalse(W.banned(c, {"DOGE", "TRUMP"}), c)
+    def test_exit(s):
+        import whalecopy as W
+        s.assertIsNone(W.exit_reason(1, 10, 6, 0.5)); s.assertIn("cut", W.exit_reason(1, 10, 5, 0.5))
+        s.assertIn("flipped", W.exit_reason(1, 10, -1, 0.5)); s.assertIn("closed", W.exit_reason(-1, 10, 0, 0.5))
+    def test_stop_before_liquidation(s):
+        import whalecopy as W
+        P = core.settings()["strategies"]["whale_copy"]
+        p = W.size_plan(43.44, 40, 60000, 0.00045, 5, P)  # BTC 40x: liquidation ~1.5% away -> stop at 80% of it, not 2%
+        s.assertTrue(p["ok"]); s.assertLess(p["stop_d"], 0.02); s.assertAlmostEqual(p["stop_d"], 0.8 * p["d_liq"])
+        s.assertLessEqual(p["notional"], 43.44 * 40 * 0.9 + 1e-6); s.assertGreater(p["notional"], 43.44 * 40 * 0.89)
+        p = W.size_plan(43.44, 3, 100, 0.00045, 2, P); s.assertEqual(p["stop_d"], 0.02)  # low leverage: the 2% stop is closer
+        s.assertFalse(W.size_plan(0.2, 40, 60000, 0.00045, 5, P)["ok"])  # under the $10 minimum
+    def test_tp_legs(s):
+        import whalecopy as W, rules
+        L = W.tp_legs(0.026, 5, 60000, 1, 40, [0.15, 0.5, 1.0], rules.px_round)
+        s.assertEqual([g["px"] for g in L], [60225.0, 60750.0, 61500.0]); s.assertAlmostEqual(sum(g["sz"] for g in L), 0.026)
+        L = W.tp_legs(0.026, 5, 60000, -1, 40, [0.15, 0.5, 1.0], rules.px_round); s.assertEqual(L[0]["px"], 59775.0)
+        L = W.tp_legs(0.0004, 5, 60000, 1, 40, [0.15, 0.5, 1.0], rules.px_round)  # $24: thirds under $10 fold into the next level
+        s.assertTrue(all(g["sz"] * g["px"] >= 10 for g in L)); s.assertAlmostEqual(sum(g["sz"] for g in L), 0.0004)

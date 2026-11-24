@@ -7,7 +7,7 @@ FIND = r"""JSON.stringify((() => { const T = (e) => (e.innerText || '').replace(
  const has = (w) => leaf.some(e => T(e) === w); const r = {}; for (const w of __W__) r[w] = has(w);
  r.url = location.pathname; r.editor = !!(window.monaco && window.monaco.editor) || !!document.querySelector('textarea[class*=inputarea]'); return r; })())"""
 CHECKS = {
-    "hyperliquid": ["Buy / Long", "Sell / Short", "Market", "Limit", "GTC", "ALO", "Take Profit / Stop Loss", "Place Order", "Open Orders", "Positions", "Cancel"],
+    "hyperliquid": ["Buy / Long", "Sell / Short", "Market", "Limit", "GTC", "ALO", "Take Profit / Stop Loss", "Place Order", "Open Orders", "Positions", "Cancel", "Reduce Only"],
     "tvpaper": ["Trade", "Positions", "Pine Editor", "Save", "Add to chart", "Close"],
 }
 def main():

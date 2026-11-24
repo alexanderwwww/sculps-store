@@ -127,7 +127,7 @@
    "_what": "Nasdaq first 5m bar after the 16:30 open: its colour is the side, stop at its other end widened to 20 pts, skipped above 40 pts (does not fit $150), 10R or out at 23:00."
   },
   "hl_scalp": {
-   "on": true,
+   "on": false,
    "venue": "hyperliquid",
    "coins": [
     "BTC",
@@ -151,7 +151,66 @@
    "day_floor_pct": 0.06,
    "_what": "Alex 24 Nov 2026 10:40 Athens: 'Apply the same rules on Hyperliquid ... You can scalp ... with leverage.' 24/7 (his order overrides the schedule for THIS rule only). 5m bar: a valid dip (>= 1 ATR pullback from the 12-bar high, no close beyond the EMA50) in the 1h+4h trend, EMA9 beyond EMA21 and rising our way, the bar closes beyond the previous bar's high (momentum resuming). Stop beyond the dip + 0.05% (0.15%-1.2%), target 1R, out at market after 90 min. Target move must be >= 3x the round trip (maker in + taker out + slip). WHY first (60 s), then the price is re-checked (late / through the stop / 3x cost) and the post-only limit goes on through the cursor with TP and SL on it. Up to 5x leverage, 1.5% risk per stop, max 3x notional (calc), one position at a time. Day floor: -6% of the day's starting equity stops this rule until the next Athens day. That is its only stop.",
    "_test": "hlscalp/dipscalp.py, 24 months Binance 1m (Oct 2024-Nov 2026), HL fees: chosen on the first 2/3 = dip-pull 5m 1R: IS -0.158R (n 6614), OOS -0.203R (n 2817), 45% win, ~12 trades/day. Every variant tested lost after fees. Alex was told and ordered it live anyway.",
-   "_fresh_s": "a round of X takes ~70 s live (24 Nov 11:13): a 5m dip seen up to 90 s after its bar closed still counts; the price is re-checked (late / stop / 3x cost) after the WHY wait anyway"
+   "_fresh_s": "a round of X takes ~70 s live (24 Nov 11:13): a 5m dip seen up to 90 s after its bar closed still counts; the price is re-checked (late / stop / 3x cost) after the WHY wait anyway",
+   "_off": "Alex 24 Nov 2026 13:05 Athens ordered whale_copy (whole margin, max leverage): hl_scalp is OFF while whale_copy runs, so the two never fight over the $43 account. Turn back on only when whale_copy is off."
+  },
+  "whale_copy": {
+   "on": true,
+   "venue": "hyperliquid",
+   "wallets": [
+    {
+     "a": "0xb83de012dba672c76a7dbbbf3e459cb59d7d6e36",
+     "name": "Tier S #1 (0xb83de012)"
+    },
+    {
+     "a": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00",
+     "name": "Tier S #2 (0xecb63caa)"
+    },
+    {
+     "a": "0x7fdafde5cfb5465924316eced2d3715494c517d1",
+     "name": "Tier S #3 (0x7fdafde5)"
+    },
+    {
+     "a": "0x45d26f28196d226497130c4bac709d808fed4029",
+     "name": "Tier S #4 (0x45d26f28)"
+    },
+    {
+     "a": "0x87f9cd15f5050a9283b8896300f7c8cf69ece2cf",
+     "name": "Tier S #5 (0x87f9cd15)"
+    },
+    {
+     "a": "0xb695651daa495f59dd2725c6fe98322d8b51a92d",
+     "name": "Tier A #1 (0xb695651d)"
+    },
+    {
+     "a": "0xdf954bbe619273a56e0cfa90dad8382195dc7d72",
+     "name": "Tier A #2 (0xdf954bbe)"
+    }
+   ],
+   "poll_s": 3,
+   "max_positions": 1,
+   "leverage": "max",
+   "margin_use": 0.9,
+   "stop_pct": 0.02,
+   "stop_liq_frac": 0.8,
+   "tp_roe": [
+    0.15,
+    0.5,
+    1.0
+   ],
+   "exit_reduce": 0.5,
+   "why_delay_s": 5,
+   "baseline_max_age_s": 120,
+   "never": [
+    "DOGE",
+    "TRUMP"
+   ],
+   "_alex": "Alex 24 Nov 2026 13:05 Athens, after hearing the risk once: 'Copy trade all 7 of them, all at the same time. Whoever moves first, it's ok. Whatever they trade, full leverage. No stop loss.' Then: 'put stop loss is ok'. Then three take profits 'like the gold' preset: +15%, +50%, +100% on the position, 1/3 each.",
+   "_what": "Polls the 7 wallets (public info API clearinghouseState) every poll_s s. A NEW open (coin was flat, or a side flip) by any of them -> same coin and side on Alex's account through the cursor: market order, leverage = the coin's max read live from meta, margin_use of the free margin (0.9 leaves room for the taker fee and the page's slippage margin check), one copy at a time, first mover wins. Positions they held at the start are never copied (baseline). Never DOGE/TRUMP, only main-list perps, skipped under the $10 minimum.",
+   "_stop": "stop_pct (2%: the only positive cell of the whale copy test, whale-playbook) from the entry on the ticket, or stop_liq_frac (80%) of the way to liquidation when that is closer, so the stop always fires first. Read back on the exchange after the fill (reborn check 7) with the liquidation price; missing or beyond liquidation -> flattened and halted.",
+   "_tp": "tp_roe = return on the position's margin (Hyperliquid's PnL %): price move = roe / leverage (+15% ROE at 40x = 0.375%). Three reduce-only GTC limits, 1/3 of the size each, placed through the page right after the fill and read back.",
+   "_exit": "the copied whale closes, cuts by exit_reduce (50%) or more from its peak since the copy, or flips -> the rest closed at market through the page, X's leftover orders cancelled by price. Overrides reborn's 5x/5% for THIS rule only (his explicit order).",
+   "_why_delay_s": "the WHY shows 5 s (not 60): copying is about speed. touch /tmp/hl-stop cancels."
   }
  },
  "retired": {
@@ -178,7 +237,8 @@
   "daily_trend:SOL",
   "daily_trend:BTC",
   "orb_btc",
-  "hl_scalp"
+  "hl_scalp",
+  "whale_copy"
  ],
  "_live_override": "rule names Alex switches live by hand, skipping the paper count, e.g. [\"daily_trend:ETH\"]. Journaled.",
  "_live_override_set": "Alex 24 Nov ~07:50 Athens: 'GMGN, Hyperliquid, Kraken, you can go' -> council rules live at council sizes (HL 1.5%/3x, Kraken $25, death line).",
@@ -227,5 +287,6 @@
   "col_size": "^(size|quantity)",
   "col_side": "^side"
  },
- "_live_override_set_hl_scalp": "Alex 24 Nov 2026 10:40 Athens: 'Apply the same rules on Hyperliquid as well. You can scalp. That's what I want. But there you will do it with leverage.' -> hl_scalp live (5x max, 1.5% risk, -6% day floor, 24/7)."
+ "_live_override_set_hl_scalp": "Alex 24 Nov 2026 10:40 Athens: 'Apply the same rules on Hyperliquid as well. You can scalp. That's what I want. But there you will do it with leverage.' -> hl_scalp live (5x max, 1.5% risk, -6% day floor, 24/7).",
+ "_live_override_set_whale_copy": "Alex 24 Nov 2026 13:05 Athens: 'Copy trade all 7 of them, all at the same time. Whoever moves first, it's ok. Whatever they trade, full leverage.' -> whale_copy live (max leverage, whole margin, stop 2% or 80% to liquidation, TPs +15/+50/+100% ROE, out with the whale)."
 }

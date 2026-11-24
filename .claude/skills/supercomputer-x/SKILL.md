@@ -102,3 +102,22 @@ roughly flat year 2 except gold). A view, not a trader.
 - Day floor (its ONLY stop): rule's realised loss or the account's drop >= 6% of the day's starting equity -> `day_floor` in the
   journal, rule off until the next Athens day.
 - 24-month test: IS -0.158R, OOS -0.203R, ~12 trades/day (hlscalp skill). Expect the floor to be hit often.
+
+## whale_copy: copy the 7 whales (Alex's order, 24 Nov 2026 13:05 Athens, after hearing the risk once)
+"Copy trade all 7 of them, all at the same time. Whoever moves first, it's ok. Whatever they trade, full leverage." Then "put stop
+loss is ok", then three take profits "like the gold" preset. Code `x/whalecopy.py`, settings `strategies.whale_copy`, live via live_override.
+- Wallets: Tier S 0xb83de012, 0xecb63caa, 0x7fdafde5, 0x45d26f28, 0x87f9cd15; Tier A 0xb695651d, 0xdf954bbe (full addresses in settings).
+- Reads every 3 s (public clearinghouseState) in its OWN thread of the live worker (a round of the other jobs takes ~70 s). A baseline
+  is taken first: positions they already hold are never copied. A NEW open (coin was flat, or a side flip) -> same coin and side.
+- Order through the cursor only: the coin's max leverage (meta, live) set on the page, 90% of the free margin (room for the taker fee and
+  the page's margin check), MARKET, stop on the ticket = 2% or 80% of the way to liquidation if closer (BTC 40x: ~1.2%, loss ~$19 on $43).
+  After the fill: stop + liquidation read back (missing / beyond liquidation -> flattened + halted), then 3 reduce-only GTC limits at
+  +15/+50/+100% ROE (price move = ROE / leverage), 1/3 each, read back. One copy at a time; first mover wins; never DOGE/TRUMP; main
+  perps only; skipped under $10. WHY 5 s (hl-stop cancels). Other HL rules do not enter while a copy is open; hl_scalp is OFF.
+- Exit: the copied whale closes, cuts 50%+ from its peak since the copy, or flips -> rest closed at market via the page's row; X's
+  leftover orders cancelled by price. Or the stop / the TPs fill (fills read back).
+- Tab: one app.hyperliquid.xyz tab. Reuses any listed one; opens ONE (active false) only when a 3x-read, non-empty tab list shows none,
+  and never twice within 10 min. State: trading-why/whale-copy-state.json (open copy, baseline, tab id, halted).
+- TO VERIFY on the first real copy: "Reduce Only" box on his page (probe lists it), GTC chosen back after ALO, SL-only ticket (TP empty).
+- Sim (x/test/sim.mjs, section W): baseline, DOGE skip, BTC long at 40x market with SL only, stop at 80% to liq, 3 TPs, TP1 fill, second
+  whale skipped, whale cut -> close, flip short, ETH at 25x, stop fill, unlisted coin, missing stop -> flattened+halted, one tab opened.
