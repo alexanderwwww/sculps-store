@@ -60,7 +60,19 @@ CLICK_JS = """(() => { const X = %d, Y = %d, want = %s;
 class Slot:
     """One background GMGN tab."""
     def __init__(s, tab, log): s.tab, s.log = tab, log; s.last_buy_usd = s.last_sell_usd = s.last_balance = None; s.ca = None; s.gate = None; s.gate_t = 0; s.presets = []; s.busy = False
-    def cmd(s, c, wait=25): return line({**c, "tab": s.tab}, wait)
+    def ensure(s):
+        """Alex 24 Nov: GMGN lagged his laptop even parked, and he closed it. The ONE GMGN tab now exists only during a trade:
+        opened in the background at the buy, closed again when the trade is over. Never more than one (TABS file)."""
+        if s.tab is not None: return
+        r = line({"type": "open", "url": f"{BASE}/?chain=sol", "active": False}, 20)
+        s.tab = ((r.get("opened") or {}).get("id"))
+        if s.tab is None: raise Refused(f"could not open the GMGN tab: {r}")
+        try: json.dump([s.tab], open(TABS, "w"))
+        except OSError: pass
+        time.sleep(2)
+    def cmd(s, c, wait=25):
+        if c.get("type") not in ("close",): s.ensure()
+        return line({**c, "tab": s.tab}, wait)
     def where(s):  # "ping" is answered by the extension's background; a query is answered by the page itself (its address)
         return s.cmd({"type": "query", "selector": "title", "max": 1}, 5)
     def panel(s):
@@ -101,12 +113,15 @@ class Slot:
         try: s.cmd({"type": "cdp", "method": "Page.startScreencast", "params": {"format": "jpeg", "quality": 5, "maxWidth": 160, "maxHeight": 120, "everyNthFrame": 60}}, 10)
         except Exception: pass
     def idle(s):
-        """Between trades the GMGN tab sits on a blank page: GMGN's coin page (live trades, charts, sockets) lagged Alex's laptop (24 Nov 13:50)."""
-        s.undrawn()
-        try: s.cmd({"type": "eval", "js": "location.assign('about:blank'); 1", "timeout": 5000}, 10)
-        except Exception: pass
-        s.ca = None; s.gate = None
+        """Between trades there is NO GMGN tab: it is closed (Alex 24 Nov: GMGN lagged everything, even parked)."""
+        if s.tab is not None:
+            try: line({"type": "close", "tab": s.tab}, 15)
+            except Exception: pass
+        s.tab = None; s.ca = None; s.gate = None
+        try: json.dump([], open(TABS, "w"))
+        except OSError: pass
     def undrawn(s):  # stop drawing between trades: the always-on screencast lagged Alex's laptop (24 Nov 13:50)
+        if s.tab is None: return
         try: s.cmd({"type": "cdp", "method": "Page.stopScreencast", "params": {}}, 10)
         except Exception: pass
     def go(s, ca):
@@ -190,7 +205,7 @@ class Slot:
         return False
 
 class Hands:
-    """N slots = N background GMGN tabs, opened once at start."""
+    """N slots; each opens its ONE background GMGN tab only for a trade and closes it after (Alex 24 Nov: GMGN lagged the laptop)."""
     def __init__(s, n, log):
         s.log = log; s.slots = []
         try: mine = json.load(open(TABS))  # 24 Nov: every restart opened new tabs and never closed them; 6 GMGN tabs froze Alex's laptop
@@ -198,17 +213,12 @@ class Hands:
         # NEVER opens a tab (Alex, 24 Nov: piled-up tabs froze his laptop). Audit: an empty "tabs" answer from the line (it
         # happens: grokworker crashed on one) made every listed tab look dead and opened a new one. Read the list up to 3
         # times; reuse the listed tabs, then any GMGN tab already open; if there is none, refuse to start.
-        tabs = []
-        for _ in range(3):
-            tabs = line({"type": "tabs"}, 20).get("tabs") or []
-            if tabs: break
-            time.sleep(2)
-        alive = {t["id"] for t in tabs}
-        reuse = [t for t in mine if t in alive] + [t["id"] for t in tabs if BASE.split("//")[-1] in (t.get("url") or "") and t["id"] not in mine]
-        for _ in range(n):
-            if not reuse: raise Refused(f"no GMGN tab to use ({len(tabs)} tabs listed): open one GMGN tab by hand; the engine never opens tabs")
-            s.slots.append(Slot(reuse.pop(0), log))
-        for sl in s.slots: sl.idle()  # blank between trades; the coin page loads only for a buy or sell
+        for t in mine:  # close a GMGN tab a previous run left open
+            try: line({"type": "close", "tab": t}, 15)
+            except Exception: pass
+        for _ in range(n): s.slots.append(Slot(None, log))  # the tab opens at the buy and closes after the trade
+        try: json.dump([], open(TABS, "w"))
+        except OSError: pass
         log(f"gmgn: {n} background tabs {[x.tab for x in s.slots]}")
         try: json.dump([x.tab for x in s.slots], open(TABS, "w"))  # Symbiote keeps off these tabs (audit 24 Nov)
         except OSError: pass
