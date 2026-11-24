@@ -33,3 +33,15 @@ Results first, in money, Athens time. A loss gets one line of why and one line o
 ## The why comes BEFORE the trade (Alex, 24 Nov 2026: "no explanation why you would do this move before")
 - Every real trade writes its reason first: all seven checks with numbers, entry, stop, target, risk in $. It shows big on the TV (sc-why), sits in /tmp/hl-why-next.txt, and waits 60 s before placing. `touch /tmp/hl-stop` cancels it.
 - In chat, Alex gets the why before the entry, not after.
+
+## Alex's trading schedule (24 Nov 2026, Athens time, Mon-Fri; from 6 years of BTC 5m volume in btc-whales and the CRT 9:45 test)
+| Athens | What | Size |
+|---|---|---|
+| 01:00-15:00 | No trades (06:00-09:00 is the dead zone, moves smaller than fees) | 0 |
+| 15:00-16:30 | Watch and mark levels; 15:30 US data: never enter in its first 5 minutes | 0 |
+| 16:30 | New York opens | |
+| 16:45-17:00 | Nasdaq: the one 9:45-candle trade (crt-945) | full plan size |
+| 16:30-18:30 | Crypto main window: BTC/ETH/SOL first (leaders), gold and silver too | full plan size |
+| 18:30-19:00 | Wrap up: take profits, no new entries | |
+| 22:00-01:00 | Second crypto window | half size |
+| Sat, Sun | No real-money trades (40% less volume, fake breaks) | 0 |
