@@ -15,7 +15,7 @@ import ZIP from "../x/ext.zip";
 import { xscalper } from "../../supercomputer/pine/xscalper.js";
 import { tfOf, sourceFor, aggregate } from "../../supercomputer/pine/tf.js";
 
-export const AGENT_V = 12;
+export const AGENT_V = 13;
 export const MATCHES = ["pro.kraken.com", "www.tradingview.com", "app.hyperliquid.xyz", "gmgn.ai"];
 // the GTA timer shows on these hosts; the chart signals on every page with a TradingView chart (the core also injects the
 // agent into any other page whose content script finds a TradingView charting-library frame)
@@ -175,7 +175,8 @@ function chartMain(X, xscalper, TF) {
       await keep(st.chart.createShape({ time: sec(m.t), price: m.side === "up" ? m.price + 0.4 * atr : m.price - 0.4 * atr }, { shape: "text", text: "✕\nTP", ...LOCK, overrides: { color: "#4CAF50", bold: true, fontsize: 10 } }));
     }
     // reversal stripes: one bar, full height, 15%
-    for (const m of r.marks.filter((x) => x.i >= from && x.kind === "REV")) {
+    // stripes off: the reel shows none and they cluttered the chart (Alex 24 Nov "too much going on")
+    for (const m of []) {
       const id = await st.chart.createShape({ time: sec(m.t), price: m.price }, { shape: "vertical_line", ...LOCK, overrides: { linecolor: m.side === "up" ? "rgba(0,255,8,0.15)" : "rgba(255,0,0,0.15)", linewidth: 6, showTime: false } });
       if (id != null) { st.ids.push(id); back(id); }
     }
