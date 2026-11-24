@@ -62,7 +62,7 @@ body{margin:0;background:#0f1a1f;color:#eee;font:14px sans-serif;width:1920px;he
 <div id=bottom><span class=t id=tpos>Positions</span> <span class=t id=tord>Open Orders</span>
 <table id=postab><tbody id=pos></tbody></table><table id=ordtab class=hide><tbody id=ord></tbody></table></div>
 <script>
-const C=${JSON.stringify(coin)};let side='long',kind='market',tif='GTC';const $=(i)=>document.getElementById(i);
+const C=${JSON.stringify(coin)};let side='long',kind='market',tif='GTC';const $=(i)=>document.getElementById(i);const E={px:$('px'),sz:$('sz'),tp:$('tp'),sl:$('sl')}; // held by reference: X tags the boxes with its own ids, as it does on the real page
 $('buy').onclick=()=>side='long';$('sell').onclick=()=>side='short';
 $('tm').onclick=()=>{kind='market';$('pbox').classList.add('hide')};$('tl').onclick=()=>{kind='limit';$('pbox').classList.remove('hide')};
 $('tif').onclick=()=>$('tifm').classList.toggle('hide');for(const s of $('tifm').children)s.onclick=()=>{tif=s.textContent;$('tif').textContent=tif;$('tifm').classList.add('hide')};
@@ -70,15 +70,15 @@ $('tpsl').onchange=()=>$('tpbox').classList.toggle('hide',!$('tpsl').checked);
 $('lev').onclick=()=>{const d=document.createElement('div');d.className='card';d.innerHTML='<div>Adjust Leverage<div><input type=text value=3></div><button>Confirm</button></div>';document.body.appendChild(d);d.querySelector('button').onclick=()=>{$('lev').textContent=d.querySelector('input').value+'x';d.remove()}};
 $('probe').onclick=(e)=>fetch('/sim/probe?trusted='+e.isTrusted,{method:'POST'});
 $('place').onclick=()=>{const card=document.createElement('div');card.className='card';card.setAttribute('class','card modal');
- card.innerHTML='<div>Confirm Order</div><p>'+kind+' '+side+' '+$('sz').value+' '+C+'</p><button>×</button> <button>'+(side==='long'?'Buy / Long':'Sell / Short')+'</button>';document.body.appendChild(card);
+ card.innerHTML='<div>Confirm Order</div><p>'+kind+' '+side+' '+E.sz.value+' '+C+'</p><button>×</button> <button>'+(side==='long'?'Buy / Long':'Sell / Short')+'</button>';document.body.appendChild(card);
  const bs=card.querySelectorAll('button');bs[0].onclick=()=>card.remove();
- bs[1].onclick=async()=>{card.remove();const r=await (await fetch('/sim/order',{method:'POST',body:JSON.stringify({coin:C,side,kind,tif,px:kind==='limit'?$('px').value:null,sz:$('sz').value,tp:$('tpsl').checked?$('tp').value:null,sl:$('tpsl').checked?$('sl').value:null})})).json();$('msg').textContent=r.error||'Order placed'}};
+ bs[1].onclick=async()=>{card.remove();const r=await (await fetch('/sim/order',{method:'POST',body:JSON.stringify({coin:C,side,kind,tif,px:kind==='limit'?E.px.value:null,sz:E.sz.value,tp:$('tpsl').checked?E.tp.value:null,sl:$('tpsl').checked?E.sl.value:null})})).json();$('msg').textContent=r.error||'Order placed'}};
 $('tpos').onclick=()=>{$('postab').classList.remove('hide');$('ordtab').classList.add('hide')};$('tord').onclick=()=>{$('ordtab').classList.remove('hide');$('postab').classList.add('hide')};
 async function poll(){try{const s=await (await fetch('/sim/state')).json();$('av').textContent=s.equity;$('cur').textContent=s.pos[C]||0;
  $('pos').innerHTML='<tr><th>Coin</th><th>Size</th><th>Close</th></tr>'+Object.entries(s.pos).filter(([,q])=>q).map(([c,q])=>'<tr><td>'+c+'</td><td>'+q+'</td><td><span class=t data-c="'+c+'">Market</span></td></tr>').join('');
  $('ord').innerHTML='<tr><th>Coin</th><th>Type</th><th>Price</th><th></th></tr>'+s.orders.map(o=>'<tr><td>'+o.coin+'</td><td>'+o.orderType+'</td><td>'+o.limitPx+'</td><td><span class=t data-o="'+o.oid+'">Cancel</span></td></tr>').join('');
  for(const m of $('pos').querySelectorAll('[data-c]'))m.onclick=()=>{const d=document.createElement('div');d.className='card';d.setAttribute('role','dialog');d.innerHTML='<div>Market Close '+m.dataset.c+'</div><button>Market Close</button>';document.body.appendChild(d);d.querySelector('button').onclick=async()=>{d.remove();await fetch('/sim/close?coin='+m.dataset.c,{method:'POST'})}};
- for(const m of $('ord').querySelectorAll('[data-o]'))m.onclick=()=>fetch('/sim/cancel?coin='+C,{method:'POST'});}catch(e){}setTimeout(poll,400)}poll();
+ for(const m of $('ord').querySelectorAll('[data-o]'))m.onclick=()=>fetch('/sim/cancel?oid='+m.dataset.o,{method:'POST'});}catch(e){}setTimeout(poll,400)}poll();
 </script></body></html>`;
 
 const TV_PAGE = (X) => `<!doctype html><html><head><meta charset=utf-8><title>NAS100USD | TradingView (STAND-IN)</title><style>
@@ -121,7 +121,7 @@ export function serve(X, kind) {
     const u = new URL(q.url, "http://x"), J = (o) => { r.setHeader("content-type", "application/json"); r.end(JSON.stringify(o)); }, H = (h) => { r.setHeader("content-type", "text/html"); r.end(h); };
     if (u.pathname === "/info") return J(X.info(await body(q)));
     if (u.pathname === "/sim/order") return J(X.order(await body(q)));
-    if (u.pathname === "/sim/cancel") return J({ n: X.cancel(u.searchParams.get("coin")) });
+    if (u.pathname === "/sim/cancel") { const o = X.orders.find((x) => x.oid === +u.searchParams.get("oid")); if (o && o.state === "open") { o.state = "canceled"; for (const c of o.children || []) if (c.state === "waiting") c.state = "canceled"; } return J({ ok: !!o }); }
     if (u.pathname === "/sim/close") { X.close(u.searchParams.get("coin")); return J({ ok: true }); }
     if (u.pathname === "/sim/probe") { if (u.searchParams.get("trusted") === "true") X.trusted++; X.probes = (X.probes || 0) + 1; return J({ ok: true }); }
     if (u.pathname === "/sim/state") return J({ equity: X.equity, pos: X.pos, orders: X.orders.filter((o) => o.state === "open").map((o) => ({ coin: o.coin, oid: o.oid, limitPx: String(o.px), orderType: o.trigger ? (o.kind === "tp" ? "Take Profit Market" : "Stop Market") : "Limit" })) });

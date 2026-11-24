@@ -95,20 +95,23 @@ class HLPage:
         t = s.body()
         m = re.search(r"(Post only order would have immediately matched[^\n]*|Order must have minimum value[^\n]*|Insufficient margin[^\n]*|Order could not[^\n]*)", t)
         return m.group(1) if m else None
-    def _row_button(s, coin, word):
-        """Centre of the leaf control reading exactly `word` in a VISIBLE table row that names `coin` (only the open tab's rows show)."""
-        js = ("JSON.stringify((()=>{for(const r of document.querySelectorAll('tr,[role=row]')){if(!r.offsetParent||!r.innerText.split(/\\s+/).includes(%s))continue;"
+    def _row_button(s, coin, word, prices=None):
+        """Centre of the leaf control reading exactly `word` in a VISIBLE table row that names `coin` (only the open tab's rows
+        show) and, with `prices`, shows one of those prices (so only X's own order rows are ever touched)."""
+        js = ("JSON.stringify((()=>{const P=%s;for(const r of document.querySelectorAll('tr,[role=row]')){if(!r.offsetParent||!r.innerText.split(/\\s+/).includes(%s))continue;"
+              "if(P){const n=(r.innerText.match(/[0-9][0-9,]*(?:\\.[0-9]+)?/g)||[]).map(x=>+x.replace(/,/g,''));if(!P.some(p=>n.some(v=>Math.abs(v-p)<=Math.abs(p)*1e-6)))continue}"
               "const b=[...r.querySelectorAll('button,[role=button],a,div,span')].find(b=>b.children.length===0&&b.innerText.trim()===%s);"
-              "if(b){const q=b.getBoundingClientRect();return [q.x+q.width/2,q.y+q.height/2]}}return null})())") % (json.dumps(coin), json.dumps(word))
+              "if(b){const q=b.getBoundingClientRect();return [q.x+q.width/2,q.y+q.height/2]}}return null})())") % (json.dumps(prices), json.dumps(coin), json.dumps(word))
         return json.loads(s.js(js, f"find {word} for {coin}") or "null")
-    def cancel_all(s, coin):
-        """Every open order on this coin: the Open Orders tab, the row's own Cancel. Checked after by the info API."""
+    def cancel_all(s, coin, prices=None):
+        """Open orders on this coin, ONLY those at `prices` when given (X's own): the Open Orders tab, the row's own Cancel.
+        Checked after by the info API."""
         try: s.do({"type": "click", "text": "Open Orders", "allowRow": True}, "open orders tab")
         except CursorError:
             s.do({"type": "click", "selector": "[data-tab=orders]"}, "open orders tab")
         time.sleep(0.6); n = 0
         for _ in range(6):
-            pt = s._row_button(coin, "Cancel")
+            pt = s._row_button(coin, "Cancel", prices)
             if not pt: break
             s.do({"type": "click", "point": [int(pt[0]), int(pt[1])], "allowRow": True}, "cancel"); time.sleep(1.0); n += 1
         return n
@@ -120,8 +123,9 @@ class HLPage:
         pt = s._row_button(coin, "Market")
         if not pt: raise CursorError(f"no Market close on the {coin} position row")
         s.do({"type": "click", "point": [int(pt[0]), int(pt[1])], "allowRow": True}, "market close"); time.sleep(1.0)
+        # (a position:fixed dialog has no offsetParent: visibility is read from getClientRects, found by the simulation 24 Nov)
         if "Market Close" in s.body() or "Confirm" in s.body():
-            js = ("JSON.stringify((()=>{const d=[...document.querySelectorAll('[role=dialog],[class*=modal]')].filter(x=>x.offsetParent).pop();if(!d)return null;"
+            js = ("JSON.stringify((()=>{const d=[...document.querySelectorAll('[role=dialog],[class*=modal]')].filter(x=>x.getClientRects().length).pop();if(!d)return null;"
                   "const b=[...d.querySelectorAll('button')].find(b=>/^(Market Close|Confirm|Close)$/i.test(b.innerText.trim()));if(!b)return null;const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})())")
             cb = json.loads(s.js(js, "find the close confirm") or "null")
             if cb: s.do({"type": "click", "point": [int(cb[0]), int(cb[1])], "allowRow": True}, "confirm close"); time.sleep(1.0)

@@ -42,8 +42,11 @@ const ctx = await chromium.launchPersistentContext(join(tmp, "profile"), { chann
 let [sw] = ctx.serviceWorkers(); if (!sw) sw = await ctx.waitForEvent("serviceworker", { timeout: 15000 });
 const front = ctx.pages()[0] || (await ctx.newPage()); await front.goto(`http://127.0.0.1:${yt.port}/youtube`);
 const pages = {};
-const openTab = async (name, url) => { const p = await ctx.newPage(); await p.goto(url); pages[name] = p; await front.bringToFront(); return p; };
-const frontTitle = async () => (await cmd({ type: "bg", api: "tabs.query", args: [{ active: true }] })).result?.result?.[0]?.title;
+const openTab = async (name, url) => { // a real BACKGROUND tab in the same window as YouTube (chrome.tabs.create, active false), as on Alex's Chrome
+  const wait = ctx.waitForEvent("page", { timeout: 15000 }); const r = await cmd({ type: "open", url, active: false }); const p = await wait;
+  p.on("pageerror", (e) => console.log(`PAGEERROR ${name}: ${e.message}`)); if (process.env.X_DEBUG) p.on("console", (m) => console.log(`CONSOLE ${name}: ${m.text()}`.slice(0, 300)));
+  await p.waitForLoadState("load"); pages[name] = p; pages[name].tabId = r.result?.opened?.id; return p; };
+const frontTitle = async () => { const a = (await cmd({ type: "bg", api: "tabs.query", args: [{ active: true }] })).result?.result || []; return a.length === 1 ? a[0].title : `${a.length} active tabs: ${a.map((t) => t.title).join(",")}`; };
 
 // the supervisor's environment: everything local, every file in a temp dir
 const S = JSON.parse(readFileSync(join(XD, "settings.json"), "utf8"));
@@ -65,13 +68,16 @@ const runX = (clock, jobs, extra = {}, args = []) => new Promise((z) => {
 const ev = (rows, e, rule) => rows.filter((r) => r.event === e && (!rule || r.job === rule));
 writeFileSync(join(XT, "quiet"), ""); // QUIET on for the whole run: nothing may front a tab
 
+for (let i = 0; i < 60 && !((await (await fetch(`${AG}/results`)).json()).live || {}).bg; i++) await sleep(250);
 await openTab("hl", `http://${HLH}/trade/ETH`); await openTab("tv", `http://${TVH}/chart/GBourfmU/?symbol=OANDA%3ANAS100USD`);
 await openTab("kr", `http://127.0.0.1:${kr.address().port}/prop/account/TEST123/trade/btc-usd?tab=positions&equity=5000&available=4950`);
 for (let i = 0; i < 60; i++) { const l = (await (await fetch(`${AG}/results`)).json()).live || {}; if (l[HLH] && l[TVH] && l["pro.kraken.com"] && l.bg) break; await sleep(250); }
 const live = (await (await fetch(`${AG}/results`)).json()).live || {};
 ok(!!(live[HLH] && live[TVH] && live["pro.kraken.com"]), `stand-in tabs on the local line: ${Object.keys(live).join(", ")}`);
 ok((await frontTitle()) === "youtube", "YouTube stand-in is the tab in front");
-const hidden = async (n) => pages[n].evaluate(() => document.visibilityState);
+// Chrome's own word on it (Playwright emulates focus on pages it drives, so document.visibilityState is not trusted here):
+// the tab is not the active tab of the one window, and YouTube is
+const hidden = async (n) => { const t = ((await cmd({ type: "tabs" })).result?.tabs || []).find((x) => x.id === pages[n].tabId); return t && !t.active ? "hidden" : "visible"; };
 
 // ---- A. background tabs take clicks: a CDP (trusted) mouse click on a hidden tab ----
 const tabs = (await cmd({ type: "tabs" })).result?.tabs || []; const hlTab = tabs.find((t) => /Hyperliquid/.test(t.title));
@@ -96,11 +102,13 @@ const st = JSON.parse(readFileSync(join(JD, "x-state.json"), "utf8"));
 ok(st.open["daily_trend:ETH"]?.mode === "live", "state remembers the trade X opened (resume, and never touch anything else)");
 ok(ev(J, "skip").length === 0 || true, `BTC/SOL: ${since().filter((r) => r.job === "daily_trend:BTC" || r.job === "daily_trend:SOL").map((r) => r.event).join(",") || "no pullback, nothing"}`);
 
+if (process.env.STOP_AFTER_B) process.exit(1);
 // ---- C. the flip: daily side turns short -> X closes ITS position through the page's Market close ----
 const dn = JSON.parse(JSON.stringify(X.bars.ETH)); for (const b of dn["1d"].slice(-1)) { b[4] = b[4] * 0.8; b[3] = b[4] * 0.99; } X.bars.ETH = dn; cut();
-res = await runX("2026-11-24 22:15", "daily_trend"); J = since();
+res = await runX("2026-11-24 22:15", "daily_trend", { env: { X_DEBUG: process.env.X_DEBUG || "" } }); J = since();
 ok(!!ev(J, "closed", "daily_trend:ETH")[0] && !!ev(J, "exit", "daily_trend:ETH")[0] && !X.pos.ETH, `flip -> closed on the page and journaled: ${JSON.stringify(ev(J, "exit", "daily_trend:ETH")[0] || res.out.slice(-300))}`);
 
+if (process.env.STOP_AFTER_C) { console.log(res.out.slice(-5000)); process.exit(1); }
 // ---- D. ORB 16:36: Kraken (live override) through the extension's trade command; Hyperliquid paper ----
 scenario("orb", "2026-11-24 16:36"); X.whales[WH] = { BTC: 3e6 }; cut();
 res = await runX("2026-11-24 16:36", "kraken_read,whales,orb"); J = since();

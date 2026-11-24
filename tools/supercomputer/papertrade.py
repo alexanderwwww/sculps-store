@@ -42,7 +42,7 @@ if CLOSE:
     pt = json.loads(line({"type": "eval", "js": js}).get("value") or "null")
     if not pt: sys.exit(f"no close control on the {SYM} row, nothing closed")
     print("close click:", json.dumps(line({"type": "click", "point": [int(pt[0]), int(pt[1])], "allowRow": True}))[:200]); time.sleep(1.5)
-    cj = ("JSON.stringify((()=>{const d=[...document.querySelectorAll('[role=dialog]')].filter(x=>x.offsetParent).pop();if(!d)return null;"
+    cj = ("JSON.stringify((()=>{const d=[...document.querySelectorAll('[role=dialog]')].filter(x=>x.getClientRects().length).pop();if(!d)return null;"
           "const b=[...d.querySelectorAll('button')].find(b=>/^(close|close position|confirm|yes)$/i.test(b.innerText.trim()));if(!b)return null;const q=b.getBoundingClientRect();return [q.x+q.width/2,q.y+q.height/2]})())")
     cb = json.loads(line({"type": "eval", "js": cj}).get("value") or "null")
     if cb: line({"type": "click", "point": [int(cb[0]), int(cb[1])], "allowRow": True}); time.sleep(1.5)

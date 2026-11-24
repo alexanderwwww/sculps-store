@@ -76,17 +76,26 @@ class CursorBroker(PublicAccount):
     def place_protection(s, coin, side, sz, tp, sl): return False, "no separate TP/SL path on the page: the caller flattens"
     def tp_alo(s, coin, side, sz, tp): return False, "the TP is on the order"
     def cancel(s, coin, oid):
-        try: s.pg.cancel_all(coin)
+        mine = [float(o["limitPx"]) for o in s.open_orders(coin) if o["oid"] == oid]
+        if not mine: return True, "not on the book"
+        try: s.pg.cancel_all(coin, prices=mine)
         except Exception as e: return False, str(e)
         left = [o for o in s.open_orders(coin) if o["oid"] == oid]
         return not left, "gone from the book" if not left else "still on the book"
     def close(s, coin):
         try: s.pg.close(coin)
         except Exception as e: return dict(status="err", error=str(e))
-        p, _ = s.position(coin); return dict(status="ok" if abs(p) < 1e-12 else "err", position=p)
-    def cleanup(s, coin):
-        if s.open_orders(coin):
-            try: s.pg.cancel_all(coin)
+        for _ in range(12):  # the close fills on the exchange a moment after the click: read it back for up to 12 s
+            p, _ = s.position(coin)
+            if abs(p) < 1e-12: return dict(status="ok", position=0.0)
+            time.sleep(1)
+        return dict(status="err", position=p)
+    def cleanup(s, coin, oids=None):
+        """Only X's own leftover orders (by oid) are cancelled; with no oids nothing is touched (Hyperliquid drops a position's
+        TP/SL by itself when the position closes)."""
+        left = [float(o.get("triggerPx") if o.get("isTrigger") else o["limitPx"]) for o in s.open_orders(coin) if oids and o["oid"] in oids]
+        if left:
+            try: s.pg.cancel_all(coin, prices=left)
             except Exception: pass
 
 class PaperBroker:

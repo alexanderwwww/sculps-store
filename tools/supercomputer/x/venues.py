@@ -90,7 +90,7 @@ CLOSE_JS = r"""(async (base) => { const T = (e) => (e.innerText || e.getAttribut
  const rows = [...document.querySelectorAll('tr,[role=row]')].filter(r => r.offsetParent && new RegExp('\\b' + base + '\\b', 'i').test(r.innerText));
  for (const r of rows) { const b = [...r.querySelectorAll('button,[role=button]')].find(b => /^(close|market close|close position)$/i.test(T(b)));
   if (!b) continue; b.click(); await new Promise(z => setTimeout(z, 900));
-  const d = [...document.querySelectorAll('[role=dialog],[role=alertdialog],dialog[open]')].find(x => x.offsetParent);
+  const d = [...document.querySelectorAll('[role=dialog],[role=alertdialog],dialog[open]')].find(x => x.getClientRects().length);
   if (d) { const ok = [...d.querySelectorAll('button')].find(x => /^(close|confirm|close position|market close)\b/i.test(T(x))); if (ok) ok.click(); }
   return 'clicked'; } return 'no close button'; })(__B__)"""
 class Kraken(Venue):
