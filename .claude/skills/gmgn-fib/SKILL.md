@@ -76,3 +76,7 @@ TRAINING ONLY: fake money, real GMGN coins. There is no wallet, no key, no signi
   - `node test/trader.test.mjs` (200): every rule above, a replay of recorded GMGN candles through the three real lanes, and memory across a real process restart.
   - `TMPDIR=/tmp node test/orb.test.mjs` (13): the orb only in trader mode, the KB matching disk, the orb growing, the chime only on profitable exits, and mute.
   - Fixtures are in `test/fixtures/gmgn|x|jupiter/`. pack.sh runs them all.
+
+## New GMGN wallet (Alex, 24 Nov 2026 ~07:45 Athens)
+`FrL7WPWdit6Q4VtSCYkEzXF6WySD9R4Kq1K6V9shzPuM` (public address, pasted by Alex; 0 SOL on-chain at 07:45). Logged in to GMGN on the
+laptop's Chrome via Phantom. Older wallets (4DuDEdhH..., Aquarius 5cwcPcv4...) are not this one.
