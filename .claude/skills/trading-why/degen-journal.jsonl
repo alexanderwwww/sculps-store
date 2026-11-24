@@ -19,3 +19,4 @@
 {"event": "refused", "at": "2026-11-24 11:53:25", "mint": "JD9LQ3MrkwhS998btJYK3xWijYFHWbqk6tQFXHrSpump", "sym": null, "why": "wallet 0.1 SOL is under the 0.1 SOL preset + 0.01 reserve", "mode": "live"}
 {"event": "refused", "at": "2026-11-24 11:53:47", "mint": "JD9LQ3MrkwhS998btJYK3xWijYFHWbqk6tQFXHrSpump", "sym": null, "why": "wallet 0.1 SOL is under the 0.1 SOL preset + 0.01 reserve", "mode": "live"}
 {"event": "refused", "at": "2026-11-24 11:56:22", "mint": "JD9LQ3MrkwhS998btJYK3xWijYFHWbqk6tQFXHrSpump", "sym": null, "why": "wallet 0.1 SOL is under the 0.1 SOL preset + 0.01 reserve", "mode": "live"}
+{"event": "refused", "at": "2026-11-24 11:58:17", "mint": "9cDnmLRDWeJzcpyw8tSFAT7HS4Aunx6MmZWjMfrzpump", "sym": null, "why": "gate: top 10 > 30%", "mode": "live"}
