@@ -1,4 +1,4 @@
-# Scalping rule families, each a testable translation of what good scalpers say they do (sources in SCALPING.md). Every family returns
+# Scalping rule families, each a testable translation of what good scalpers say they do (sources and results: .claude/skills/hlscalp/SKILL.md). Every family returns
 # signals in one shape so the SAME backtest simulator and the SAME live engine run all of them:
 #   dict(t=signal time ms (bar close), side, e=limit price, stop, tgt, late=bool, wait_min=how long the limit may rest,
 #        away=cancel if price runs this far first (None = never), hold_min=max minutes in the trade)

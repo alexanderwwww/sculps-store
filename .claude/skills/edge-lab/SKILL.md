@@ -190,3 +190,10 @@ Backtest (`python3 tools/supercomputer/tvscalp.py --backtest`; 5m break+retest o
 | Gold | n 67, 49%, +0.09R (halves +0.50 / -0.69) | n 48, -0.05R |
 | Silver | n 36, 39%, -0.13R | n 58, -0.27R |
 Verdict: going against the trend loses everywhere. Going with the trend is slightly positive in total (+0.07R over 225 trades) but not stable between the two halves, so it is NOT proven. It runs on TradingView PAPER only as training, every signal journaled in trading-why/scalp-journal.jsonl and graded. Silver is the weakest. Nasdaq runs in nq15.py on 15m.
+
+## API scalper test (hlscalp, 24 Nov 2026: 24 months Binance 1m BTC/ETH/SOL, maker entries, Hyperliquid and Kraken real fees)
+Seven families (break+retest, VWAP+EMA9, NY opening-range retest, Zarattini 5m ORB direction, liquidity sweep, VWAP resting bid, whale
+VWAP fade) x ~67 variants, chosen on the first 2/3, judged on the last 1/3. Only **orb5_dir (16:30 Athens 5m candle direction, stop at
+its other end, 10R or out 18:30, with the 1h+4h trend)** stayed positive: Hyperliquid n 264, 27% win, +0.22R (IS +0.29 / OOS +0.085);
+Kraken +0.19R (+0.26 / +0.05). Thin, not a retest. Break+retest 5m/15m with maker entries: -0.02 to -0.09R in both halves. Metals:
+all negative. MNQ 60 days: too thin. Full table and files: .claude/skills/hlscalp/SKILL.md.
