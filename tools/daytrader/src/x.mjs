@@ -15,7 +15,7 @@ import ZIP from "../x/ext.zip";
 import { xscalper } from "../../supercomputer/pine/xscalper.js";
 import { tfOf, sourceFor, aggregate } from "../../supercomputer/pine/tf.js";
 
-export const AGENT_V = 14;
+export const AGENT_V = 15;
 export const MATCHES = ["pro.kraken.com", "www.tradingview.com", "app.hyperliquid.xyz", "gmgn.ai"];
 // the GTA timer shows on these hosts; the chart signals on every page with a TradingView chart (the core also injects the
 // agent into any other page whose content script finds a TradingView charting-library frame)
@@ -137,7 +137,10 @@ function chartMain(X, xscalper, TF) {
     let first = 0; try { const vr = st.chart.getVisibleRange(); if (vr && vr.from) { const f0 = vr.from * 1000; first = Math.max(0, bars.findIndex((b) => b.t >= f0) - 150); } } catch (e) {}
     const from = Math.max(first, n - 400);
     clear();
-    const CR = ["rgba(120,0,0,0.40)", "rgba(98,0,0,0.30)", "rgba(98,0,0,0.20)"], CG = ["rgba(0,120,4,0.40)", "rgba(7,69,9,0.30)", "rgba(7,69,9,0.20)"];
+    // Alex 24 Nov: colours that fit the grey/black/white charts: BLUE = buy side (the cloud under price, BUY tags and boxes),
+    // PURPLE = sell side (the cloud over price, SELL tags and boxes).
+    const BL = "#3d8bff", PU = "#a259ff";
+    const CR = ["rgba(162,89,255,0.42)", "rgba(132,64,230,0.30)", "rgba(110,50,200,0.18)"], CG = ["rgba(61,139,255,0.42)", "rgba(45,110,230,0.30)", "rgba(35,90,200,0.18)"];
     const back = (id) => { try { const s = st.chart.getShapeById(id); if (s && s.sendToBack) s.sendToBack(); } catch (e) {} };
     const poly = async (pts, fill, tr) => { if (pts.length < 4) return; pts.push(pts[0]);
       const id = await st.chart.createMultipointShape(pts, { shape: "polyline", filled: true, ...LOCK, overrides: { linecolor: fill, linewidth: 1, linestyle: 0, fillBackground: true, backgroundColor: fill, transparency: tr } });
@@ -159,18 +162,19 @@ function chartMain(X, xscalper, TF) {
         if (buy ? b.h >= tp : b.l <= tp) { xi = i; xp = tp; won = true; break; } }
       const t1 = sec(s.t), t2 = sec(bars[Math.max(xi, s.i + 1)].t);
       const box = async (hi, lo, col) => { const id = await st.chart.createMultipointShape([{ time: t1, price: hi }, { time: t2, price: lo }], { shape: "rectangle", ...LOCK, overrides: { color: col, backgroundColor: col, fillBackground: true, transparency: 80, linewidth: 1 } }); if (id != null) { st.ids.push(id); back(id); } };
-      await box(Math.max(tp, e), Math.min(tp, e), "rgba(46,160,67,0.35)");
-      await box(Math.max(sl, e), Math.min(sl, e), "rgba(190,40,50,0.35)");
+      const tc = buy ? "rgba(61,139,255,0.38)" : "rgba(162,89,255,0.38)", sc = buy ? "rgba(61,139,255,0.16)" : "rgba(162,89,255,0.16)";
+      await box(Math.max(tp, e), Math.min(tp, e), tc); // target: the trade's colour
+      await box(Math.max(sl, e), Math.min(sl, e), sc); // stop: the same colour, fainter
       await keep(st.chart.createMultipointShape([{ time: t1, price: e }, { time: t2, price: xp }], { shape: "trend_line", ...LOCK, overrides: { linecolor: "#9aa0a6", linestyle: 2, linewidth: 1 } }));
       // the tag: small solid rectangle, BUY under the low, SELL over the high
-      await keep(st.chart.createShape({ time: t1, price: buy ? bars[s.i].l - 0.6 * atr : bars[s.i].h + 0.6 * atr }, { shape: "text", text: s.side, ...LOCK, overrides: { color: "#ffffff", bold: true, fontsize: 12, fillBackground: true, backgroundColor: buy ? "#00B306" : "#A90000", backgroundTransparency: 0, drawBorder: false } }));
+      await keep(st.chart.createShape({ time: t1, price: buy ? bars[s.i].l - 0.6 * atr : bars[s.i].h + 0.6 * atr }, { shape: "text", text: s.side, ...LOCK, overrides: { color: "#ffffff", bold: true, fontsize: 12, fillBackground: true, backgroundColor: buy ? BL : PU, backgroundTransparency: 0, drawBorder: false } }));
     }
     // TP crosses (#4CAF50): a long's above the high, a short's below the low
     // at most 2 TP crosses per trade, only the first bar of each touch (not every bar inside the cloud)
     const tps = []; { let lastI = -9, perTrade = 0, sigI = -1; const sIdx = r.signals.map((x) => x.i);
       for (const m of r.marks.filter((x) => x.i >= from && x.kind === "TP")) { const cur = sIdx.filter((i) => i <= m.i).pop() ?? -1; if (cur !== sigI) { sigI = cur; perTrade = 0; }
         if (m.i - lastI > 2 && perTrade < 2) { tps.push(m); perTrade++; } lastI = m.i; } }
-    for (const m of tps) {
+    for (const m of []) { // TP crosses off: only tags, clouds and boxes (Alex 24 Nov)
       const atr = r.rows[m.i].atr || 0;
       await keep(st.chart.createShape({ time: sec(m.t), price: m.side === "up" ? m.price + 0.4 * atr : m.price - 0.4 * atr }, { shape: "text", text: "✕\nTP", ...LOCK, overrides: { color: "#4CAF50", bold: true, fontsize: 10 } }));
     }

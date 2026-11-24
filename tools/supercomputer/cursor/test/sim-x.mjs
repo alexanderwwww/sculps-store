@@ -61,7 +61,7 @@ ok(!!drawnOk, `X Scalper drawn with the chart's own tools: ${JSON.stringify(draw
 const bars = (await A.evaluate(async () => (await window.TradingViewApi.activeChart().exportData({})).data)).map((r) => ({ t: r[0] * 1000, o: r[1], h: r[2], l: r[3], c: r[4], v: r[5] }));
 const ref = xscalper(bars), inView = ref.signals.filter((s) => s.i >= bars.length - 300).slice(-12), k1 = await shapesOf(A);
 const allSig = ref.signals.filter((x) => x.i >= bars.length - 400).length; ok((k1.rectangle || 0) === allSig * 2 && (k1.trend_line || 0) === allSig, `every trade in view: ${allSig} signals -> ${k1.rectangle} target/stop boxes and ${k1.trend_line} dashed lines, no arrows: ${!k1.arrow_up && !k1.arrow_down}`);
-ok((k1.text || 0) <= allSig * 3 + 2 && (k1.text || 0) >= allSig, `tags + capped TP crosses: ${k1.text || 0} texts for ${allSig} trades`);
+ok((k1.text || 0) === allSig, `only BUY/SELL tags as text, no TP crosses: ${k1.text || 0} for ${allSig} trades`);
 const badge = await A.evaluate(() => document.getElementById("scx-last")?.textContent || "");
 ok(!badge, `clean look: no badge over the chart`);
 ok((await front()) === "youtube", "YouTube is in front after v1");
