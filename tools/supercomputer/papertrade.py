@@ -12,6 +12,7 @@ REF = float(sys.argv[6]) if len(sys.argv) > 6 else None
 def http(u, b=None): return json.load(urllib.request.urlopen(urllib.request.Request(u, data=b.encode() if b else None, headers={"content-type": "application/json", "user-agent": "paper"}), timeout=20))
 def line(cmd, wait=20):
     if __import__('os').path.exists('/tmp/quiet') and cmd.get('type') in ('front', 'look'): return {'skipped': 'quiet'}  # QUIET mode (24 Nov)
+    if __import__('os').path.exists('/tmp/quiet') and cmd.get('type') == 'click': cmd = {**cmd, 'look': False}  # a failed click screenshots, and a screenshot fronts the tab (24 Nov)
     c = http(f"{AG}/cmd", json.dumps({"host": H, **cmd}))
     for _ in range(wait * 2):
         time.sleep(0.5)

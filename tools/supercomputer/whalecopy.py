@@ -23,6 +23,10 @@ def hl(b):
             time.sleep(3 + 4 * k)
 def http(u, b=None): return json.load(urllib.request.urlopen(urllib.request.Request(u, data=b.encode() if b else None, headers={"content-type": "application/json", "user-agent": "copy"}), timeout=20))
 def line(cmd, wait=20):
+    import os
+    if os.path.exists('/tmp/quiet'):
+        if cmd.get('type') in ('front', 'look'): return {'skipped': 'quiet'}
+        if cmd.get('type') == 'click': cmd = {**cmd, 'look': False}  # never front a tab while Alex watches (24 Nov)
     c = http(f"{AG}/cmd", json.dumps({"host": "www.tradingview.com", **cmd}))
     for _ in range(wait * 2):
         time.sleep(0.5)

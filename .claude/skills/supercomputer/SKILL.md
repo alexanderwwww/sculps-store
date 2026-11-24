@@ -102,3 +102,9 @@ Chart overrides through TradingViewApi.activeChart().applyOverrides: background 
 ## Quiet mode (24 Nov 2026, Alex: "trade in the background without changing tabs, I want to watch full screen on the TV", and "only when the mode is on we don't change tabs, otherwise we do")
 - `/tmp/quiet` exists = quiet mode. The shared line helper (scratchpad ln.py, copy in tools/supercomputer/ln_helper.py) and papertrade.py skip every `front` and `look` command, and rotator.py is stopped. Trades still go in on background tabs.
 - Remove `/tmp/quiet` and restart rotator.py to get the normal tab switching back.
+
+### Quiet mode leak, fixed 24 Nov 2026 (Alex: "you keep changing tabs … never change the tab again")
+A click that finds nothing makes the extension take a picture (lookNow), and a picture brings that tab to the front. So a failed
+TradingView click knocked the TV out of YouTube. Every line() (ln.py, ln_helper.py, papertrade.py, whalecopy.py) now sends
+`look: false` on clicks while /tmp/quiet exists. Proven: failed click on TradingView with YouTube in front, YouTube stayed in front.
+Also never touch a page that can hang (FundedNext country box) while Alex watches: a hung tab's Chrome dialog steals the screen.
