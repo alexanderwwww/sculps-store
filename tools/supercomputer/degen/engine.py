@@ -333,7 +333,8 @@ def report(E):
                 "sum_sol_at_size": round(sum(n) * E.S["size_sol"], 4), "avg_hold_s": round(sum(q.exit_t - q.t for q in L) / len(L)),
                 "exits": {k: sum(1 for q in L if q.exit_reason.split(" ")[0] == k) for k in sorted({q.exit_reason.split(" ")[0] for q in L})}}
     h = len(T) // 2
-    return {"all": part(T), "first_half": part(T[:h]), "second_half": part(T[h:]), "refusals": E.refusals, "events": E.n_events, "cost_round_trip": E.S["cost_round_trip"]}
+    import proof
+    return {"all": part(T), "first_half": part(T[:h]), "second_half": part(T[h:]), "refusals": E.refusals, "events": E.n_events, "cost_round_trip": E.S["cost_round_trip"], "settings_sha": proof.settings_sha(E.S)}
 
 def run_replay(path, S, journal, hands=None, mode="replay"):
     E = Engine(S, hands, journal, mode); last = None
@@ -390,6 +391,15 @@ if __name__ == "__main__":
         if arg("--report"): json.dump(R, open(arg("--report"), "w"), indent=1)
         sys.exit(0)
     hands = None
-    if LIVE:
+    if LIVE:  # the live gate (degen/proof.py, audit 24 Nov): no real SOL on an unverified assumption
+        import proof
+        ok, why = proof.check(S, JOURNAL, arg("--proof", os.path.join(HERE, "reports", "live-proof.json")))
+        if not ok:
+            order = arg("--alex-order")
+            if not order:
+                log("LIVE REFUSED, not proven: " + "; ".join(why) + ' (only Alex can override: --alex-order "<his words>")'); sys.exit(2)
+            rec = {"event": "live_without_proof", "at": athens(time.time()), "alex": order, "why": why, "mode": "live"}
+            with open(JOURNAL, "a") as f: f.write(json.dumps(rec) + "\n")
+            log(f"live WITHOUT proof on Alex's order: {order!r}; unproven: " + "; ".join(why))
         import gmgn; hands = gmgn.Hands(S["max_concurrent"] + S.get("spare_tabs", 0), log)  # spare tabs pre-load the coin page + gate, so a buy is clicks only (24 Nov: 61 s signal->holding lost 29%)
     run_live(S, hands, "live" if LIVE else "dry", float(arg("--hours", 0)))
