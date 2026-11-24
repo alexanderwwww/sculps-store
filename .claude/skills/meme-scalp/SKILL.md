@@ -69,3 +69,8 @@ minutes after the watcher flagged it: "don't trade rugs, there are better coins,
 - **Entry, final (Alex, 23 Nov 05:25: "buy only on proven position retest … only when prices drop you gonna buy, never the top"):** memes too = break, then the price DROPS back to the breakout level and holds, then buy. No momentum entries. GMGN shows 0.1618 as "0.162" on the button; memetrade matches the amount within 2%.
 - **"Trade X" means trade X ON VALID DATA, never right away (Alex, 23 Nov 05:32, after FLY: "I said trade it only on valid data, not right away, I can do that myself").** When Alex names a coin, the job is to watch it and enter only when the rule confirms (break, drop back, proven retest, research gate). Never buy the moment he names it.
 - **"Go full memes" (Alex, 23 Nov 08:57 Athens):** Symbiote wakes from mc ≥ $15K (was $30K), 1.6× in 10 min (was 2×), ≥20 buys, 5m vol ≥ $2.5K, liquidity ≥ $10K. The research gate and retest-only entry unchanged.
+
+## Scalper, not spotter (Alex, 24 Nov 2026 ~08:10 Athens)
+"Remember you are a scalper, not a spotter on GMGN, so all coins have potential." Symbiote's call bar lowered to +30% in 10 min
+(was 1.6x), market cap from $15K, buyers > sellers, 15+ buys and $2K volume in 5 min. Gates kept: top10 ≤ 30%, dev ≤ 5%,
+snipers/insiders ≤ 10%, phishing ≤ 5%, liquidity ≥ $12K (or MC ≥ $20K on the curve), 150+ holders. Size 0.1618 SOL, TP +20%.
