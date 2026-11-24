@@ -6,6 +6,7 @@
 # Prints the call and exits so Claude can size it to the $4,850 death line and place it. No orders here.
 #   python3 krakenscan.py [--hours 1.9] [--any-hour]
 import json, os, subprocess, sys, time, urllib.request, datetime as dt
+import os as _o, sys as _s; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__))); import schedule
 from zoneinfo import ZoneInfo
 HERE = os.path.dirname(os.path.abspath(__file__)); TIERS = os.path.join(HERE, "..", "..", ".claude", "skills", "btc-whales")
 A = sys.argv[1:]; HOURS = float(A[A.index("--hours") + 1]) if "--hours" in A else 1.9; ANY = "--any-hour" in A
@@ -51,7 +52,7 @@ def whales():
 t0 = time.time()
 while time.time() - t0 < HOURS * 3600:
     h = dt.datetime.now(ZoneInfo("Europe/Athens")).hour
-    if ANY or 15 <= h < 19 or h >= 22 or h < 1:
+    if ANY or schedule.size() > 0:  # Alex's schedule (schedule.py), Mon-Fri
         net = whales()
         for sym, coin in MK.items():
             try: sig = retest(bars(sym))

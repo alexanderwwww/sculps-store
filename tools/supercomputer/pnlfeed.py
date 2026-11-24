@@ -73,6 +73,15 @@ def popup(host, text, color, sub=""):
     font(host)
     try: return line({"type": "front", "host": host}, 10) and line({"type": "eval", "host": host, "js": POPUP.replace("__ARGS__", ", ".join(json.dumps(x) for x in (text, color, sub)))}, 10).get("value")
     except Exception as e: return str(e)
+def banner(host):  # TRADING TIME banner (Alex 24 Nov: "do a timer for when we trade, make it obvious"); ticks by itself, reinjected after a reload
+    try:
+        if line({"type": "eval", "host": host, "js": "!!(window.__scTime&&document.getElementById('sc-time'))"}, 10).get("value"): return
+        font(host)
+        import schedule as _sch, os as _os
+        js = open(_os.path.join(_os.path.dirname(_os.path.abspath(globals().get("__file__", "/home/user/sculps-store/tools/supercomputer/pnlfeed.py"))), "banner.js")).read()
+        js = js.replace("__WIN__", json.dumps(_sch.WINDOWS)).replace("__NQ__", json.dumps(list(_sch.NQ)))
+        line({"type": "eval", "host": host, "js": js}, 10)
+    except Exception as e: print("banner", e, flush=True)
 OPEN = {}  # venue -> (positions, equity when the trade opened)
 def watch(venue, host, pos, eq):
     if eq is None or pos is None: return  # a missed read is not a trade opening or closing
@@ -147,5 +156,6 @@ while True:
         rows_hl = [["BALANCE", f"${h['equity']:,.2f}", None, 64], ["P&L", money(hp), hp, 40]] + ([["TRADE RUNNING", money(h["unrealized"]), h["unrealized"], 40]] if h.get("unrealized") is not None else []) + ([["WHY", why, None, 20]] if why else [])
         watch("hl", "app.hyperliquid.xyz", h.get("positions"), h["equity"])
         widget("app.hyperliquid.xyz", rows_hl, "420px", "560px", "flex", tag(h.get("positions")))
+    for _h in ("www.tradingview.com", "pro.kraken.com", "app.hyperliquid.xyz"): banner(_h)
     print(time.strftime("%H:%M:%S"), json.dumps(out)[:200], flush=True); time.sleep(20)
 

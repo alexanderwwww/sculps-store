@@ -7,6 +7,7 @@
 import fcntl, json, math, os, subprocess, sys, time, urllib.request
 sys.path.insert(0, "/tmp/claude-0/-home-user-sculps-store/4b2cba19-2b7c-5b69-876f-e326d34c8f06/scratchpad")
 from ln import line
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import schedule
 HERE = os.path.dirname(os.path.abspath(__file__))
 src = open(os.path.join(HERE, "krakenscan.py")).read().split("t0 = time.time()")[0]
 _argv = sys.argv; sys.argv = [sys.argv[0]]; exec(src); sys.argv = _argv  # bars(), retest(), whales(), MK from the scanner itself
@@ -110,7 +111,7 @@ while time.time() - t0 < HRS * 3600:
             #   hours: the busy windows 15-19 and 22-01 Athens, where the break+retest research found its only edge.
             sma = sum(x[4] for x in K[-96:]) / len(K[-96:]); trend = (e > sma) if side == "long" else (e < sma)
             vol = sum(x[5] for x in K[-4:]) / 4 / max(1e-9, sum(x[5] for x in K[-96:]) / len(K[-96:])); push = vol >= 1.3
-            hr = dt.datetime.now(ZoneInfo("Europe/Athens")).hour; busy = 15 <= hr < 19 or hr >= 22 or hr < 1
+            busy = schedule.size() > 0  # Alex's schedule (schedule.py): 16:30-18:30 full, 22:00-01:00 half, Mon-Fri only
             # edge-lab (23 Nov, 3 tests, both halves of the data): busy hours carry the edge; trend and volume lost out-of-sample in
             # 2 of 3 tests, so they are logged in the journal but no longer block a trade.
             # 24 Nov (edge-lab mtf test: with the 4h AND daily trend 61% win +0.32R, against -0.21R): required, plus busy hours.
@@ -140,7 +141,7 @@ while time.time() - t0 < HRS * 3600:
             if abs(e - stop) / e >= 0.6 / min(lev, 5): print(f"  stop {abs(e - stop) / e:.2%} too wide for {lev}x, liquidation would come first, skip", flush=True); done.add(key); continue
             # Size (Alex 24 Nov: "don't ever trade like that"): 70% margin at max leverage cost 18% of the account on one stop.
             # Back to risk-based: a stop costs at most 5% of the account, and never more than 3x the account in notional.
-            qty = min(0.05 * eq / abs(e - stop), 3 * eq / e)
+            qty = min(0.05 * eq / abs(e - stop), 3 * eq / e) * (schedule.size() or 1.0)  # half size in the night session
             qty = math.floor(qty * 10 ** d) / 10 ** d
             if qty * e < 10: print("  too small for Hyperliquid's $10 minimum, skip", flush=True); done.add(key); continue
             cmd = [sys.executable, "hltrade.py", coin, side, f"{qty:.{d}f}", px(tgt, d), px(stop, d), "--lev", str(min(lev, 5))] + (["--dry"] if DRY else [])
