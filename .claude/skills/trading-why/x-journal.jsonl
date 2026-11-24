@@ -202,3 +202,4 @@
 {"t": 1795511708.08, "athens": "2026-11-24 11:15:08", "job": "x", "event": "reload", "changed": ["x/run.py", "x/settings.json"]}
 {"t": 1795511708.097, "athens": "2026-11-24 11:15:08", "job": "x", "event": "worker_exit", "rc": 3, "ran_s": 133}
 {"t": 1795511709.163, "athens": "2026-11-24 11:15:09", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
+{"t": 1795511924.996, "athens": "2026-11-24 11:18:44", "job": "whales", "event": "alert", "wallet": "0xf5d81a135f756ca16544e53c20fc20643ec3ad53", "src": "proven", "name": null, "coin": "BTC", "change_usd": -366728, "now_usd": -231378.64}
