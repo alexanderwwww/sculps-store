@@ -6,7 +6,8 @@
   "daily_trend:SOL": 1795498200000
  },
  "last_learn": {
-  "trend_ma:SOL:n20:fcap0.3": 1795497300000
+  "trend_ma:SOL:n20:fcap0.3": 1795497300000,
+  "trend_ma:SOL:n10": 1795498200000
  },
  "learn_at": 1795498260.661942
 }
