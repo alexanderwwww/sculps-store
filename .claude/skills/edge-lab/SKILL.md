@@ -197,3 +197,13 @@ VWAP fade) x ~67 variants, chosen on the first 2/3, judged on the last 1/3. Only
 its other end, 10R or out 18:30, with the 1h+4h trend)** stayed positive: Hyperliquid n 264, 27% win, +0.22R (IS +0.29 / OOS +0.085);
 Kraken +0.19R (+0.26 / +0.05). Thin, not a retest. Break+retest 5m/15m with maker entries: -0.02 to -0.09R in both halves. Metals:
 all negative. MNQ 60 days: too thin. Full table and files: .claude/skills/hlscalp/SKILL.md.
+
+## Council verdict, 24 Nov 2026 (quant, pro scalper, risk; all on 2 years of data with real fees)
+- The 15m break + retest (reborn's live rule) LOSES over 2 years: 655 trades, 41% win, -0.165R. Its +0.32R on the last 52 days is the BTC slide (211 of 237 trades were shorts).
+- Every 5m/15m crypto scalp family loses after fees (-0.06 to -0.26R). tvevery (every-candle) graded -1.21R on 11 signals: paper-only for good.
+- The only survivor: 5m opening-range direction at 16:30 Athens, 1h+4h trend filter, 10R target or out at 18:30: +0.22R HL / +0.19R Kraken over 264 trades, last third only +0.085 / +0.05 (thin; carried by BTC).
+- The daily trend itself is the edge: side = daily close vs 20-day average, flip on cross (~0.8/week): BTC +60%, ETH +56%, SOL +41% over 2 years, unlevered, after fees, both halves. 4h version loses.
+- Crypto night 22:00-01:00 beats day 15:00-19:00 (2y: -0.03R vs -0.21R; 52d: +0.32R vs +0.01R): the size split in schedule.py is the wrong way round. Pending Alex.
+- MNQ is 5-10x cheaper to scalp than crypto. The $150/trade cap refuses every 4h-range Nasdaq stop (95-200 pts); use the first-5m-bar rule (stop 20-40 pts).
+- Sizing: Kraken max ~$25-27/trade (room/5), Hyperliquid 1-1.5% until a rule proves live (Kelly for orb5 ~2.3%, half-Kelly 1.2%).
+- Whale veto (>=$1M against) saved +1.3R on 4 blocked longs: keep. Maker entries everywhere.
