@@ -30,7 +30,7 @@
 #
 #   python3 degen/stream.py --record FILE.jsonl.gz [--hours 3] [--min-mc 40]   record (compact, gzip) for the replay
 #   python3 degen/stream.py --probe 20                                         20 s live check: rates and sample trades
-import asyncio, base64, gzip, json, os, struct, sys, time, urllib.request
+import asyncio, threading, base64, gzip, json, os, struct, sys, time, urllib.request
 
 PUMP = "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P"
 AMM = "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA"
@@ -171,14 +171,21 @@ class ChainStream:
                     for i, prog in enumerate((PUMP, AMM)):
                         await ws.send(json.dumps({"jsonrpc": "2.0", "id": i + 1, "method": "logsSubscribe", "params": [{"mentions": [prog]}, {"commitment": "processed"}]}))
                     s.log("chain stream: subscribed to pump + PumpSwap logs")
-                    last_res = time.time()
-                    async for raw in ws:
+                    last_res = time.time(); s._res_busy = False
+                    while True:
+                        raw = await asyncio.wait_for(ws.recv(), 20)  # audit 24 Nov: 20 s of silence = a dead subscription, reconnect
                         if stop(): return
                         j = json.loads(raw); p = j.get("params")
                         if not p: continue
                         s.n["notif"] += 1; res = p["result"]; s.on_logs(res["value"], res["context"]["slot"])
                         if time.time() - last_res > 1 and s.pending:
-                            last_res = time.time(); await asyncio.get_running_loop().run_in_executor(None, s.resolve_pools)
+                            last_res = time.time()
+                            if not s._res_busy:  # audit 24 Nov: awaiting the pool reads stopped the socket being read for up to 45 s
+                                s._res_busy = True
+                                def _res():
+                                    try: s.resolve_pools()
+                                    finally: s._res_busy = False
+                                threading.Thread(target=_res, daemon=True).start()
             except Exception as e:
                 s.n["reconnects"] += 1; s.log(f"chain stream dropped ({str(e)[:90]}), reconnecting"); await asyncio.sleep(2)
 
