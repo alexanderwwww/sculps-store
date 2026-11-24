@@ -73,3 +73,9 @@ is running on the same tab/app/account before acting, one job per shared resourc
 15 Nov Kerberos build to `kerberos` (it happened to be the same version that was live; rolled back to it in a minute, healthz and
 blackreaper.us 200). Rule: every wrangler deploy names its config explicitly (`-c wrangler.toml`) and runs `--dry-run` first;
 read the worker name in the output before the real deploy.
+
+## 24 Nov 2026: NO API for trading. The cursor trades.
+Alex: "you're gonna do it with a cursor, not with API. You will not have API. No API here. We have the cursor." Orders on
+Hyperliquid, Kraken, TradingView and FundedNext are placed through the Supercomputer extension (the cursor), never through an
+exchange API key or agent wallet. Public read-only market data (candles, prices, whale positions) is fine. Never ask him for an
+API key again.
