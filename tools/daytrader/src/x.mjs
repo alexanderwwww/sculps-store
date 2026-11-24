@@ -15,7 +15,7 @@ import ZIP from "../x/ext.zip";
 import { xscalper } from "../../supercomputer/pine/xscalper.js";
 import { tfOf, sourceFor, aggregate } from "../../supercomputer/pine/tf.js";
 
-export const AGENT_V = 15;
+export const AGENT_V = 16;
 export const MATCHES = ["pro.kraken.com", "www.tradingview.com", "app.hyperliquid.xyz", "gmgn.ai"];
 // the GTA timer shows on these hosts; the chart signals on every page with a TradingView chart (the core also injects the
 // agent into any other page whose content script finds a TradingView charting-library frame)
@@ -154,18 +154,19 @@ function chartMain(X, xscalper, TF) {
     }
     // trades: the reel's boxes (target green, stop red) from the signal to the bar the trade closes, and the dashed line
     const sigs = r.signals.filter((x) => x.i >= from);
+    // THE REEL'S RECIPE (Alex 24 Nov: "look at his image, his components are at those places"): always in the market, a trade
+    // runs from its tag to the next opposite tag. The big box = entry to exit price (what the trade made), in the trade's colour
+    // when it won (blue buy / purple sell), the other colour when it lost; the small box on the other side = the stop
+    // (1.5 ATR); the dashed line joins entry and exit. The last trade runs to the latest candle.
     for (let q = 0; q < sigs.length; q++) {
-      const s = sigs[q], buy = s.side === "BUY", atr = r.rows[s.i].atr || 0, e = s.entry, sl = buy ? e - 1.5 * atr : e + 1.5 * atr, tp = buy ? e + 2 * (e - sl) : e - 2 * (sl - e);
-      const nextI = q + 1 < sigs.length ? sigs[q + 1].i : n - 1; let xi = nextI, xp = bars[nextI].c, won = false;
-      for (let i = s.i + 1; i <= nextI; i++) { const b = bars[i];
-        if (buy ? b.l <= sl : b.h >= sl) { xi = i; xp = sl; break; }
-        if (buy ? b.h >= tp : b.l <= tp) { xi = i; xp = tp; won = true; break; } }
-      const t1 = sec(s.t), t2 = sec(bars[Math.max(xi, s.i + 1)].t);
-      const box = async (hi, lo, col) => { const id = await st.chart.createMultipointShape([{ time: t1, price: hi }, { time: t2, price: lo }], { shape: "rectangle", ...LOCK, overrides: { color: col, backgroundColor: col, fillBackground: true, transparency: 80, linewidth: 1 } }); if (id != null) { st.ids.push(id); back(id); } };
-      const tc = buy ? "rgba(61,139,255,0.38)" : "rgba(162,89,255,0.38)", sc = buy ? "rgba(61,139,255,0.16)" : "rgba(162,89,255,0.16)";
-      await box(Math.max(tp, e), Math.min(tp, e), tc); // target: the trade's colour
-      await box(Math.max(sl, e), Math.min(sl, e), sc); // stop: the same colour, fainter
-      await keep(st.chart.createMultipointShape([{ time: t1, price: e }, { time: t2, price: xp }], { shape: "trend_line", ...LOCK, overrides: { linecolor: "#9aa0a6", linestyle: 2, linewidth: 1 } }));
+      const s = sigs[q], buy = s.side === "BUY", atr = r.rows[s.i].atr || 0, e = s.entry, sl = buy ? e - 1.5 * atr : e + 1.5 * atr;
+      const xi = q + 1 < sigs.length ? sigs[q + 1].i : n - 1, xp = q + 1 < sigs.length ? sigs[q + 1].entry : bars[n - 1].c;
+      const won = buy ? xp >= e : xp <= e, t1 = sec(s.t), t2 = sec(bars[Math.max(xi, s.i + 1)].t);
+      const own = buy ? "61,139,255" : "162,89,255", other = buy ? "162,89,255" : "61,139,255";
+      const box = async (hi, lo, col) => { if (Math.abs(hi - lo) <= 0) return; const id = await st.chart.createMultipointShape([{ time: t1, price: hi }, { time: t2, price: lo }], { shape: "rectangle", ...LOCK, overrides: { color: col, backgroundColor: col, fillBackground: true, transparency: 80, linewidth: 1 } }); if (id != null) { st.ids.push(id); back(id); } };
+      await box(Math.max(xp, e), Math.min(xp, e), `rgba(${won ? own : other},0.40)`); // the move it made
+      await box(Math.max(sl, e), Math.min(sl, e), `rgba(${other},0.16)`); // the stop
+      await keep(st.chart.createMultipointShape([{ time: t1, price: e }, { time: t2, price: xp }], { shape: "trend_line", ...LOCK, overrides: { linecolor: "#b8bcc4", linestyle: 2, linewidth: 1 } }));
       // the tag: small solid rectangle, BUY under the low, SELL over the high
       await keep(st.chart.createShape({ time: t1, price: buy ? bars[s.i].l - 0.6 * atr : bars[s.i].h + 0.6 * atr }, { shape: "text", text: s.side, ...LOCK, overrides: { color: "#ffffff", bold: true, fontsize: 12, fillBackground: true, backgroundColor: buy ? BL : PU, backgroundTransparency: 0, drawBorder: false } }));
     }

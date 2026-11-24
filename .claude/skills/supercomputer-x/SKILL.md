@@ -63,3 +63,6 @@ for long. Clouds: approximated (4 lines, 3 fills fading), formula not cracked. L
 BUY/SELL tags, TP crosses, target/stop boxes to the trade's exit with a dashed line; no stripes. On tradingview.com no drawings
 (30-drawing limit): Pine there. After fees it does NOT make money alone (2y: 5m/15m lose everywhere; 30m with the 4H trend filter
 roughly flat year 2 except gold). A view, not a trader.
+- Boxes = the reel's recipe (24 Nov): always in the market; a trade runs from its tag to the next opposite tag. Big box = entry to
+  exit price (blue for a winning buy, purple for a winning sell, the other colour if it lost); faint box on the other side = 1.5 ATR
+  stop; dashed line entry -> exit. Colours: blue = buy, purple = sell (clouds, tags, boxes). No TP crosses, no stripes.
