@@ -28,7 +28,7 @@ class X:
 
     # ---------------- the one road every trade takes ----------------
     def enter(s, rule, venue, coin, side, e, stop, tgt, size_factor, checks, market=None, crypto=True):
-        J = lambda ev, **kw: journal(rule, ev, venue=venue, coin=coin, side="long" if side > 0 else "short", **kw)
+        J = lambda ev, **kw: journal(rule, ev, **{"venue": venue, "coin": coin, "side": "long" if side > 0 else "short", **kw})
         st = learn.status_of(rule); paper = st != "live"  # a live rule takes the cursor road; in dry the cursor stops before pressing (real line)
         if venue == "tvpaper": paper = False  # TradingView paper IS paper money: the cursor places it there
         if st not in ("paper", "live"): return J("skip", reason=f"rule status {st}")
@@ -68,7 +68,7 @@ class X:
     def exit(s, rule, kind, px, why):
         o = s.st["open"].get(rule)
         if not o: return
-        J = lambda ev, **kw: journal(rule, ev, venue=o["venue"], coin=o["coin"], **kw)
+        J = lambda ev, **kw: journal(rule, ev, **{"venue": o["venue"], "coin": o["coin"], **kw})
         if o["mode"] == "live" and kind in ("flip", "time"):
             try:
                 with core.Lock(o["venue"]): r = s.v(o["venue"]).close(o["coin"], J)
@@ -88,7 +88,7 @@ class X:
         sd = o["side"]; after = [b for b in bars1m if b[0] >= o["at"] * 1000]
         if not o["filled"]:
             wait = s.S["accounts"].get(o["venue"], {}).get("limit_wait_s", 120)
-            hit = next((b for b in after if (b[3] < o["e"]) if sd > 0 else (b[2] > o["e"])), None)
+            hit = next((b for b in after if ((b[3] < o["e"]) if sd > 0 else (b[2] > o["e"]))), None)
             if hit and hit[0] <= (o["at"] + max(wait, 60)) * 1000: o["filled"] = True; o["fill_t"] = hit[0]; s.save(); journal(rule, "paper_filled", px=o["e"])
             elif core.now_s() - o["at"] > max(wait, 60) + 60: del s.st["open"][rule]; s.save(); return journal(rule, "paper_missed", reason="limit not traded through")
             else: return
@@ -213,7 +213,7 @@ class X:
         for name in s.jobs or s.JOBS:
             try: getattr(s, f"job_{name}")()
             except Exception as e:
-                msg = f"{type(e).__name__}: {e}"; status(name, "ERROR " + msg[:160]); journal("x", "job_error", job=name, error=msg, trace=traceback.format_exc()[-800:])
+                msg = f"{type(e).__name__}: {e}"; status(name, "ERROR " + msg[:160]); journal("x", "job_error", which=name, error=msg, trace=traceback.format_exc()[-800:])
                 for v in ("hyperliquid", "kraken", "tvpaper"):
                     if v in s.V and s.V[v].host and s.V[v].host in msg: s.repair(v, msg)
 

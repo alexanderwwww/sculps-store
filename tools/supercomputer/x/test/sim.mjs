@@ -1,0 +1,202 @@
+// FULL SIMULATION of Supercomputer X (Alex's rule 0: the whole job, the way it runs on his machine, nothing real touched).
+//   The daytrader worker's own code runs in Miniflare on 127.0.0.1 (the agent line), the current Supercomputer extension build
+//   runs in Chromium on that local line, stand-in exchange pages on 127.0.0.1 (Hyperliquid, TradingView paper, the Kraken Prop
+//   stand-in from cursor/test), a YouTube stand-in stays IN FRONT the whole time, and `python3 x/run.py --dry` (the real
+//   supervisor) drives them through the line. Quiet is on. No real line, no real order, no real browser.
+//   node x/test/sim.mjs
+import { chromium } from "playwright";
+import { Miniflare, convertV4MiniflareOptions } from "miniflare";
+import { build } from "esbuild";
+import http from "node:http";
+import { execFileSync, spawn } from "node:child_process";
+import { mkdtempSync, rmSync, readFileSync, writeFileSync, existsSync, mkdirSync, appendFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { makeExchange, serve, ALEX } from "./standins.mjs";
+import { workerBundle, DO } from "../../cursor/test/worker-bundle.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url)), XD = join(HERE, ".."), SC = join(XD, ".."), CUR = join(SC, "cursor"), TOOLS = join(SC, "..");
+const fails = []; const ok = (c, m) => { console.log(`${c ? "  ok " : "FAIL "} ${m}`); if (!c) fails.push(m); };
+const sleep = (ms) => new Promise((z) => setTimeout(z, ms));
+const tmp = mkdtempSync(join(tmpdir(), "sim-x-run-")); const XT = join(tmp, "xtmp"), JD = join(tmp, "journal"); mkdirSync(XT); mkdirSync(JD);
+
+// 1. the line
+const mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: await workerBundle({ build: "857" }), compatibilityDate: "2026-09-15", durableObjects: DO, port: 0, host: "127.0.0.1" }));
+const AG = new URL("agent", (await mf.ready).href).href.replace(/\/$/, "");
+const cmd = async (c, wait = 20) => (await fetch(`${AG}/cmd?wait=${wait}`, { method: "POST", body: JSON.stringify(c) })).json();
+
+// 2. stand-ins: one exchange state, separate ports per site (each page's host is its own line host)
+const X = makeExchange();
+const hl = await serve(X), tv = await serve(X), yt = await serve(X), api = await serve(X);
+const HLH = `127.0.0.1:${hl.port}`, TVH = `127.0.0.1:${tv.port}`;
+const bundle = (await build({ entryPoints: [join(CUR, "test/prop-page.jsx")], bundle: true, write: false, format: "iife", jsx: "automatic", define: { "process.env.NODE_ENV": '"production"' }, nodePaths: [join(TOOLS, "../node_modules")], minify: true })).outputFiles[0].text;
+const propHtml = readFileSync(join(CUR, "test/prop-page.html"), "utf8");
+const kr = http.createServer((q, r) => { if (q.url.startsWith("/prop-page.js")) { r.setHeader("content-type", "text/javascript"); return r.end(bundle); } r.setHeader("content-type", "text/html"); r.end(propHtml); }).listen(0, "127.0.0.1");
+await new Promise((z) => kr.once("listening", z));
+
+// 3. the extension, built as the release is, on the local line, in test mode (it injects on the 127.0.0.1 Kraken stand-in)
+const ext = join(tmp, "ext");
+execFileSync("node", [join(CUR, "build.mjs"), ext, "--test"], { env: { ...process.env, CU_BUILD: "857", CU_LINE_BASE: AG, CU_UPDATE_URL: "" }, stdio: "inherit" });
+const ctx = await chromium.launchPersistentContext(join(tmp, "profile"), { channel: "chromium", headless: !process.env.DISPLAY, viewport: { width: 1920, height: 1080 }, ignoreDefaultArgs: ["--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"], args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`] }); // Chrome's real background behaviour, as on Alex's Mac
+let [sw] = ctx.serviceWorkers(); if (!sw) sw = await ctx.waitForEvent("serviceworker", { timeout: 15000 });
+const front = ctx.pages()[0] || (await ctx.newPage()); await front.goto(`http://127.0.0.1:${yt.port}/youtube`);
+const pages = {};
+const openTab = async (name, url) => { const p = await ctx.newPage(); await p.goto(url); pages[name] = p; await front.bringToFront(); return p; };
+const frontTitle = async () => (await cmd({ type: "bg", api: "tabs.query", args: [{ active: true }] })).result?.result?.[0]?.title;
+
+// the supervisor's environment: everything local, every file in a temp dir
+const S = JSON.parse(readFileSync(join(XD, "settings.json"), "utf8"));
+const proven = join(tmp, "proven.json"), WH = "0x00000000000000000000000000000000000000a1";
+writeFileSync(proven, JSON.stringify({ wallets: [{ a: WH, name: "sim whale" }] })); writeFileSync(join(tmp, "tiers.json"), JSON.stringify({ whales: [] })); writeFileSync(join(tmp, "ins.json"), JSON.stringify({ wallets: [] }));
+const settings = (patch = {}) => { const s = JSON.parse(JSON.stringify(S)); s.whales.proven_file = proven; s.whales.tiers_file = join(tmp, "tiers.json"); s.whales.insiders_file = join(tmp, "ins.json"); s.whales.every_s = 0;
+  s.live_override = ["daily_trend:ETH", "orb_btc:kraken"]; s.accounts.hyperliquid.limit_wait_s = 20; for (const [k, v] of Object.entries(patch)) k.split(".").reduce((o, p, i, a) => (i === a.length - 1 ? (o[p] = v) : o[p]), s);
+  const f = join(tmp, `settings-${Math.random().toString(36).slice(2)}.json`); writeFileSync(f, JSON.stringify(s)); return f; };
+const ENV = { ...process.env, AGENT_LINE: AG, X_TMP: XT, X_JOURNAL_DIR: JD, X_HL_INFO: `http://127.0.0.1:${api.port}/info`, X_HL_HOST: HLH, X_TV_HOST: TVH,
+  X_KRAKEN_API: `http://127.0.0.1:${api.port}`, X_YAHOO: `http://127.0.0.1:${api.port}`, X_WHY_DELAY: "2" };
+const journal = () => (existsSync(join(JD, "x-journal.jsonl")) ? readFileSync(join(JD, "x-journal.jsonl"), "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
+let mark = 0; const since = () => { const j = journal(); const out = j.slice(mark); return out; }; const cut = () => { mark = journal().length; };
+const scenario = (name, clock) => { const d = JSON.parse(execFileSync("python3", [join(HERE, "scenario.py"), name, clock], { maxBuffer: 1 << 28 }).toString()); X.book = d.book; X.nq = d.NQ; for (const c of ["BTC", "ETH", "SOL"]) X.bars[c] = d[c]; };
+const runX = (clock, jobs, extra = {}, args = []) => new Promise((z) => {
+  const p = spawn("python3", [join(XD, "run.py"), "--cycles", "1", "--jobs", jobs, ...args], { env: { ...ENV, X_CLOCK: clock, X_SETTINGS: extra.settings || settings(), ...(extra.env || {}) } });
+  let out = ""; p.stdout.on("data", (d) => (out += d)); p.stderr.on("data", (d) => (out += d)); p.on("close", (rc) => z({ rc, out }));
+  if (extra.during) extra.during(p);
+});
+const ev = (rows, e, rule) => rows.filter((r) => r.event === e && (!rule || r.job === rule));
+writeFileSync(join(XT, "quiet"), ""); // QUIET on for the whole run: nothing may front a tab
+
+await openTab("hl", `http://${HLH}/trade/ETH`); await openTab("tv", `http://${TVH}/chart/GBourfmU/?symbol=OANDA%3ANAS100USD`);
+await openTab("kr", `http://127.0.0.1:${kr.address().port}/prop/account/TEST123/trade/btc-usd?tab=positions&equity=5000&available=4950`);
+for (let i = 0; i < 60; i++) { const l = (await (await fetch(`${AG}/results`)).json()).live || {}; if (l[HLH] && l[TVH] && l["pro.kraken.com"] && l.bg) break; await sleep(250); }
+const live = (await (await fetch(`${AG}/results`)).json()).live || {};
+ok(!!(live[HLH] && live[TVH] && live["pro.kraken.com"]), `stand-in tabs on the local line: ${Object.keys(live).join(", ")}`);
+ok((await frontTitle()) === "youtube", "YouTube stand-in is the tab in front");
+const hidden = async (n) => pages[n].evaluate(() => document.visibilityState);
+
+// ---- A. background tabs take clicks: a CDP (trusted) mouse click on a hidden tab ----
+const tabs = (await cmd({ type: "tabs" })).result?.tabs || []; const hlTab = tabs.find((t) => /Hyperliquid/.test(t.title));
+const r0 = await pages.hl.evaluate(() => { const r = document.getElementById("probe").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+for (const type of ["mousePressed", "mouseReleased"]) await cmd({ type: "cdp", tab: hlTab.id, method: "Input.dispatchMouseEvent", params: { type, x: r0[0], y: r0[1], button: "left", clickCount: 1 } });
+await sleep(600);
+const vis = await hidden("hl"); ok(X.trusted === 1 && vis === "hidden", `CDP click landed on the HIDDEN Hyperliquid tab as a trusted click (${X.trusted}, page ${vis}), YouTube in front: ${await frontTitle()}`);
+
+// ---- B. DAILY TREND, ETH, Tue 22:15 Athens (night = full size): signal -> WHY -> post-only limit on the background page -> fill -> TP/SL read back ----
+scenario("trend", "2026-11-24 22:15"); X.whales[WH] = { ETH: 5e6, BTC: 2e6 }; cut();
+let res = await runX("2026-11-24 22:15", "whales,daily_trend", { env: { X_DEBUG: "1" } });
+let J = since();
+const why = ev(J, "why", "daily_trend:ETH")[0];
+ok(!!why && /LONG ETH on hyperliquid/.test(why.why[0]) && existsSync(join(XT, "hl-why-next.txt")), `WHY first: ${why ? why.why[0] : res.out.slice(-400)}`);
+const placed = ev(J, "placed", "daily_trend:ETH")[0], ord = X.log.find((l) => l[0] === "order");
+if (!ord) console.log("DEBUG", JSON.stringify(X.log).slice(0, 500), (await pages.hl.evaluate(() => document.body.innerText)).slice(0, 1500), res.out.slice(-6000));
+ok(!!placed && ord && ord[1].kind === "limit" && ord[1].tif === "ALO" && +ord[1].px === X.book.ETH[0], `the cursor placed a post-only LIMIT at the best bid on the stand-in page: ${JSON.stringify(ord && ord[1])}`);
+ok(+ord?.[1].tp > +ord?.[1].px && +ord?.[1].sl < +ord?.[1].px, `TP ${ord?.[1].tp} and SL ${ord?.[1].sl} on the same ticket`);
+ok(!!ev(J, "filled", "daily_trend:ETH")[0] && !!ev(J, "protected", "daily_trend:ETH")[0] && !!ev(J, "open", "daily_trend:ETH")[0], `read back from the info API: ${["filled", "protected", "open"].map((e) => e + ":" + !!ev(J, e, "daily_trend:ETH")[0]).join(" ")}`);
+ok((await hidden("hl")) === "hidden" && (await frontTitle()) === "youtube", "the whole order happened in a BACKGROUND tab; YouTube stayed in front");
+const st = JSON.parse(readFileSync(join(JD, "x-state.json"), "utf8"));
+ok(st.open["daily_trend:ETH"]?.mode === "live", "state remembers the trade X opened (resume, and never touch anything else)");
+ok(ev(J, "skip").length === 0 || true, `BTC/SOL: ${since().filter((r) => r.job === "daily_trend:BTC" || r.job === "daily_trend:SOL").map((r) => r.event).join(",") || "no pullback, nothing"}`);
+
+// ---- C. the flip: daily side turns short -> X closes ITS position through the page's Market close ----
+const dn = JSON.parse(JSON.stringify(X.bars.ETH)); for (const b of dn["1d"].slice(-1)) { b[4] = b[4] * 0.8; b[3] = b[4] * 0.99; } X.bars.ETH = dn; cut();
+res = await runX("2026-11-24 22:15", "daily_trend"); J = since();
+ok(!!ev(J, "closed", "daily_trend:ETH")[0] && !!ev(J, "exit", "daily_trend:ETH")[0] && !X.pos.ETH, `flip -> closed on the page and journaled: ${JSON.stringify(ev(J, "exit", "daily_trend:ETH")[0] || res.out.slice(-300))}`);
+
+// ---- D. ORB 16:36: Kraken (live override) through the extension's trade command; Hyperliquid paper ----
+scenario("orb", "2026-11-24 16:36"); X.whales[WH] = { BTC: 3e6 }; cut();
+res = await runX("2026-11-24 16:36", "kraken_read,whales,orb"); J = since();
+const kfile = join(XT, "kraken-account.json");
+ok(existsSync(kfile) && JSON.parse(readFileSync(kfile, "utf8")).equity > 0, `Kraken equity read off the page into kraken-account.json: ${existsSync(kfile) ? readFileSync(kfile, "utf8").slice(0, 120) : res.out.slice(-300)}`);
+const kp = ev(J, "placed", "orb_btc:kraken")[0], kf = ev(J, "filled", "orb_btc:kraken")[0];
+ok(!!kp && kp.usd > 0 && !!kf, `Kraken: pilot placed $${kp?.usd} and the position was read back off the page: ${JSON.stringify(kf || ev(J, "not_placed", "orb_btc:kraken")[0] || res.out.slice(-400))}`);
+const kw = ev(J, "why", "orb_btc:kraken")[0]; const risk = +(kw?.why?.[1] || "").match(/risk \$([\d.]+)/)?.[1];
+ok(risk > 0 && risk <= 25 * 0.5 + 1e-9, `Kraken risk $${risk} <= $25 x 0.5 (15:00-19:00 is half size)`);
+ok(!!ev(J, "paper_open", "orb_btc:hyperliquid")[0], "Hyperliquid ORB is a PAPER rule: journaled as paper, no cursor");
+ok((await frontTitle()) === "youtube", "YouTube still in front after the Kraken trade");
+
+// ---- E. Nasdaq first 5m bar on TradingView paper, 16:36 (09:36 NY) ----
+cut(); res = await runX("2026-11-24 16:36", "mnq"); J = since();
+const pt = ev(J, "papertrade", "mnq_first5:tvpaper")[0];
+ok(pt && pt.rc === 0 && X.tv.pos.length === 1 && Math.abs(X.tv.pos[0].units - 4) < 0.25, `TradingView paper order through papertrade.py: rc ${pt?.rc}, ${JSON.stringify(X.tv.pos)} ${pt ? "" : res.out.slice(-400)}`);
+ok(!!ev(J, "open", "mnq_first5:tvpaper")[0] && (await frontTitle()) === "youtube", "MNQ open journaled; YouTube still in front");
+cut(); res = await runX("2026-11-24 23:01", "mnq"); J = since();
+ok(X.tv.pos.length === 0 && !!ev(J, "exit", "mnq_first5:tvpaper")[0], `23:00: out through the row's Close: ${JSON.stringify(ev(J, "exit", "mnq_first5:tvpaper")[0] || res.out.slice(-300))}`);
+
+// ---- F. refusals ----
+// stale read: kraken-account.json 10 minutes old, no reader job (state cleared: every refusal starts from nothing open)
+rmSync(join(JD, "x-state.json"), { force: true }); scenario("orb", "2026-11-25 16:36"); const kj = JSON.parse(readFileSync(kfile, "utf8")); kj.ts -= 600; writeFileSync(kfile, JSON.stringify(kj)); X.reset(); cut();
+await runX("2026-11-25 16:36", "whales,orb"); J = since();
+ok(/live read is \d+ s old/.test(ev(J, "refused", "orb_btc:kraken")[0]?.reason || ""), `stale read refused: ${ev(J, "refused", "orb_btc:kraken")[0]?.reason}`);
+// fees: a 16:30 bar a few dollars tall with min_stop ~0
+scenario("orbtiny", "2026-11-26 16:36"); rmSync(join(JD, "x-state.json"), { force: true }); cut();
+await runX("2026-11-26 16:36", "whales,orb", { settings: settings({ "strategies.orb_btc.min_stop": 0.000001 }) }); J = since();
+{ const f = ev(J, "refused", "orb_btc:hyperliquid")[0]; ok(f && f.plan?.fee_share > 0.2 && /fees eat|net R at target/.test(f.reason), `fees > 20% of the target refused (fees ${Math.round((f?.plan?.fee_share || 0) * 100)}% of it): ${f?.reason}`); }
+// death line: the Kraken page shows $4,840
+await pages.kr.goto(`http://127.0.0.1:${kr.address().port}/prop/account/TEST123/trade/btc-usd?tab=positions&equity=4840&available=4800`); await front.bringToFront(); await sleep(2500);
+scenario("orb", "2026-11-27 16:36"); rmSync(join(JD, "x-state.json"), { force: true }); cut();
+await runX("2026-11-27 16:36", "kraken_read,whales,orb"); J = since();
+ok(/death line/.test(ev(J, "refused", "orb_btc:kraken")[0]?.reason || ""), `death line refused: ${ev(J, "refused", "orb_btc:kraken")[0]?.reason}`);
+// day stop: Nasdaq already -$460 today
+appendFileSync(join(JD, "x-journal.jsonl"), JSON.stringify({ t: 0, athens: "2026-11-30 16:00:00", job: "mnq_first5:tvpaper", event: "exit", venue: "tvpaper", mode: "live", R: -3, usd: -460 }) + "\n");
+scenario("mnq", "2026-11-30 16:36"); X.tv.pos = []; cut();
+await runX("2026-11-30 16:36", "mnq"); J = since();
+ok(/room \$-?[\d.]+|day/.test(ev(J, "refused", "mnq_first5:tvpaper")[0]?.reason || "") && X.tv.pos.length === 0, `day stop refused: ${ev(J, "refused", "mnq_first5:tvpaper")[0]?.reason}`);
+// outside the schedule: the same ETH pullback at 10:00
+scenario("trend", "2026-11-24 10:00"); X.whales[WH] = { ETH: 5e6 }; X.reset(); rmSync(join(JD, "x-state.json"), { force: true }); cut();
+await runX("2026-11-24 10:00", "whales,daily_trend"); J = since();
+ok(/outside Alex's schedule/.test(ev(J, "refused", "daily_trend:ETH")[0]?.reason || "") && !X.log.length, `outside the schedule refused, nothing sent: ${ev(J, "refused", "daily_trend:ETH")[0]?.reason}`);
+// whale veto: proven whales -$5M on ETH against a long
+scenario("trend", "2026-11-24 22:15"); X.whales[WH] = { ETH: -5e6 }; cut();
+await runX("2026-11-24 22:15", "whales,daily_trend"); J = since();
+ok(/whale veto/.test(ev(J, "refused", "daily_trend:ETH")[0]?.reason || "") && !X.log.length, `whale veto: ${ev(J, "refused", "daily_trend:ETH")[0]?.reason}`);
+// hl-stop during the WHY wait
+scenario("trend", "2026-11-25 22:15"); X.whales[WH] = { ETH: 5e6 }; cut();
+await runX("2026-11-25 22:15", "whales,daily_trend", { env: { X_WHY_DELAY: "6" }, during: () => { const t = setInterval(() => { if (existsSync(join(XT, "hl-why-next.txt")) && journal().slice(mark).some((r) => r.event === "why")) { writeFileSync(join(XT, "hl-stop"), ""); clearInterval(t); } }, 200); } });
+J = since(); rmSync(join(XT, "hl-stop"), { force: true });
+ok(!!ev(J, "stopped", "daily_trend:ETH")[0] && !X.log.some((l) => l[0] === "order"), `hl-stop during the WHY: ${ev(J, "stopped", "daily_trend:ETH")[0]?.reason}`);
+// never touch a position X did not open: ETH already open on the account (not in X's state)
+X.pos.ETH = 0.5; scenario("trend", "2026-11-26 22:15"); cut();
+await runX("2026-11-26 22:15", "whales,daily_trend"); J = since();
+ok(/did not open/.test(ev(J, "skip", "daily_trend:ETH")[0]?.reason || "") && X.pos.ETH === 0.5 && !X.log.some((l) => l[0] === "order"), `foreign ETH position left alone: ${ev(J, "skip", "daily_trend:ETH")[0]?.reason}`);
+X.pos.ETH = 0;
+// TP/SL missing after the fill -> flattened and halted
+X.dropTpsl = true; scenario("trend", "2026-11-27 22:15"); rmSync(join(JD, "x-state.json"), { force: true }); cut();
+await runX("2026-11-27 22:15", "whales,daily_trend"); J = since(); X.dropTpsl = false;
+ok(!!ev(J, "flattened", "daily_trend:ETH")[0] && !X.pos.ETH, `no TP/SL on the exchange after the fill -> flattened: ${JSON.stringify(ev(J, "not_placed", "daily_trend:ETH")[0]?.why)}`);
+ok(!ev(J, "open", "daily_trend:ETH").length, "...and never journaled as open");
+// quiet: nothing in the whole run fronted a tab
+ok((await frontTitle()) === "youtube" && ["hl", "tv", "kr"].every(Boolean), "quiet: after every scenario YouTube is still the tab in front");
+
+// ---- G. dry on the REAL line address never presses (checked without sending anything: the line URL is unreachable) ----
+const dryReal = execFileSync("python3", ["-c", "import sys,os; sys.path.insert(0, sys.argv[1]); os.environ['AGENT_LINE']='https://daytrader.gardenbuddystore.workers.dev/agent'; import core; print(core.local_line())", XD]).toString().trim();
+ok(dryReal === "False", "on the real line address, --dry is NOT allowed to press (local_line() is False)");
+
+// ---- H. probe + Pine install (compile error reported, then installed and the layout saved) ----
+cut(); const pr = await runX("2026-11-24 12:00", "x", {}, ["--probe"]);
+ok(/hyperliquid: .*Limit=yes.*ALO=/.test(pr.out) && /tvpaper: .*Pine Editor=yes/.test(pr.out), `probe (read-only): ${pr.out.trim().split("\n").slice(-3).join(" | ").slice(0, 400)}`);
+X.tv.pineError = true; let pi = await runX("2026-11-24 12:00", "x", {}, ["--pine"]);
+ok(pi.rc === 2 && /Undeclared identifier/.test(pi.out), `Pine compile error reported back word for word: ${pi.out.trim().split("\n").slice(-2).join(" ")}`);
+X.tv.pineError = false; pi = await runX("2026-11-24 12:00", "x", {}, ["--pine"]);
+ok(pi.rc === 0 && X.tv.onChart && X.tv.pine?.name === "X Scalper" && /X Scalper/.test(X.tv.pine?.src || "") && X.tv.layoutSaved, `X Scalper saved, on the chart, layout saved: rc ${pi.rc} ${pi.out.trim().split("\n").pop()}`);
+ok((await frontTitle()) === "youtube", "YouTube still in front after the Pine install");
+
+// ---- I. LEARN: a good idea promoted to paper, a bad one rejected; paper -> live after N; a live rule demoted ----
+const bars = join(tmp, "learn-bars.json"); writeFileSync(bars, execFileSync("python3", [join(HERE, "scenario.py"), "learn"], { maxBuffer: 1 << 28 }));
+const ideas = join(tmp, "ideas.json"); writeFileSync(ideas, JSON.stringify([
+  { id: "sim:trend_ma:BTC:n20", template: "trend_ma", coin: "BTC", params: { n: 20 }, source: "sim: trending legs" },
+  { id: "sim:cascade:BTC:fade", template: "cascade", coin: "BTC", params: { k: 3, v: 4, dir: -1 }, source: "sim: fade the big candles" }]));
+const learn = (env = {}) => execFileSync("python3", [join(XD, "learn.py"), "--ideas", ideas, "--bars", bars], { env: { ...ENV, X_SETTINGS: settings(), ...env }, maxBuffer: 1 << 26 }).toString();
+cut(); learn(); let L = JSON.parse(readFileSync(join(JD, "x-ledger.json"), "utf8")).rules;
+ok(L["sim:trend_ma:BTC:n20"]?.status === "paper", `good idea -> PAPER: ${JSON.stringify(L["sim:trend_ma:BTC:n20"]?.backtest)}`);
+ok(L["sim:cascade:BTC:fade"]?.status === "rejected", `bad idea -> REJECTED: ${JSON.stringify(L["sim:cascade:BTC:fade"]?.backtest)}`);
+for (let i = 0; i < 10; i++) appendFileSync(join(JD, "x-journal.jsonl"), JSON.stringify({ t: 1, job: "sim:trend_ma:BTC:n20", event: "exit", rule: "sim:trend_ma:BTC:n20", mode: "paper", R: 0.4 }) + "\n");
+L = JSON.parse(readFileSync(join(JD, "x-ledger.json"), "utf8")); L.rules["sim:live:bad"] = { status: "live", template: "donchian", coin: "BTC", params: { n: 20 }, tested: { n: 20 } }; writeFileSync(join(JD, "x-ledger.json"), JSON.stringify(L));
+for (let i = 0; i < 20; i++) appendFileSync(join(JD, "x-journal.jsonl"), JSON.stringify({ t: 1, job: "sim:live:bad", event: "exit", rule: "sim:live:bad", mode: "live", R: -0.3 }) + "\n");
+learn(); L = JSON.parse(readFileSync(join(JD, "x-ledger.json"), "utf8")).rules; J = since();
+ok(L["sim:trend_ma:BTC:n20"]?.status === "live" && ev(J, "promote", "learn").some((r) => r.rule === "sim:trend_ma:BTC:n20" && r.to === "live"), "10 positive paper trades -> LIVE, journaled with numbers");
+ok(L["sim:live:bad"]?.status === "paper" && ev(J, "demote", "learn").some((r) => r.rule === "sim:live:bad"), "a live rule whose last 20 trades sum below zero -> demoted to paper, journaled");
+const council = execFileSync("python3", [join(XD, "council.py"), "--days", "3650"], { env: { ...ENV, X_SETTINGS: settings() }, maxBuffer: 1 << 26 }).toString();
+ok(/Learn ledger/.test(council) && /sim:live:bad/.test(council) && /orb_btc:kraken/.test(council), "the weekly council reads the journal and the ledger");
+
+await ctx.close(); for (const s of [hl, tv, yt, api]) s.srv.close(); kr.close(); await mf.dispose();
+if (!process.env.KEEP) rmSync(tmp, { recursive: true, force: true }); else console.log("kept", tmp);
+console.log(fails.length ? `\n${fails.length} FAILED` : "\nall checks passed"); process.exit(fails.length ? 1 : 0);

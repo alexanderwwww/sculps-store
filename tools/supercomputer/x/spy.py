@@ -33,7 +33,7 @@ class Spy:
         try: d = json.load(open(s.path)); s.last = d["last"]; s.net = d["net"]; s.at = d["at"]
         except Exception: pass
     def tick(s, force=False):
-        if not force and core.now_s() - s.at < s.S["whales"]["every_s"]: return None
+        if not force and 0 <= core.now_s() - s.at < s.S["whales"]["every_s"]: return None
         proven = wallets(s.S); ins = insiders(s.S); net = {}; alerts = 0; read_ok = 0
         for a, meta in {**proven, **ins}.items():
             try: pos = read(a); read_ok += 1
@@ -52,7 +52,7 @@ class Spy:
         return core.status("whales", f"{read_ok} wallets, BTC net {net.get('BTC', 0) / 1e6:+.1f}M, {alerts} alerts")
     def veto(s, coin, side):
         """(ok, why). Fails closed: no fresh read = no trade."""
-        if s.net is None or core.now_s() - s.at > 3 * s.S["whales"]["every_s"] + 60: return False, "whale read missing or stale (fails closed)"
+        if s.net is None or abs(core.now_s() - s.at) > 3 * s.S["whales"]["every_s"] + 60: return False, "whale read missing or stale (fails closed)"
         v = s.net.get(coin, 0); lim = s.S["whales"]["veto_usd"]
         if (side > 0 and v <= -lim) or (side < 0 and v >= lim): return False, f"proven whales are {v / 1e6:+.1f}M on {coin}, against the trade"
         return True, f"proven whales {v / 1e6:+.1f}M on {coin}"

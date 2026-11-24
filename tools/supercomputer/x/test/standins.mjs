@@ -57,7 +57,7 @@ body{margin:0;background:#0f1a1f;color:#eee;font:14px sans-serif;width:1920px;he
 <div id=pbox class=hide><div>Price (USDC) <input type=text id=px></div><div>TIF <span class=t id=tif>GTC</span><div id=tifm class=hide><span class=t>GTC</span> <span class=t>IOC</span> <span class=t>ALO</span></div></div></div>
 <div><div>Size <input type=text id=sz></div></div>
 <label><input type=checkbox id=tpsl> <span>Take Profit / Stop Loss</span></label>
-<div id=tpbox class=hide><label for=tp>TP Price</label> <input type=text id=tp><label for=sl>SL Price</label> <input type=text id=sl></div>
+<div id=tpbox class=hide><div><label for=tp>TP Price</label> <input type=text id=tp></div><div><label for=sl>SL Price</label> <input type=text id=sl></div></div>
 <button id=place>Place Order</button><div id=msg></div><div>Current Position <span id=cur>0</span> ${coin}</div><button id=probe>probe</button></div>
 <div id=bottom><span class=t id=tpos>Positions</span> <span class=t id=tord>Open Orders</span>
 <table id=postab><tbody id=pos></tbody></table><table id=ordtab class=hide><tbody id=ord></tbody></table></div>
@@ -108,7 +108,7 @@ $('go').onclick=async()=>{await fetch('/tv/order',{method:'POST',body:JSON.strin
 $('tp_tab').onclick=()=>{$('pine').classList.add('hide');rows()};$('pe_tab').onclick=()=>$('pine').classList.remove('hide');
 $('save').onclick=()=>{const d=document.createElement('div');d.setAttribute('role','dialog');d.innerHTML='<div>Save script</div><div>Script name</div><input id=nm><button>Save</button>';document.body.appendChild(d);
  d.querySelector('button').onclick=async()=>{await fetch('/tv/pine',{method:'POST',body:JSON.stringify({name:d.querySelector('input').value,src:$('code').value})});d.remove()}};
-$('add').onclick=async()=>{const r=await (await fetch('/tv/add',{method:'POST'})).json();if(r.error){$('con').innerHTML='<div>'+r.error+'</div>'}else{$('legend').textContent+=' · X Scalper'}};
+$('add').onclick=async()=>{const r=await (await fetch('/tv/add',{method:'POST'})).json();if(r.error){$('con').innerHTML='<div>'+r.error+'</div>'}else{$('con').innerHTML='';$('legend').textContent+=' · X Scalper'}};
 document.addEventListener('keydown',(e)=>{if(e.ctrlKey&&e.key==='s'){e.preventDefault();fetch('/tv/layout',{method:'POST'})}});
 async function rows(){const s=await (await fetch('/tv/state')).json();$('rows').innerHTML=s.pos.map(p=>'<tr><td>OANDA:NAS100USD</td><td>'+(p.side==='long'?'Long':'Short')+'</td><td>'+p.units+'</td><td>'+p.px.toLocaleString('en-US',{minimumFractionDigits:2})+'</td><td>'+p.tp+'</td><td>'+p.sl+'</td><td><button>Close</button></td></tr>').join('');
  for(const b of $('rows').querySelectorAll('button'))b.onclick=async()=>{await fetch('/tv/close',{method:'POST'});rows()};$('legend').textContent='NAS100USD · 5 · OANDA'+(s.onChart?' · X Scalper':'')}

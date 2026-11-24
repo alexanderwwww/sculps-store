@@ -25,7 +25,10 @@ class HLPage:
     def __init__(s, host=None, out=print):
         s.host = host or os.environ.get("X_HL_HOST") or "app.hyperliquid.xyz"; s.out = out
     def cmd(s, c, wait=20): return core.line({"host": s.host, **c}, wait)
-    def do(s, c, what, wait=20): return core.must(s.cmd(c, wait), what)
+    def do(s, c, what, wait=20):
+        r = s.cmd(c, wait)
+        if os.environ.get("X_DEBUG"): print("HL", what, json.dumps(c)[:160], "->", json.dumps({k: v for k, v in r.items() if k not in ("controls", "jpeg")})[:300], file=sys.stderr, flush=True)
+        return core.must(r, what)
     def body(s): return s.do({"type": "read", "selector": "body", "max": 12000}, "read the page").get("text", "")
     def js(s, code, what): return s.do({"type": "eval", "js": code}, what).get("value")
     def goto(s, coin):
