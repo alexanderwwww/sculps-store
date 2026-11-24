@@ -36,6 +36,7 @@ tick(); setInterval(tick,1000); load(); setInterval(load,5000);
 import { tick, fresh, todayBars, WATCH, RULES } from "./engine.mjs";
 import PAGE from "./page.html";
 import FIVEPAGE from "./five.html";
+import PAD from "./pad.html"; // Alex's phone controller (24 Nov 2026)
 import { fiveTick, freshFive } from "./five.mjs";
 import { kalshiTick, freshK } from "./kalshi.mjs";
 import { polyTick, freshP } from "./poly.mjs";
@@ -350,6 +351,7 @@ export default {
     const u = new URL(req.url);
     if (u.pathname === "/") return new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8" } });
     if (u.pathname === "/api/state") { const s = await load(env); s.hasGrok = !!(await env.KV.get("xai_key")); s.rules = RULES; s.watch = WATCH; return json(s); }
+    if (u.pathname === "/pad") return new Response(PAD, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     if (u.pathname === "/five") return new Response(FIVEPAGE, { headers: { "content-type": "text/html; charset=utf-8" } });
     if (u.pathname === "/api/five") return json((await env.KV.get("five3","json"))||{});
     if (u.pathname.startsWith("/agent/")) return agentRoute(req, env0.LINE);
