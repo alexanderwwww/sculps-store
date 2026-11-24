@@ -1,0 +1,114 @@
+{
+ "_what": "Supercomputer X: Alex's ONE settings file. Every limit, size, window and switch lives here; edit here, never in code. Facts about a venue (balance, fees, tick, size decimals, leverage cap) are NOT here: they are read live before every trade.",
+ "all": {
+  "max_read_age_s": 120,
+  "min_net_r_at_target": 0.5,
+  "max_fee_share_of_target": 0.20,
+  "taker_slippage": 0.0002,
+  "why_delay_s": 60,
+  "_why_delay_s": "the WHY shows on the TV (sc-why) and in /tmp/hl-why-next.txt this many seconds before the order; touch /tmp/hl-stop to cancel"
+ },
+ "accounts": {
+  "hyperliquid": {
+   "address": "0x654A6C36ac8f61057b8bC0f8cf1508210F9F259a",
+   "host": "app.hyperliquid.xyz",
+   "risk_pct_per_stop": 0.015,
+   "max_leverage": 3,
+   "max_notional_x_equity": 3.0,
+   "limit_wait_s": 90,
+   "limit_away": 0.001,
+   "limit_reposts": 3,
+   "_limits": "council 24 Nov: 1.5% risk per stop, max 3x. Entries are maker post-only LIMIT orders through the cursor; cancelled after limit_wait_s or when price runs limit_away from the order; never chased with a market order."
+  },
+  "kraken": {
+   "host": "pro.kraken.com",
+   "max_risk_per_trade_usd": 25,
+   "death_line_usd": 4850,
+   "risk_pct_per_stop": 0.05,
+   "max_leverage": 5,
+   "max_notional_x_equity": 3.0,
+   "account_file": "kraken-account.json",
+   "_limits": "council 24 Nov: $25 per trade max (room/5), never below the $4,850 death line. account_file is written every 20 s by X's own reader from the pro.kraken.com page (in X's tmp dir)."
+  },
+  "tvpaper": {
+   "host": "www.tradingview.com",
+   "symbol": "OANDA:NAS100USD",
+   "units_per_contract": 2,
+   "point_value": 2.0,
+   "tick": 0.25,
+   "commission_rt_per_contract": 1.90,
+   "max_risk_per_trade_usd": 150,
+   "max_contracts": 2,
+   "day_stop_loss_usd": -450,
+   "day_stop_profit_usd": 900,
+   "slip_ticks_on_stop": 1,
+   "_limits": "Nasdaq on TradingView PAPER, sized exactly as the funded MNQ account would be: $150/trade, day stop -$450 / +$900. 1 MNQ = $2/pt = 2 units of NAS100USD."
+  },
+  "fundednext": {
+   "max_risk_per_trade_usd": 150,
+   "max_contracts": 2,
+   "day_stop_loss_usd": -450,
+   "day_stop_profit_usd": 900,
+   "slip_ticks_on_stop": 1,
+   "account_file": "/tmp/fundednext-account.json",
+   "_status": "NOT CONNECTED. The reader refuses every trade until FundedNext is connected; Nasdaq runs on tvpaper meanwhile."
+  }
+ },
+ "schedule": {
+  "_what": "Athens time, Mon-Fri: [start, end, name, size factor]. Council 24 Nov: the night beats the day, so the night is full size and the day half. The GTA banner reads this.",
+  "CRYPTO": [["22:00", "01:00", "CRYPTO NIGHT", 1.0], ["15:00", "19:00", "CRYPTO DAY", 0.5]],
+  "NASDAQ": [["16:30", "18:30", "NASDAQ TIME", 1.0]]
+ },
+ "strategies": {
+  "daily_trend": {
+   "on": true,
+   "venue": "hyperliquid",
+   "coins": ["BTC", "ETH", "SOL"],
+   "ma_days": 20,
+   "atr_days": 14,
+   "stop_atr": 2.0,
+   "target_r": 3.0,
+   "ema15": 20,
+   "_what": "THE CORE. Side = daily close vs its 20-day average, flip on the cross, held for days. Entry: a 15m bar dips to the 15m EMA20 and closes back on the trend side, inside the schedule; maker limit at that close. Stop 2 x daily ATR, target 3R, both on the order. A flip closes the old side."
+  },
+  "orb_btc": {
+   "on": true,
+   "venues": ["hyperliquid", "kraken"],
+   "coin": "BTC",
+   "tgt_r": 10.0,
+   "min_stop": 0.0025,
+   "flat_at": "18:30",
+   "_what": "16:30 Athens opening range: the first 5m candle sets the side (green long, red short), stop at its other end, 10R or out at 18:30, only with the 1h AND 4h trend."
+  },
+  "mnq_first5": {
+   "on": true,
+   "venue": "tvpaper",
+   "min_stop_pts": 20,
+   "max_stop_pts": 40,
+   "tgt_r": 10.0,
+   "flat_at": "23:00",
+   "_what": "Nasdaq first 5m bar after the 16:30 open: its colour is the side, stop at its other end widened to 20 pts, skipped above 40 pts (does not fit $150), 10R or out at 23:00."
+  }
+ },
+ "retired": {
+  "tvevery": "every-candle scalping: -1.21R on 11 graded signals (council). Never live.",
+  "bnr_15m": "15m break + retest: 655 trades over 2 years, -0.165R (council). Never live."
+ },
+ "whales": {
+  "veto_usd": 1000000,
+  "proven_file": ".claude/skills/btc-whales/proven.json",
+  "tiers_file": ".claude/skills/btc-whales/tiers.json",
+  "insiders_file": "tools/supercomputer/x/insiders.json",
+  "every_s": 300,
+  "alert_min_usd": 250000
+ },
+ "learn": {
+  "every_h": 24,
+  "paper_trades_to_live": 10,
+  "demote_last_n": 20,
+  "min_backtest_trades": 30,
+  "_what": "A rule goes to PAPER only if both halves of 2 years are positive after fees and funding; to LIVE only after paper_trades_to_live paper trades with a positive total; a live rule is demoted when its last demote_last_n trades sum below zero."
+ },
+ "live_override": [],
+ "_live_override": "rule names Alex switches live by hand, skipping the paper count, e.g. [\"daily_trend:ETH\"]. Journaled."
+}

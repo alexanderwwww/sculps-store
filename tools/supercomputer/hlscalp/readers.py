@@ -4,9 +4,20 @@
 #   python3 readers.py hyperliquid BTC | kraken PF_ETHUSD | fundednext MNQ
 import json, os, sys, time, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
-SETTINGS = os.path.join(HERE, "settings.json")
+# Alex's ONE settings file is tools/supercomputer/x/settings.json (X_SETTINGS overrides it in tests). calc and the readers see it
+# flattened: {"all", "hyperliquid", "kraken", "tvpaper", "fundednext", "backtest_only"}.
+SETTINGS = os.path.join(HERE, "..", "x", "settings.json")
+BACKTEST_ONLY = {"_why": "History has no live account behind it. These stand in ONLY inside backtest.py; calc refuses a live trade without a fresh read.",
+                 "kraken_equity": 4985, "fundednext_commission_rt_per_contract": 1.90, "fundednext_point_value": 2.0, "fundednext_tick": 0.25,
+                 "fundednext_balance": 50000}
 
-def settings(path=SETTINGS): return json.load(open(path))
+def settings(path=None):
+    raw = json.load(open(path or os.environ.get("X_SETTINGS") or SETTINGS))
+    if "accounts" not in raw: return raw  # already flat (old-style file)
+    out = {k: v for k, v in raw["accounts"].items()}; out["all"] = raw["all"]; out["backtest_only"] = raw.get("backtest_only", BACKTEST_ONLY)
+    k = out.get("kraken", {}); f = k.get("account_file")
+    if f and not os.path.isabs(f): k["account_file"] = os.path.join(os.environ.get("X_TMP", "/tmp"), f)
+    return out
 
 def _post(url, body):
     r = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"content-type": "application/json"})
@@ -23,7 +34,7 @@ class ReadError(Exception): pass
 class HyperliquidReader:
     """clearinghouseState + spotClearinghouseState (equity, margin), meta (szDecimals, maxLeverage), userFees (the account's own tier)."""
     venue = "hyperliquid"
-    def __init__(s, address, info=None): s.addr = address; s.info = info or (lambda b: _post("https://api.hyperliquid.xyz/info", b)); s._meta = None
+    def __init__(s, address, info=None): s.addr = address; s.info = info or (lambda b: _post(os.environ.get("X_HL_INFO", "https://api.hyperliquid.xyz/info"), b)); s._meta = None
     def market(s, coin):
         if s._meta is None or time.time() - s._meta[0] > 3600: s._meta = (time.time(), {u["name"]: u for u in s.info({"type": "meta"})["universe"]})
         u = s._meta[1].get(coin)
@@ -49,9 +60,10 @@ class KrakenReader:
     def __init__(s, account_file=None, equity_fn=None, get=_get):
         s.get = get; s.file = account_file or settings()["kraken"]["account_file"]; s.equity_fn = equity_fn
     def market(s, sym):
-        ins = {i["symbol"]: i for i in s.get("https://futures.kraken.com/derivatives/api/v3/instruments")["instruments"]}.get(sym)
+        base = os.environ.get("X_KRAKEN_API", "https://futures.kraken.com")
+        ins = {i["symbol"]: i for i in s.get(base + "/derivatives/api/v3/instruments")["instruments"]}.get(sym)
         if not ins or not ins.get("tradeable", True): raise ReadError(f"{sym} not tradeable on Kraken Futures")
-        fs = {f["uid"]: f for f in s.get("https://futures.kraken.com/derivatives/api/v3/feeschedules")["feeSchedules"]}[ins["feeScheduleUid"]]
+        fs = {f["uid"]: f for f in s.get(base + "/derivatives/api/v3/feeschedules")["feeSchedules"]}[ins["feeScheduleUid"]]
         t0 = sorted(fs["tiers"], key=lambda t: t["usdVolume"])[0]
         return dict(sz_decimals=int(ins["contractValueTradePrecision"]), tick=float(ins["tickSize"]), contract_size=float(ins["contractSize"]),
                     venue_max_lev=1 / float(ins["marginLevels"][0]["initialMargin"]), maker=t0["makerFee"] / 100, taker=t0["takerFee"] / 100,
@@ -81,7 +93,7 @@ class FundedReader:
 def reader(venue, **kw):
     if venue == "hyperliquid":
         sys.path.insert(0, HERE); import keys
-        return HyperliquidReader(kw.get("address") or keys.MAIN)
+        return HyperliquidReader(kw.get("address") or settings()["hyperliquid"].get("address") or keys.MAIN)
     if venue == "kraken": return KrakenReader(**kw)
     if venue == "fundednext": return FundedReader(**kw)
     raise ValueError(venue)

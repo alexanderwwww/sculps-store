@@ -41,6 +41,11 @@ import { fiveTick, freshFive } from "./five.mjs";
 import { kalshiTick, freshK } from "./kalshi.mjs";
 import { polyTick, freshP } from "./poly.mjs";
 import { agentRoute } from "./line.mjs";
+import { xRoute } from "./x.mjs"; // Supercomputer X: the served page agent and the extension's own updates (build 857)
+import { windows as schedWindows, hms as schedHms } from "../../supercomputer/cursor/src/lib/sched.js";
+import SCHED_JSON from "../../supercomputer/schedule.json";
+// the phone page gets the trading windows and the same countdown code as the extension's popup (one source)
+const PAD_PAGE = PAD.replace("/*SCX_SCHED*/", `const SCHED = ${JSON.stringify(SCHED_JSON)}; const windows = ${schedWindows.toString()}; const hms = ${schedHms.toString()};`);
 import { topAccounts, positionsOf, flowsBetween, aggregate, BATCH, houseAction, houseEvents } from "./big.mjs";
 
 const COINS = { BTC: "BTC-USD", ETH: "ETH-USD", SOL: "SOL-USD" };
@@ -351,7 +356,8 @@ export default {
     const u = new URL(req.url);
     if (u.pathname === "/") return new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8" } });
     if (u.pathname === "/api/state") { const s = await load(env); s.hasGrok = !!(await env.KV.get("xai_key")); s.rules = RULES; s.watch = WATCH; return json(s); }
-    if (u.pathname === "/pad") return new Response(PAD, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+    if (u.pathname.startsWith("/x/")) { const x = xRoute(u, env); if (x) return x; }
+    if (u.pathname === "/pad") return new Response(PAD_PAGE, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     if (u.pathname === "/five") return new Response(FIVEPAGE, { headers: { "content-type": "text/html; charset=utf-8" } });
     if (u.pathname === "/api/five") return json((await env.KV.get("five3","json"))||{});
     if (u.pathname.startsWith("/agent/")) return agentRoute(req, env0.LINE);

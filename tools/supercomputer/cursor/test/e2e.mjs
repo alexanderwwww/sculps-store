@@ -55,7 +55,7 @@ const decision = async (over = {}) => {
 };
 
 // ---- 0. off at start, widget as designed ----
-ok(/Autopilot/.test(await W(".bar")) && /Net profit \+\$0\.00/.test(await W(".bar")) && /esc ?stops/.test(await W(".bar")), `widget bar: "${await W(".bar")}"`);
+ok(/Supercomputer X/.test(await W(".bar")) && /Net profit \+\$0\.00/.test(await W(".bar")) && /esc ?stops/.test(await W(".bar")), `widget bar: "${await W(".bar")}"`);
 ok(/stopped/.test(await Wc(".bar")), "starts STOPPED: nothing moves until he switches it on");
 let d0 = await decision(); await send("decision", d0); await K.waitForTimeout(1500);
 ok((await fake(() => window.__fake.orders.length)) === 0 && (await fake(() => window.__fake.state().type)) === "limit", "a decision while stopped is ignored: the form is untouched");

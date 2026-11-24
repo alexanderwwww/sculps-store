@@ -9,7 +9,8 @@ import readers
 
 NEED = {"hyperliquid": ("equity", "maker", "taker", "sz_decimals", "venue_max_lev", "min_notional", "ts"),
         "kraken": ("equity", "maker", "taker", "sz_decimals", "venue_max_lev", "contract_size", "ts"),
-        "fundednext": ("equity", "day_pnl", "drawdown_left", "point_value", "tick", "commission_rt", "ts")}
+        "fundednext": ("equity", "day_pnl", "drawdown_left", "point_value", "tick", "commission_rt", "ts"),
+        "tvpaper": ("equity", "day_pnl", "drawdown_left", "point_value", "tick", "commission_rt", "ts")}  # TradingView paper, sized as the funded MNQ
 
 def _refuse(out, why): return dict(out, ok=False, reason=why)
 
@@ -29,6 +30,7 @@ def plan(venue, side, entry, stop, target, snap, S=None, size_factor=1.0, entry_
         ftp = snap["maker"] if tp_maker else snap["taker"] + slip
         fsl = snap["taker"] + slip
         risk_cap = V["risk_pct_per_stop"] * eq * size_factor
+        if V.get("max_risk_per_trade_usd"): risk_cap = min(risk_cap, V["max_risk_per_trade_usd"] * size_factor)  # Kraken: $25 a trade (council)
         if venue == "kraken":
             room = eq - V["death_line_usd"]
             if room <= 0: return _refuse(out, f"equity ${eq:.2f} is at or under the death line ${V['death_line_usd']}")

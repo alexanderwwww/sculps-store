@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Supercomputer X</title>
+<style>
+/* Supercomputer X look, shared with the phone controller (/pad): black glass, one green, system type */
+:root{--bg:#07080d;--panel:#11131c;--line:#232738;--ink:#eef0ff;--dim:#8a90a8;--green:#2ee07a;--red:#ff4d5e;--gold:#ffd23f}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:600 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
+body{width:320px;padding:14px;display:flex;flex-direction:column;gap:10px}
+header{display:flex;align-items:center;gap:9px}
+header img{width:24px;height:24px;border-radius:6px}
+header b{font-size:15px;letter-spacing:.01em;flex:1}
+.pill{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px 12px;display:flex;flex-direction:column;gap:7px}
+.k{font-size:10px;letter-spacing:.14em;color:var(--green);font-weight:700}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.row span{color:var(--dim)}
+.big{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.t{font-variant-numeric:tabular-nums;font-weight:800}
+.up{color:var(--green)}.dn{color:var(--red)}.soon{color:var(--gold)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:6px;box-shadow:0 0 8px currentColor;color:var(--red)}
+.dot.on{background:var(--green);color:var(--green)}
+.sw{appearance:none;width:34px;height:20px;border-radius:999px;background:#2a2e40;position:relative;cursor:pointer;margin:0;transition:background .2s}
+.sw::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw:checked{background:var(--green)}.sw:checked::after{transform:translateX(14px)}
+a.btn{display:block;text-align:center;text-decoration:none;color:#07080d;background:var(--green);border-radius:12px;padding:10px;font-weight:800}
+.fine{font-size:11px;color:var(--dim)}
+</style></head><body>
+<header><img src="icon-48.png" alt=""><b>Supercomputer X</b><span class="pill" id="build">build</span></header>
+<div class="card" id="trade"><div class="k">TRADING</div><div id="win"></div><div id="pnl"></div></div>
+<div class="card"><div class="row"><span><i class="dot" id="lineDot"></i>Line to Claude</span><b id="lineTxt">…</b></div>
+<div class="row"><span>Quiet (never changes your tab)</span><input type="checkbox" class="sw" id="quiet"></div>
+<div class="row"><span>Auto-update</span><b id="upd">…</b></div>
+<div class="row"><span>Page agent</span><b id="agent">…</b></div></div>
+<a class="btn" id="pad" href="#" target="_blank" rel="noopener">Phone controller</a>
+<div class="fine" id="fine"></div>
+<script src="popup.js"></script>
+</body></html>

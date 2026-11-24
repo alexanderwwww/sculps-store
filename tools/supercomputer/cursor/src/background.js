@@ -8,6 +8,8 @@ import { CONFIG } from "./config.js";
 import { envelope, validate, newLedger, applyExt } from "../../../amethystus/src/contract.js";
 import { createBridge } from "./bg/bridge.js";
 import { startLine } from "./page/line.js";
+import { createAgents } from "./bg/agents.js";
+import { createUpdater } from "./bg/updater.js";
 
 const offices = new Set(); const krakens = new Set();
 let S = { state: "STOPPED", ledger: newLedger(), navigatedFor: null, navDecision: null, pending: null, open: null, update: null };
@@ -84,13 +86,16 @@ async function checkUpdate() {
   if (!CONFIG.updateUrl) return;
   try {
     const v = await (await fetch(`${CONFIG.updateUrl}?t=${Date.now()}`, { cache: "no-store" })).json();
-    const ready = v && v.build != null && String(v.build) !== String(CONFIG.build);
+    // with the auto-update helper installed the core installs it by itself (src/bg/updater.js): no "Update ready" button
+    const ready = v && v.build != null && String(v.build) !== String(CONFIG.build) && !U.status().helper;
     S.update = { ready, build: String(v.build), zip: v.zip ? new URL(v.zip, CONFIG.updateUrl).href : null };
     toKrakens({ t: "update", update: S.update });
   } catch {}
 }
 chrome.alarms.create("update", { periodInMinutes: 360 });
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === "update") checkUpdate(); });
+chrome.alarms.create("autoupdate", { periodInMinutes: CONFIG.test ? 0.5 : 5 });
+chrome.alarms.onAlarm.addListener((a) => { if (a.name === "autoupdate") U.check(); if (a.name === "line" || a.name === "autoupdate") AG.check(); });
 chrome.runtime.onStartup.addListener(checkUpdate); chrome.runtime.onInstalled.addListener(checkUpdate);
 
 // Hotkeys must be pressed from the page's own side: an event made in the extension's world reaches the page with keyCode 0,
@@ -137,7 +142,43 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
 // THE BACKGROUND ON THE LINE (host "bg"): tabs, reload, close, open, activate, look, cdp, eval, any chrome.* call, and page
 // commands relayed to a tab by id or host. It answers when a page is frozen. The 25 s ping keeps the service worker awake;
 // the alarm brings it back if Chrome stops it anyway.
-startLine({ host: "bg", build: CONFIG.build, run: (c) => B.run(c), ...(CONFIG.lineBase ? { base: CONFIG.lineBase } : {}) });
+// build 857: the line also answers `agent` {check} (the served page agent) and `update` {rollback | helper} (the core's
+// own update), and ping says the agent version and the last update
+const busy = () => !!S.pending;
+const AG = createAgents({ chrome, cdp: (id, m, p) => B.cdp(id, m, p), base: `${CONFIG.site}/x`, quiet: () => B.quiet, busy });
+const U = createUpdater({ chrome, config: CONFIG, busy });
+const runLine = async (c) => {
+  if (c.type === "agent") return AG.cmd(c);
+  if (c.type === "update") return U.cmd(c);
+  const r = await B.run(c);
+  return c.type === "ping" ? { ...r, name: "Supercomputer X", agent: AG.status().v, update: U.status() } : r;
+};
+const LINE = startLine({ host: "bg", build: CONFIG.build, run: runLine, ...(CONFIG.lineBase ? { base: CONFIG.lineBase } : {}) });
+chrome.tabs.onUpdated.addListener((id, info, tab) => AG.onUpdated(id, info, tab));
+chrome.tabs.onRemoved.addListener((id) => AG.forget(id));
+// start: the page agent, the update check, and after an update the trading tabs reload in the background (never the tab
+// in front: the old build's scripts there keep running until it reloads by itself)
+(async () => {
+  await B.ready; await ready;
+  const upd = await U.started();
+  await AG.check(true);
+  if (upd && upd.ok && Date.now() - upd.at < 10 * 60e3) {
+    const trading = AG.status().matches.length ? AG.status().matches : ["pro.kraken.com", "www.tradingview.com", "app.hyperliquid.xyz"];
+    for (const t of await chrome.tabs.query({})) { let h = ""; try { h = new URL(t.url).hostname; } catch {}
+      if (!t.active && trading.includes(h)) chrome.tabs.reload(t.id).catch(() => {}); }
+  }
+  U.helper().then(() => U.check());
+})();
+// the toolbar popup: build, line, quiet, the page agent, the update helper and the autopilot's money
+chrome.runtime.onMessage.addListener((m, sender, reply) => {
+  if (!m || (m.t !== "status" && m.t !== "setQuiet")) return;
+  (async () => {
+    await ready; await B.ready;
+    if (m.t === "setQuiet") await B.setQuiet(!!m.on);
+    reply({ build: CONFIG.build, line: !!LINE.live, quiet: B.quiet, agent: AG.status(), update: U.status(), state: S.state, ledger: S.ledger, open: S.open, site: CONFIG.site, sched: CONFIG.sched });
+  })();
+  return true;
+});
 chrome.alarms.create("line", { periodInMinutes: 0.5 });
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
   if (!m || m.t !== "mainKeys" || !sender.tab) return;

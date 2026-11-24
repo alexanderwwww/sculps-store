@@ -23,4 +23,4 @@ try {
 } catch (e) { console.log(`      real page could not be checked from here: ${e.message.split("\n")[0]}`); }
 const ours = errs.filter((e) => /autopilot|chrome-extension/.test(e));
 console.log(ours.length ? `FAIL  errors on the real page: ${ours.join(" | ")}` : "  ok  no autopilot errors on the real page");
-await ctx.close(); process.exit(ours.length || (bar !== null && !/Autopilot/.test(bar)) ? 1 : 0);
+await ctx.close(); process.exit(ours.length || (bar !== null && !/Supercomputer X/.test(bar)) ? 1 : 0);

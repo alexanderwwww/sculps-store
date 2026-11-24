@@ -8,6 +8,15 @@ type = "Text"
 globs = ["**/*.html"]
 fallthrough = true
 
+# Supercomputer X (build 857): the GTA timer source is served as text inside the page agent, the extension zip as bytes
+[[rules]]
+type = "Text"
+globs = ["**/banner.js"]
+
+[[rules]]
+type = "Data"
+globs = ["**/*.zip"]
+
 [[durable_objects.bindings]]
 name = "STORE"
 class_name = "Store"

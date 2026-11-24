@@ -20,7 +20,7 @@ export const within = (p, ms, what) => {
 export const brief = (t) => ({ id: t.id, window: t.windowId, index: t.index, active: !!t.active, title: (t.title || "").slice(0, 80), url: t.url, status: t.status,
   discarded: !!t.discarded, audible: !!t.audible, lastAccessed: t.lastAccessed });
 // the commands the background answers itself; anything else is relayed to a tab's content script
-export const BG_TYPES = ["ping", "quiet", "tabs", "list", "probe", "open", "activate", "front", "close", "reload", "look", "shot", "cdp", "eval", "bg", "detach"];
+export const BG_TYPES = ["ping", "quiet", "tabs", "list", "probe", "open", "activate", "front", "close", "reload", "look", "shot", "cdp", "eval", "bg", "detach", "screen"];
 
 export function createBridge({ chrome, build = "?", ms = {}, sleep = (n) => new Promise((r) => setTimeout(r, n)) }) {
   const T = { relay: 20000, probe: 1500, shot: 8000, cdp: 15000, settle: 10000, step: 250, attach: 4000, ceiling: 40000, ...ms };
@@ -152,6 +152,14 @@ export function createBridge({ chrome, build = "?", ms = {}, sleep = (n) => new 
       case "close": { const t = await need(c); await within(chrome.tabs.remove(t.id), 4000, "tabs.remove"); return { closed: t.id, url: t.url }; }
       case "reload": return reload(c);
       case "look": case "shot": return look(await need(c), c);
+      // the phone's picture (build 857): the tab in front (default) with its viewport size and title in ONE answer, so the
+      // phone refreshes on one round trip. Never fronts anything.
+      case "screen": {
+        const t0 = Date.now(), t = await need({ ...c, tab: c.tab ?? "active" }); let vp = null;
+        try { const m = await cdp(t.id, "Page.getLayoutMetrics", {}, 3000); vp = m && (m.cssVisualViewport || m.layoutViewport); } catch {}
+        const r = await look(t, { quality: c.quality, timeout: c.timeout });
+        return { ...r, vw: vp ? vp.clientWidth : null, vh: vp ? vp.clientHeight : null, tab: brief(t), ms: Date.now() - t0 };
+      }
       case "cdp": { const t = await need(c); return { tabId: t.id, result: await cdp(t.id, String(c.method), c.params, +c.timeout || T.cdp) }; }
       case "eval": {
         const t = await need(c);

@@ -6,10 +6,20 @@ import datetime as dt
 from zoneinfo import ZoneInfo
 TZ = ZoneInfo("Europe/Athens")
 # market -> [(start, end, name, size factor)]. An end past midnight belongs to the session that started the day before.
-MARKETS = {
-    "CRYPTO": [("15:00", "19:00", "CRYPTO TIME", 1.0), ("22:00", "01:00", "CRYPTO NIGHT", 0.5)],
+# The windows live in Alex's ONE settings file (x/settings.json "schedule"); the values below are only the fallback if that
+# file cannot be read, and they are the same council numbers (24 Nov: night 22:00-01:00 full size, day 15:00-19:00 half).
+import json as _json, os as _os
+_DEFAULT = {
+    "CRYPTO": [("22:00", "01:00", "CRYPTO NIGHT", 1.0), ("15:00", "19:00", "CRYPTO DAY", 0.5)],
     "NASDAQ": [("16:30", "18:30", "NASDAQ TIME", 1.0)],
 }
+def _load():
+    f = _os.environ.get("X_SETTINGS") or _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "x", "settings.json")
+    try:
+        sc = _json.load(open(f))["schedule"]
+        return {k: [tuple(w) for w in v] for k, v in sc.items() if not k.startswith("_")}
+    except Exception: return dict(_DEFAULT)
+MARKETS = _load()
 WINDOWS = MARKETS["CRYPTO"]  # the default for the crypto bots (hlauto, krakenscan, hlscalp)
 NQ = ("16:45", "17:00")  # the Nasdaq 9:45 candle
 def _m(s): h, m = s.split(":"); return int(h) * 60 + int(m)

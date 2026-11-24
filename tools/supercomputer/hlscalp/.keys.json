@@ -1,6 +1,0 @@
-{
- "account_address": "0x654A6C36ac8f61057b8bC0f8cf1508210F9F259a",
- "agent_address": "",
- "agent_private_key": "PASTE_THE_API_WALLET_PRIVATE_KEY_HERE",
- "note": "API (agent) wallet: trades only, can never withdraw. Create it on app.hyperliquid.xyz > More > API > Generate > Authorize, paste the private key above and its address in agent_address."
-}

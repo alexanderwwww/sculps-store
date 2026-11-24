@@ -31,7 +31,7 @@ const CSS = `
 /* widget */
 .bar{position:fixed;left:16px;bottom:16px;display:flex;align-items:center;gap:10px;height:34px;padding:0 6px 0 12px;border-radius:12px;pointer-events:auto;user-select:none;color:#e9edf3;font-size:12px;font-weight:600;
  background:rgba(20,22,28,.74);border:1px solid rgba(255,255,255,.09);backdrop-filter:blur(18px) saturate(170%);-webkit-backdrop-filter:blur(18px) saturate(170%);box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);z-index:2147483647}
-.bar .ap{display:flex;align-items:center;gap:7px}.bar .ap .dot{width:7px;height:7px;border-radius:50%;background:#0A84FF;box-shadow:0 0 8px #0A84FF}
+.bar .ap{display:flex;align-items:center;gap:7px}.bar .ap .dot{width:7px;height:7px;border-radius:50%;background:#2ee07a;box-shadow:0 0 8px #2ee07a}
 .bar.paused .ap .dot{background:#f5b63c;box-shadow:0 0 6px #f5b63c}.bar.stopped .ap .dot{background:#6b7280;box-shadow:none}
 .bar button{all:unset;cursor:pointer;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;color:#c9ced6}
 .bar button:hover{background:rgba(255,255,255,.08)}
@@ -85,7 +85,7 @@ export class Overlay {
 <div class="row"><span>Gross profit</span><b class="gross">$0.00</b></div><div class="row"><span>Kraken fees</span><b class="fees">$0.00</b></div><div class="row net"><span>Net</span><b class="net">$0.00</b></div>
 <a class="wd" href="#" target="_blank" rel="noopener">Withdraw on Kraken</a><div class="fine">Before tax. Withdrawing is always done by you.</div><div class="build"><span class="bn"></span><span class="note"></span></div></div>
 <div class="menu"><button class="s1">Stop</button><button class="s2 close">Stop and close</button></div>
-<div class="bar stopped"><span class="ap"><span class="dot"></span>Autopilot</span><button class="pp play" title="Start">${PLAY}</button><button class="stop" title="Stop"><i></i></button><span class="sep"></span>
+<div class="bar stopped"><span class="ap"><span class="dot"></span>Supercomputer X</span><button class="pp play" title="Start">${PLAY}</button><button class="stop" title="Stop"><i></i></button><span class="sep"></span>
 <button class="np">Net profit <b>+$0.00</b></button><span class="esc"><kbd>esc</kbd>stops</span><button class="upd" hidden></button></div>`;
     const $ = (s) => this.root.querySelector(s); this.$ = $;
     this.cur = $(".cur"); this.pill = $(".pill"); this.trail = $(".trail"); this.halo = $(".halo"); this.rings = [...this.root.querySelectorAll(".ring")];
