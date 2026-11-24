@@ -50,6 +50,7 @@ def run(files):
     def close(p, q, c, now):
         p.wait.remove((q, next(d for x, d in p.wait if x is q))); p.pos.pop(q.mint, None)
         q.exit_px = c.px if c else q.px; q.exit_t = now; q.net = q.exit_px / q.px - 1 - cost; p.closed.append(q)
+        p.cool[q.mint] = max(p.cool.get(q.mint, 0), now + (S["entry"]["cooldown_loss_s"] if q.net < 0 else S["entry"]["cooldown_s"]))
     n_ev = 0
     for path in files:
         last = None

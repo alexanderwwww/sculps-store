@@ -34,7 +34,7 @@ def _bar(lst, t, px, sol, buy, sec, keep):
 
 class Book:
     def __init__(s, S):
-        s.S = S; s.coins = {}; s.sol_usd = S.get("sol_usd_default", 140.0); s.now = 0.0
+        s.S = S; s.coins = {}; s.sol_usd = S.get("sol_usd_default", 140.0); s.now = 0.0; s.last_ev = 0.0; s.gap_until = 0.0; s.gaps = 0
     def usd(s, mc_sol): return mc_sol * s.sol_usd
     def on_create(s, o):
         c = s.coins.get(o["mint"]) or s.coins.setdefault(o["mint"], Coin(o["mint"], o["t"]))
@@ -43,7 +43,12 @@ class Book:
         c = s.coins.get(o["mint"])
         if c: c.grad_t = o["t"]; c.prog = 1.0
     def on_trade(s, o):
-        t = o["t"]; s.now = max(s.now, t); c = s.coins.get(o["mint"])
+        t = o["t"]
+        # a hole in the stream (the public node drops the socket every few minutes; ~0.7% of the time measured 24 Nov): candles and
+        # flow are incomplete for a moment, so no NEW entry for 30 s after any 3 s without a trade (exits keep working)
+        if s.last_ev and t - s.last_ev > 3: s.gap_until = t + 30; s.gaps += 1
+        s.last_ev = t
+        s.now = max(s.now, t); c = s.coins.get(o["mint"])
         if c is None:
             if s.usd(o["mc_sol"]) < s.S["track_from_usd"]: return None  # small coins are not followed until they matter
             c = s.coins[o["mint"]] = Coin(o["mint"], t)
@@ -169,6 +174,7 @@ def risk(c, now, book, S, cool=True):
     if c.mayhem: return "mayhem coin", None
     if cool and now < c.cool: return "cooldown", None
     if now - c.last_t > 30: return "quiet", None
+    if now < book.gap_until: return "stream gap (30 s after a hole)", None
     f = features(c, now); f["mc_usd"] = round(mc)
     # Alex, 24 Nov: "get 10% and go" — a coin is NOT refused only because it may rug later. The rug signs (dev holding, bundles,
     # top-10, one wallet doing the buying) are features for the calculated decision and triggers for the instant exit; only a
@@ -223,7 +229,7 @@ def exit_check(p, c, now, S):
     if X.get("dev_sell_exit", True) and c.dev_sold_t and c.dev_sold_t > p.t: return f"dev sold, out {g:+.1%}"
     # the first sign of a rug, on the stream: a sell burst (10 s of sells >= 3x the buys and >= 0.5 SOL), or the biggest buyer
     # of the last 5 minutes dumping half of it since we came in
-    R10 = [r for r in c.recent if now - r[0] <= 10]; b10 = sum(r[2] for r in R10 if r[1]); s10 = sum(r[2] for r in R10 if not r[1])
+    R10 = [r for r in c.recent if now - r[0] <= 10 and r[0] > p.t]; b10 = sum(r[2] for r in R10 if r[1]); s10 = sum(r[2] for r in R10 if not r[1])  # only sells AFTER our entry
     if X.get("burst_exit", True) and s10 >= 0.5 and s10 >= 3 * max(b10, 0.05) and g < X["tp"] * 0.5: return f"sell burst ({b10:.1f}/{s10:.1f} SOL in 10 s) {g:+.1%}"
     if X.get("whale_exit", True):
         bb = collections.Counter(); ss_ = collections.Counter()

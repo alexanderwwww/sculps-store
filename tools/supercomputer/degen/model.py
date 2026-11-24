@@ -112,12 +112,13 @@ def prob(m, X): Z = (X - np.array(m["mu"])) / np.array(m["sd"]); return 1 / (1 +
 
 def schedule(C, take, slots, hold_i):
     """Apply the real limits: at most `slots` open at once, one position per coin; returns the trades actually taken."""
-    open_ = []; out = []
+    open_ = []; out = []; cool = {}
     for c, ok in sorted(zip(C, take), key=lambda x: x[0]["t"]):
         if not ok: continue
         open_ = [(e, m) for e, m in open_ if e > c["t"]]
-        if len(open_) >= slots or any(m == c["mint"] for _, m in open_): continue
-        out.append(c); open_.append((c["t"] + S["entry_latency_s"] + (c["hold"][hold_i] or 0) + S["exit_latency_s"], c["mint"]))
+        if len(open_) >= slots or any(m == c["mint"] for _, m in open_) or c["t"] < cool.get(c["mint"], 0): continue
+        end = c["t"] + S["entry_latency_s"] + (c["hold"][hold_i] or 0) + S["exit_latency_s"]
+        out.append(c); open_.append((end, c["mint"])); cool[c["mint"]] = end + (S["entry"]["cooldown_loss_s"] if c["out"][hold_i] < 0 else S["entry"]["cooldown_s"])
     return out
 def res(T, i, hours):
     if not T: return {"trades": 0, "per_day": 0}

@@ -44,6 +44,8 @@ def valid_dip(c, now, ctx, move_min=0.25, drop_min=0.08, drop_max=0.45):
     s30 = sum(r[2] for r in R if not r[1] and now - r[0] <= 30); s60 = sum(r[2] for r in R if not r[1] and 30 < now - r[0] <= 60)
     b30 = sum(r[2] for r in R if r[1] and now - r[0] <= 30)
     if not (s30 < s60 and b30 >= 0.8 * s30 and b30 > 0): return False
+    s10 = sum(r[2] for r in R if not r[1] and now - r[0] <= 10); b10 = sum(r[2] for r in R if r[1] and now - r[0] <= 10)
+    if s10 >= 0.5 and s10 >= 3 * max(b10, 0.05): return False  # a sell burst right now is not a drop that slowed (inspector, 24 Nov)
     band = None
     x = xscalper([{"t": b[0], "o": b[1], "h": b[2], "l": b[3], "c": b[4], "v": b[5]} for b in d["B"]]) if len(d["B"]) >= 12 else None
     if x:  # the supertrend line under price (kal - 2 ATR ratchet) is not returned by the port; use the oversold cloud's top edge

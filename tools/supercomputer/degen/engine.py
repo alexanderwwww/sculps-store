@@ -169,6 +169,8 @@ class Engine:
         if bu and su is not None and s.book.sol_usd:  # live: the dollars GMGN showed on the Buy and the Sell actually pressed
             pnl = (su - bu) / s.book.sol_usd; net = (su - bu) / bu; src = "GMGN Buy/Sell buttons"
         s.day_pnl += pnl; q.state = "closed"; s.closed.append(q)
+        c = s.book.coins.get(q.mint)  # a coin that just cost money is left alone longer (inspector: DXkCsX traded 7 times in 25 min)
+        if c: c.cool = max(c.cool, (q.exit_t or s.book.now) + (s.S["entry"]["cooldown_loss_s"] if net < 0 else s.S["entry"]["cooldown_s"]))
         rec = {"event": "trade", "at": athens(q.exit_t), "mint": q.mint, "sym": q.sym, "mode": s.mode, "entry_at": athens(q.t), "hold_s": round(q.exit_t - q.t),
                "entry_px": q.px, "exit_px": q.exit_px, "gross": round(gross, 4), "net": round(net, 4), "sol": q.size, "pnl_sol": round(pnl, 5),
                "pnl_usd": round(pnl * s.book.sol_usd, 2), "pnl_from": src, "buy_usd": bu, "sell_usd": su, "sol_usd": s.book.sol_usd, "out": q.exit_reason, "in": q.why, "day_pnl_sol": round(s.day_pnl, 5)}
