@@ -103,19 +103,21 @@ test("reload: a healthy tab reloads in place", async () => {
   assert.equal(r.reloaded, true); assert.equal(r.how, "reload"); assert.equal(chrome.calls.filter((c) => c[0] === "tabs.discard").length, 0);
 });
 
-test("reload: a FROZEN background tab is discarded (renderer killed) and reloaded, never brought forward", async () => {
+test("reload: a FROZEN background tab is replaced in the background (no soft attempt, no discard, never fronted)", async () => {
   const { chrome, B } = mk();
   const r = await B.run({ type: "reload", tab: "fundednext" });
-  assert.equal(r.reloaded, true); assert.equal(r.how, "discard"); assert.equal(r.tabId, 3);
-  assert.deepEqual(r.steps, ["probe: not answering", "discard", "reload after discard"], "no soft attempt on a page that does not answer"); assert.deepEqual(fronted(chrome), []);
+  assert.equal(r.reloaded, true); assert.equal(r.how, "replace"); assert.equal(r.oldTabId, 3);
+  assert.deepEqual(r.steps, ["probe: not answering", "replace", "closed the frozen tab"]);
+  assert.deepEqual(chrome.calls.find((c) => c[0] === "tabs.create")[1], { url: "https://app.fundednext.com/checkout", windowId: 1, index: 1, active: false });
+  assert.equal(chrome.calls.some((c) => c[0] === "tabs.discard" || c[0] === "tabs.reload"), false); assert.deepEqual(fronted(chrome), []);
+  assert.ok(!chrome.T.has(3) && chrome.T.has(r.tabId));
 });
 
-test("reload: a FROZEN active tab (cannot be discarded) is replaced by a fresh tab at the same address and place", async () => {
+test("reload: a FROZEN active tab is replaced by a fresh tab at the same address and place, still in front", async () => {
   const tabs = TABS(); tabs[0].active = false; tabs[2].active = true; const { chrome, B } = mk(tabs);
   const r = await B.run({ type: "reload", tab: 3 });
   assert.equal(r.how, "replace"); assert.equal(r.oldTabId, 3);
-  const made = chrome.calls.find((c) => c[0] === "tabs.create")[1];
-  assert.deepEqual(made, { url: "https://app.fundednext.com/checkout", windowId: 1, index: 1, active: true });
+  assert.deepEqual(chrome.calls.find((c) => c[0] === "tabs.create")[1], { url: "https://app.fundednext.com/checkout", windowId: 1, index: 1, active: true });
   assert.ok(!chrome.T.has(3), "the frozen tab is closed"); assert.ok(chrome.T.has(r.tabId));
 });
 
@@ -172,7 +174,7 @@ test("through the line: the background answers while a tab is frozen, and a hung
   while (ws.sent.length < 3 && Date.now() - t0 < 3000) await new Promise((r) => setTimeout(r, 10));
   L.stop();
   const out = ws.sent.map((m) => JSON.parse(m));
-  assert.deepEqual(out.map((x) => x.id), ["a", "b", "c"]); assert.equal(out[0].hung, true); assert.equal(out[1].how, "discard"); assert.equal(out[2].tabs.length, 4);
+  assert.deepEqual(out.map((x) => x.id), ["a", "b", "c"]); assert.equal(out[0].hung, true); assert.equal(out[1].how, "replace"); assert.equal(out[2].tabs.length, 4, "frozen tab replaced: still four tabs");
   assert.ok(Date.now() - t0 < 1500, `all three answered in ${Date.now() - t0} ms`);
 });
 

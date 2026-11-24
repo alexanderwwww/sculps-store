@@ -75,7 +75,9 @@ export function createBridge({ chrome, build = "?", ms = {}, sleep = (n) => new 
   }
   async function probe(tabId) { const t0 = Date.now(); const r = await relay(tabId, { type: "ping", id: `probe-${t0}` }, T.probe); return { tabId, answers: !r.error, ms: Date.now() - t0, ...(r.error ? { why: r.error } : { build: r.build }) }; }
 
-  // ---- reload that works on a frozen page: reload -> discard (kills the renderer) -> replace (new tab, same address) ----
+  // ---- reload that works on a frozen page: reload -> replace (a new tab at the same address and place) ----
+  // chrome.tabs.discard is NOT used: it crashed the whole browser (SIGSEGV) in every run of the Chromium simulation, on a
+  // healthy tab too (24 Nov). Replacing the tab is proven: the frozen renderer goes with the closed tab.
   // reloaded = the new page's own agent answers a ping. "loading" alone is not proof: a frozen tab went to loading and
   // stayed frozen (test/sim-bridge.mjs, 24 Nov). A page with no agent (chrome://, about:) only has to finish loading.
   async function settled(tabId) {
@@ -89,22 +91,16 @@ export function createBridge({ chrome, build = "?", ms = {}, sleep = (n) => new 
   }
   async function reload(c) {
     const tab = await need(c), steps = []; let how = c.how || "auto";
-    // a page that does not answer a ping is frozen: a soft reload does not free it, go straight to discard / replace
-    if (how === "auto" && /^https?:/.test(tab.url || "") && !tab.discarded && !(await probe(tab.id)).answers) { steps.push("probe: not answering"); how = "hard-auto"; }
+    // a page that does not answer a ping is frozen: a soft reload does not free it (went to "loading" and stayed frozen)
+    if (how === "auto" && /^https?:/.test(tab.url || "") && !tab.discarded && !(await probe(tab.id)).answers) { steps.push("probe: not answering"); how = "replace"; }
     if (how === "auto" || how === "soft") {
       try { await within(chrome.tabs.reload(tab.id, { bypassCache: !!c.hard }), 3000, "tabs.reload"); steps.push("reload"); } catch (e) { steps.push(`reload failed: ${errText(e)}`); }
       const s = await settled(tab.id);
       if (s && !s.gone) return { reloaded: true, how: "reload", tabId: tab.id, steps };
-      if (how === "soft") return { reloaded: false, tabId: tab.id, steps, error: "the page did not start loading" };
+      if (how === "soft") return { reloaded: false, tabId: tab.id, steps, error: "the page did not come back" };
     }
-    if ((how === "auto" || how === "hard-auto" || how === "discard") && !tab.active) {
-      try { const d = await within(chrome.tabs.discard(tab.id), 4000, "tabs.discard"); const id = (d && d.id) || tab.id; steps.push("discard");
-        await within(chrome.tabs.reload(id, { bypassCache: !!c.hard }), 3000, "tabs.reload"); steps.push("reload after discard");
-        return { reloaded: true, how: "discard", tabId: id, oldTabId: id !== tab.id ? tab.id : undefined, steps };
-      } catch (e) { steps.push(`discard failed: ${errText(e)}`); if (how === "discard") return { reloaded: false, tabId: tab.id, steps, error: errText(e) }; }
-    }
-    // the last resort: the same address in a new tab at the same place, then the frozen one is closed (never fronts a
-    // background tab: the new one is active only if the old one was)
+    // the same address in a new tab at the same place, then the frozen one is closed. Never fronts a background tab: the
+    // new one is active only if the old one was. The tab id changes: the answer says the new one.
     const fresh = await chrome.tabs.create({ url: tab.url, windowId: tab.windowId, index: tab.index + 1, active: !!tab.active }); steps.push("replace");
     try { await within(chrome.tabs.remove(tab.id), 4000, "tabs.remove"); steps.push("closed the frozen tab"); } catch (e) { steps.push(`old tab not closed: ${errText(e)}`); }
     return { reloaded: true, how: "replace", tabId: fresh.id, oldTabId: tab.id, steps };

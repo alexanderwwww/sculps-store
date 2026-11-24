@@ -69,10 +69,13 @@ ok(fq.result?.skipped === "quiet" && (await frontTitle()) === "youtube", "front 
 t0 = Date.now(); const rl = await cmd({ type: "reload", tab: frozen.id }, 25);
 ok(rl.result?.reloaded === true, `reload of the frozen tab from the background: ${rl.result?.how} in ${Date.now() - t0} ms, steps ${JSON.stringify(rl.result?.steps)}`);
 await new Promise((z) => setTimeout(z, 1500));
+ok(rl.result?.how === "replace" && !((await cmd({ type: "tabs" })).result?.tabs || []).some((t) => t.id === frozen.id), "the frozen original is closed, replaced in the background");
 const after = await cmd({ type: "read", tab: rl.result?.tabId, selector: "h1", timeout: 4000 }, 15);
 ok(/country/.test(after.result?.text || ""), `the reloaded tab answers again: ${JSON.stringify(after.result?.text || after.result)}`);
 ok((await frontTitle()) === "youtube", "YouTube still in front after the reload");
 
+const hr = await cmd({ type: "reload", tab: yt.id }, 25);
+ok(hr.result?.how === "reload" && hr.result?.tabId === yt.id && (await frontTitle()) === "youtube", `a healthy tab reloads in place, same id: ${JSON.stringify(hr.result?.steps)}`);
 const ev = await cmd({ type: "eval", tab: yt.id, js: "document.title" });
 ok(ev.result?.value === "youtube", `eval on a tab id from the background: ${ev.result?.value}`);
 const bgapi = await cmd({ type: "bg", api: "windows.getAll", args: [{}] });

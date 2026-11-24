@@ -171,10 +171,11 @@ def main():
             rows.append((P, T, s, a, b, F))
             out.append(f"  {tag(P):34s} n {s['n']:4d} win {s['win']} avgR {s['avgR']} | IS {a['avgR']} (n {a['n']}) OOS {b['avgR']} (n {b['n']}) | fills {F['fill']}/{F['sig']} refused {F['refused']}")
         for tf in (5, 15):  # per timeframe, the variant with the best IS (min 20 IS trades), then its OOS
-            cand = [r for r in rows if r[0]["tf"] == tf and r[3]["n"] >= 20]
+            cand = [r for r in rows if r[0]["tf"] == tf and r[3]["n"] >= 20]; thin = not cand
+            if thin: cand = [r for r in rows if r[0]["tf"] == tf and r[3]["n"] >= 5]  # too few trades to prove anything: shown, never "survives"
             if not cand: table.append((venue, grp, tf, None)); continue
             P, T, s, a, b, F = max(cand, key=lambda r: r[3]["avgR"])
-            surv = a["avgR"] > 0 and b["n"] >= 15 and b["avgR"] > 0
+            surv = not thin and a["avgR"] > 0 and b["n"] >= 15 and b["avgR"] > 0
             per = {n: dict(all=stats([t for t in T if t["mkt"] == n]), halves=split([t for t in T if t["mkt"] == n], t0, t1)) for n, _ in mk}
             res[f"{venue}/{grp}/{tf}m"] = dict(rule=tag(P), params=P, all=s, IS=a, OOS=b, fills=F, survives=surv, data=f"{src}, {span}",
                                                per_market=per, by_window={w: stats([t for t in T if t["win"] == w]) for w in set(t["win"] for t in T)},
@@ -183,12 +184,14 @@ def main():
     out.append("\n== TABLE (variant chosen on the first 2/3 only; OOS = last 1/3; survives = both halves > 0, OOS n >= 15) ==")
     out.append(f"{'venue':11s} {'market':22s} {'tf':4s} {'rule':34s} {'n':>4s} {'win':>5s} {'netR':>6s} {'IS':>7s} {'OOS':>7s}  verdict")
     for venue, grp, tf, r in table:
-        if r is None: out.append(f"{venue:11s} {grp:22s} {tf}m   (fewer than 20 in-sample trades)"); continue
-        out.append(f"{venue:11s} {grp + ' (all)':22s} {tf}m  {r['rule']:34s} {r['all']['n']:4d} {r['all']['win']:5.0%} {r['all']['avgR']:+6.3f} {r['IS']['avgR']:+7.3f} {r['OOS']['avgR'] if r['OOS']['avgR'] is not None else float('nan'):+7.3f}  {'SURVIVES' if r['survives'] else 'no'}")
+        if r is None: out.append(f"{venue:11s} {grp:22s} {tf}m   (fewer than 5 in-sample trades)"); continue
+        out.append(f"{venue:11s} {grp + ' (all)':22s} {tf}m  {r['rule']:34s} {r['all']['n']:4d} {r['all']['win']:5.0%} {r['all']['avgR']:+6.3f} {r['IS']['avgR']:+7.3f} {r['OOS']['avgR'] if r['OOS']['avgR'] is not None else float('nan'):+7.3f}  {'SURVIVES' if r['survives'] else ('no (thin data)' if r['IS']['n'] < 20 else 'no')}")
         for m, v in r["per_market"].items():
             a, b = v["halves"]; s = v["all"]
             if s["n"]: out.append(f"{'':11s} {m:22s} {tf}m  {'':34s} {s['n']:4d} {s['win']:5.0%} {s['avgR']:+6.3f} {a['avgR'] if a['avgR'] is not None else float('nan'):+7.3f} {b['avgR'] if b['avgR'] is not None else float('nan'):+7.3f}")
-    hl = res.get("hyperliquid/crypto/5m")
+    # the live rule: of the Hyperliquid timeframes that survive, the one with the better IS (never picked by OOS)
+    hls = [res[k] for k in ("hyperliquid/crypto/5m", "hyperliquid/crypto/15m") if k in res]
+    hl = max([r for r in hls if r["survives"]] or hls or [None], key=lambda r: r["IS"]["avgR"] if r else 0)
     if hl:
         try:
             mk = [(c, Prep(hl_1m(c), 1)) for c in ("BTC", "ETH", "SOL")]; T, F = simulate("hyperliquid", mk, hl["params"], "CRYPTO", EQUITY["hyperliquid"])
