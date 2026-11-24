@@ -63,6 +63,7 @@ body.isFull #exitFull{display:block}
 <div class="row"><button id="bUp">▲ Scroll</button><button id="bDown">▼ Scroll</button><button id="bBack">◀ Back</button><button id="bEsc">Esc</button></div>
 <div id="tabs"></div><div id="msg"></div>
 <script>
+var __name = globalThis.__name || ((f) => f); // the worker bundle keeps function names with __name(): the injected schedule functions need it (24 Nov: the pad died on load)
 /*SCX_SCHED*/
 const AG = location.origin + "/agent";
 const $ = (id) => document.getElementById(id);
