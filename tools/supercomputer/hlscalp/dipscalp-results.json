@@ -1,0 +1,488 @@
+{
+ "rule": "dip-pull 5m 1.0R hold90",
+ "params": {
+  "tf": 5,
+  "trend": "1h4h",
+  "range_bars": 48,
+  "min_range": 0.004,
+  "max_range": 0.03,
+  "retest_bars": 6,
+  "retest_tol": 0.0015,
+  "stop_mode": "wide",
+  "min_stop": 0.0015,
+  "tgt_r": 1.0,
+  "alo_secs": 90,
+  "alo_away": 0.001,
+  "max_hold_min": 90,
+  "family": "dip",
+  "max_stop": 0.012,
+  "dip_bars": 12,
+  "dip_atr": 1.0,
+  "dip": "pull"
+ },
+ "all": {
+  "n": 9431,
+  "win": 0.448,
+  "avgR": -0.171,
+  "sumR": -1614.0,
+  "ret_pct": -100.0,
+  "maxdd_pct": 100.0,
+  "per_day": 12.09
+ },
+ "IS": {
+  "n": 6614,
+  "win": 0.453,
+  "avgR": -0.158,
+  "sumR": -1042.7,
+  "ret_pct": -100.0,
+  "maxdd_pct": 100.0,
+  "per_day": 12.74
+ },
+ "OOS": {
+  "n": 2817,
+  "win": 0.437,
+  "avgR": -0.203,
+  "sumR": -571.3,
+  "ret_pct": -99.5,
+  "maxdd_pct": 99.5,
+  "per_day": 10.8
+ },
+ "fills": {
+  "sig": 15572,
+  "gate": 5016,
+  "refused": 348,
+  "missed": 777,
+  "fill": 9431,
+  "floor": 5803
+ },
+ "exits": {
+  "target": 3783,
+  "stop": 4128,
+  "time": 1520
+ },
+ "per_coin": {
+  "BTC": {
+   "IS": {
+    "n": 2454,
+    "win": 0.428,
+    "avgR": -0.202,
+    "sumR": -495.8,
+    "ret_pct": -99.2,
+    "maxdd_pct": 99.3,
+    "per_day": 4.73
+   },
+   "OOS": {
+    "n": 1154,
+    "win": 0.429,
+    "avgR": -0.205,
+    "sumR": -236.1,
+    "ret_pct": -90.3,
+    "maxdd_pct": 90.7,
+    "per_day": 4.42
+   }
+  },
+  "ETH": {
+   "IS": {
+    "n": 2175,
+    "win": 0.469,
+    "avgR": -0.129,
+    "sumR": -279.6,
+    "ret_pct": -92.6,
+    "maxdd_pct": 92.6,
+    "per_day": 4.2
+   },
+   "OOS": {
+    "n": 819,
+    "win": 0.443,
+    "avgR": -0.202,
+    "sumR": -165.6,
+    "ret_pct": -75.4,
+    "maxdd_pct": 77.0,
+    "per_day": 3.15
+   }
+  },
+  "SOL": {
+   "IS": {
+    "n": 1985,
+    "win": 0.466,
+    "avgR": -0.135,
+    "sumR": -267.3,
+    "ret_pct": -95.8,
+    "maxdd_pct": 95.8,
+    "per_day": 3.83
+   },
+   "OOS": {
+    "n": 844,
+    "win": 0.443,
+    "avgR": -0.201,
+    "sumR": -169.5,
+    "ret_pct": -79.0,
+    "maxdd_pct": 81.5,
+    "per_day": 3.24
+   }
+  }
+ },
+ "tested": "2026-11-24 08:39 UTC",
+ "variants": [
+  {
+   "rule": "dip-ema 1m 1.0R hold30",
+   "all": {
+    "n": 6405,
+    "win": 0.383,
+    "avgR": -0.34,
+    "sumR": -2176.1,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 8.21
+   },
+   "IS": {
+    "n": 5022,
+    "win": 0.386,
+    "avgR": -0.333,
+    "sumR": -1674.0,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 9.69
+   },
+   "OOS": {
+    "n": 1383,
+    "win": 0.372,
+    "avgR": -0.363,
+    "sumR": -502.2,
+    "ret_pct": -93.4,
+    "maxdd_pct": 93.4,
+    "per_day": 5.3
+   }
+  },
+  {
+   "rule": "dip-ema 1m 1.5R hold30",
+   "all": {
+    "n": 15531,
+    "win": 0.332,
+    "avgR": -0.461,
+    "sumR": -7155.5,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 19.92
+   },
+   "IS": {
+    "n": 10799,
+    "win": 0.342,
+    "avgR": -0.435,
+    "sumR": -4698.3,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 20.81
+   },
+   "OOS": {
+    "n": 4732,
+    "win": 0.311,
+    "avgR": -0.519,
+    "sumR": -2457.2,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 18.16
+   }
+  },
+  {
+   "rule": "dip-ema 1m 2.0R hold30",
+   "all": {
+    "n": 17954,
+    "win": 0.313,
+    "avgR": -0.446,
+    "sumR": -8003.8,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 23.03
+   },
+   "IS": {
+    "n": 12058,
+    "win": 0.32,
+    "avgR": -0.43,
+    "sumR": -5183.6,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 23.23
+   },
+   "OOS": {
+    "n": 5896,
+    "win": 0.299,
+    "avgR": -0.478,
+    "sumR": -2820.1,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 22.63
+   }
+  },
+  {
+   "rule": "dip-ema 5m 1.0R hold90",
+   "all": {
+    "n": 5923,
+    "win": 0.43,
+    "avgR": -0.264,
+    "sumR": -1561.0,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 7.59
+   },
+   "IS": {
+    "n": 4351,
+    "win": 0.444,
+    "avgR": -0.226,
+    "sumR": -981.8,
+    "ret_pct": -99.9,
+    "maxdd_pct": 99.9,
+    "per_day": 8.38
+   },
+   "OOS": {
+    "n": 1572,
+    "win": 0.391,
+    "avgR": -0.368,
+    "sumR": -579.3,
+    "ret_pct": -98.7,
+    "maxdd_pct": 98.7,
+    "per_day": 6.03
+   }
+  },
+  {
+   "rule": "dip-ema 5m 1.5R hold90",
+   "all": {
+    "n": 8059,
+    "win": 0.378,
+    "avgR": -0.298,
+    "sumR": -2405.3,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 10.33
+   },
+   "IS": {
+    "n": 5673,
+    "win": 0.389,
+    "avgR": -0.255,
+    "sumR": -1445.0,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 10.93
+   },
+   "OOS": {
+    "n": 2386,
+    "win": 0.351,
+    "avgR": -0.402,
+    "sumR": -960.3,
+    "ret_pct": -99.7,
+    "maxdd_pct": 99.7,
+    "per_day": 9.14
+   }
+  },
+  {
+   "rule": "dip-ema 5m 2.0R hold90",
+   "all": {
+    "n": 8602,
+    "win": 0.337,
+    "avgR": -0.322,
+    "sumR": -2768.5,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 11.03
+   },
+   "IS": {
+    "n": 5882,
+    "win": 0.345,
+    "avgR": -0.281,
+    "sumR": -1651.3,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 11.34
+   },
+   "OOS": {
+    "n": 2720,
+    "win": 0.319,
+    "avgR": -0.411,
+    "sumR": -1117.2,
+    "ret_pct": -99.9,
+    "maxdd_pct": 99.9,
+    "per_day": 10.42
+   }
+  },
+  {
+   "rule": "dip-pull 1m 1.0R hold30",
+   "all": {
+    "n": 15581,
+    "win": 0.39,
+    "avgR": -0.313,
+    "sumR": -4875.1,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 19.97
+   },
+   "IS": {
+    "n": 11247,
+    "win": 0.397,
+    "avgR": -0.299,
+    "sumR": -3362.8,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 21.67
+   },
+   "OOS": {
+    "n": 4334,
+    "win": 0.373,
+    "avgR": -0.349,
+    "sumR": -1512.3,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 16.59
+   }
+  },
+  {
+   "rule": "dip-pull 1m 1.5R hold30",
+   "all": {
+    "n": 18208,
+    "win": 0.338,
+    "avgR": -0.392,
+    "sumR": -7134.4,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 23.35
+   },
+   "IS": {
+    "n": 12433,
+    "win": 0.347,
+    "avgR": -0.368,
+    "sumR": -4571.1,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 23.96
+   },
+   "OOS": {
+    "n": 5775,
+    "win": 0.319,
+    "avgR": -0.444,
+    "sumR": -2563.3,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 22.14
+   }
+  },
+  {
+   "rule": "dip-pull 1m 2.0R hold30",
+   "all": {
+    "n": 18138,
+    "win": 0.318,
+    "avgR": -0.382,
+    "sumR": -6926.9,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 23.26
+   },
+   "IS": {
+    "n": 12214,
+    "win": 0.324,
+    "avgR": -0.367,
+    "sumR": -4477.2,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 23.54
+   },
+   "OOS": {
+    "n": 5924,
+    "win": 0.304,
+    "avgR": -0.414,
+    "sumR": -2449.7,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 22.74
+   }
+  },
+  {
+   "rule": "dip-pull 5m 1.0R hold90",
+   "all": {
+    "n": 9431,
+    "win": 0.448,
+    "avgR": -0.171,
+    "sumR": -1614.0,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 12.09
+   },
+   "IS": {
+    "n": 6614,
+    "win": 0.453,
+    "avgR": -0.158,
+    "sumR": -1042.7,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 12.74
+   },
+   "OOS": {
+    "n": 2817,
+    "win": 0.437,
+    "avgR": -0.203,
+    "sumR": -571.3,
+    "ret_pct": -99.5,
+    "maxdd_pct": 99.5,
+    "per_day": 10.8
+   }
+  },
+  {
+   "rule": "dip-pull 5m 1.5R hold90",
+   "all": {
+    "n": 9138,
+    "win": 0.383,
+    "avgR": -0.216,
+    "sumR": -1976.1,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 11.72
+   },
+   "IS": {
+    "n": 6247,
+    "win": 0.386,
+    "avgR": -0.204,
+    "sumR": -1275.6,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 12.04
+   },
+   "OOS": {
+    "n": 2891,
+    "win": 0.375,
+    "avgR": -0.242,
+    "sumR": -700.5,
+    "ret_pct": -99.7,
+    "maxdd_pct": 99.7,
+    "per_day": 11.08
+   }
+  },
+  {
+   "rule": "dip-pull 5m 2.0R hold90",
+   "all": {
+    "n": 8589,
+    "win": 0.346,
+    "avgR": -0.239,
+    "sumR": -2055.3,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 11.01
+   },
+   "IS": {
+    "n": 5812,
+    "win": 0.351,
+    "avgR": -0.224,
+    "sumR": -1303.0,
+    "ret_pct": -100.0,
+    "maxdd_pct": 100.0,
+    "per_day": 11.2
+   },
+   "OOS": {
+    "n": 2777,
+    "win": 0.335,
+    "avgR": -0.271,
+    "sumR": -752.3,
+    "ret_pct": -99.7,
+    "maxdd_pct": 99.8,
+    "per_day": 10.65
+   }
+  }
+ ]
+}
