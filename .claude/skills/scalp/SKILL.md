@@ -34,3 +34,50 @@ degen/engine.py (loop), core.py (scoring, dip law), gmgn.py (the one tab: switch
 - Never chase: the buy is cancelled if the price ran more than 3% between the signal and the Buy click (7Kn92x +8.4%, ANvsL4 +3.6%: both bought the spike, both stopped out).
 - 24 Nov 17:25 PAUSED by Claude after 7 live trades (1 win, -0.09 SOL): every stop hit within a minute, ~7% lost per round trip to fees and fill gap. Restart only when a replay on recorded data is net positive in both halves. /tmp/degen-stop set; the watchdog must not restart it.
 - 24 Nov 17:30 Alex: "start the scalps, there must be a way": restarted on the current rules while the outside review works.
+
+## Outside review, 24 Nov (fresh eyes, judged from the code and the data only)
+Data: rec1 (2.32 h, 702K chain trades, 1,510 coins; rec-final.jsonl.gz is a prefix copy of it, not new data), today's 11 live journal trades, kols.json.
+Harness (scratchpad ox/): buy at the stream price 8 s after the signal, sell at the price 9 s after the exit decision (journal lat_buy 7-12 s,
+lat_sell 8-13 s), round trip **7%** (median of wallet-before/after minus stream gross on the 5 clean live trades: 3.0, 6.1, 7.4, 7.5, 9.7%).
+H1 = first 1.16 h chooses, H2 = second 1.16 h confirms. One coin at a time unless noted.
+
+**What was wrong (in order of money):**
+1. **The cost is bigger than the move.** A coin in $20-100K moves a median 4.8% in 60 s; the round trip costs 7%. A random entry in range
+   has ~0% mean forward return at every horizon (60 s: -0.6%). So any rule must find > 7% of real edge before it breaks even. At 0.1 SOL
+   the fixed parts (priority fee, tip) are a big share of that 7%: check the GMGN preset's priority/tip, it is the cheapest lever we have.
+2. **A -8% stop sits inside the noise.** 24% of random in-range entries touch -8% within 60 s, 32% within 120 s. The stop is hit by noise,
+   then the 9 s sell lag adds slippage (live exits printed -9 to -29% on "-8%" stops).
+3. **The dip entry has no edge.** The live rules replayed: -5% (H1, n=27) and -11% (H2, n=30) per trade, matching the live -15%.
+   Top wallets do the opposite: kolscan wallets in the recording buy fresh coins (age ~60 s, $3.6-11K, 84% on the curve) AFTER a rise
+   (ret60 +9%), only 3% of their entries are after a dip.
+4. **The stream is broken half the day.** The public node drops the socket every 8-20 s: rec1 (morning) lost 0.7% of the time, the
+   15:30 UTC stream (live engine and rec2) lost **26-29%**. vol60, buy_share60, candles and dips are computed on a quarter-missing tape.
+   Fix before any restart: a paid/dedicated RPC websocket (needs a key on the environment).
+5. Smaller: features are correct against the raw trades (vol60, buy_share60, ret60 checked); vol60 is gated on but never written to the journal.
+
+**What was tested and failed (all after 7% and 8/9 s):**
+- 2,588 entry/exit cells in $20-100K (volume, buyer share, ret60 bands, dip/top/any, TP 15-50%/none, SL -8/-20/none, hold 60-600 s):
+  6 positive in H1, 3 in both, all n<25 = noise.
+- Chart-structure tournament on 15 s bars ($5-100K, 16,351 bar-closes, 15 features incl. volume spike, higher lows, breakout, wick,
+  buyer share, age; every single and pair rule x 40 exits = 411,840 cells): 189 H1 winners (n>=25, one trade per coin per hold),
+  **5 stayed positive in H2**, the rest flipped to about -20%. Even at 1 s latency and 3% cost only 29/336 held. A chart image read by a
+  vision model sees the same bars and only adds seconds, so it cannot fix this.
+- Copying the top KOL wallets 8 s late (exit 9 s after they sell): median -20% per trade; even at 0 s latency at the stream price,
+  median -12 to -17%. Their edge is being first (their 1-3 SOL buy IS the move) and selling into the followers. We are the followers.
+- Buying graduations (PumpSwap migration) +0/30/60/180 s, hold 60-900 s: negative medians in both halves.
+- Grok as picker: 63 verdicts today, 60 "wait" (empty reason), 3 "avoid", 0 "play"; HOT marked 0 coins every run, ~1 call per 2.7 min.
+  There is no Grok list to trade, so the GROK book cannot be tested yet.
+
+**The only family near break-even:** volume breakout at the high, not the dip: >= 30 SOL traded in 60 s, buyers >= sellers, price within
+3% of the 5-min high, +10% in 60 s, $5-100K, stop -15%, out at 180 s, no TP. Chosen on H1: +12.5%/trade (n=28) -> H2 +3.6% (n=25),
+win rate ~30%, median -5%. **Without its best 2 trades it is -16% (H1) and -8% (H2); at 11-12 s latency H2 turns -5%.** A lottery that
+lives on 2 outliers, not a scalp. NOT implemented, NOT to trade live.
+
+**Guide for the operator:**
+- Keep it paused. The current rules lose ~7-11% per trade in replay and lost ~15% live. Restarting them only spends the 0.3 SOL floor.
+- Nothing tested beats 7% cost at 8-11 s on this data. What changes the math is not a filter: (a) the stream (dedicated RPC, no 26% gaps);
+  (b) the cost (priority/tip down; measure the wallet cost per side); (c) speed (a sub-second signer, not a browser cursor); (d) more data
+  (record 2-3 clean days, rerun the same harness: ox/events.py + ox/tour.py, ox/brk.py for the breakout family).
+- A new rule goes live only if, chosen on one period, it is net positive after 7% on a later period with n >= 50 AND without its best 3 trades.
+- If Alex wants a forward test now: run the breakout family in **dry** mode (paper, no money) as the CLAUDE book for a day; the GROK book
+  waits until Grok returns "play" calls with timestamps that can be joined to a recording.
