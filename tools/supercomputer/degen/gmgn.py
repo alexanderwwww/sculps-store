@@ -18,12 +18,34 @@ def line(c, wait=25):
     return r.get("result") or {"error": "no answer" if r.get("timeout") else str(r)[:200]}
 
 class Refused(Exception): pass
+LOCK = os.environ.get("DEGEN_LOCK", "/tmp/gmgn-trade.lock")  # memetrade / memescalp / symbiote hold or respect this around GMGN work
+class Locked:
+    """Hold the shared GMGN lock around a click. Never deletes a lock someone else holds. Buys wait up to `wait` s for it and
+    are skipped if it stays taken; a SELL never waits more than 2 s (an exit is never blocked by another tool's lock)."""
+    def __init__(s, why, wait): s.why, s.wait, s.mine = why, wait, False
+    def __enter__(s):
+        me = f"degen {os.getpid()} {s.why}"; t0 = time.time()
+        while True:
+            try:
+                fd = os.open(LOCK, os.O_CREAT | os.O_EXCL | os.O_WRONLY); os.write(fd, me.encode()); os.close(fd); s.mine = True; return s
+            except FileExistsError:
+                try:
+                    if time.time() - os.path.getmtime(LOCK) > 3600: os.remove(LOCK); continue  # a dead holder's lock
+                except OSError: continue
+            if time.time() - t0 > s.wait:
+                if s.why.startswith("sell"): return s  # exits go ahead without it
+                raise Refused(f"GMGN lock held by another tool for {s.wait:g} s: {open(LOCK).read()[:60] if os.path.exists(LOCK) else ''}")
+            time.sleep(0.2)
+    def __exit__(s, *a):
+        if s.mine:
+            try: os.remove(LOCK)
+            except OSError: pass
 def usd_of(text):  # "Buy 0.052 ($7.28)" / "Sell 355.0K ($4.42)" -> 7.28 / 4.42
     m = re.search(r"\(\$([\d,]+(?:\.\d+)?)\)", text or ""); return float(m.group(1).replace(",", "")) if m else None
 
 class Slot:
     """One background GMGN tab."""
-    def __init__(s, tab, log): s.tab, s.log = tab, log; s.last_buy_usd = s.last_sell_usd = None; s.ca = None; s.gate = None; s.gate_t = 0; s.presets = []; s.busy = False
+    def __init__(s, tab, log): s.tab, s.log = tab, log; s.last_buy_usd = s.last_sell_usd = s.last_balance = None; s.ca = None; s.gate = None; s.gate_t = 0; s.presets = []; s.busy = False
     def cmd(s, c, wait=25): return line({**c, "tab": s.tab}, wait)
     def where(s):  # "ping" is answered by the extension's background; a query is answered by the page itself (its address)
         return s.cmd({"type": "query", "selector": "title", "max": 1}, 5)
@@ -34,6 +56,12 @@ class Slot:
         for e in (els if els is not None else s.panel()):
             t = (e.get("text") or "").strip()
             if pred(t, e["rect"]): return e
+    def balance(s, els=None):
+        """The wallet's SOL as GMGN prints it in the trade panel ("1.234 SOL"), or None if the page shows no such line."""
+        for e in (els if els is not None else s.panel()):
+            m = re.fullmatch(r"([\d,]+(?:\.\d+)?)\s*SOL", (e.get("text") or "").strip())
+            if m: return float(m.group(1).replace(",", ""))
+        return None
     def click(s, e):
         x, y, w, h = e["rect"]; exp = (e.get("text") or "").strip(); r = {}
         for _ in range(8):  # the Buy/Sell buttons carry a live $ value that changes every tick: retry with what the page shows now
@@ -86,15 +114,18 @@ class Slot:
         g = s.arm(ca, G)
         if g["bad"]: raise Refused("gate: " + ", ".join(g["bad"]))
         s.tabname("Buy"); els = s.panel()
+        s.last_balance = s.balance(els); s.log(f"  GMGN wallet balance before the buy: {s.last_balance if s.last_balance is not None else 'not shown on the page'} SOL")
         opts = sorted({float(t) for t in [x.get("text", "") for x in els if x["rect"][2] < 80] if re.fullmatch(r"\d+(\.\d+)?", t)}) or s.presets
         if not opts: raise Refused("no preset buttons on the Buy panel")
         sol = opts[min(pick, len(opts)) - 1]; ss = "%g" % sol
-        s.click(s.find(lambda t, r: t in (ss, str(sol)) and r[2] < 80, els))
+        if s.last_balance is not None and s.last_balance < sol + 0.01: raise Refused(f"wallet {s.last_balance} SOL is under the {ss} SOL preset + 0.01 reserve")
+        with Locked("buy " + ca[:8], 20): s.click(s.find(lambda t, r: t in (ss, str(sol)) and r[2] < 80, els))
         def amt(t):
             m = re.fullmatch(r"Buy\s+(?:[-]\s*)?([\d.]+)\s*\(\$[\d.,]+\)", t); return float(m.group(1)) if m else None
         b = s.find(lambda t, r: amt(t) is not None and abs(amt(t) - sol) <= sol * 0.02 and r[2] > 250 and r[3] <= 40)
         if not b: raise Refused(f"no Buy button showing {ss} SOL")
-        r = s.click(b); time.sleep(2)
+        with Locked("buy " + ca[:8], 20): r = s.click(b)
+        time.sleep(2)
         s.last_buy_usd = usd_of(((r or {}).get("clicked") or {}).get("text") or b.get("text"))  # the $ the page showed on the button pressed
         have = 0
         for _ in range(4):
@@ -110,10 +141,11 @@ class Slot:
             try:
                 if s.ca != ca: s.go(ca)
                 s.tabname("Sell"); els = s.panel(); have = have or s.holding(); els = s.panel()
-                s.click(s.find(lambda t, r: t == "100%" and r[2] < 80, els))
+                with Locked("sell " + ca[:8], 2): s.click(s.find(lambda t, r: t == "100%" and r[2] < 80, els))
                 b = s.find(lambda t, r: re.match(r"Sell\b", t) and "Auto" not in t and "Buy" not in t and r[2] > 250 and r[3] <= 40)
                 if not b: raise Refused("no Sell button")
-                r = s.click(b); s.last_sell_usd = usd_of(((r or {}).get("clicked") or {}).get("text") or b.get("text")); time.sleep(2); left = s.holding()
+                with Locked("sell " + ca[:8], 2): r = s.click(b)
+                s.last_sell_usd = usd_of(((r or {}).get("clicked") or {}).get("text") or b.get("text")); time.sleep(2); left = s.holding()
                 if left <= (have or 0) * 0.01: return True
             except Exception as e:
                 s.log(f"sell {ca[:6]} attempt failed: {e}"); s.ca = None; time.sleep(2)

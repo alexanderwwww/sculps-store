@@ -45,14 +45,14 @@ const frontTitle = async () => { const a = (await tabs()).filter((t) => t.active
 ok((await frontTitle()) === "youtube", "YouTube stand-in is the tab in front before the run");
 
 // 4. the engine: the recorded stream, the real cursor code, sim settings (3 tabs, Alex's preset #2, a tiny daily stop)
-const S = JSON.parse(readFileSync(join(DG, "settings.json"), "utf8")); S.max_concurrent = 3; S.daily_loss_sol = 0.0001; S.pick = 2;
+const S = JSON.parse(readFileSync(join(DG, "settings.json"), "utf8")); S.max_concurrent = 3; S.daily_loss_sol = 0.0001; S.pick = 2; S.entry.min_move_x_cost = 1; S.entry.min_buy_share60 = 0; // the scenario tests the hands, not the selectivity (that is measured on the live recording)
 const SF = join(tmp, "settings.json"); writeFileSync(SF, JSON.stringify(S)); const JR = join(tmp, "journal.jsonl");
 const fronts = new Set(); let watching = true;
 (async () => { while (watching) { try { fronts.add(await frontTitle()); } catch {} await sleep(400); } })(); // who is in front, all run long
 const t0 = Date.now();
 const run = await new Promise((z) => {
   const p = spawn("python3", [join(DG, "engine.py"), "--replay", join(tmp, "stream.jsonl.gz"), "--live", "--settings", SF, "--journal", JR],
-    { env: { ...process.env, AGENT_LINE: AG, DEGEN_GMGN_BASE: BASE, DEGEN_TMP: tmp } });
+    { env: { ...process.env, AGENT_LINE: AG, DEGEN_GMGN_BASE: BASE, DEGEN_TMP: tmp, DEGEN_LOCK: join(tmp, "gmgn-trade.lock") } });
   let out = ""; p.stdout.on("data", (d) => { out += d; if (process.env.V) process.stdout.write(d); }); p.stderr.on("data", (d) => { out += d; if (process.env.V) process.stdout.write(d); });
   p.on("close", (rc) => z({ rc, out }));
 });
@@ -65,6 +65,8 @@ const orders = G.orders, buys = orders.filter((o) => o.side === "buy"), sells = 
 console.log(`engine ran ${secs} s (rc ${run.rc}); orders on the stand-in: ${orders.map((o) => `${o.side} ${o.ca.slice(0, 7)} ${o.sol ?? o.pct + "%"}`).join(", ")}`);
 if (run.rc !== 0 || process.env.V) console.log(run.out.split("\n").slice(-60).join("\n"));
 ok(run.rc === 0, "the engine finished the recorded stream");
+ok(/GMGN wallet balance before the buy: 1\.234 SOL/.test(run.out), "the wallet's SOL was read from the page and logged before the buy (1.234 SOL)");
+ok(!existsSync(join(tmp, "gmgn-trade.lock")) && /daily_stop/.test(readFileSync(JR, "utf8")), "the shared GMGN lock is released after the clicks; the daily stop is written to the journal");
 ok(!!buys.find((o) => o.ca === MINTS.GOOD1) && !!buys.find((o) => o.ca === MINTS.GOOD2), "GOOD1 and GOOD2: the valid dip pressed Buy on GMGN");
 ok(trades.every((r) => r.in && r.in.dip && r.in.dip.depth >= 0.08 && r.in.dip.now_off > 0), `the law: every buy was on a valid dip under its peak (${trades.map((r) => r.in && r.in.dip && (100 * r.in.dip.now_off).toFixed(0) + "% under the peak").join(", ")})`);
 ok(!orders.find((o) => o.ca === MINTS.SPIKE), "SPIKE (a green run that never pulls back): never bought");

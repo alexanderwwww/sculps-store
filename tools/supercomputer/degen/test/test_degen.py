@@ -25,7 +25,8 @@ M = json.loads(subprocess.run([sys.executable, os.path.join(HERE, "scenario.py")
 def replay(env_extra=None):
     j = os.path.join(tmp, "j.jsonl")
     if os.path.exists(j): os.remove(j)
-    r = subprocess.run([sys.executable, os.path.join(DG, "engine.py"), "--replay", rec, "--journal", j], capture_output=True, text=True, env={**os.environ, "DEGEN_TMP": tmp, **(env_extra or {})})
+    ov = json.dumps({"entry": {**json.load(open(os.path.join(DG, "settings.json")))["entry"], "min_move_x_cost": 1, "min_buy_share60": 0}, "max_concurrent": 3})  # mechanics, not selectivity
+    r = subprocess.run([sys.executable, os.path.join(DG, "engine.py"), "--replay", rec, "--journal", j, "--override", ov], capture_output=True, text=True, env={**os.environ, "DEGEN_TMP": tmp, **(env_extra or {})})
     T = [json.loads(l) for l in open(j)] if os.path.exists(j) else []
     return T, json.loads(r.stdout[r.stdout.index("{\n"):])
 T, R = replay(); bought = {t["mint"] for t in T}

@@ -33,7 +33,7 @@ class Engine:
     def __init__(s, S, hands=None, journal=JOURNAL, mode="dry"):
         s.S, s.hands, s.journal, s.mode = S, hands, journal, mode
         s.book = Book(S); s.pos = {}; s.pending = {}; s.closed = []; s.refusals = {}; s.jobs = []; s.lock = threading.RLock()
-        s.day = None; s.day_pnl = 0.0; s.last_tick = 0; s.armed = {}; s.n_events = 0; s.asked = set()
+        s.day = None; s.day_pnl = 0.0; s.last_tick = 0; s.armed = {}; s.n_events = 0; s.asked = set(); s.lost_today = set(); s.stopped_logged = False
         import core; core.load_kols(os.path.join(HERE, "kols.json"))  # public scalpers buying a coin is one of the features
         s.M = None
         if S["entry_system"] == "calc":  # the model brings its own exit plan, the one it was tested with
@@ -59,7 +59,7 @@ class Engine:
     def tick(s, now):
         if now - s.last_tick < 1: return
         s.last_tick = now; d = athens(now)[:10]
-        if d != s.day: s.day, s.day_pnl = d, 0.0
+        if d != s.day: s.day, s.day_pnl, s.lost_today = d, 0.0, set()
         with s.lock:
             for m, p in list(s.pending.items()):  # a paper order with no later trade fills at the last price after 30 s
                 if now > p["due"] + 30: s._paper_fill(p, s.book.coins.get(m), now)
@@ -95,7 +95,11 @@ class Engine:
     # ---------- entries ----------
     def _can_enter(s):
         if os.path.exists(STOP): return "kill switch /tmp/degen-stop"
-        if s.day_pnl <= -s.S["daily_loss_sol"]: return f"daily stop: {s.day_pnl:+.3f} SOL today"
+        if s.day_pnl <= -s.S["daily_loss_sol"]:
+            if not s.stopped_logged:
+                s.stopped_logged = True; log(f"DAILY STOP: {s.day_pnl:+.4f} SOL today (limit -{s.S['daily_loss_sol']} SOL). No new trades until tomorrow (Athens).")
+                s._write({"event": "daily_stop", "at": athens(s.book.now), "day_pnl_sol": round(s.day_pnl, 5), "limit_sol": s.S["daily_loss_sol"], "mode": s.mode})
+            return f"daily stop: {s.day_pnl:+.3f} SOL today"
         if len(s.pos) + len(s.pending) >= s.S["max_concurrent"]: return "all slots full"
         return None
     def _grok(s, mint):
@@ -113,6 +117,7 @@ class Engine:
         try: open(os.path.join(TMP, "degen-grok-ask.txt"), "a").write(mint + "\n")
         except OSError: pass
     def _enter(s, c, now, sc, f):
+        if c.mint in s.lost_today: s.refusals["lost on it today"] = s.refusals.get("lost on it today", 0) + 1; return  # Alex: no re-entry into a loser
         if s.S.get("grok_veto", True) and s._grok(c.mint) == "avoid":
             s.refusals["grok avoid"] = s.refusals.get("grok avoid", 0) + 1; return
         no = s._can_enter()
@@ -187,6 +192,7 @@ class Engine:
         s.day_pnl += pnl; q.state = "closed"; s.closed.append(q)
         c = s.book.coins.get(q.mint)  # a coin that just cost money is left alone longer (inspector: DXkCsX traded 7 times in 25 min)
         if c: c.cool = max(c.cool, (q.exit_t or s.book.now) + (s.S["entry"]["cooldown_loss_s"] if net < 0 else s.S["entry"]["cooldown_s"]))
+        if net < 0: s.lost_today.add(q.mint)
         if net < 0 and s.mode != "replay": s._ask_grok(q.mint)  # before any re-entry, Grok reads X on this coin
         rec = {"event": "trade", "at": athens(q.exit_t), "mint": q.mint, "sym": q.sym, "mode": s.mode, "entry_at": athens(q.t), "hold_s": round(q.exit_t - q.t),
                "entry_px": q.px, "exit_px": q.exit_px, "gross": round(gross, 4), "net": round(net, 4), "sol": q.size, "pnl_sol": round(pnl, 5),

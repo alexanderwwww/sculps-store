@@ -45,8 +45,8 @@ class Book:
     def on_trade(s, o):
         t = o["t"]
         # a hole in the stream (the public node drops the socket every few minutes; ~0.7% of the time measured 24 Nov): candles and
-        # flow are incomplete for a moment, so no NEW entry for 30 s after any 3 s without a trade (exits keep working)
-        if s.last_ev and t - s.last_ev > 3: s.gap_until = t + 30; s.gaps += 1
+        # flow are incomplete for a moment; settings gap_hold_s can hold new entries after one (0 = off, Alex 24 Nov)
+        if s.last_ev and t - s.last_ev > 3: s.gap_until = t + s.S.get("gap_hold_s", 0); s.gaps += 1  # hold off (Alex: no pauses he did not ask for)
         s.last_ev = t
         s.now = max(s.now, t); c = s.coins.get(o["mint"])
         if c is None:
@@ -190,6 +190,7 @@ def risk(c, now, book, S, cool=True):
     exp_move = f["atr15"] * math.sqrt(max(1, S["exit"]["max_hold_s"] / 15)) * 0.5
     f["exp_move"] = round(exp_move, 4)
     if exp_move < E["min_move_x_cost"] * S["cost_round_trip"]: return f"too quiet to beat the {S['cost_round_trip']:.0%} cost", f
+    if f["buy_share60"] < E.get("min_buy_share60", 0): return "sellers ahead in the last 60 s", f  # momentum must still be rising
     return None, f
 
 def score(c, now, book, S, f=None):
