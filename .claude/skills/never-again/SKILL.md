@@ -98,3 +98,6 @@ last hour. Rule: a live price must come from where people are trading, and a fla
 
 ## 24 Nov 2026: memes bought without a dip
 Rule (meme-scalp): enter ONLY on a valid price drop. Every meme bot and every manual meme buy checks it in code before the click.
+
+## Tick presets are per symbol (24 Nov 2026, Alex: "you made a money loss preset?")
+TradingView order presets store exits in TICKS. X Scalp (TP 300 / SL 200) was built on NAS100 (tick 0.1 = 30/20 pts) and Alex used it on gold (OANDA XAUUSD tick 0.001 = $0.30/$0.20, inside the $0.54 spread): every trade hit the stop instantly. Rule: ask/see which symbol he trades BEFORE making a preset, put the symbol in the preset name, and check the stop is many times the live spread. Also: do not bring a laptop tab to the front while he is watching; he must say so each time.
