@@ -87,3 +87,9 @@ mihao demo (bought flat, no dip) and every chase before broke this.
 are in profit, you go to the next thing. That's why I want you. Long-term meme positions I do myself, 3 times a year, I don't
 need you for that." Study top scalpers (Cupsey) to learn how they trade, never copy their trades. The engine: valid dip in a live
 pump, small profit, out, next coin, all day and night.
+
+## The mindset (Alex, 24 Nov 2026 ~09:10 Athens)
+"Each coin is one block; hundreds are built every second. From each block you extract a very small scalp and go. Even rug pulls:
+take 10% and leave. Do many at a time. Don't cap the goal at '$1,000 a day', people make millions a day." So: no ceiling on the
+target, volume of small edges is the business. The only limits are the costs (~5% round trip at small size) and rug speed (a rug
+can gap through a stop in one candle), so exits are instant and size stays small per coin.
