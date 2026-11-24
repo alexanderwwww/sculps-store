@@ -18,3 +18,8 @@ Verified on fundednext.com and helpfutures.fundednext.com, 24 Nov 2026. Alex sig
 
 ## Runner-up
 Lucid Flex 50K (about $80-105): $3,000 target, $2,000 EOD, 50% consistency, $150 payout days, paid within 2 business days, Trustpilot 4.7-4.8. An equal pick if its checkout shows $85 or less. Topstep at $49 is the cheapest but has 3.4 reviews and an activation fee. Avoid Alpha Futures (July 2026 NinjaTrader dispute, a voided payout reported).
+
+## TradingView connection (verified 24 Nov 2026, FundedNext help center)
+FundedNext Futures supports Tradovate, NinjaTrader and TradingView. TradingView: Tradovate app -> Settings -> Add-Ons -> TradingView
+on, log out/in; then TradingView Trading Panel -> Tradovate -> Connect -> Demo -> the Tradovate login from the FundedNext dashboard.
+A third-party guide says the add-on is paid; FundedNext's article does not say: ask support before buying.
