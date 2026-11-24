@@ -6,30 +6,43 @@
 // makes (activeChart, symbol, resolution, exportData, createShape, createMultipointShape, removeEntity, onSymbolChanged,
 // onIntervalChanged) the way the charting library documents them, and draws every shape so the result can be looked at.
 const q = new URLSearchParams(location.search);
-let SYM = "BINANCE:" + (q.get("sym") || "BTC") + "USDT", RES = "15", BARS = [];
-function gen(sym) { let seed = [...sym].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
-  let p = 100 + (seed % 900), b = [], t0 = Math.floor(Date.now() / 900000) * 900 - 400 * 900;
-  for (let i = 0; i < 400; i++) { const o = p; p *= 1 + (Math.sin(i / 18) * 0.004 + (rnd() - 0.5) * 0.006); b.push({ time: t0 + i * 900, open: o, high: Math.max(o, p) * (1 + rnd() * 0.002), low: Math.min(o, p) * (1 - rnd() * 0.002), close: p, volume: 100 + rnd() * 50 }); }
+let SYM = "BINANCE:" + (q.get("sym") || "BTC") + "USDT", RES = q.get("res") || "15", BARS = [];
+const SEC = (r) => { const m = String(r).toUpperCase().match(/^(\d*)([DWM]?)$/); const n = +(m[1] || 1); return m[2] === "D" ? n * 86400 : m[2] === "W" ? n * 604800 : m[2] === "M" ? n * 2629800 : n * 60; };
+// deterministic candles for a symbol at a bar length (seconds), ending now
+function gen(sym, step, count = 400, end = Math.floor(Date.now() / 1000)) { let seed = [...sym].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+  let p = 100 + (seed % 900), b = [], t0 = Math.floor(end / step) * step - count * step;
+  for (let i = 0; i < count; i++) { const o = p; p *= 1 + (Math.sin(i / 18) * 0.004 + (rnd() - 0.5) * 0.006); b.push({ time: t0 + i * step, open: o, high: Math.max(o, p) * (1 + rnd() * 0.002), low: Math.min(o, p) * (1 - rnd() * 0.002), close: p, volume: 100 + rnd() * 50 }); }
   return b; }
-BARS = gen(SYM);
+BARS = gen(SYM, SEC(RES));
+// ?noexport=1: a chart that gives no exportData, so the agent must fetch public candles. Hyperliquid's candleSnapshot is
+// answered here (same shape as the real one, read 24 Nov; only the intervals it really has, others refused like it does)
+const HLIV = { "1m": 60, "3m": 180, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "2h": 7200, "4h": 14400, "8h": 28800, "12h": 43200, "1d": 86400, "3d": 259200, "1w": 604800, "1M": 2629800 };
+window.__hlAsked = [];
+if (q.get("noexport")) { const real = window.fetch; window.fetch = async (u, o) => {
+  if (String(u).startsWith("https://api.hyperliquid.xyz/info")) { const req = JSON.parse(o.body).req; window.__hlAsked.push(req.interval); const st = HLIV[req.interval];
+    if (!st) return new Response("Failed to deserialize the JSON body", { status: 422 });
+    const n = Math.min(5000, Math.floor((req.endTime - req.startTime) / 1000 / st));
+    return new Response(JSON.stringify(gen(req.coin + req.interval, st, n, Math.floor(req.endTime / 1000)).map((b) => ({ t: b.time * 1000, T: b.time * 1000 + st * 1000 - 1, s: req.coin, i: req.interval, o: String(b.open), c: String(b.close), h: String(b.high), l: String(b.low), v: String(b.volume), n: 10 }))), { headers: { "content-type": "application/json" } }); }
+  return real(u, o); }; }
 const shapes = new Map(); let nextId = 1; window.__shapes = shapes; window.__calls = [];
 const sub = () => { const fns = new Set(); return { subscribe: (o, f) => fns.add(f), unsubscribe: (o, f) => fns.delete(f), fire: () => fns.forEach((f) => f()) }; };
 const symEv = sub(), resEv = sub();
 const chart = {
   symbol: () => SYM, resolution: () => RES,
-  exportData: async (o) => ({ schema: [{ type: "time" }, { type: "value", sourceType: "series", plotTitle: "open" }, { type: "value", sourceType: "series", plotTitle: "high" }, { type: "value", sourceType: "series", plotTitle: "low" }, { type: "value", sourceType: "series", plotTitle: "close" }, { type: "value", sourceType: "series", plotTitle: "volume" }],
-    data: BARS.map((b) => [b.time, b.open, b.high, b.low, b.close, b.volume]) }),
+  ...(q.get("noexport") ? {} : { exportData: async (o) => ({ schema: [{ type: "time" }, { type: "value", sourceType: "series", plotTitle: "open" }, { type: "value", sourceType: "series", plotTitle: "high" }, { type: "value", sourceType: "series", plotTitle: "low" }, { type: "value", sourceType: "series", plotTitle: "close" }, { type: "value", sourceType: "series", plotTitle: "volume" }],
+    data: BARS.map((b) => [b.time, b.open, b.high, b.low, b.close, b.volume]) }) }),
   createShape: (p, o) => { window.__calls.push(["createShape", o.shape]); const id = "s" + nextId++; shapes.set(id, { pts: [p], o, sym: SYM }); return Promise.resolve(id); },
   createMultipointShape: (p, o) => { window.__calls.push(["createMultipointShape", o.shape]); const id = "s" + nextId++; shapes.set(id, { pts: p, o, sym: SYM }); return id; },
   removeEntity: (id) => { shapes.delete(id); },
   onSymbolChanged: () => symEv, onIntervalChanged: () => resEv,
 };
 window.TradingViewApi = { activeChart: () => chart };
-window.__setSymbol = (s) => { SYM = "BINANCE:" + s + "USDT"; BARS = gen(SYM); symEv.fire(); };
+window.__setSymbol = (s) => { SYM = "BINANCE:" + s + "USDT"; BARS = gen(SYM, SEC(RES)); symEv.fire(); };
+window.__setRes = (r) => { RES = r; BARS = gen(SYM, SEC(RES)); resEv.fire(); };
 const cv = document.getElementById("c"), g = cv.getContext("2d");
 function frame() {
-  document.getElementById("sym").textContent = SYM; document.getElementById("res").textContent = RES + "m";
-  const view = BARS.slice(-160), t0 = view[0].time, dt = 900, W = 1100, H = 600;
+  document.getElementById("sym").textContent = SYM; document.getElementById("res").textContent = RES;
+  const view = BARS.slice(-160), t0 = view[0].time, dt = SEC(RES), W = 1100, H = 600;
   let lo = Math.min(...view.map((b) => b.low)), hi = Math.max(...view.map((b) => b.high)); const pad = (hi - lo) * 0.25; lo -= pad; hi += pad;
   const X = (t) => ((t - t0) / dt) * (W / 200) + 20, Y = (p) => H - ((p - lo) / (hi - lo)) * H;
   g.fillStyle = "#131722"; g.fillRect(0, 0, 1200, 600);

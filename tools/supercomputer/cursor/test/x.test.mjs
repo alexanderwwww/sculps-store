@@ -100,3 +100,23 @@ test("self-update: no helper = waits; helper = installs the new build and reload
   const U2 = createUpdater({ chrome: ch2, config: { ...config, build: "858" } }); const j = await U2.started();
   assert.equal(j.ok, true); assert.equal(ch2.storage.local.d.upd, undefined);
 });
+
+import { tfOf, sourceFor, aggregate } from "../../pine/tf.js";
+test("every chart timeframe maps to a real source interval (Hyperliquid, GeckoTerminal), aggregated when missing", () => {
+  const HL = ["1m", "3m", "5m", "15m", "30m", "1h", "2h", "4h", "8h", "12h", "1d", "3d", "1w", "1M"].map((iv) => { const m = iv.match(/^(\d+)([mhdwM])$/); return { iv, unit: m[2], n: +m[1] }; });
+  const GT = [["minute", 1, "m"], ["minute", 5, "m"], ["minute", 15, "m"], ["hour", 1, "h"], ["hour", 4, "h"], ["hour", 12, "h"], ["day", 1, "d"]].map(([p, n, unit]) => ({ iv: `${p}/${n}`, unit, n }));
+  const want = { "1": ["1m", false], "5": ["5m", false], "15": ["15m", false], "45": ["15m", true], "60": ["1h", false], "180": ["1h", true], "240": ["4h", false], "D": ["1d", false], "1D": ["1d", false], "2D": ["1d", true], "W": ["1w", false], "1W": ["1w", false], "M": ["1M", false], "3M": ["1M", true] };
+  for (const [r, [iv, agg]] of Object.entries(want)) { const s = sourceFor(tfOf(r), HL); assert.equal(s.iv, iv, r); assert.equal(s.agg, agg, r); }
+  const gtWant = { "1": "minute/1", "5": "minute/5", "15": "minute/15", "30": "minute/15", "60": "hour/1", "240": "hour/4", "D": "day/1", "W": "day/1", "M": "day/1" };
+  for (const [r, iv] of Object.entries(gtWant)) assert.equal(sourceFor(tfOf(r), GT).iv, iv, `gecko ${r}`);
+  assert.equal(sourceFor(tfOf("30S"), HL), null, "seconds: no public source (the chart's own data is used)");
+  // aggregation: 1d -> weekly starts Monday, monthly = calendar months
+  const days = []; for (let t = Date.UTC(2026, 0, 1); t < Date.UTC(2026, 3, 1); t += 864e5) days.push({ t, o: t % 7, h: 10 + (t / 864e5) % 5, l: 1, c: 2, v: 1 });
+  const wk = aggregate(days, tfOf("W"));
+  assert.ok(wk.slice(1).every((b) => new Date(b.t).getUTCDay() === 1), "weeks start Monday 00:00 UTC");
+  assert.equal(wk[1].v, 7); assert.equal(wk[0].t, Date.UTC(2025, 11, 29));
+  const mo = aggregate(days, tfOf("M")); assert.deepEqual(mo.map((b) => new Date(b.t).toISOString().slice(0, 10)), ["2026-01-01", "2026-02-01", "2026-03-01"]);
+  assert.deepEqual(mo.map((b) => b.v), [31, 28, 31]);
+  const q45 = aggregate([0, 1, 2, 3, 4, 5].map((i) => ({ t: i * 900e3, o: i, h: i + 1, l: i - 1, c: i + 0.5, v: 2 })), tfOf("45"));
+  assert.deepEqual(q45.map((b) => [b.o, b.h, b.l, b.c, b.v]), [[0, 3, -1, 2.5, 6], [3, 6, 2, 5.5, 6]]);
+});

@@ -12,6 +12,7 @@ import SCHED from "../../supercomputer/schedule.json";
 import EXT from "../x/ext.json";
 import ZIP from "../x/ext.zip";
 import { xscalper } from "../../supercomputer/pine/xscalper.js";
+import { tfOf, sourceFor, aggregate } from "../../supercomputer/pine/tf.js";
 
 export const AGENT_V = 1;
 export const MATCHES = ["pro.kraken.com", "www.tradingview.com", "app.hyperliquid.xyz", "gmgn.ai"];
@@ -38,12 +39,16 @@ function agentMain(X) {
 // TO VERIFY ON THE FIRST LIVE RUN (proven only on the stand-in chart in test/sim-x.mjs): where Kraken, Hyperliquid and
 // GMGN keep the widget, exportData's columns, the shape names/overrides (polyline, rectangle, arrow_up/down, text), the
 // symbol names each site uses, the gmgn.ai address pattern /<chain>/token/<address>.
-function chartMain(X, xscalper) {
+function chartMain(X, xscalper, TF) {
   if (typeof window.__scxChartStop === "function") { try { window.__scxChartStop(); } catch (e) {} }
   const cfg = window.__scxCfg || {};
   if (cfg.chart === false) return "chart off";
-  const G = "#2ee07a", R = "#ff4d5e", MIN = { "1m": 1, "3m": 3, "5m": 5, "15m": 15, "30m": 30, "1h": 60, "2h": 120, "4h": 240, "1d": 1440 };
-  const RES = { "1": "1m", "3": "3m", "5": "5m", "15": "15m", "30": "30m", "60": "1h", "120": "2h", "240": "4h", "D": "1d", "1D": "1d" };
+  const G = "#2ee07a", R = "#ff4d5e";
+  // intervals each public source really has (read 24 Nov: Hyperliquid candleSnapshot answered all of these, 45m and 3h
+  // were refused; GeckoTerminal ohlcv has minute 1/5/15, hour 1/4/12, day 1). Others are built from a finer one (TF.aggregate).
+  const HL = ["1m", "3m", "5m", "15m", "30m", "1h", "2h", "4h", "8h", "12h", "1d", "3d", "1w", "1M"].map((iv) => { const m = iv.match(/^(\d+)([mhdwM])$/); return { iv, unit: m[2], n: +m[1] }; });
+  const GT = [["minute", 1, "m"], ["minute", 5, "m"], ["minute", 15, "m"], ["hour", 1, "h"], ["hour", 4, "h"], ["hour", 12, "h"], ["day", 1, "d"]].map(([p, n, unit]) => ({ iv: `${p}/${n}`, unit, n }));
+  const IVMS = { m: 60e3, h: 36e5, d: 864e5, w: 6048e5, M: 31 * 864e5 };
   const st = { chart: null, ids: [], key: "", timer: null, subs: [], stopped: false, src: null, err: null, drawn: 0, at: 0, tried: 0, busy: false, again: false };
   window.__scxChartState = st;
   const wins = () => { const w = [window]; for (const f of document.querySelectorAll("iframe")) { try { if (f.contentWindow && f.contentWindow.document) w.push(f.contentWindow); } catch (e) {} } return w; };
@@ -53,7 +58,7 @@ function chartMain(X, xscalper) {
     }
     return null;
   }
-  const res = () => { try { return RES[String(st.chart.resolution())] || "15m"; } catch (e) { return "15m"; } };
+  const res = () => { try { return String(st.chart.resolution()); } catch (e) { return "15"; } };
   const sym = () => { try { return String(st.chart.symbol() || ""); } catch (e) { return ""; } };
   function parseExport(d) {
     if (!d || !Array.isArray(d.data) || !Array.isArray(d.schema)) return [];
@@ -63,24 +68,30 @@ function chartMain(X, xscalper) {
     return d.data.map((r) => ({ t: r[ti] < 1e12 ? r[ti] * 1000 : r[ti], o: +r[o], h: +r[h], l: +r[l], c: +r[c], v: v >= 0 ? +r[v] : null })).filter((b) => isFinite(b.c));
   }
   async function candles() {
-    try { if (typeof st.chart.exportData === "function") { const b = parseExport(await st.chart.exportData({ includeTime: true, includeSeries: true, includedStudies: [] })); if (b.length >= 60) { st.src = "chart"; return b; } } } catch (e) {}
-    const iv = res(), ms = MIN[iv] * 60000, host = location.hostname;
+    // 1. the chart's own candles, at whatever timeframe it shows
+    try { if (typeof st.chart.exportData === "function") { const b = parseExport(await st.chart.exportData({ includeTime: true, includeSeries: true, includedStudies: [] })); if (b.length >= 30) { st.src = "chart"; return b; } } } catch (e) {}
+    // 2. public candles at that timeframe, built from a finer interval when the source lacks it (45m, 3h, 2D, weekly...)
+    const tf = TF.tfOf(res()), host = location.hostname;
     const g = location.pathname.match(/^\/(sol|eth|base|bsc)\/token\/([A-Za-z0-9]+)/);
     if (host === "gmgn.ai" && g) { // GeckoTerminal public OHLCV (read 24 Nov: [sec, o, h, l, c, v], newest first, CORS *)
       const net = { sol: "solana", eth: "eth", base: "base", bsc: "bsc" }[g[1]];
       const pools = await (await fetch(`https://api.geckoterminal.com/api/v2/networks/${net}/tokens/${g[2]}/pools?page=1`)).json();
       const pool = pools.data && pools.data[0] && pools.data[0].attributes.address;
-      const [tf, agg] = MIN[iv] >= 1440 ? ["day", 1] : MIN[iv] >= 60 ? ["hour", MIN[iv] / 60] : ["minute", MIN[iv]];
-      const j = await (await fetch(`https://api.geckoterminal.com/api/v2/networks/${net}/pools/${pool}/ohlcv/${tf}?aggregate=${agg}&limit=500&currency=usd`)).json();
-      st.src = "geckoterminal"; return j.data.attributes.ohlcv_list.map((r) => ({ t: r[0] * 1000, o: r[1], h: r[2], l: r[3], c: r[4], v: r[5] })).reverse();
+      const src = TF.sourceFor(tf, GT); if (!src) throw new Error(`no public candles for ${res()}`);
+      const [period, agg] = src.iv.split("/");
+      const j = await (await fetch(`https://api.geckoterminal.com/api/v2/networks/${net}/pools/${pool}/ohlcv/${period}?aggregate=${agg}&limit=1000&currency=usd`)).json();
+      const raw = j.data.attributes.ohlcv_list.map((r) => ({ t: r[0] * 1000, o: r[1], h: r[2], l: r[3], c: r[4], v: r[5] })).reverse();
+      st.src = `geckoterminal ${src.iv}${src.agg ? " -> " + res() : ""}`; return src.agg ? TF.aggregate(raw, tf) : raw;
     }
     // crypto by its base coin: Hyperliquid candleSnapshot (read 24 Nov: {t ms, o, h, l, c, v} strings, CORS *)
     let coin = sym().split(":").pop().toUpperCase().replace(/[-_/]?(USDT|USDC|USD|PERP)(\.P)?$/, "").replace(/^PF_/, "").replace(/^XBT$/, "BTC");
     if (!coin) throw new Error("no symbol");
-    const now = Date.now();
-    const j = await (await fetch("https://api.hyperliquid.xyz/info", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type: "candleSnapshot", req: { coin, interval: iv, startTime: now - 500 * ms, endTime: now } }) })).json();
+    const src = TF.sourceFor(tf, HL); if (!src) throw new Error(`no public candles for ${res()}`);
+    const now = Date.now(), base = HL.find((h) => h.iv === src.iv), span = Math.min(5000, 500 * (src.per || 31)) * base.n * IVMS[base.unit];
+    const j = await (await fetch("https://api.hyperliquid.xyz/info", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type: "candleSnapshot", req: { coin, interval: src.iv, startTime: now - span, endTime: now } }) })).json();
     if (!Array.isArray(j)) throw new Error(`no public candles for ${coin}`);
-    st.src = "hyperliquid"; return j.map((b) => ({ t: b.t, o: +b.o, h: +b.h, l: +b.l, c: +b.c, v: +b.v }));
+    const raw = j.map((b) => ({ t: b.t, o: +b.o, h: +b.h, l: +b.l, c: +b.c, v: +b.v }));
+    st.src = `hyperliquid ${src.iv}${src.agg ? " -> " + res() : ""}`; return src.agg ? TF.aggregate(raw, tf) : raw;
   }
   const keep = async (p) => { try { const id = await p; if (id != null) st.ids.push(id); } catch (e) {} };
   function clear() { for (const id of st.ids.splice(0)) { try { st.chart.removeEntity(id); } catch (e) {} } const b = document.getElementById("scx-last"); if (b) b.remove(); }
@@ -93,7 +104,7 @@ function chartMain(X, xscalper) {
   }
   async function drawNow(force) {
     let bars; try { bars = await candles(); } catch (e) { st.err = String(e && e.message || e); return; }
-    if (!bars || bars.length < 60) { st.err = "not enough candles"; return; }
+    if (!bars || bars.length < 30) { st.err = "not enough candles"; return; }
     const key = `${sym()}|${res()}|${bars.length}|${bars[bars.length - 1].t}|${bars[bars.length - 1].c}`;
     if (!force && key === st.key) return;
     st.key = key; st.err = null;
@@ -138,12 +149,12 @@ export function agentCode(v, timerHosts = MATCHES) {
   const banner = String(BANNER).replace("__MK__", JSON.stringify(SCHED.MARKETS)).replace("__NQ__", JSON.stringify(SCHED.NQ));
   return `(${agentMain.toString()})(${JSON.stringify({ v })});\n` +
     `if (${JSON.stringify(timerHosts)}.includes(location.hostname)) {\n${banner};\n}\n` +
-    `(${chartMain.toString()})(${JSON.stringify({ v })}, ${xscalper.toString()});\nwindow.__scxV`;
+    `(${chartMain.toString()})(${JSON.stringify({ v })}, ${xscalper.toString()}, { tfOf: ${tfOf.toString()}, sourceFor: ${sourceFor.toString()}, aggregate: ${aggregate.toString()} });\nwindow.__scxV`;
 }
 const J = (o) => new Response(JSON.stringify(o), { headers: { "content-type": "application/json", "access-control-allow-origin": "*", "cache-control": "no-store" } });
 
 export function xRoute(u, env = {}) {
-  const v = env.X_AGENT_V || AGENT_V; // X_AGENT_V: set only by the local simulation (test/sim-x.mjs) to publish v2, v3
+  const v = Number(env.X_AGENT_V || AGENT_V); // X_AGENT_V: set only by the local simulation (test/sim-x.mjs) to publish v2, v3
   const matches = [...MATCHES, ...String(env.X_MATCHES || "").split(",").filter(Boolean)];
   if (u.pathname === "/x/version.json") return J({ v, matches, js: `agent.js?v=${v}` });
   if (u.pathname === "/x/agent.js") return new Response(agentCode(v, matches), { headers: { "content-type": "text/javascript; charset=utf-8", "access-control-allow-origin": "*", "cache-control": "no-store" } });

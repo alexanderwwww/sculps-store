@@ -29,7 +29,7 @@ class X:
     # ---------------- the one road every trade takes ----------------
     def enter(s, rule, venue, coin, side, e, stop, tgt, size_factor, checks, market=None, crypto=True):
         J = lambda ev, **kw: journal(rule, ev, venue=venue, coin=coin, side="long" if side > 0 else "short", **kw)
-        st = learn.status_of(rule); paper = st != "live" or not s.live
+        st = learn.status_of(rule); paper = st != "live"  # a live rule takes the cursor road; in dry the cursor stops before pressing (real line)
         if venue == "tvpaper": paper = False  # TradingView paper IS paper money: the cursor places it there
         if st not in ("paper", "live"): return J("skip", reason=f"rule status {st}")
         if rule in s.st["open"]: return None
