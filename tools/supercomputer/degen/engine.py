@@ -173,7 +173,9 @@ class Engine:
     def _live_buy(s, sl, c, why, t_sig):
         G = s.S["gate"]
         try:
-            have, sol, busd = sl.buy(c.mint, s.S["pick"], G)
+            px0 = c.px; mx = s.S["entry"].get("max_chase", 0.03)
+            chase = lambda: (f"price ran {c.px / px0 - 1:+.1%} since the signal (max {mx:.0%}): not chasing" if px0 and c.px / px0 - 1 > mx else None)
+            have, sol, busd = sl.buy(c.mint, s.S["pick"], G, check=chase)
             with s.lock:
                 s.pending.pop(c.mint, None); p = Position(c.mint, c.sym, s.book.now, c.px, sol, why); p.tokens = have; p.slot = sl; p.state = "open"; p.buy_usd = busd; s.pos[c.mint] = p
                 # where the seconds went (s from the signal) and what the wait cost: the stream price at the signal vs now, and

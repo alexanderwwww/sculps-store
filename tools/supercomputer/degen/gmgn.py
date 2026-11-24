@@ -256,7 +256,7 @@ class Slot:
         els = els if els is not None else s.panel(); ty = s.find(lambda t, r: t == "Sell" and 80 <= r[2] <= 110, els)["rect"][1]
         e = s.find(lambda t, r: ty + 25 <= r[1] <= ty + 50 and r[0] > 1560 and r[2] < 120 and t[:1].isdigit(), els)
         return tokens((e.get("text") or "0").split()[0] if e else "0")
-    def buy(s, ca, pick, G):
+    def buy(s, ca, pick, G, check=None):
         """-> (tokens held, preset SOL used). Refused if the gate says no."""
         s.T = {"start": time.time()}
         if s.tab is None and KEEP:  # a cold load takes 24-64 s and stalls Alex's other tabs: never inside a buy
@@ -281,6 +281,9 @@ class Slot:
             if b: break
             time.sleep(0.3)
         if not b: raise Refused(f"no Buy button showing {ss} SOL")
+        if check:  # 24 Nov: 7Kn92x ran +8.4% and ANvsL4 +3.6% between the signal and the click; we bought the spike, not the dip
+            no = check()
+            if no: raise Refused(no)
         with Locked("buy " + ca[:8], 20): r = s.click(b)
         s.T["clicked"] = time.time()
         s.last_buy_usd = usd_of(((r or {}).get("clicked") or {}).get("text") or b.get("text"))  # the $ the page showed on the button pressed

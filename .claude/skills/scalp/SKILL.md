@@ -31,3 +31,4 @@ degen/engine.py (loop), core.py (scoring, dip law), gmgn.py (the one tab: switch
 
 ## Trade the volume (Alex 24 Nov 15:40, after ANvsL4 -15%)
 "You go on stupid coins, you do not go on the good volume." and "If you cannot trade now, wait, it is not the time yet." Entry needs ALL: >= 5 SOL traded in the last 60 s, buyers >= 60%, >= +0.5 SOL net flowing in, pullback <= 30% from the top (deeper is a dump), the run <= 4x from its base. No good call = no trade: waiting is correct.
+- Never chase: the buy is cancelled if the price ran more than 3% between the signal and the Buy click (7Kn92x +8.4%, ANvsL4 +3.6%: both bought the spike, both stopped out).

@@ -38,7 +38,9 @@
   "min_net60_sol": 0.5,
   "dip_max_depth": 0.3,
   "dip_max_run": 4.0,
-  "_volume_rules": "Alex 24 Nov 15:40: 'trade the good volume'. >= 5 SOL traded in the last 60 s, buyers >= 60% of it, >= +0.5 SOL net in, pullback <= 30% from the top (deeper = a dump), the run <= 4x from its base (ANvsL4 ran 10x then dumped 43%)."
+  "_volume_rules": "Alex 24 Nov 15:40: 'trade the good volume'. >= 5 SOL traded in the last 60 s, buyers >= 60% of it, >= +0.5 SOL net in, pullback <= 30% from the top (deeper = a dump), the run <= 4x from its base (ANvsL4 ran 10x then dumped 43%).",
+  "max_chase": 0.03,
+  "_max_chase": "24 Nov: cancel the buy if the price ran more than 3% between the signal and the Buy click (7Kn92x +8.4%, ANvsL4 +3.6%: both bought the spike and stopped out)."
  },
  "exit": {
   "tp": 0.15,
