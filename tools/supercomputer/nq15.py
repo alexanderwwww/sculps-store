@@ -35,6 +35,8 @@ def nq_htf_ok(side):  # 4h AND daily close of NQ futures on the trade's side of 
     for cl in (h4[-21:-1], d[-21:-1]):
         if len(cl) < 20 or (side == "long") != (cl[-1] > sum(cl) / len(cl)): return False
     return True
+import schedule as _sch  # Alex 24 Nov: "you will follow them too": Nasdaq only in its window (16:30-18:30 Athens, Mon-Fri)
+if not _sch.now(market="NASDAQ")["on"]: print(time.strftime("%H:%M"), "outside NASDAQ TIME, waiting", flush=True); time.sleep(60); sys.exit()
 L0 = open("/tmp/tv.lock", "w"); fcntl.flock(L0, fcntl.LOCK_EX)
 line({"type": "go", "host": H, "url": "/chart/GBourfmU/?symbol=OANDA%3ANAS100USD&interval=15"}); time.sleep(14); line({"type": "front", "host": H}); L0.close()
 # Yahoo's NQ feed goes stale for long stretches (23 Nov 05:00-06:55 Athens it returned the same bar), so the live candles are

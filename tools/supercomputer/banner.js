@@ -21,10 +21,10 @@
         if (t >= s && t < en) cur = { ...x, left: en - t }; if (s > t && (!next || s - t < next.in)) next = { ...x, at: s, in: s - t }; }
       const nq = k === 'NASDAQ' && wd < 5 && day >= M(NQ[0]) * 60 && day < M(NQ[1]) * 60;
       if (cur) html += `<div style="margin-bottom:10px"><div class="o b" style="font-size:72px;color:#5fd35f;animation:scPulse 1.4s infinite;transform-origin:right">${nq ? 'NASDAQ 9:45 CANDLE' : cur.name}</div>` +
-        `<div class="o" style="font-size:40px;color:#fff">${cur.f < 1 ? 'HALF SIZE · ' : ''}ENDS ${hms(cur.left)}</div></div>`;
+        `<div class="o" style="font-size:40px;color:#fff">${cur.f < 1 ? 'HALF SIZE · ' : ''}${hms(cur.left)} LEFT</div></div>`;
       else if (next) { const soon = next.in <= 900;
-        html += `<div style="margin-bottom:10px;opacity:${soon ? 1 : .92}"><div class="o" style="font-size:${soon ? 60 : 40}px;color:${soon ? '#ffd23f' : '#fff'}">${soon ? 'GET READY · ' : ''}${k}</div>` +
-          `<div class="o" style="font-size:${soon ? 48 : 34}px;color:${soon ? '#ffd23f' : '#c9c9c9'}">${DN[Math.floor(next.at % WEEK / 86400)]} ${hm(next.at)} · IN ${hms(next.in)}</div></div>`; } }
+        html += `<div style="margin-bottom:10px;opacity:${soon ? 1 : .92}"><div class="o" style="font-size:${soon ? 60 : 40}px;color:${soon ? '#ffd23f' : '#fff'}">${soon ? 'GET READY · ' : ''}${k} IN</div>` +
+          `<div class="o" style="font-size:${soon ? 48 : 34}px;color:${soon ? '#ffd23f' : '#c9c9c9'}">${hms(next.in)}</div></div>`; } }
     b.innerHTML = html; };
   if (window.__scTime) clearInterval(window.__scTime); tick(); window.__scTime = setInterval(tick, 1000); return 'ok';
 })(__MK__, __NQ__)

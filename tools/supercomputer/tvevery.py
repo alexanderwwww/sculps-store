@@ -50,6 +50,8 @@ def home_view(have):  # after each round the TV shows a real chart (Alex 24 Nov:
 t0 = time.time()
 print(time.strftime("%H:%M"), "tvevery on (paper),", len(MK), "markets:", ", ".join(MK), flush=True)
 while time.time() - t0 < HRS * 3600:
+    import schedule as _sch  # Alex 24 Nov: "you will follow them too": scalp only inside CRYPTO TIME / CRYPTO NIGHT
+    if not _sch.now()["on"]: time.sleep(max(20, 300 - time.time() % 300 + 15)); continue
     try: have = open_symbols()
     except Exception as ex: print("positions read", ex, flush=True); have = None
     for name, (src_, sym, tv) in MK.items():
