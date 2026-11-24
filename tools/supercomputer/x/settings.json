@@ -20,7 +20,9 @@
    "limit_wait_s": 90,
    "limit_away": 0.001,
    "limit_reposts": 3,
-   "_limits": "council 24 Nov: 1.5% risk per stop, max 3x. Entries are maker post-only LIMIT orders through the cursor; cancelled after limit_wait_s or when price runs limit_away from the order; never chased with a market order."
+   "_limits": "council 24 Nov: 1.5% risk per stop, max 3x. Entries are maker post-only LIMIT orders through the cursor; cancelled after limit_wait_s or when price runs limit_away from the order; never chased with a market order.",
+   "hold": true,
+   "_hold": "Alex 24 Nov 2026 ~14:45 Athens: 'fuck it, hold the Hyperliquid money for the Nasdaq candle.' He trades xyz:XYZ100 himself at 16:45 with the $43.44. hold=true: X refuses EVERY entry on Hyperliquid (daily_trend, hl_scalp, orb, learned, whale_copy), live or paper; Kraken and TradingView paper untouched. Set false only when Alex says."
   },
   "kraken": {
    "host": "pro.kraken.com",
@@ -91,7 +93,7 @@
  },
  "strategies": {
   "daily_trend": {
-   "on": true,
+   "on": false,
    "venue": "hyperliquid",
    "coins": [
     "BTC",
@@ -103,19 +105,20 @@
    "stop_atr": 2.0,
    "target_r": 3.0,
    "ema15": 20,
-   "_what": "THE CORE. Side = daily close vs its 20-day average, flip on the cross, held for days. Entry: a 15m bar dips to the 15m EMA20 and closes back on the trend side, inside the schedule; maker limit at that close. Stop 2 x daily ATR, target 3R, both on the order. A flip closes the old side."
+   "_what": "THE CORE. Side = daily close vs its 20-day average, flip on the cross, held for days. Entry: a 15m bar dips to the 15m EMA20 and closes back on the trend side, inside the schedule; maker limit at that close. Stop 2 x daily ATR, target 3R, both on the order. A flip closes the old side.",
+   "_off": "Alex 24 Nov 2026 ~14:45 Athens: 'fuck it, hold the Hyperliquid money for the Nasdaq candle.' He trades xyz:XYZ100 himself at 16:45 with the $43.44. daily_trend trades only Hyperliquid: off."
   },
   "orb_btc": {
    "on": true,
    "venues": [
-    "hyperliquid",
     "kraken"
    ],
    "coin": "BTC",
    "tgt_r": 10.0,
    "min_stop": 0.0025,
    "flat_at": "18:30",
-   "_what": "16:30 Athens opening range: the first 5m candle sets the side (green long, red short), stop at its other end, 10R or out at 18:30, only with the 1h AND 4h trend."
+   "_what": "16:30 Athens opening range: the first 5m candle sets the side (green long, red short), stop at its other end, 10R or out at 18:30, only with the 1h AND 4h trend.",
+   "_venues": "Alex 24 Nov 2026 ~14:45 Athens: 'fuck it, hold the Hyperliquid money for the Nasdaq candle.' He trades xyz:XYZ100 himself at 16:45 with the $43.44. Hyperliquid removed from the opening range; Kraken unchanged."
   },
   "mnq_first5": {
    "on": true,
@@ -155,7 +158,7 @@
    "_off": "Alex 24 Nov 2026 13:05 Athens ordered whale_copy (whole margin, max leverage): hl_scalp is OFF while whale_copy runs, so the two never fight over the $43 account. Turn back on only when whale_copy is off."
   },
   "whale_copy": {
-   "on": true,
+   "on": false,
    "venue": "hyperliquid",
    "wallets": [
     {
@@ -210,7 +213,8 @@
    "_stop": "stop_pct (2%: the only positive cell of the whale copy test, whale-playbook) from the entry on the ticket, or stop_liq_frac (80%) of the way to liquidation when that is closer, so the stop always fires first. Read back on the exchange after the fill (reborn check 7) with the liquidation price; missing or beyond liquidation -> flattened and halted.",
    "_tp": "tp_roe = return on the position's margin (Hyperliquid's PnL %): price move = roe / leverage (+15% ROE at 40x = 0.375%). Three reduce-only GTC limits, 1/3 of the size each, placed through the page right after the fill and read back.",
    "_exit": "the copied whale closes, cuts by exit_reduce (50%) or more from its peak since the copy, or flips -> the rest closed at market through the page, X's leftover orders cancelled by price. Overrides reborn's 5x/5% for THIS rule only (his explicit order).",
-   "_why_delay_s": "the WHY shows 5 s (not 60): copying is about speed. touch /tmp/hl-stop cancels."
+   "_why_delay_s": "the WHY shows 5 s (not 60): copying is about speed. touch /tmp/hl-stop cancels.",
+   "_off": "Alex 24 Nov 2026 ~14:45 Athens: 'fuck it, hold the Hyperliquid money for the Nasdaq candle.' He trades xyz:XYZ100 himself at 16:45 with the $43.44. whale_copy OFF and out of live_override."
   }
  },
  "retired": {
@@ -233,12 +237,7 @@
   "_what": "A rule goes to PAPER only if both halves of 2 years are positive after fees and funding; to LIVE only after paper_trades_to_live paper trades with a positive total; a live rule is demoted when its last demote_last_n trades sum below zero."
  },
  "live_override": [
-  "daily_trend:ETH",
-  "daily_trend:SOL",
-  "daily_trend:BTC",
-  "orb_btc",
-  "hl_scalp",
-  "whale_copy"
+  "orb_btc"
  ],
  "_live_override": "rule names Alex switches live by hand, skipping the paper count, e.g. [\"daily_trend:ETH\"]. Journaled.",
  "_live_override_set": "Alex 24 Nov ~07:50 Athens: 'GMGN, Hyperliquid, Kraken, you can go' -> council rules live at council sizes (HL 1.5%/3x, Kraken $25, death line).",
@@ -288,5 +287,6 @@
   "col_side": "^side"
  },
  "_live_override_set_hl_scalp": "Alex 24 Nov 2026 10:40 Athens: 'Apply the same rules on Hyperliquid as well. You can scalp. That's what I want. But there you will do it with leverage.' -> hl_scalp live (5x max, 1.5% risk, -6% day floor, 24/7).",
- "_live_override_set_whale_copy": "Alex 24 Nov 2026 13:05 Athens: 'Copy trade all 7 of them, all at the same time. Whoever moves first, it's ok. Whatever they trade, full leverage.' -> whale_copy live (max leverage, whole margin, stop 2% or 80% to liquidation, TPs +15/+50/+100% ROE, out with the whale)."
+ "_live_override_set_whale_copy": "Alex 24 Nov 2026 13:05 Athens: 'Copy trade all 7 of them, all at the same time. Whoever moves first, it's ok. Whatever they trade, full leverage.' -> whale_copy live (max leverage, whole margin, stop 2% or 80% to liquidation, TPs +15/+50/+100% ROE, out with the whale).",
+ "_live_override_hold": "Alex 24 Nov 2026 ~14:45 Athens: 'fuck it, hold the Hyperliquid money for the Nasdaq candle.' He trades xyz:XYZ100 himself at 16:45 with the $43.44. daily_trend:*, hl_scalp and whale_copy removed from live_override."
 }

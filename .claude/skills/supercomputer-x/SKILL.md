@@ -121,3 +121,15 @@ loss is ok", then three take profits "like the gold" preset. Code `x/whalecopy.p
 - TO VERIFY on the first real copy: "Reduce Only" box on his page (probe lists it), GTC chosen back after ALO, SL-only ticket (TP empty).
 - Sim (x/test/sim.mjs, section W): baseline, DOGE skip, BTC long at 40x market with SL only, stop at 80% to liq, 3 TPs, TP1 fill, second
   whale skipped, whale cut -> close, flip short, ETH at 25x, stop fill, unlisted coin, missing stop -> flattened+halted, one tab opened.
+- First live copy FAILED (24 Nov 14:39-14:40 Athens): Tier A #2 flipped ACE short; X ran the WHY, set 3x, filled the ticket, pressed
+  Place Order -> "NOT CONFIRMED: no position on the exchange" -> halted (correct). Evidence, read-only: historicalOrders has NO ACE order
+  at all (newest is the 23 Nov WLD), so it never reached the exchange (not an exchange reject). The tab (1436595874, hidden) stays
+  undrawn: requestAnimationFrame ran 1 frame in 3 s, the order book is empty, "Slippage Est: 0.0000%"; a CDP Page.startScreencast did
+  NOT restart it here (unlike GMGN). Mark 0.0707 vs oracle 0.0548 (30% gap), 24h volume $2.99M. Likely cause: the page does not
+  act on Place Order while the background tab is not rendering (no book -> no market price). NOT FIXED (Alex stopped it). Next time:
+  make the tab render (and prove the click lands) before any HL order, and skip coins with a mark/oracle gap > 2% or 24h volume < $5M.
+
+## Hyperliquid ON HOLD (Alex, 24 Nov 2026 ~14:45 Athens: "fuck it, hold the Hyperliquid money for the Nasdaq candle")
+He trades xyz:XYZ100 himself at 16:45 with the $43.44. settings accounts.hyperliquid.hold = true: run.enter refuses every Hyperliquid
+entry; daily_trend and learned report "off: on hold"; hl_scalp and whale_copy off and out of live_override; orb_btc runs on Kraken only.
+Kraken and TradingView paper untouched. Switch back only when Alex says.

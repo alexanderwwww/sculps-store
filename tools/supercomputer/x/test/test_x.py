@@ -70,7 +70,7 @@ class HLScalp(unittest.TestCase):
     def test_limits_in_settings(s):
         S = core.settings(); P = S["strategies"]["hl_scalp"]
         s.assertLessEqual(P["leverage"], S["all"]["leverage_cap"]); s.assertLessEqual(P["risk_pct_per_stop"], 0.015); s.assertEqual(P["day_floor_pct"], 0.06)
-        s.assertIn("hl_scalp", S["live_override"]); s.assertEqual(learn.status_of("hl_scalp"), "live")
+        s.assertFalse(P["on"]); s.assertNotIn("hl_scalp", S["live_override"])  # Alex 24 Nov ~14:45: hold the Hyperliquid money for the Nasdaq candle
     def test_dip_fires_only_on_the_dip_coin_with_the_trend(s):
         tf = s.P["tf"]; iv = f"{tf}m"
         sig, why = ST.hl_scalp(s.bars("ETH", iv, tf), s.bars("ETH", "1h", 60), s.bars("ETH", "4h", 240), s.now, s.P)
@@ -152,7 +152,8 @@ class WhaleCopyRule(unittest.TestCase):
         S = core.settings(); P = S["strategies"]["whale_copy"]
         s.assertEqual(len(P["wallets"]), 7); s.assertEqual(P["leverage"], "max"); s.assertEqual(P["max_positions"], 1)
         s.assertEqual((P["stop_pct"], P["stop_liq_frac"], P["tp_roe"], P["exit_reduce"], P["why_delay_s"]), (0.02, 0.8, [0.15, 0.5, 1.0], 0.5, 5))
-        s.assertIn("whale_copy", S["live_override"]); s.assertFalse(S["strategies"]["hl_scalp"]["on"])
+        s.assertFalse(P["on"]); s.assertNotIn("whale_copy", S["live_override"]); s.assertFalse(S["strategies"]["hl_scalp"]["on"])  # on hold (Alex ~14:45)
+        s.assertTrue(S["accounts"]["hyperliquid"]["hold"]); s.assertEqual(S["strategies"]["orb_btc"]["venues"], ["kraken"]); s.assertFalse(S["strategies"]["daily_trend"]["on"])
         tiers = {w["a"] for w in json.load(open(os.path.join(core.ROOT, ".claude/skills/btc-whales/tiers.json")))["whales"]}
         for w in P["wallets"]: s.assertIn(w["a"], tiers)
     def test_new_opens_only_flat_or_flip(s):

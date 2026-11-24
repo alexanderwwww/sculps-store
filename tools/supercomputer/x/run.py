@@ -35,6 +35,7 @@ class X:
         if venue == "tvpaper": paper = False  # TradingView paper IS paper money: the cursor places it there
         if st not in ("paper", "live"): return J("skip", reason=f"rule status {st}")
         if rule in s.st["open"]: return None
+        if s.S["accounts"].get(venue, {}).get("hold"): return J("refused", reason=f"{venue} on hold: {s.S['accounts'][venue].get('_hold', 'Alex holds this account')[:120]}")
         if venue == "hyperliquid" and whalecopy.holding(): return J("skip", reason="whale_copy holds the Hyperliquid account (whole margin): no other rule enters")
         if s.st["halted"].get(venue): return J("skip", reason=f"{venue} halted after an unconfirmed order: Claude checks it before anything else")
         if os.path.exists(core.tmp("hl-stop")): return J("stopped", reason=f"{core.tmp('hl-stop')} exists")
@@ -152,7 +153,9 @@ class X:
         except CursorError as e: status("kraken-read", f"NOT READ: {e}"); s.repair("kraken", str(e))
     def job_whales(s): s.spy.tick()
     def job_daily_trend(s):
-        P = s.S["strategies"]["daily_trend"]; now = core.now_ms(); w = schedule.now(core.athens(), "CRYPTO"); out = []
+        P = s.S["strategies"]["daily_trend"]
+        if not P.get("on", True) or s.S["accounts"].get(P["venue"], {}).get("hold"): return status("daily-trend", f"off: {P['venue']} on hold (Alex: hold the Hyperliquid money for the Nasdaq candle)")
+        now = core.now_ms(); w = schedule.now(core.athens(), "CRYPTO"); out = []
         for c in P["coins"]:
             rule = f"daily_trend:{c}"
             D = ST.closed(M.candles(c, "1d", now - 60 * M.DAY, now), 1440, now); B15 = ST.closed(M.candles(c, "15m", now - 3 * M.DAY, now), 15, now)
@@ -277,6 +280,7 @@ class X:
         status("mnq", f"first bar -> {'long' if sig['side'] > 0 else 'short'}")
     def job_learned(s):
         """Every learned rule in paper or live runs here on the latest bars, through the same road."""
+        if s.S["accounts"]["hyperliquid"].get("hold"): return status("learned", "off: hyperliquid on hold (Alex: hold the Hyperliquid money for the Nasdaq candle)")
         L = learn.load(); now = core.now_ms(); n = 0; w = schedule.now(core.athens(), "CRYPTO")
         for rid, r in L["rules"].items():
             if r.get("core") or r.get("status") not in ("paper", "live") or r.get("template") not in learn.TEMPLATES: continue
