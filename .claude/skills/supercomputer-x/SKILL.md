@@ -1,0 +1,52 @@
+---
+name: supercomputer-x
+description: Supercomputer X, the trading brain (tools/supercomputer/x): one supervisor for every account (Hyperliquid, Kraken Prop, TradingView paper / Nasdaq), orders ONLY through the cursor, one settings file, one journal, the learn loop, the whale spy, the weekly council and the X Scalper indicator. Load before starting, changing or answering anything about the bot, X, "the brain", the learn loop, or a trade it made.
+---
+# Supercomputer X (24 Nov 2026)
+
+Alex: "He's basically a trader, first, mostly, and only. But we have to make it easy to do everything." And: "You're gonna do it
+with a cursor, not with API." One supervisor, one settings file, one status line per job, one journal format; it starts, repairs
+and resumes itself; every trade explains itself before it happens; nothing half-built is switched on.
+
+## Start it
+- Live: `python3 tools/supercomputer/x/run.py --live` (keeps itself running; state resumes from trading-why/x-state.json).
+- First, once on Alex's real pages: `python3 tools/supercomputer/x/run.py --probe` (read-only report of every selector still
+  marked "to verify": Hyperliquid Limit/GTC/ALO/Cancel/Market close, TradingView Close/Pine Editor/Save/Add to chart).
+- X Scalper on his chart (one time): `python3 tools/supercomputer/x/run.py --pine` (reports TradingView's own compile errors).
+- Default with no flag is dry: everything runs and journals; on the real line the cursor fills tickets but never presses.
+
+## What trades (council 24 Nov; ledger trading-why/x-ledger.json decides paper vs live)
+| rule | venue | what | status at start |
+|---|---|---|---|
+| daily_trend:BTC/ETH/SOL | Hyperliquid | daily close vs 20d avg, 15m dip to EMA20, maker limit, 2 ATR stop, 3R, flip closes | paper (BTC held: first half negative) |
+| orb_btc:hyperliquid / :kraken | HL / Kraken | 16:30 5m bar side, 1h+4h trend, 10R or out 18:30 | paper |
+| mnq_first5:tvpaper | TradingView paper | first 5m bar, stop 20-40 pts, 10R or out 23:00 | runs on paper (it IS paper) |
+| learned rules | Hyperliquid | whatever the learn loop promoted | paper until 10 confirming trades |
+A rule places real orders only when its status is "live" or Alex lists it in settings `live_override`.
+
+## Daily-trend re-test (x/backtest_daily.py; Oct 2024-Nov 2026, HL fees, real hourly funding)
+- Pure flip at 1x: BTC +45% (2024 +22, 2025 -24, 2026 +57; halves -11/+63, maxDD 39%); ETH +11%; SOL -6%. Funding cost 8-9 pts.
+- Pure at 2x: BTC +53% (2025 -48%, DD 65%), ETH -38%, SOL -56%. **Fails: first half negative on all three; 2x blows up.**
+- X version (15m pullback maker entry, 1.5% risk, 2 ATR stop, 3R): BTC +19% (halves -2.4/+21.7), ETH +16% (+1.3/+14.6), SOL +12%
+  (+0.3/+11.3), max DD 8-9%. Thin but survivable; BTC stays paper until it confirms.
+
+## X Scalper (pine/x-scalper.pine; Python port x/xscalper.py) = a VIEW
+Crypto 2 years, HL fees, maker fill-through: every row loses (BTC 5m -0.40R over 3,786, 15m -0.11R, 30m -0.20R; ETH 30m -0.03R;
+SOL 30m +0.004R with halves +11.6/-9.5). Gold (3.5 months only) -0.8 to -2.6R. Memes (40 busy SOL pools, 5m Oct 21-Nov 24, 5% round
+trip, x/xscalper_meme.py): 5m n 1,289 win 10% avg -5.35%, 15m -5.24%, 30m -4.97%, both halves negative. Nothing trades on it.
+
+## Files (tools/supercomputer/x)
+`settings.json` (Alex's ONE file) · `run.py` supervisor · `core.py` (paths under X_TMP, journal, status, locks, line + must:
+a timeout/hung/skip is never success, WHY) · `venues.py` (Hyperliquid via hltrade.HLPage + info API read-back, Kraken via the
+extension `trade` command + page read, TradingView via papertrade.py, FundedNext refuses) · `strategies.py` · `spy.py` (proven
+whales + insiders.json, $1M veto, alerts) · `learn.py` · `council.py` (weekly, trading-why/council-<date>.md) · `probe.py` ·
+`pine_install.py` · `backtest_daily.py` · `xscalper.py` · `xscalper_meme.py` · `insiders.json` (Alex adds wallets here).
+Tests: `python3 -m unittest discover -s tools/supercomputer/x/test` and the full simulation
+`xvfb-run -a node tools/supercomputer/x/test/sim.mjs` (Miniflare line + current extension build in Chromium + stand-in pages in
+background tabs, YouTube in front, quiet on; 41 checks).
+
+## Rules learned building it
+- A position:fixed dialog has no offsetParent: find dialogs by getClientRects() (the sim caught the close confirm never clicked).
+- X tags inputs with its own ids (sc-size, sc-price): a page that looks its boxes up by id breaks; stand-ins hold references.
+- Playwright emulates focus, so document.visibilityState lies in tests: ask Chrome (tabs, active) whether a tab is in front.
+- Cancel only X's own orders (matched by price), never "everything on the coin".

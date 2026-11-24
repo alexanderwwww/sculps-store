@@ -1,17 +1,17 @@
 ---
 name: hlscalp
-description: The API scalping engine for Hyperliquid (tools/supercomputer/hlscalp) and the one calculator for every account (Hyperliquid, Kraken Prop, FundedNext). What survived the 24-month after-fee test, how the live readers work, what Alex must do before it trades. Load before any scalp, any change to hlscalp, or any question about fees/size/net R per account.
+description: The scalping research engine for Hyperliquid (no API orders: the cursor trades, via Supercomputer X) (tools/supercomputer/hlscalp) and the one calculator for every account (Hyperliquid, Kraken Prop, FundedNext). What survived the 24-month after-fee test, how the live readers work, what Alex must do before it trades. Load before any scalp, any change to hlscalp, or any question about fees/size/net R per account.
 ---
 # hlscalp (24 Nov 2026)
 
-Why: trades went through the web UI with a Chrome extension (hltrade.py): seconds per order, touches the TV browser. hlscalp talks to
-Hyperliquid's API with an **agent wallet** (trades, can never withdraw), reads prices from the websocket, and keeps the browser out of it.
+Built 24 Nov as an API scalper; the same day Alex ruled the API out for orders. What stays: the rule families, the 24-month test,
+calc.py (one calculator for every account), the live readers and the tests. Orders: the cursor, through Supercomputer X.
 
-## The one step before it can go live (Alex)
-app.hyperliquid.xyz > More > API > Generate > Authorize API Wallet. Paste the private key it shows into
-`tools/supercomputer/hlscalp/.keys.json` (`agent_private_key`, and its address in `agent_address`). Nothing else.
-`engine.py --live` then still refuses unless: params.json exists (a rule survived), the key loads, Hyperliquid lists the agent as
-approved, AND the rule's family is in `settings.json` hyperliquid.allowed_setups.
+## No API (Alex, 24 Nov 2026: "No API here. We have the cursor.")
+The agent wallet, the SDK signing and `.keys.json` are gone. `broker.CursorBroker` drives Alex's own app.hyperliquid.xyz page
+through the cursor (tools/supercomputer/hltrade.py `HLPage`) and reads every result back from the public info API.
+`engine.py` is research only (dry/paper); `--live` refuses and points to Supercomputer X (`x/run.py`), which owns real orders.
+Limits now live in ONE file: `tools/supercomputer/x/settings.json` (readers.settings() flattens its "accounts").
 
 ## What the test said (backtest.py, 24 months Binance 1m BTC/ETH/SOL Oct 2024 - Nov 2026; Kraken metals Jul-Nov 2026; NQ=F 60 days)
 Maker (post-only) entries that fill only when price trades through them, maker TP, taker stop + 0.02% slip, Alex's windows from
@@ -35,8 +35,7 @@ schedule.py, 1h+4h trend, one trade at a time, every trade sized by calc at the 
   -0.18R at our fees: their edge is queue position and fee tier, not the signal.
 
 ## Files (tools/supercomputer/hlscalp)
-- `settings.json` Alex's limits ONLY (5% risk, 3x notional, 5x lev, $4,850 death line, $150/trade, -$450/+$900 day, refusal
-  thresholds, allowed_setups). Edit there, never in code.
+- Limits: `tools/supercomputer/x/settings.json` (council 24 Nov: Hyperliquid 1.5% risk max 3x, Kraken $25/trade + $4,850 death line, MNQ $150/trade, -$450/+$900 day). Edit there, never in code.
 - `readers.py` live reads before every trade: Hyperliquid (equity unified/perps, userFees, meta szDecimals/maxLeverage); Kraken
   (public instruments + feeschedules; equity from `/tmp/kraken-account.json` {equity, ts} because Kraken Prop has no public account
   API: something must write it); FundedNext (stub: `/tmp/fundednext-account.json`, missing = refuse). Stale > 120 s = refuse.
@@ -46,7 +45,7 @@ schedule.py, 1h+4h trend, one trade at a time, every trade sized by calc at the 
 - `engine.py` websocket feed, 7 checks in code, WHY to /tmp/hl-why-next.txt then `--delay` s (default 15), /tmp/hl-stop cancels and
   blocks entries, ALO entry + TP + SL in one normalTpsl action, fill and TP/SL read back from the exchange (re-placed once, else
   flatten + halt), maker TP beside it, journal `.claude/skills/trading-why/hlscalp-journal.jsonl`. Dry is the default and signs nothing.
-- `broker.py` LiveBroker (official hyperliquid-python-sdk 0.24.0) / PaperBroker. Tests: `python3 -m unittest discover -s tools/supercomputer/hlscalp/test`.
+- `broker.py` CursorBroker (the page, read back from the info API) / PaperBroker. Tests: `python3 -m unittest discover -s tools/supercomputer/hlscalp/test`.
 
 ## Not readable live yet
 Kraken Prop balance (needs a writer for /tmp/kraken-account.json), FundedNext balance/drawdown/commission (platform not connected;

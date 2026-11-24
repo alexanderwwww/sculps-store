@@ -207,3 +207,11 @@ all negative. MNQ 60 days: too thin. Full table and files: .claude/skills/hlscal
 - MNQ is 5-10x cheaper to scalp than crypto. The $150/trade cap refuses every 4h-range Nasdaq stop (95-200 pts); use the first-5m-bar rule (stop 20-40 pts).
 - Sizing: Kraken max ~$25-27/trade (room/5), Hyperliquid 1-1.5% until a rule proves live (Kelly for orb5 ~2.3%, half-Kelly 1.2%).
 - Whale veto (>=$1M against) saved +1.3R on 4 blocked longs: keep. Maker entries everywhere.
+
+## Supercomputer X re-tests, 24 Nov 2026 (x/backtest_daily.py, x/learn.py, x/xscalper*.py)
+- Daily trend WITH funding (HL hourly) and 1-2x leverage, Oct 2024-Nov 2026: pure 1x BTC +45% / ETH +11% / SOL -6%, first half negative
+  on all three, 2025 negative on all three; 2x: ETH -38%, SOL -56%. The council's "+60% both halves" does not hold once funding is paid.
+  The X version (15m pullback maker entry, 1.5% risk, 2 ATR stop, 3R): BTC +19% (halves -2.4/+21.7), ETH +16% (+1.3/+14.6), SOL +12% (+0.3/+11.3).
+- Learn loop first pass (31 ideas, cursor fills, fees + funding, both halves): 14 paper (incl. donchian n20 on all three, trend_ma ETH n50,
+  trend_ma+funding cap ETH/SOL, funding_fade BTC 0.3), 16 rejected (all cascade fade/follow, most ma variants), 1 collecting (whale agreement).
+- X Scalper (Kalman + Supertrend flips): loses on BTC/ETH/SOL 5/15/30m over 2 years and on memes after the 5% round trip. A view only.

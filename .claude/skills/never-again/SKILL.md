@@ -84,3 +84,9 @@ API key again.
 Adding a manifest "key" changes an unpacked extension's id once; Chrome then cannot reload the old card over the new
 files (it goes DISABLED). Say it before shipping and give the exact clicks (Remove, Load unpacked). And a self-reloading
 unpacked extension needs Developer mode on: test with it on, the way Alex runs it.
+
+## 24 Nov 2026: Supercomputer X simulation catches (fixed before anything shipped)
+- A `position:fixed` dialog has no offsetParent, so "find the visible dialog" by offsetParent never found Hyperliquid's close confirm. Use getClientRects().
+- A stand-in that looks its inputs up by id broke when X tagged them with its own ids: stand-ins must behave like the real page (references, not ids).
+- Playwright emulates focus: document.visibilityState said "visible" for a background tab. Ask Chrome (tabs.active) instead.
+- "Cancel all orders on the coin" would have cancelled Alex's own orders: cancel only X's orders, matched by price.

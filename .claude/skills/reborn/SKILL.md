@@ -21,10 +21,16 @@ trader never comes back. Every line has a number behind it (edge-lab) or a loss 
 ## Sitting still isn't safe
 If the checks block every good move while the market runs (23 Nov: 16 of 20 morning longs hit target and none were taken), the rules have a bug. Report it the same day with the numbers, test the fix in edge-lab, and switch it on.
 
-## Where and how (24 Nov)
-- **TradingView paper:** scalp about 24 markets every 5m candle (tvevery.py) and the proven 5m break + retest (tvscalp.py logic). Nasdaq runs on nq15.py. All of it is training: every signal is journaled and graded, and the winners come back as rules.
-- **Hyperliquid real money:** only checks 1-7 on the 15m break + retest in the busy hours (15-19 and 22-01 Athens). No every-candle scalping with real money, because 0.09% round-trip fees eat 5m moves.
-- **Kraken Prop:** checks 1-7, plus the whales with me by $5M or more, plus the $4,850 death line.
+## Where and how (24 Nov, after the council; this replaces the earlier list)
+- **One supervisor: Supercomputer X** (`python3 tools/supercomputer/x/run.py`, skill `supercomputer-x`). Every order goes through the
+  cursor (the extension on the real page), never an exchange API. The old bots (hlauto, krakenscan, nq15) refuse to start.
+- **Hyperliquid:** the DAILY TREND core (daily close vs 20-day average, 15m pullback entry, maker limit, 2 ATR stop, 3R target) and
+  the 16:30 opening-range direction on BTC. 1.5% risk, max 3x. The 15m break + retest is retired (2 years: -0.165R).
+- **Kraken Prop:** the 16:30 opening range on BTC, $25 a trade max, never under the $4,850 death line.
+- **Nasdaq:** first 5m bar after the open, stop 20-40 pts, $150 a trade, day -$450 / +$900, on TradingView paper until FundedNext is connected.
+- **Size by time:** 22:00-01:00 Athens full, 15:00-19:00 half, nothing else, no weekends (x/settings.json "schedule").
+- **A rule trades real money only when its learn status is "live"** (both halves positive, then 10 confirming paper trades) or Alex
+  puts it in settings live_override. tvevery (every candle) stays retired.
 - **Never:** DOGE, TRUMP, a coin nobody can explain, a trade to make up a loss, a guess.
 
 ## How to talk about it
