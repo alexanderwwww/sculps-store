@@ -17,7 +17,7 @@ import { tfOf, sourceFor, aggregate } from "../../supercomputer/pine/tf.js";
 import { genericCursor } from "../../supercomputer/cursor/src/page/generic.js";
 import { setValue } from "../../supercomputer/cursor/src/page/hands.js";
 
-export const AGENT_V = 21; // v21 (24 Nov): the generic cursor (window.__scxRun) on every trading tab; no autopilot bar anywhere
+export const AGENT_V = 22; // v21 (24 Nov): the generic cursor (window.__scxRun) on every trading tab; no autopilot bar anywhere
 export const MATCHES = ["pro.kraken.com", "www.tradingview.com", "app.hyperliquid.xyz", "gmgn.ai"];
 // the GTA timer shows on these hosts; the chart signals on every page with a TradingView chart (the core also injects the
 // agent into any other page whose content script finds a TradingView charting-library frame)
@@ -27,7 +27,7 @@ function agentMain(X) {
   if (typeof window.__scxStop === "function") { try { window.__scxStop(); } catch (e) {} }
   window.__scxV = X.v; document.documentElement.dataset.scx = String(X.v);
   // whale-alert squares: off the sites' top-right buttons, to the bottom left (Alex 24 Nov: "on the left side so it doesn't bother")
-  const moveSig = () => { const h = document.getElementById("sc-signals"), w = h && h.shadowRoot && h.shadowRoot.querySelector(".wrap"); if (w && w.dataset.moved !== "1") { const T = { "www.tradingview.com": 200, "pro.kraken.com": 380, "app.hyperliquid.xyz": 380 }; w.style.top = (T[location.hostname] || 300) + "px"; w.style.right = "auto"; w.style.left = "64px"; w.style.bottom = "auto"; w.dataset.moved = "1"; } };
+  const moveSig = () => { const h = document.getElementById("sc-signals"), w = h && h.shadowRoot && h.shadowRoot.querySelector(".wrap"); if (w && w.dataset.moved !== "1") { const T = { "www.tradingview.com": 200, "pro.kraken.com": 380, "app.hyperliquid.xyz": 380, "gmgn.ai": 540 }; w.style.top = (T[location.hostname] || 300) + "px"; w.style.right = "auto"; w.style.left = "64px"; w.style.bottom = "auto"; w.dataset.moved = "1"; } };
   moveSig(); clearInterval(window.__scxSig); window.__scxSig = setInterval(moveSig, 3000);
   // v21 (Alex 24 Nov: "Kraken must work like every other venue"): the old Kraken-only autopilot bar, its profit card and
   // menu (#sc-autopilot-root, "Supercomputer X ▶ Net profit … esc stops") are hidden on every site, so Kraken looks like the

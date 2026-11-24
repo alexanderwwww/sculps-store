@@ -76,7 +76,7 @@ _born = min([x.get("pairCreatedAt") for x in _all if x.get("pairCreatedAt")] or 
 age = (time.time() * 1000 - _born) / 60000
 soc = ((P.get("info") or {}).get("socials") or []) + ((P.get("info") or {}).get("websites") or [])
 bad = [x for x, ok in [("top 10 > 30%", (M["Top 10"] or 99) <= 30), ("dev > 5%", (M["DEV"] or 0) <= 5), ("insiders > 10%", (M["Insiders"] or 0) <= 10),
-       ("snipers > 10%", (M["Snipers"] or 0) <= 10), ("phishing > 5%", (M["Phishing"] or 0) <= (30 if "--big" in A else 5)), ("holders < 150", (M["Holders"] or 0) >= 150),
+       ("snipers > 10%", (M["Snipers"] or 0) <= 10), ("phishing > 5%", (M["Phishing"] or 0) <= (60 if "--big" in A else 5)), ("holders < 150", (M["Holders"] or 0) >= 150),
        ("liquidity < $12K", liq >= 12_000 or (not liq and (P.get("marketCap") or 0) >= 20_000)), ("younger than 20 min", age >= 20), ("no X or website", bool(soc))] if not ok]
 log("research:", M, f"liq ${liq:,.0f}", f"age {age:.0f} min", "socials", len(soc))
 if bad and "--force" not in A: log("REFUSED:", ", ".join(bad)); sys.exit(3)
