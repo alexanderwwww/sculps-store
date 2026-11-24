@@ -48,7 +48,8 @@ def tab(name):
     raise SystemExit(f"no {name} tab on the page")
 def price():
     p = http("https://api.dexscreener.com/latest/dex/tokens/" + CA).get("pairs") or []
-    p = max(p, key=lambda x: (x.get("liquidity") or {}).get("usd", 0)); return float(p["priceUsd"]), p
+    p = max(p, key=lambda x: ((x.get("volume") or {}).get("h1", 0) or 0, (x.get("liquidity") or {}).get("usd", 0)))  # the pool people trade, not the deepest idle one (24 Nov: mihao read +0.0% on a dead pool)
+    return float(p["priceUsd"]), p
 def holding():
     tab("Sell"); ty = find(lambda t, r: t == "Sell" and 80 <= r[2] <= 110)["rect"][1]  # the holding sits one row under the tabs
     e = find(lambda t, r: ty + 25 <= r[1] <= ty + 50 and r[0] > 1560 and r[2] < 120 and t[:1].isdigit())

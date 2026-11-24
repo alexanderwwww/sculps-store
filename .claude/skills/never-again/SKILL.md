@@ -90,3 +90,8 @@ unpacked extension needs Developer mode on: test with it on, the way Alex runs i
 - A stand-in that looks its inputs up by id broke when X tagged them with its own ids: stand-ins must behave like the real page (references, not ids).
 - Playwright emulates focus: document.visibilityState said "visible" for a background tab. Ask Chrome (tabs.active) instead.
 - "Cancel all orders on the coin" would have cancelled Alex's own orders: cancel only X's orders, matched by price.
+
+## 24 Nov 2026: a meme trade watched a dead pool
+memetrade priced a coin from its deepest-liquidity pair. On mihao that pair had no trades, so the open trade read +0.0% with
+0/0 buys/sells for minutes while the coin moved on PumpSwap. Fixed: the price comes from the pair with the most volume in the
+last hour. Rule: a live price must come from where people are trading, and a flat 0/0 read is a broken feed, not a quiet market.

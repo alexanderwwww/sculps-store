@@ -39,3 +39,4 @@ Every scalp: time (Athens), side, size, entry, stop, target, why (whale read), r
 - 23 Nov 05:27 Athens · GMGN BUY FLY (84tAc…) 0.1618 SOL @ ~$0.0002974, mc ~$277K · holders 1,903, top10 17%, phishing 3.9%, X account · entry on a dip, not a proven retest
 - 23 Nov ~05:33 Athens · FLY sold by Alex by hand · wallet 0.262 → 0.247 SOL: **−0.015 SOL** (entry without a proven retest, fees ~5%)
 - 23 Nov ~08:5x Athens · PAPER NAS100 SHORT 10 units (5-micro size) @ 25,853.4 · TP 25,780 HIT · **+$737** · realized −6,469.85 → −5,732.85
+- 2026-11-24 06:24 UTC · memescalp mihao / SOL · 06:24:23 research: {'Top 10': 17.03, 'DEV': 3.26, 'Holders': 34463.0, 'Snipers': 3.26, 'Insiders': 0.0, 'Phishing': 37.6} liq $534,109 age 42581 min socials 4 / 06:24:29 GMGN buy options: [0.0, 0.0003, 0.1, 0.12, 0.16, 0.5, 0.59, 1.0, 14.0, 78.35, 34463.0] -> using 0.0003 / no Buy button showing the
