@@ -1,0 +1,68 @@
+//@version=5
+// X Scalper (Supercomputer X, 24 Nov 2026). Our own open indicator in the style Alex liked (profitprotrading's "Pro Scalper" is
+// invite-only and paid). Same public building blocks that script describes: a Kalman-filtered price, a Supertrend run on that
+// filtered price, a trend ribbon, BUY/SELL labels on each flip, and the trade drawn as a green target box and a red stop box.
+// It is a VIEW: nothing trades on it until edge-lab has tested it with fees.
+indicator("X Scalper", overlay = true, max_boxes_count = 200, max_labels_count = 200)
+
+// ---- inputs ----
+q      = input.float(0.05, "Kalman speed (higher = faster)", minval = 0.001, step = 0.01)
+atrLen = input.int(14, "ATR length", minval = 1)
+mult   = input.float(2.0, "Supertrend ATR multiple", minval = 0.1, step = 0.1)
+slAtr  = input.float(1.5, "Stop, in ATR", minval = 0.1, step = 0.1)
+rr     = input.float(2.0, "Target, in R", minval = 0.5, step = 0.5)
+boxLen = input.int(40, "Box length (bars)", minval = 5)
+
+// ---- Kalman filter on close (1-D, constant velocity off: simple random-walk model) ----
+var float k_est = na
+var float k_err = 1.0
+r_meas = ta.variance(close, 20)
+r = na(r_meas) or r_meas == 0 ? 1.0 : r_meas
+if na(k_est)
+    k_est := close
+else
+    p = k_err + q * r
+    gain = p / (p + r)
+    k_est := k_est + gain * (close - k_est)
+    k_err := (1 - gain) * p
+kal = k_est
+
+// ---- Supertrend on the Kalman line ----
+atr = ta.atr(atrLen)
+up0 = kal - mult * atr
+dn0 = kal + mult * atr
+var float up = na
+var float dn = na
+var int dir = 1
+up := na(up) ? up0 : (kal[1] > up ? math.max(up0, up) : up0)
+dn := na(dn) ? dn0 : (kal[1] < dn ? math.min(dn0, dn) : dn0)
+prevDir = dir
+dir := kal > dn[1] ? 1 : kal < up[1] ? -1 : dir
+flipUp = dir == 1 and prevDir == -1
+flipDn = dir == -1 and prevDir == 1
+
+// ---- ribbon ----
+fast = ta.ema(kal, 8)
+slow = ta.ema(kal, 34)
+pf = plot(fast, "Fast", color = color.new(dir == 1 ? #2ee07a : #ff4d5e, 30), linewidth = 2)
+ps = plot(slow, "Slow", color = color.new(dir == 1 ? #2ee07a : #ff4d5e, 60), linewidth = 1)
+fill(pf, ps, color = color.new(dir == 1 ? #2ee07a : #ff4d5e, 80))
+
+// ---- signals and trade boxes ----
+if flipUp
+    e = close
+    sl = e - slAtr * atr
+    tp = e + rr * (e - sl)
+    label.new(bar_index, low, "BUY", style = label.style_label_up, color = #2ee07a, textcolor = color.black, size = size.normal)
+    box.new(bar_index, tp, bar_index + boxLen, e, border_color = color.new(#2ee07a, 60), bgcolor = color.new(#2ee07a, 85))
+    box.new(bar_index, e, bar_index + boxLen, sl, border_color = color.new(#ff4d5e, 60), bgcolor = color.new(#ff4d5e, 85))
+if flipDn
+    e = close
+    sl = e + slAtr * atr
+    tp = e - rr * (sl - e)
+    label.new(bar_index, high, "SELL", style = label.style_label_down, color = #ff4d5e, textcolor = color.white, size = size.normal)
+    box.new(bar_index, e, bar_index + boxLen, tp, border_color = color.new(#2ee07a, 60), bgcolor = color.new(#2ee07a, 85))
+    box.new(bar_index, sl, bar_index + boxLen, e, border_color = color.new(#ff4d5e, 60), bgcolor = color.new(#ff4d5e, 85))
+
+alertcondition(flipUp, "X Scalper BUY", "X Scalper BUY on {{ticker}} at {{close}}")
+alertcondition(flipDn, "X Scalper SELL", "X Scalper SELL on {{ticker}} at {{close}}")
