@@ -8,6 +8,7 @@
 import json, os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import stream as ST
+import core
 from core import Book, Position, risk, score, exit_check
 from systems import fires, SYSTEMS
 A = sys.argv[1:]; OUT = A[A.index("--out") + 1] if "--out" in A else None
@@ -19,7 +20,7 @@ NAMES = BASE + ["valid_dip"] + [b + "+valid_dip" for b in BASE] + ["vote2+valid_
 class Paper:
     def __init__(s, name): s.name = name; s.pos = {}; s.pend = {}; s.wait = []; s.closed = []; s.cool = {}
 def run(files):
-    book = Book(S); P = {n: Paper(n) for n in NAMES}; last = None; t_first = None; cost = S["cost_round_trip"]
+    book = Book(S); core.load_kols(os.path.join(HERE, "kols.json")); P = {n: Paper(n) for n in NAMES}; last = None; t_first = None; cost = S["cost_round_trip"]
     def tick(now):
         for p in P.values():  # paper fills that waited for a trade
             for m, d in list(p.pend.items()):
@@ -71,9 +72,11 @@ def run(files):
     return P, n_ev, t_first, book.now
 
 def stats(L):
-    if not L: return {"n": 0, "win": None, "avg": None, "sum_sol": 0.0}
+    if not L: return {"n": 0, "win": None, "avg": None, "sum_sol": 0.0, "rug_gaps": 0, "rug_gap_cost_sol": 0.0}
     n = [q.net for q in L]
-    return {"n": len(L), "win": round(sum(1 for x in n if x > 0) / len(n), 3), "avg": round(sum(n) / len(n), 4), "sum_sol": round(sum(n) * S["size_sol"], 4)}
+    gap = [x for x in n if x < S["exit"]["sl"] - S["cost_round_trip"] - 0.03]  # rugs that jumped through the stop
+    return {"n": len(L), "win": round(sum(1 for x in n if x > 0) / len(n), 3), "avg": round(sum(n) / len(n), 4), "sum_sol": round(sum(n) * S["size_sol"], 4),
+            "rug_gaps": len(gap), "rug_gap_cost_sol": round(sum(x - (S["exit"]["sl"] - S["cost_round_trip"]) for x in gap) * S["size_sol"], 4)}
 if __name__ == "__main__":
     t0 = time.time(); P, n_ev, ta, tb = run(FILES); mid = (ta + tb) / 2; rows = []
     for n, p in P.items():
@@ -84,8 +87,8 @@ if __name__ == "__main__":
     rows.sort(key=lambda r: (-(r["sum_sol"] or 0)))
     hours = (tb - ta) / 3600
     print(f"{n_ev:,} stream events, {hours:.2f} h of live pump.fun + PumpSwap trades, cost {S['cost_round_trip']:.0%} round trip, size {S['size_sol']} SOL, ran {time.time() - t0:.0f} s")
-    print(f"{'system':34} {'trades':>6} {'win':>6} {'avg net':>8} {'SOL':>8} | {'1st half':>18} | {'2nd half':>18}")
+    print(f"{'system':34} {'trades':>6} {'win':>6} {'avg net':>8} {'SOL':>8} {'rug gaps':>9} | {'1st half':>18} | {'2nd half':>18}")
     for r in rows:
         f = lambda h: f"{h['n']:>3} {('%.0f%%' % (100 * h['win'])) if h['win'] is not None else '-':>4} {h['sum_sol']:+.4f}"
-        print(f"{r['system']:34} {r['n']:>6} {('%.0f%%' % (100 * r['win'])) if r['win'] is not None else '-':>6} {('%+.1f%%' % (100 * r['avg'])) if r['avg'] is not None else '-':>8} {r['sum_sol']:+8.4f} | {f(r['h1']):>18} | {f(r['h2']):>18}")
+        print(f"{r['system']:34} {r['n']:>6} {('%.0f%%' % (100 * r['win'])) if r['win'] is not None else '-':>6} {('%+.1f%%' % (100 * r['avg'])) if r['avg'] is not None else '-':>8} {r['sum_sol']:+8.4f} {str(r['rug_gaps']) + ' ' + ('%+.3f' % r['rug_gap_cost_sol']):>9} | {f(r['h1']):>18} | {f(r['h2']):>18}")
     if OUT: json.dump({"events": n_ev, "hours": hours, "files": FILES, "cost": S["cost_round_trip"], "exit": S["exit"], "rows": rows}, open(OUT, "w"), indent=1)

@@ -170,11 +170,15 @@ def risk(c, now, book, S, cool=True):
     if cool and now < c.cool: return "cooldown", None
     if now - c.last_t > 30: return "quiet", None
     f = features(c, now); f["mc_usd"] = round(mc)
-    if c.dev_sold > K["dev_sell_sol_max"]: return f"dev sold {c.dev_sold:.2f} SOL", f
-    if f["dev_pct"] is not None and f["dev_pct"] > K["max_dev_pct"]: return f"dev holds {f['dev_pct']:.1f}%", f
-    if f["early_pct"] is not None and f["early_pct"] > K["max_early_pct"]: return f"bundle/snipers hold {f['early_pct']:.1f}%", f
-    if f["top10_pct"] is not None and f["top10_pct"] > K["max_top10_pct"]: return f"top 10 hold {f['top10_pct']:.1f}%", f
-    if f["top_wallet_share120"] > K["max_wallet_share"] and f["uniq_buyers120"] < 20: return f"one wallet is {f['top_wallet_share120']:.0%} of the buying", f
+    # Alex, 24 Nov: "get 10% and go" — a coin is NOT refused only because it may rug later. The rug signs (dev holding, bundles,
+    # top-10, one wallet doing the buying) are features for the calculated decision and triggers for the instant exit; only a
+    # dump happening NOW (core.phase "distribution") blocks an entry. risk.hard_rug_refusals true brings the old refusals back.
+    if K.get("hard_rug_refusals"):
+        if c.dev_sold > K["dev_sell_sol_max"]: return f"dev sold {c.dev_sold:.2f} SOL", f
+        if f["dev_pct"] is not None and f["dev_pct"] > K["max_dev_pct"]: return f"dev holds {f['dev_pct']:.1f}%", f
+        if f["early_pct"] is not None and f["early_pct"] > K["max_early_pct"]: return f"bundle/snipers hold {f['early_pct']:.1f}%", f
+        if f["top10_pct"] is not None and f["top10_pct"] > K["max_top10_pct"]: return f"top 10 hold {f['top10_pct']:.1f}%", f
+        if f["top_wallet_share120"] > K["max_wallet_share"] and f["uniq_buyers120"] < 20: return f"one wallet is {f['top_wallet_share120']:.0%} of the buying", f
     if f["n60"] < E["min_trades60"] or f["uniq_buyers120"] < E["min_buyers120"]: return "thin flow", f
     # cost-aware: the coin's normal 15 s range, scaled to the holding time, must cover the round trip twice
     exp_move = f["atr15"] * math.sqrt(max(1, S["exit"]["max_hold_s"] / 15)) * 0.5
@@ -217,6 +221,18 @@ def exit_check(p, c, now, S):
     if g <= X["sl"]: return f"stop {g:+.1%}"
     if b >= X["trail_arm"] and c.px <= p.best * (1 - X["trail"]): return f"trail {g:+.1%} (best {b:+.1%})"
     if X.get("dev_sell_exit", True) and c.dev_sold_t and c.dev_sold_t > p.t: return f"dev sold, out {g:+.1%}"
+    # the first sign of a rug, on the stream: a sell burst (10 s of sells >= 3x the buys and >= 0.5 SOL), or the biggest buyer
+    # of the last 5 minutes dumping half of it since we came in
+    R10 = [r for r in c.recent if now - r[0] <= 10]; b10 = sum(r[2] for r in R10 if r[1]); s10 = sum(r[2] for r in R10 if not r[1])
+    if X.get("burst_exit", True) and s10 >= 0.5 and s10 >= 3 * max(b10, 0.05) and g < X["tp"] * 0.5: return f"sell burst ({b10:.1f}/{s10:.1f} SOL in 10 s) {g:+.1%}"
+    if X.get("whale_exit", True):
+        bb = collections.Counter(); ss_ = collections.Counter()
+        for t, buy, sol, u, _ in c.recent:
+            if buy: bb[u] += sol
+            elif t >= p.t: ss_[u] += sol
+        if bb:
+            w, v = bb.most_common(1)[0]
+            if v >= 1.0 and ss_.get(w, 0) >= 0.5 * v: return f"biggest buyer dumping, out {g:+.1%}"
     x15, _ = xs_state(c, now)
     if X.get("xs_sell_15s", True) and x15 and x15["sell_now"] and now - p.t > 15: return f"X Scalper SELL {g:+.1%}"
     if g > 0.03 and x15 and x15["tp_now"]: return f"X Scalper TP {g:+.1%}"

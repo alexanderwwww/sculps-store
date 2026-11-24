@@ -27,7 +27,7 @@ const mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: awai
 const AG = new URL("agent", (await mf.ready).href).href.replace(/\/$/, "");
 const cmd = async (c, wait = 20) => (await fetch(`${AG}/cmd?wait=${wait}`, { method: "POST", body: JSON.stringify(c) })).json();
 const MINTS = JSON.parse(execFileSync("python3", [join(HERE, "scenario.py"), join(tmp, "stream.jsonl.gz")]).toString());
-const G = gmgnStandin({ meta: { [MINTS.GATEBAD]: { DEV: 30 } } }); const port = await G.ready;
+const G = gmgnStandin({ meta: { [MINTS.GATEBAD]: { DEV: 30 }, [MINTS.GOOD1]: { pnl: 0.05 }, [MINTS.GOOD2]: { pnl: -0.06 } } }); const port = await G.ready;
 const BASE = `http://127.0.0.1:${port}`;
 
 // 3. the extension, built as the release is, on the local line; Chromium with Chrome's real background behaviour
@@ -37,7 +37,7 @@ const ctx = await chromium.launchPersistentContext(join(tmp, "profile"), { chann
   ignoreDefaultArgs: ["--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"], args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`] });
 let [sw] = ctx.serviceWorkers(); if (!sw) sw = await ctx.waitForEvent("serviceworker", { timeout: 15000 });
 const front = ctx.pages()[0] || (await ctx.newPage());
-await front.addInitScript(() => { window.__pops = []; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && /PAID|STOPPED OUT/.test(n.textContent || "")) window.__pops.push(n.textContent); }).observe(document, { childList: true, subtree: true }); });
+await front.addInitScript(() => { window.__popN = []; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && /PAID|STOPPED OUT/.test(n.textContent || "")) window.__popN.push(n); }).observe(document, { childList: true, subtree: true }); });
 await front.goto(`http://localhost:${port}/youtube`);
 for (let i = 0; i < 60 && !((await (await fetch(`${AG}/results`)).json()).live || {}).bg; i++) await sleep(250);
 const tabs = async () => (await cmd({ type: "tabs" })).result?.tabs || [];
@@ -70,8 +70,8 @@ ok(trades.every((r) => r.in && r.in.dip && r.in.dip.depth >= 0.08 && r.in.dip.no
 ok(!orders.find((o) => o.ca === MINTS.SPIKE), "SPIKE (a green run that never pulls back): never bought");
 ok(buys.every((o) => o.sol === 0.052), "the buy used Alex's preset #2 read from the page (0.052 SOL), nothing hard-coded");
 ok(by("GOOD1") && /take profit/.test(by("GOOD1").out) && by("GOOD1").net > 0, `GOOD1 sold on the stream in real time: ${by("GOOD1") && by("GOOD1").out}`);
-ok(by("GOOD2") && /stop|sellers|X Scalper|trail/.test(by("GOOD2").out) && by("GOOD2").net < 0, `GOOD2 cut on the dump: ${by("GOOD2") && by("GOOD2").out}`);
-ok(sells.filter((o) => o.ca === MINTS.GOOD1 || o.ca === MINTS.GOOD2).length >= 2 && sells.every((o) => o.pct === 100) && sells.every((o) => o.held === 0), "both closes pressed Sell 100% and left nothing held");
+ok(by("GOOD2") && /stop|sellers|X Scalper|trail|sell burst|biggest buyer/.test(by("GOOD2").out) && by("GOOD2").net < 0, `GOOD2 cut on the dump: ${by("GOOD2") && by("GOOD2").out}`);
+ok(sells.filter((o) => o.ca === MINTS.GOOD1 || o.ca === MINTS.GOOD2).length >= 2 && sells.every((o) => o.pct === 100) && sells.every((o) => o.held === 0) && buys.length === sells.length, "every close pressed Sell 100% and left nothing held");
 const g1 = by("GOOD1"), g2 = by("GOOD2");
 const oi = (side, n) => orders.findIndex((o) => o.side === side && o.ca === MINTS[n]);
 ok(g1 && g2 && g1.entry_at <= g2.at && g2.entry_at <= g1.at && oi("buy", "GOOD2") < oi("sell", "GOOD1") && oi("buy", "GOOD1") < oi("sell", "GOOD2"), `two positions open at the same time (GOOD1 ${g1 && g1.entry_at}-${g1 && g1.at}, GOOD2 ${g2 && g2.entry_at}-${g2 && g2.at})`);
@@ -80,9 +80,10 @@ ok(!buys.find((o) => o.ca === MINTS.GATEBAD) && refused.some((r) => r.mint === M
 ok(!orders.find((o) => o.ca === MINTS.LATE1), "LATE1 after the daily stop: never bought");
 const rep = JSON.parse(run.out.slice(run.out.indexOf("{\n")));
 ok((rep.refusals["daily stop"] || 0) > 0, `the daily stop refused entries ${rep.refusals["daily stop"] || 0} times after the day went below -${S.daily_loss_sol} SOL`);
-ok(trades.length === 2 && trades.every((r) => r.at && r.in && r.out && typeof r.pnl_sol === "number"), `one journal line per trade (${trades.length}), with the why in and the why out`);
-const pops = await front.evaluate(() => window.__pops);
-ok(pops.length >= 2 && pops.some((t) => /PAID/.test(t)) && pops.some((t) => /STOPPED OUT/.test(t)), `GTA pop-up on the tab in front for each close: ${JSON.stringify(pops.map((t) => t.slice(0, 40)))}`);
+ok(trades.every((r) => r.pnl_from === "GMGN Buy/Sell buttons" && r.buy_usd > 0 && r.sell_usd != null), `P&L from the amounts GMGN showed on the buttons pressed (${trades.map((r) => `$${r.buy_usd} -> $${r.sell_usd}`).join(", ")})`);
+ok(trades.length >= 2 && trades.length === sells.length && trades.every((r) => r.at && r.in && r.out && typeof r.pnl_sol === "number"), `one journal line per trade (${trades.length}), with the why in and the why out`);
+await sleep(1500); const pops = await front.evaluate(() => window.__popN.map((n) => n.textContent)); // read after the count-up finished
+ok(pops.length === trades.length && pops.every((t) => /[+−][\d.]+ SOL · [+−]\$[\d,.]+/.test(t)) && pops.some((t) => /PAID/.test(t)) && pops.some((t) => /STOPPED OUT/.test(t)), `GTA pop-up with SOL and $ on the tab in front for each close: ${JSON.stringify(pops.map((t) => t.slice(0, 60)))}`);
 ok([...fronts].every((t) => t === "youtube"), `YouTube stayed in front for the whole run (seen in front: ${[...fronts].join(", ")})`);
 const gm = (await tabs()).filter((t) => (t.url || "").startsWith(BASE));
 ok(gm.length === 3 && gm.every((t) => !t.active), `the engine's own ${gm.length} GMGN tabs are background tabs`);

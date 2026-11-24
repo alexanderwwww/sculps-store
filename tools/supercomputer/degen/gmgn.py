@@ -18,10 +18,12 @@ def line(c, wait=25):
     return r.get("result") or {"error": "no answer" if r.get("timeout") else str(r)[:200]}
 
 class Refused(Exception): pass
+def usd_of(text):  # "Buy 0.052 ($7.28)" / "Sell 355.0K ($4.42)" -> 7.28 / 4.42
+    m = re.search(r"\(\$([\d,]+(?:\.\d+)?)\)", text or ""); return float(m.group(1).replace(",", "")) if m else None
 
 class Slot:
     """One background GMGN tab."""
-    def __init__(s, tab, log): s.tab, s.log = tab, log; s.ca = None; s.gate = None; s.gate_t = 0; s.presets = []; s.busy = False
+    def __init__(s, tab, log): s.tab, s.log = tab, log; s.last_buy_usd = s.last_sell_usd = None; s.ca = None; s.gate = None; s.gate_t = 0; s.presets = []; s.busy = False
     def cmd(s, c, wait=25): return line({**c, "tab": s.tab}, wait)
     def where(s):  # "ping" is answered by the extension's background; a query is answered by the page itself (its address)
         return s.cmd({"type": "query", "selector": "title", "max": 1}, 5)
@@ -92,14 +94,15 @@ class Slot:
             m = re.fullmatch(r"Buy\s+(?:[-]\s*)?([\d.]+)\s*\(\$[\d.,]+\)", t); return float(m.group(1)) if m else None
         b = s.find(lambda t, r: amt(t) is not None and abs(amt(t) - sol) <= sol * 0.02 and r[2] > 250 and r[3] <= 40)
         if not b: raise Refused(f"no Buy button showing {ss} SOL")
-        s.click(b); time.sleep(2)
+        r = s.click(b); time.sleep(2)
+        s.last_buy_usd = usd_of(((r or {}).get("clicked") or {}).get("text") or b.get("text"))  # the $ the page showed on the button pressed
         have = 0
         for _ in range(4):
             have = s.holding()
             if have > 0: break
             time.sleep(2)
         if have <= 0: raise Refused("bought nothing (no holding after the Buy click)")
-        return have, sol
+        return have, sol, s.last_buy_usd
     def sell(s, ca):
         """Sell 100%; a failed sell must never leave the coin held: retries for 5 minutes, reloading the page if needed."""
         t0 = time.time(); left = None; have = None
@@ -110,7 +113,7 @@ class Slot:
                 s.click(s.find(lambda t, r: t == "100%" and r[2] < 80, els))
                 b = s.find(lambda t, r: re.match(r"Sell\b", t) and "Auto" not in t and "Buy" not in t and r[2] > 250 and r[3] <= 40)
                 if not b: raise Refused("no Sell button")
-                s.click(b); time.sleep(2); left = s.holding()
+                r = s.click(b); s.last_sell_usd = usd_of(((r or {}).get("clicked") or {}).get("text") or b.get("text")); time.sleep(2); left = s.holding()
                 if left <= (have or 0) * 0.01: return True
             except Exception as e:
                 s.log(f"sell {ca[:6]} attempt failed: {e}"); s.ca = None; time.sleep(2)

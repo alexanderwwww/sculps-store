@@ -19,7 +19,7 @@ from core import Book, Position, risk, xs_state, features, exit_check
 from systems import valid_dip
 S = json.load(open(os.path.join(HERE, "settings.json")))
 FEATS = ["depth", "now_off", "run", "since_peak", "fade", "buyback", "buy_share60", "net60", "n60", "buyers120", "top_wallet", "kol5m", "log_mc", "prog",
-         "amm", "xs15", "xs1m", "atr15", "ret60", "ret15", "base_margin", "fib_margin"]
+         "amm", "xs15", "xs1m", "atr15", "ret60", "ret15", "base_margin", "fib_margin", "dev_pct", "early_pct", "top10_pct", "dev_sold"]
 PLANS = [{"tp": tp, "sl": sl, "trail_arm": round(tp * 0.6, 3), "trail": round(tp * 0.35, 3), "max_hold_s": mh, "sellers_x": 2.0, "xs_sell_15s": True, "dev_sell_exit": True}
          for tp in (0.06, 0.08, 0.10, 0.12, 0.15, 0.20) for sl in (-0.05, -0.08, -0.12) for mh in (45, 90, 180)]
 
@@ -30,7 +30,10 @@ def featvec(c, now, f, ctx, book):
             "buyback": b30 / (s30 + 0.05), "buy_share60": f["buy_share60"], "net60": f["net60"], "n60": f["n60"], "buyers120": f["uniq_buyers120"], "top_wallet": f["top_wallet_share120"],
             "kol5m": f["kol_buyers5m"], "log_mc": math.log10(max(1, book.usd(c.mc_sol))), "prog": c.prog if c.prog is not None else 1.0, "amm": 1.0 if c.src == "amm" else 0.0,
             "xs15": (x15 or {}).get("dir", 0), "xs1m": (x1 or {}).get("dir", 0), "atr15": f["atr15"], "ret60": f["ret60"] or 0.0, "ret15": f["ret15"] or 0.0,
-            "base_margin": d["dip"] / d["base_top"] - 1, "fib_margin": d["dip"] / d["fib618"] - 1}
+            "base_margin": d["dip"] / d["base_top"] - 1, "fib_margin": d["dip"] / d["fib618"] - 1,
+            # rug signs are features, not refusals (Alex: "get 10% and go"); -1 = not known (coin not seen from its launch)
+            "dev_pct": f["dev_pct"] if f["dev_pct"] is not None else -1.0, "early_pct": f["early_pct"] if f["early_pct"] is not None else -1.0,
+            "top10_pct": f["top10_pct"] if f["top10_pct"] is not None else -1.0, "dev_sold": c.dev_sold}
 
 def collect(files, cand_gap=30):
     """-> candidates [{t, mint, f, out: [net per plan]}], first and last stream time."""
@@ -95,7 +98,9 @@ def schedule(C, take, slots, hold_i):
 def res(T, i, hours):
     if not T: return {"trades": 0, "per_day": 0}
     n = [c["out"][i] for c in T]
+    gap = [x for x in n if x < PLANS[i]["sl"] - S["cost_round_trip"] - 0.03]  # a rug that jumped through the stop by > 3 points
     return {"trades": len(T), "per_day": round(len(T) / hours * 24), "win_rate": round(sum(1 for x in n if x > 0) / len(n), 3), "net_per_trade": round(sum(n) / len(n), 4),
+            "rug_gaps": len(gap), "rug_gap_cost_sol": round(sum(x - (PLANS[i]["sl"] - S["cost_round_trip"]) for x in gap) * S["size_sol"], 4), "worst": round(min(n), 3),
             "sol_per_day_at_size": round(sum(n) * S["size_sol"] / hours * 24, 3), "median_hold_s": round(float(np.median([c["hold"][i] for c in T])))}
 
 if __name__ == "__main__":

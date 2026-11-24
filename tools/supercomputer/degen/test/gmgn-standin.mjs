@@ -19,7 +19,7 @@ const ftok = (x) => x >= 1e6 ? (x / 1e6).toFixed(2) + "M" : x >= 1e3 ? (x / 1e3)
 function el(text, x, y, w, h, on) { const d = document.createElement("div"); d.textContent = text;
   d.style.cssText = "position:absolute;left:" + x + "px;top:" + y + "px;width:" + w + "px;height:" + h + "px;line-height:" + h + "px;overflow:hidden;white-space:nowrap;cursor:pointer;background:#1c2026;border-radius:4px;text-align:center";
   if (on) d.onclick = on; panel.appendChild(d); return d; }
-async function order(side) { const r = await (await fetch("/api/order", { method: "POST", body: JSON.stringify({ ca: CA, side, sol: preset, pct }) })).json(); held = r.held; render(); }
+async function order(side, usd) { const r = await (await fetch("/api/order", { method: "POST", body: JSON.stringify({ ca: CA, side, sol: preset, pct, usd }) })).json(); held = r.held; meta.cost = r.cost; render(); }
 function render() {
   panel.innerHTML = ""; if (!CA) { el("Trenches", 1400, 100, 200, 30); return; }
   el("Buy", 1400, 200, 90, 30, () => { mode = "Buy"; render(); }); el("Sell", 1500, 200, 90, 30, () => { mode = "Sell"; render(); });
@@ -28,23 +28,23 @@ function render() {
   if (mode === "Buy") {
     el("1.234 SOL", 1600, 235, 100, 20);
     meta.presets.forEach((p, i) => el(String(p), 1400 + i * 70, 262, 60, 26, () => { preset = p; render(); }));
-    if (preset != null) el("Buy " + fmt(preset) + " (" + usd(preset) + ")", 1400, 320, 400, 36, () => order("buy"));
+    if (preset != null) { const u = usd(preset); el("Buy " + fmt(preset) + " (" + u + ")", 1400, 320, 400, 36, () => order("buy", +u.slice(1))); }
   } else {
     el(ftok(held), 1600, 235, 100, 20);
     ["10%", "25%", "50%", "100%"].forEach((p, i) => el(p, 1400 + i * 70, 262, 60, 26, () => { pct = parseInt(p); render(); }));
-    if (pct != null) el("Sell " + ftok(held * pct / 100) + " (" + usd(held * pct / 100 * 1e-7) + ")", 1400, 320, 400, 36, () => order("sell"));
+    if (pct != null) { const u = "$" + ((meta.cost || 0) * (1 + (meta.pnl || 0)) * pct / 100 * (1 + 0.002 * (tick % 3))).toFixed(2); el("Sell " + ftok(held * pct / 100) + " (" + u + ")", 1400, 320, 400, 36, () => order("sell", +u.slice(1))); }
   }
 }
 (async () => { meta = await (await fetch("/api/meta/" + (CA || "none"))).json(); held = meta.held; render(); setInterval(() => { tick++; render(); }, 1500); })();
 </script></body></html>`;
-  const held = {};
+  const held = {}, cost = {}; // cost: the $ shown on the Buy pressed; the Sell shows it x (1 + meta[ca].pnl), the coin's move set by the test
   const srv = http.createServer(async (q, r) => {
     const u = new URL(q.url, "http://x"); const J = (o) => { r.setHeader("content-type", "application/json"); r.end(JSON.stringify(o)); };
     if (u.pathname.startsWith("/api/meta/")) { const ca = u.pathname.slice(10);
-      return J({ held: held[ca] || 0, presets: [0.01, 0.052, 0.1, 0.1618], metrics: { "Top 10": 18.2, DEV: 0, Holders: 312, Snipers: 1.1, Insiders: 0.5, Phishing: 1.2, ...(meta[ca] || {}) } }); }
+      return J({ held: held[ca] || 0, cost: cost[ca] || 0, pnl: (meta[ca] || {}).pnl || 0, presets: [0.01, 0.052, 0.1, 0.1618], metrics: { "Top 10": 18.2, DEV: 0, Holders: 312, Snipers: 1.1, Insiders: 0.5, Phishing: 1.2, ...(meta[ca] || {}) } }); }
     if (u.pathname === "/api/order") { let b = ""; for await (const ch of q) b += ch; const o = JSON.parse(b);
-      if (o.side === "buy") held[o.ca] = (held[o.ca] || 0) + o.sol * 7.1e6; else held[o.ca] = (held[o.ca] || 0) * (1 - (o.pct || 100) / 100);
-      orders.push({ ...o, at: Date.now(), held: held[o.ca] }); return J({ held: held[o.ca] }); }
+      if (o.side === "buy") { held[o.ca] = (held[o.ca] || 0) + o.sol * 7.1e6; cost[o.ca] = (cost[o.ca] || 0) + o.usd; } else { held[o.ca] = (held[o.ca] || 0) * (1 - (o.pct || 100) / 100); if (!held[o.ca]) cost[o.ca] = 0; }
+      orders.push({ ...o, at: Date.now(), held: held[o.ca] }); return J({ held: held[o.ca], cost: cost[o.ca] || 0 }); }
     if (u.pathname === "/api/orders") return J(orders);
     if (u.pathname.startsWith("/youtube")) { r.setHeader("content-type", "text/html"); return r.end("<title>youtube</title><h1>YouTube (stand-in)</h1><video></video>"); }
     r.setHeader("content-type", "text/html"); r.end(page(u.pathname.startsWith("/sol/token/") ? u.pathname.slice(11) : null));

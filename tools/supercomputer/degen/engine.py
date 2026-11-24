@@ -117,9 +117,9 @@ class Engine:
     def _live_buy(s, sl, c, why, t_sig):
         G = s.S["gate"]
         try:
-            have, sol = sl.buy(c.mint, s.S["pick"], G)
+            have, sol, busd = sl.buy(c.mint, s.S["pick"], G)
             with s.lock:
-                s.pending.pop(c.mint, None); p = Position(c.mint, c.sym, s.book.now, c.px, sol, why); p.tokens = have; p.slot = sl; p.state = "open"; s.pos[c.mint] = p
+                s.pending.pop(c.mint, None); p = Position(c.mint, c.sym, s.book.now, c.px, sol, why); p.tokens = have; p.slot = sl; p.state = "open"; p.buy_usd = busd; s.pos[c.mint] = p
             log(f"  bought {c.sym or c.mint[:6]}: {have:g} tokens for {sol:g} SOL at ~{c.px:.4g} (signal to holding confirmed {time.time() - t_sig:.1f} s)")
         except Exception as e:
             with s.lock: s.pending.pop(c.mint, None)
@@ -148,7 +148,7 @@ class Engine:
             s._after(q, c, fill); return
         log(f"SELL {q.sym or q.mint[:6]}: {why}")
         def run():
-            ok = q.slot.sell(q.mint)
+            q.slot.last_sell_usd = None; ok = q.slot.sell(q.mint); q.sell_usd = q.slot.last_sell_usd
             with s.lock:
                 q.exit_px = c.px; q.exit_t = s.book.now
                 if not ok: q.exit_reason += " / STILL HOLDING after 5 min of sell attempts"
@@ -164,11 +164,14 @@ class Engine:
             if now >= q.exit_due and (c.last_t >= q.exit_due or now >= q.exit_due + 30): fill(); w.remove(item)
     def _close(s, q):
         s.pos.pop(q.mint, None)
-        gross = q.exit_px / q.px - 1; net = gross - s.S["cost_round_trip"]; pnl = q.size * net
+        gross = q.exit_px / q.px - 1; net = gross - s.S["cost_round_trip"]; pnl = q.size * net; src = "stream prices - cost"
+        bu, su = getattr(q, "buy_usd", None), getattr(q, "sell_usd", None)
+        if bu and su is not None and s.book.sol_usd:  # live: the dollars GMGN showed on the Buy and the Sell actually pressed
+            pnl = (su - bu) / s.book.sol_usd; net = (su - bu) / bu; src = "GMGN Buy/Sell buttons"
         s.day_pnl += pnl; q.state = "closed"; s.closed.append(q)
         rec = {"event": "trade", "at": athens(q.exit_t), "mint": q.mint, "sym": q.sym, "mode": s.mode, "entry_at": athens(q.t), "hold_s": round(q.exit_t - q.t),
                "entry_px": q.px, "exit_px": q.exit_px, "gross": round(gross, 4), "net": round(net, 4), "sol": q.size, "pnl_sol": round(pnl, 5),
-               "pnl_usd": round(pnl * s.book.sol_usd, 2), "out": q.exit_reason, "in": q.why, "day_pnl_sol": round(s.day_pnl, 5)}
+               "pnl_usd": round(pnl * s.book.sol_usd, 2), "pnl_from": src, "buy_usd": bu, "sell_usd": su, "sol_usd": s.book.sol_usd, "out": q.exit_reason, "in": q.why, "day_pnl_sol": round(s.day_pnl, 5)}
         s._write(rec)
         if s.hands: s._popup(rec)
         if s.mode != "replay": log(f"CLOSED {q.sym or q.mint[:6]} {q.exit_reason}: net {net:+.1%} = {pnl:+.4f} SOL (${rec['pnl_usd']:+.2f}), today {s.day_pnl:+.4f} SOL")
@@ -176,8 +179,13 @@ class Engine:
         try:
             import gtapop, gmgn
             gtapop.AG = gmgn.AG  # the same line the hands use (the simulation's local line in tests)
-            u = rec["pnl_usd"]; name = rec["sym"] or rec["mint"][:6]
-            r = gtapop.pop(("+" if u >= 0 else "−") + f"${abs(u):,.2f}", "#5fd35f" if u >= 0 else "#ff4d5e", ("PAID · " if u >= 0 else "STOPPED OUT · ") + name)
+            if "SOL count-up" not in gtapop.POPUP:  # the shared pop-up counts up one $ figure; SOL + $ count up together here
+                anchor = "if (money) {"
+                if anchor not in gtapop.POPUP: raise RuntimeError("gtapop pop-up changed: no money anchor")
+                gtapop.POPUP = gtapop.POPUP.replace(anchor, "if (money && /SOL/.test(t)) { /* SOL count-up */ const t0 = performance.now(); const tick = (n) => { const k = Math.min(1, (n - t0) / 1100); big.textContent = t.replace(/\\d[\\d,]*\\.?\\d*/g, (m) => (parseFloat(m.replace(/,/g, '')) * k).toFixed((m.split('.')[1] || '').length)); if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); } else " + anchor, 1)
+            u, sol = rec["pnl_usd"], rec["pnl_sol"]; name = rec["sym"] or rec["mint"][:6]; sg = "+" if u >= 0 else "−"
+            # Alex: SOL and dollars together, on whatever he watches (gtapop attaches inside the full-screen element)
+            r = gtapop.pop(f"{sg}{abs(sol):.4f} SOL · {sg}${abs(u):,.2f}", "#5fd35f" if u >= 0 else "#ff4d5e", ("PAID · " if u >= 0 else "STOPPED OUT · ") + name)
             if isinstance(r, str) and r.startswith("popup failed"): log(r)
         except Exception as e: log(f"popup: {e}")
     def _write(s, rec):

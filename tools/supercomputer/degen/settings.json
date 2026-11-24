@@ -37,6 +37,7 @@
   "dev_sell_exit": true
  },
  "risk": {
+  "hard_rug_refusals": false,
   "dev_sell_sol_max": 0.0,
   "max_dev_pct": 5,
   "max_early_pct": 25,
