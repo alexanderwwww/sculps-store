@@ -1,0 +1,20 @@
+---
+name: funded
+description: Alex's funded futures account. Which prop firm, why, its exact rules, and the plan to pass and get paid. Load before anything about the funded account, prop firms, FundedNext, the evaluation, MNQ sizing for the challenge, or payouts.
+---
+
+# Funded account (decided 24 Nov 2026)
+
+## Pick: FundedNext Futures Flex 50K, $74.99 (code FNFLEX, first 2 purchases), $0 activation fee
+Verified on fundednext.com and helpfutures.fundednext.com, 24 Nov 2026. Alex signed in with getsculps@gmail.com on 24 Nov. He fills in his own legal name, country (Greece) and the two declarations himself.
+- Challenge: target **$2,500**. Max loss **$1,500**, trailing on the highest balance, **open losses count** (it can breach intraday). It locks at **$50,100**. No daily loss limit, no minimum days, no time limit. **40% consistency**: a day above 40% of the profit raises the target to that day ÷ 0.40 (a $1,500 day makes it $3,750). It does not fail the account.
+- Funded: 95% split. Each payout cycle needs 5 benchmark days of $200 or more, $500 or more in the cycle, and withdrawals of 50% of the profit (min $250, max $1,500). Processed within 24 h, or they add $1k. 5 withdrawals, then the account ends. The short-trade rule: if trades held under 10 s make up 40% or more of the profit, progress pauses.
+- 15% performance reward already during the challenge (shown on the sign-in page).
+
+## The plan to pass
+- 2 MNQ ($4/pt). Risk at most **$150 a trade** (about 19 NQ pts of stop, or fewer contracts on wider setups). Stop the day at **-$450**. Stop the day at **+$900** (the consistency rule). Pass in 3+ days.
+- Only reborn's seven checks: 15m break + retest with the 4h and daily trend, US-session hours.
+- Funded: aim for $200-300 a day, hold trades well past 10 seconds, and ask for the minimum on the first withdrawal so the drawdown keeps room.
+
+## Runner-up
+Lucid Flex 50K (about $80-105): $3,000 target, $2,000 EOD, 50% consistency, $150 payout days, paid within 2 business days, Trustpilot 4.7-4.8. An equal pick if its checkout shows $85 or less. Topstep at $49 is the cheapest but has 3.4 reviews and an activation fee. Avoid Alpha Futures (July 2026 NinjaTrader dispute, a voided payout reported).
