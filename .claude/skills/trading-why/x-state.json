@@ -1,38 +1,5 @@
 {
- "open": {
-  "orb_btc:kraken": {
-   "venue": "kraken",
-   "coin": "BTC",
-   "side": -1,
-   "e": 60097.69791945229,
-   "stop": 60512.78412789479,
-   "tgt": 55946.835835027225,
-   "plan": {
-    "venue": "kraken",
-    "side": "short",
-    "entry": 60097.69791945229,
-    "stop": 60512.78412789479,
-    "target": 55946.835835027225,
-    "notional": 1808.9407,
-    "leverage": 5,
-    "size": 0.0301,
-    "risk_usd": 12.4941,
-    "fees_target": 1.6031,
-    "fees_stop": 2.5413,
-    "gross_target": 124.9409,
-    "net_r_target": 9.8717,
-    "net_r_stop": -1.2034,
-    "fee_share": 0.0128,
-    "read_age_s": 4.8,
-    "ok": true,
-    "reason": "ok"
-   },
-   "mode": "paper",
-   "at": 1795530909.1572306,
-   "filled": true,
-   "fill_t": 1795530960000
-  }
- },
+ "open": {},
  "day": {},
  "halted": {},
  "last_pb": {
@@ -54,5 +21,9 @@
  },
  "last_orb": {
   "orb_btc:kraken": 1795530900000
+ },
+ "day_pnl": {
+  "date": "2026-11-24",
+  "orb_btc:kraken": -15.0354
  }
 }
