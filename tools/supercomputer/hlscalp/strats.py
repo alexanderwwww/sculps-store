@@ -144,7 +144,44 @@ def whale_fade(K, P, ctx):
         last = b[0]
     return out
 
-FAMILIES = dict(bnr=bnr, vwap_ema=vwap_ema, orb_retest=orb_retest, orb5_dir=orb5_dir, sweep=sweep, vwap_limit=vwap_limit, whale_fade=whale_fade)
+def dip(K, P, ctx):
+    """The 24/7 leveraged dip scalp (Alex, 24 Nov 2026: "the same rules on Hyperliquid ... you can scalp ... with leverage").
+    Momentum with us: EMA9 beyond EMA21 and EMA21 still sloping our way (3 bars). A VALID dip, two definitions:
+      ema : the bar's wick reaches the EMA20 and it closes back beyond it, a candle in our direction (the dip held);
+      pull: the last 3 bars pulled back >= dip_atr x ATR14 from the prior dip_bars high (low for shorts) without closing
+            beyond the EMA50 (structure intact), and this bar closes beyond the previous bar's high (momentum resuming).
+    Stop: beyond the dip's extreme + 0.05% (at least min_stop, at most max_stop); target tgt_r x the stop. The 1h+4h trend
+    (reborn check 1), the 3x-cost floor, the late check and the size are applied by the caller (backtest and live alike)."""
+    c = [b[4] for b in K]; e9 = ema(c, 9); e21 = ema(c, 21); e20 = ema(c, 20); e50 = ema(c, 50)
+    tr = [max(b[2] - b[3], abs(b[2] - K[i - 1][4]), abs(b[3] - K[i - 1][4])) if i else b[2] - b[3] for i, b in enumerate(K)]
+    at = [None] * len(K); acc = 0.0
+    for i, x in enumerate(tr):
+        acc += x
+        if i >= 14: acc -= tr[i - 14]
+        if i >= 13: at[i] = acc / 14
+    N = P.get("dip_bars", 12); H, L = rules._rolling(K, N) if P["dip"] == "pull" else (None, None); out = []
+    for i in range(max(60, N + 4), len(K)):
+        b = K[i]
+        for side, s in (("long", 1), ("short", -1)):
+            if not ((e9[i] - e21[i]) * s > 0 and (e21[i] - e21[i - 3]) * s > 0): continue
+            if P["dip"] == "ema":
+                touch = (b[3] <= e20[i]) if s > 0 else (b[2] >= e20[i])
+                if not (touch and (b[4] - e20[i]) * s > 0 and (b[4] - b[1]) * s > 0): continue
+                x = b[3] if s > 0 else b[2]
+            else:
+                w = K[i - 2:i + 1]; x = min(q[3] for q in w) if s > 0 else max(q[2] for q in w)
+                ref = H[i - 2] if s > 0 else L[i - 2]
+                if ref is None or at[i] is None or (ref - x) * s < P.get("dip_atr", 1.0) * at[i]: continue
+                if any((q[4] - e50[i]) * s < 0 for q in w): continue
+                if not ((b[4] - (K[i - 1][2] if s > 0 else K[i - 1][3])) * s > 0 and (b[4] - b[1]) * s > 0): continue
+            e = b[4]; stop = x * (1 - s * 0.0005)
+            if abs(e - stop) / e < P["min_stop"]: stop = e - s * P["min_stop"] * e
+            if abs(e - stop) / e > P.get("max_stop", 0.012): continue
+            out.append(dict(t=b[0] + P["tf"] * MIN, side=side, e=e, stop=stop, tgt=e + s * P["tgt_r"] * abs(e - stop), late=False, edge=x,
+                            hi=b[2], lo=b[3], wait_min=P.get("alo_secs", 90) / 60, away=P.get("alo_away", 0.001), hold_min=P["max_hold_min"]))
+    return out
+
+FAMILIES = dict(bnr=bnr, vwap_ema=vwap_ema, orb_retest=orb_retest, orb5_dir=orb5_dir, sweep=sweep, vwap_limit=vwap_limit, whale_fade=whale_fade, dip=dip)
 
 def grid(over=None):
     """The variants tested per family (kept small: every extra variant is one more chance of a lucky fit)."""
@@ -172,3 +209,14 @@ def tag(P):
     if P["family"] in ("vwap_limit", "whale_fade"): x += f" band{P['band']:.1%}"
     if P["family"] == "whale_fade": x += f" stop{P['stop_k']:g}x"
     return x
+
+def dip_gate(side, e, stop, tgt, px, maker, taker, slip, min_stop, cost_x=3.0):
+    """The checks made at the moment the dip scalp is placed (after the WHY wait), the same in the backtest and live.
+    px = the price now. Returns (ok, why). Round trip = maker entry + taker exit + slippage (the worst case, a stop)."""
+    s = 1 if side in ("long", 1) else -1
+    if (px - stop) * s <= 0: return False, f"price {px:.6g} is already through the stop {stop:.6g}"
+    if (px - e) * s > 0.5 * (tgt - e) * s: return False, f"late: price {px:.6g} ran more than half way to the target {tgt:.6g} (reborn check 3)"
+    if abs(px - stop) / px < 0.6 * min_stop: return False, f"stop {abs(px - stop) / px:.3%} away: too close"
+    rt = maker + taker + slip; mv = abs(tgt - px) / px
+    if mv < cost_x * rt: return False, f"target move {mv:.3%} < {cost_x:g}x the {rt:.3%} round trip"
+    return True, f"target move {mv:.3%} = {mv / rt:.1f}x the {rt:.3%} round trip"

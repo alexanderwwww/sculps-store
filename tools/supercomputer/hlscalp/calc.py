@@ -14,8 +14,12 @@ NEED = {"hyperliquid": ("equity", "maker", "taker", "sz_decimals", "venue_max_le
 
 def _refuse(out, why): return dict(out, ok=False, reason=why)
 
-def plan(venue, side, entry, stop, target, snap, S=None, size_factor=1.0, entry_maker=True, tp_maker=True, now=None):
+def plan(venue, side, entry, stop, target, snap, S=None, size_factor=1.0, entry_maker=True, tp_maker=True, now=None, limits=None):
+    """limits: a rule's own leverage / risk % (e.g. the 24/7 dip scalp: 5x, 1.5%), never above reborn's 5x and 5%."""
     S = S or readers.settings(); A = S["all"]; V = S[venue]; s = 1 if side == "long" else -1
+    if limits:
+        V = dict(V); V.update({k: v for k, v in limits.items() if k in ("max_leverage", "risk_pct_per_stop")})
+        V["max_leverage"] = min(V["max_leverage"], 5); V["risk_pct_per_stop"] = min(V["risk_pct_per_stop"], 0.05)
     out = dict(venue=venue, side=side, entry=entry, stop=stop, target=target)
     if not snap: return _refuse(out, "no live read of the account")
     miss = [k for k in NEED[venue] if snap.get(k) is None]
