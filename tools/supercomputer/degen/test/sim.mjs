@@ -47,6 +47,8 @@ ok((await frontTitle()) === "youtube", "YouTube stand-in is the tab in front bef
 // 4. the engine: the recorded stream, the real cursor code, sim settings (3 tabs, Alex's preset #2, a tiny daily stop)
 const S = JSON.parse(readFileSync(join(DG, "settings.json"), "utf8")); S.max_concurrent = 3; S.daily_loss_sol = 0.0001; S.pick = 2; S.entry.min_move_x_cost = 1; S.entry.min_buy_share60 = 0; // the scenario tests the hands, not the selectivity (that is measured on the live recording)
 const SF = join(tmp, "settings.json"); writeFileSync(SF, JSON.stringify(S)); const JR = join(tmp, "journal.jsonl");
+// the engine never opens tabs (Alex, 24 Nov): like Alex, the sim opens the GMGN tabs by hand, in the background
+for (let i = 0; i < 3; i++) await cmd({ type: "open", url: `${BASE}/?chain=sol`, active: false });
 const fronts = new Set(); let watching = true;
 (async () => { while (watching) { try { fronts.add(await frontTitle()); } catch {} await sleep(400); } })(); // who is in front, all run long
 const t0 = Date.now();

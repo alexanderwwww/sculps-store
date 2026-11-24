@@ -25,8 +25,9 @@ def tab():
         if CHAT in t["url"]: return t["id"]
     for t in cmd({"type": "tabs"}, 15).get("tabs", []):
         if "grok.com" in t["url"]: return t["id"]
-    r = cmd({"type": "open", "url": "https://" + CHAT, "active": False}, 20); time.sleep(8)
-    return r["opened"]["id"]
+    # never opens a tab (Alex 24 Nov, never-again): an empty "tabs" answer from the line used to open a new Grok tab on
+    # every error retry. No Grok tab -> wait and look again (main() and the error path both retry).
+    raise RuntimeError("no grok.com tab open (the worker never opens one)")
 
 def ev(T, js): return cmd({"type": "eval", "tab": T, "js": js}, 20).get("value")
 

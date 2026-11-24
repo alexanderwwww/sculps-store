@@ -11,6 +11,7 @@
 import json, os, re, time, urllib.request
 AG = os.environ.get("AGENT_LINE", "https://daytrader.gardenbuddystore.workers.dev/agent").rstrip("/")
 BASE = os.environ.get("DEGEN_GMGN_BASE", "https://gmgn.ai").rstrip("/")
+TABS = os.path.join(os.environ.get("DEGEN_TMP", "/tmp"), "degen-tabs.json")  # the simulation sets DEGEN_TMP: a sim run overwrote the live list once (24 Nov)
 
 def line(c, wait=25):
     q = urllib.request.Request(f"{AG}/cmd?wait={wait}", json.dumps(c).encode(), {"content-type": "application/json", "user-agent": "degen"})
@@ -43,6 +44,19 @@ class Locked:
 def usd_of(text):  # "Buy 0.052 ($7.28)" / "Sell 355.0K ($4.42)" -> 7.28 / 4.42
     m = re.search(r"\(\$([\d,]+(?:\.\d+)?)\)", text or ""); return float(m.group(1).replace(",", "")) if m else None
 
+CLICK_JS = """(() => { const X = %d, Y = %d, want = %s;
+  const txt = (e) => (e.innerText || e.textContent || e.getAttribute("aria-label") || "").replace(/\\s+/g, " ").trim();
+  const desc = (e) => { const r = e.getBoundingClientRect(); return { tag: e.tagName.toLowerCase(), text: txt(e).slice(0, 160), rect: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)] }; };
+  let e = document.elementFromPoint(X, Y); if (!e) return { error: "nothing at the point " + X + "," + Y };
+  if (e.tagName === "IFRAME") return { error: "the point is inside an embedded frame" };
+  const t = e.closest('button,[role="button"],[role="tab"],a,label,input'); if (t) e = t;
+  const r = e.getBoundingClientRect(); if (X < r.left || X > r.right || Y < r.top || Y > r.bottom) return { error: "the point is not inside " + JSON.stringify(txt(e).slice(0, 40)) };
+  if (want && txt(e).toLowerCase() !== want.toLowerCase()) return { error: 'that is "' + txt(e).slice(0, 60) + '", not "' + want + '"', found: desc(e) };
+  const a = e.closest("a"), href = a ? a.getAttribute("href") : e.getAttribute("href");
+  if (/withdraw|transfer|deposit/i.test(txt(e) + " " + (e.getAttribute("aria-label") || ""))) return { error: "refused to press " + JSON.stringify(txt(e).slice(0, 40)) };
+  if (href && !/^(#|javascript:)/.test(href)) return { error: "refused to follow a link " + JSON.stringify(txt(e).slice(0, 40)) };
+  e.click(); return { clicked: desc(e) }; })()"""
+
 class Slot:
     """One background GMGN tab."""
     def __init__(s, tab, log): s.tab, s.log = tab, log; s.last_buy_usd = s.last_sell_usd = s.last_balance = None; s.ca = None; s.gate = None; s.gate_t = 0; s.presets = []; s.busy = False
@@ -63,9 +77,14 @@ class Slot:
             if m: return float(m.group(1).replace(",", ""))
         return None
     def click(s, e):
+        # 24 Nov audit: the page agent's click ends on a page setTimeout (wait 300 ms), and Chrome throttles a hidden tab's
+        # timers: measured on tab 1436595798 a 300 ms timer took 8.6-17.9 s, so a buy (4 clicks) took ~60 s. The click now
+        # runs from the extension background (bg eval = CDP Runtime.evaluate, no page timer): same point, same expected-text
+        # check with the live-$ retry, same refusal of withdraw/transfer/deposit and of links, el.click() as before.
         x, y, w, h = e["rect"]; exp = (e.get("text") or "").strip(); r = {}
         for _ in range(8):  # the Buy/Sell buttons carry a live $ value that changes every tick: retry with what the page shows now
-            r = s.cmd({"type": "click", "point": [x + w // 2, y + h // 2], "expect": exp, "look": False, "wait": 300})
+            r = s.cmd({"type": "eval", "js": CLICK_JS % (x + w // 2, y + h // 2, json.dumps(exp)), "timeout": 8000}, 12)
+            r = r.get("value") if isinstance(r.get("value"), dict) else {"error": r.get("exception") or r.get("error") or str(r)[:200]}
             if r.get("clicked"): return r
             m = re.search(r'that is "(.*)", not "', r.get("error") or "")
             exp = (m.group(1) if m else ((r.get("found") or {}).get("text") or exp)).strip()
@@ -77,7 +96,8 @@ class Slot:
             time.sleep(1)
         raise Refused(f"no {name} tab on the page")
     def go(s, ca):
-        s.cmd({"type": "go", "url": f"/sol/token/{ca}"}, 15); s.ca = ca; s.gate = None
+        # bg eval, not the page's "go" (that waits on a page setTimeout(400): seconds in a hidden tab, measured 24 Nov)
+        s.cmd({"type": "eval", "js": "location.assign(%s); 1" % json.dumps(f"{BASE}/sol/token/{ca}"), "timeout": 5000}, 10); s.ca = ca; s.gate = None
         for _ in range(40):  # the page is back when its agent answers on the new address and the panel shows its tabs
             time.sleep(0.5); p = s.where()
             if ca in str(p.get("url") or ""):
@@ -125,13 +145,11 @@ class Slot:
         b = s.find(lambda t, r: amt(t) is not None and abs(amt(t) - sol) <= sol * 0.02 and r[2] > 250 and r[3] <= 40)
         if not b: raise Refused(f"no Buy button showing {ss} SOL")
         with Locked("buy " + ca[:8], 20): r = s.click(b)
-        time.sleep(2)
         s.last_buy_usd = usd_of(((r or {}).get("clicked") or {}).get("text") or b.get("text"))  # the $ the page showed on the button pressed
-        have = 0
-        for _ in range(4):
-            have = s.holding()
+        have = 0; t0 = time.time()
+        while time.time() - t0 < 10:  # was a fixed 2 s sleep then 2 s steps: poll the holding every 0.5 s, same 10 s ceiling
+            time.sleep(0.5); have = s.holding()
             if have > 0: break
-            time.sleep(2)
         if have <= 0: raise Refused("bought nothing (no holding after the Buy click)")
         return have, sol, s.last_buy_usd
     def sell(s, ca):
@@ -155,22 +173,27 @@ class Hands:
     """N slots = N background GMGN tabs, opened once at start."""
     def __init__(s, n, log):
         s.log = log; s.slots = []
-        try: mine = json.load(open("/tmp/degen-tabs.json"))  # 24 Nov: every restart opened new tabs and never closed them; 6 GMGN tabs froze Alex's laptop
+        try: mine = json.load(open(TABS))  # 24 Nov: every restart opened new tabs and never closed them; 6 GMGN tabs froze Alex's laptop
         except (OSError, ValueError): mine = []
-        alive = {t["id"] for t in (line({"type": "tabs"}, 20).get("tabs") or [])}
-        reuse = [t for t in mine if t in alive]
+        # NEVER opens a tab (Alex, 24 Nov: piled-up tabs froze his laptop). Audit: an empty "tabs" answer from the line (it
+        # happens: grokworker crashed on one) made every listed tab look dead and opened a new one. Read the list up to 3
+        # times; reuse the listed tabs, then any GMGN tab already open; if there is none, refuse to start.
+        tabs = []
+        for _ in range(3):
+            tabs = line({"type": "tabs"}, 20).get("tabs") or []
+            if tabs: break
+            time.sleep(2)
+        alive = {t["id"] for t in tabs}
+        reuse = [t for t in mine if t in alive] + [t["id"] for t in tabs if BASE.split("//")[-1] in (t.get("url") or "") and t["id"] not in mine]
         for _ in range(n):
-            if reuse: s.slots.append(Slot(reuse.pop(0), log)); continue
-            r = line({"type": "open", "url": f"{BASE}/?chain=sol", "active": False}, 20)
-            tid = ((r.get("opened") or {}).get("id"))
-            if tid is None: raise Refused(f"could not open a GMGN tab: {r}")
-            s.slots.append(Slot(tid, log))
+            if not reuse: raise Refused(f"no GMGN tab to use ({len(tabs)} tabs listed): open one GMGN tab by hand; the engine never opens tabs")
+            s.slots.append(Slot(reuse.pop(0), log))
         for sl in s.slots:  # wait for each page's agent
             for _ in range(40):
                 if "url" in sl.where(): break
                 time.sleep(0.5)
         log(f"gmgn: {n} background tabs {[x.tab for x in s.slots]}")
-        try: json.dump([x.tab for x in s.slots], open("/tmp/degen-tabs.json", "w"))  # Symbiote keeps off these tabs (audit 24 Nov)
+        try: json.dump([x.tab for x in s.slots], open(TABS, "w"))  # Symbiote keeps off these tabs (audit 24 Nov)
         except OSError: pass
     def free(s, ca=None):
         for sl in s.slots:
