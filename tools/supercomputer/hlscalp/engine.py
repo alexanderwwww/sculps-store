@@ -203,7 +203,13 @@ class Engine:
             kind = "target" if last and ((last[2] >= T["tp"]) if T["side"] == "long" else (last[3] <= T["tp"])) else "stop"
             px = T["tp"] if kind == "target" else T["sl"]
             r = calc.exit_r("hyperliquid", T["side"], T["entry"], T["stop"], px, kind)
-            s.b.cleanup(c); s.j("exit", coin=c, kind=kind, px=px, R=round(r, 3), usd=round(r * T["plan"]["risk_usd"] * T["filled"] / T["sz"], 4)); s.idle(); return
+            real = None
+            if s.live:  # the exchange's own numbers: closed P&L and fees of the fills since the entry
+                try:
+                    f = s.b.fills_since(c, T["filled_at"] - MIN)
+                    real = dict(pnl=round(sum(float(x["closedPnl"]) for x in f), 4), fees=round(sum(float(x["fee"]) for x in f), 4), fills=len(f))
+                except Exception as ex: real = dict(error=str(ex))
+            s.b.cleanup(c); s.j("exit", coin=c, kind=kind, px=px, R=round(r, 3), usd=round(r * T["plan"]["risk_usd"] * T["filled"] / T["sz"], 4), exchange=real); s.idle(); return
         if s.now - T["filled_at"] >= s.P["max_hold_min"] * MIN:
             s.b.close(c); s.b.cleanup(c); last = s.m1[c][-1][4]
             r = calc.exit_r("hyperliquid", T["side"], T["entry"], T["stop"], last, "time")

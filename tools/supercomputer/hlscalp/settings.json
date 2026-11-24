@@ -1,0 +1,42 @@
+{
+ "_what": "Alex's own limits for every account. The ONLY place they live; edit here, never in code. Facts about a venue (balance, fees, tick, size decimals, leverage cap, contract value) are NOT here: readers.py reads them live before every trade.",
+ "all": {
+  "max_read_age_s": 120,
+  "min_net_r_at_target": 0.5,
+  "max_fee_share_of_target": 0.20,
+  "taker_slippage": 0.0002,
+  "alo_secs": 120,
+  "alo_away": 0.001
+ },
+ "hyperliquid": {
+  "risk_pct_per_stop": 0.05,
+  "max_notional_x_equity": 3.0,
+  "max_leverage": 5,
+  "night_size_factor_from_schedule": true
+ },
+ "kraken": {
+  "death_line_usd": 4850,
+  "risk_pct_per_stop": 0.05,
+  "max_notional_x_equity": 3.0,
+  "max_leverage": 5,
+  "account_file": "/tmp/kraken-account.json",
+  "_account_file": "JSON {\"equity\": <usd>, \"ts\": <unix seconds>} written by whatever reads pro.kraken.com (pnlfeed's kr()). No file or older than max_read_age_s = no trade."
+ },
+ "fundednext": {
+  "max_risk_per_trade_usd": 150,
+  "max_contracts": 2,
+  "day_stop_loss_usd": -450,
+  "day_stop_profit_usd": 900,
+  "slip_ticks_on_stop": 1,
+  "account_file": "/tmp/fundednext-account.json",
+  "_account_file": "JSON {\"balance\", \"day_pnl\", \"drawdown_left\", \"point_value\", \"tick\", \"commission_rt_per_contract\", \"ts\"} written by the platform reader once Alex connects it. No file = no trade."
+ },
+ "backtest_only": {
+  "_why": "History has no live account behind it. These stand in ONLY inside backtest.py; the engine and calc refuse a live trade without a fresh read.",
+  "kraken_equity": 4985,
+  "fundednext_commission_rt_per_contract": 1.90,
+  "fundednext_point_value": 2.0,
+  "fundednext_tick": 0.25,
+  "fundednext_balance": 50000
+ }
+}
