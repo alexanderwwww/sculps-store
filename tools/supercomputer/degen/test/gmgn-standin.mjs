@@ -1,0 +1,53 @@
+// A stand-in GMGN token page for the degen simulation. It copies what the cursor code reads on the real page (memetrade.py /
+// degen/gmgn.py, GMGN facts in the meme-scalp skill, read live 23 Nov): the trade panel on the right (x > 1360) with "Buy" and
+// "Sell" tabs 80-110 px wide, Alex's four preset chips (< 80 px: 0.01 / 0.052 / 0.1 / 0.1618), the Buy button with the amount
+// rounded and a live $ value that changes every 1.5 s ("Buy 0.052 ($7.28)"), the holder panel ("Top 10 12.5%", "DEV 0%",
+// "Holders 463", "Snipers 0%", "Insiders 0%", "Phishing 2.1%", each < 90 px wide, loading a second after the page), the Sell
+// tab with the holding one row under the tabs (x > 1560) and 10/25/50/100% chips, and a Sell button with a live $ value.
+// Every Buy/Sell press is recorded on the server (/api/orders) with the coin, the amount and the time.
+import http from "node:http";
+export function gmgnStandin({ meta = {}, solUsd = 140 } = {}) {
+  const orders = [];
+  const page = (ca) => `<!doctype html><html><head><meta charset="utf-8"><title>GMGN stand-in ${ca ? ca.slice(0, 8) : "trenches"}</title></head>
+<body style="margin:0;width:1920px;height:1080px;font:13px sans-serif;background:#0d0f12;color:#ddd;overflow:hidden">
+<div style="position:absolute;left:0;top:0;width:1340px;height:1080px;background:#111">chart ${ca || "trenches"}</div><div id="panel"></div>
+<script>
+const CA = ${JSON.stringify(ca)}, SOLUSD = ${solUsd}; let mode = "Buy", preset = null, pct = null, held = 0, meta = null, tick = 0;
+const panel = document.getElementById("panel");
+const fmt = (x) => String(+x.toFixed(3));
+const ftok = (x) => x >= 1e6 ? (x / 1e6).toFixed(2) + "M" : x >= 1e3 ? (x / 1e3).toFixed(1) + "K" : String(Math.round(x));
+function el(text, x, y, w, h, on) { const d = document.createElement("div"); d.textContent = text;
+  d.style.cssText = "position:absolute;left:" + x + "px;top:" + y + "px;width:" + w + "px;height:" + h + "px;line-height:" + h + "px;overflow:hidden;white-space:nowrap;cursor:pointer;background:#1c2026;border-radius:4px;text-align:center";
+  if (on) d.onclick = on; panel.appendChild(d); return d; }
+async function order(side) { const r = await (await fetch("/api/order", { method: "POST", body: JSON.stringify({ ca: CA, side, sol: preset, pct }) })).json(); held = r.held; render(); }
+function render() {
+  panel.innerHTML = ""; if (!CA) { el("Trenches", 1400, 100, 200, 30); return; }
+  el("Buy", 1400, 200, 90, 30, () => { mode = "Buy"; render(); }); el("Sell", 1500, 200, 90, 30, () => { mode = "Sell"; render(); });
+  if (meta && tick > 0) { const M = meta.metrics; ["Top 10", "DEV", "Holders", "Snipers", "Insiders", "Phishing"].forEach((k, i) => el(k + " " + M[k] + (k === "Holders" ? "" : "%"), 1400 + (i % 3) * 170, 640 + Math.floor(i / 3) * 30, 85, 22)); }
+  const usd = (n) => "$" + (n * SOLUSD * (1 + 0.01 * (tick % 7))).toFixed(2);
+  if (mode === "Buy") {
+    el("1.234 SOL", 1600, 235, 100, 20);
+    meta.presets.forEach((p, i) => el(String(p), 1400 + i * 70, 262, 60, 26, () => { preset = p; render(); }));
+    if (preset != null) el("Buy " + fmt(preset) + " (" + usd(preset) + ")", 1400, 320, 400, 36, () => order("buy"));
+  } else {
+    el(ftok(held), 1600, 235, 100, 20);
+    ["10%", "25%", "50%", "100%"].forEach((p, i) => el(p, 1400 + i * 70, 262, 60, 26, () => { pct = parseInt(p); render(); }));
+    if (pct != null) el("Sell " + ftok(held * pct / 100) + " (" + usd(held * pct / 100 * 1e-7) + ")", 1400, 320, 400, 36, () => order("sell"));
+  }
+}
+(async () => { meta = await (await fetch("/api/meta/" + (CA || "none"))).json(); held = meta.held; render(); setInterval(() => { tick++; render(); }, 1500); })();
+</script></body></html>`;
+  const held = {};
+  const srv = http.createServer(async (q, r) => {
+    const u = new URL(q.url, "http://x"); const J = (o) => { r.setHeader("content-type", "application/json"); r.end(JSON.stringify(o)); };
+    if (u.pathname.startsWith("/api/meta/")) { const ca = u.pathname.slice(10);
+      return J({ held: held[ca] || 0, presets: [0.01, 0.052, 0.1, 0.1618], metrics: { "Top 10": 18.2, DEV: 0, Holders: 312, Snipers: 1.1, Insiders: 0.5, Phishing: 1.2, ...(meta[ca] || {}) } }); }
+    if (u.pathname === "/api/order") { let b = ""; for await (const ch of q) b += ch; const o = JSON.parse(b);
+      if (o.side === "buy") held[o.ca] = (held[o.ca] || 0) + o.sol * 7.1e6; else held[o.ca] = (held[o.ca] || 0) * (1 - (o.pct || 100) / 100);
+      orders.push({ ...o, at: Date.now(), held: held[o.ca] }); return J({ held: held[o.ca] }); }
+    if (u.pathname === "/api/orders") return J(orders);
+    if (u.pathname.startsWith("/youtube")) { r.setHeader("content-type", "text/html"); return r.end("<title>youtube</title><h1>YouTube (stand-in)</h1><video></video>"); }
+    r.setHeader("content-type", "text/html"); r.end(page(u.pathname.startsWith("/sol/token/") ? u.pathname.slice(11) : null));
+  }).listen(0, "127.0.0.1");
+  return { srv, orders, ready: new Promise((z) => srv.once("listening", () => z(srv.address().port))) };
+}

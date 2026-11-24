@@ -1,0 +1,88 @@
+// FULL SIMULATION of the degen scalper (AGENTS.md rule 0: the whole job, the way it runs on Alex's machine, nothing real
+// touched). The daytrader worker's own code runs in Miniflare on 127.0.0.1 (the agent line); the current Supercomputer
+// extension build runs in Chromium on that local line; a YouTube stand-in stays IN FRONT the whole time; GMGN is a stand-in
+// token page on 127.0.0.1 (test/gmgn-standin.mjs). `python3 degen/engine.py --replay <recorded stream> --live` runs the REAL
+// engine and the REAL cursor code (degen/gmgn.py) on a recorded-format stream with known coins (test/scenario.py):
+//   signal -> buy click in a BACKGROUND tab -> real-time exit on the stream -> GTA pop-up on the front tab -> journal line,
+//   two positions at once in two tabs, and the refusals: dev sold (stream), DEV 30% on the GMGN page (gate), daily stop.
+//   node degen/test/sim.mjs
+import { chromium } from "playwright";
+import { Miniflare, convertV4MiniflareOptions } from "miniflare";
+import { execFileSync, spawn } from "node:child_process";
+import { mkdtempSync, rmSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { workerBundle, DO } from "../../cursor/test/worker-bundle.mjs";
+import { gmgnStandin } from "./gmgn-standin.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url)), DG = join(HERE, ".."), SC = join(DG, ".."), CUR = join(SC, "cursor");
+const fails = []; const ok = (c, m) => { console.log(`${c ? "  ok " : "FAIL "} ${m}`); if (!c) fails.push(m); };
+const sleep = (ms) => new Promise((z) => setTimeout(z, ms));
+const tmp = mkdtempSync(join(tmpdir(), "sim-degen-"));
+
+// 1. the line (the real worker code), 2. the stand-ins
+const mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: await workerBundle({ build: "857" }), compatibilityDate: "2026-09-15", durableObjects: DO, port: 0, host: "127.0.0.1" }));
+const AG = new URL("agent", (await mf.ready).href).href.replace(/\/$/, "");
+const cmd = async (c, wait = 20) => (await fetch(`${AG}/cmd?wait=${wait}`, { method: "POST", body: JSON.stringify(c) })).json();
+const MINTS = JSON.parse(execFileSync("python3", [join(HERE, "scenario.py"), join(tmp, "stream.jsonl.gz")]).toString());
+const G = gmgnStandin({ meta: { [MINTS.GATEBAD]: { DEV: 30 } } }); const port = await G.ready;
+const BASE = `http://127.0.0.1:${port}`;
+
+// 3. the extension, built as the release is, on the local line; Chromium with Chrome's real background behaviour
+const ext = join(tmp, "ext");
+execFileSync("node", [join(CUR, "build.mjs"), ext, "--test"], { env: { ...process.env, CU_BUILD: "857", CU_LINE_BASE: AG, CU_UPDATE_URL: "" }, stdio: "inherit" });
+const ctx = await chromium.launchPersistentContext(join(tmp, "profile"), { channel: "chromium", headless: !process.env.DISPLAY, viewport: { width: 1920, height: 1080 },
+  ignoreDefaultArgs: ["--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"], args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`] });
+let [sw] = ctx.serviceWorkers(); if (!sw) sw = await ctx.waitForEvent("serviceworker", { timeout: 15000 });
+const front = ctx.pages()[0] || (await ctx.newPage());
+await front.addInitScript(() => { window.__pops = []; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && /PAID|STOPPED OUT/.test(n.textContent || "")) window.__pops.push(n.textContent); }).observe(document, { childList: true, subtree: true }); });
+await front.goto(`http://localhost:${port}/youtube`);
+for (let i = 0; i < 60 && !((await (await fetch(`${AG}/results`)).json()).live || {}).bg; i++) await sleep(250);
+const tabs = async () => (await cmd({ type: "tabs" })).result?.tabs || [];
+const frontTitle = async () => { const a = (await tabs()).filter((t) => t.active); return a.length === 1 ? a[0].title : `${a.length} active`; };
+ok((await frontTitle()) === "youtube", "YouTube stand-in is the tab in front before the run");
+
+// 4. the engine: the recorded stream, the real cursor code, sim settings (3 tabs, Alex's preset #2, a tiny daily stop)
+const S = JSON.parse(readFileSync(join(DG, "settings.json"), "utf8")); S.max_concurrent = 3; S.daily_loss_sol = 0.0001; S.pick = 2;
+const SF = join(tmp, "settings.json"); writeFileSync(SF, JSON.stringify(S)); const JR = join(tmp, "journal.jsonl");
+const fronts = new Set(); let watching = true;
+(async () => { while (watching) { try { fronts.add(await frontTitle()); } catch {} await sleep(400); } })(); // who is in front, all run long
+const t0 = Date.now();
+const run = await new Promise((z) => {
+  const p = spawn("python3", [join(DG, "engine.py"), "--replay", join(tmp, "stream.jsonl.gz"), "--live", "--settings", SF, "--journal", JR],
+    { env: { ...process.env, AGENT_LINE: AG, DEGEN_GMGN_BASE: BASE, DEGEN_TMP: tmp } });
+  let out = ""; p.stdout.on("data", (d) => { out += d; if (process.env.V) process.stdout.write(d); }); p.stderr.on("data", (d) => { out += d; if (process.env.V) process.stdout.write(d); });
+  p.on("close", (rc) => z({ rc, out }));
+});
+watching = false; await sleep(500);
+const secs = ((Date.now() - t0) / 1000).toFixed(0);
+const J = existsSync(JR) ? readFileSync(JR, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) : [];
+const trades = J.filter((r) => r.event === "trade"), refused = J.filter((r) => r.event === "refused");
+const by = (n) => trades.find((r) => r.mint === MINTS[n]);
+const orders = G.orders, buys = orders.filter((o) => o.side === "buy"), sells = orders.filter((o) => o.side === "sell");
+console.log(`engine ran ${secs} s (rc ${run.rc}); orders on the stand-in: ${orders.map((o) => `${o.side} ${o.ca.slice(0, 7)} ${o.sol ?? o.pct + "%"}`).join(", ")}`);
+if (run.rc !== 0 || process.env.V) console.log(run.out.split("\n").slice(-60).join("\n"));
+ok(run.rc === 0, "the engine finished the recorded stream");
+ok(!!buys.find((o) => o.ca === MINTS.GOOD1) && !!buys.find((o) => o.ca === MINTS.GOOD2), "GOOD1 and GOOD2: the X Scalper + flow signal pressed Buy on GMGN");
+ok(buys.every((o) => o.sol === 0.052), "the buy used Alex's preset #2 read from the page (0.052 SOL), nothing hard-coded");
+ok(by("GOOD1") && /take profit/.test(by("GOOD1").out) && by("GOOD1").net > 0, `GOOD1 sold on the stream in real time: ${by("GOOD1") && by("GOOD1").out}`);
+ok(by("GOOD2") && /stop|sellers|X Scalper|trail/.test(by("GOOD2").out) && by("GOOD2").net < 0, `GOOD2 cut on the dump: ${by("GOOD2") && by("GOOD2").out}`);
+ok(sells.filter((o) => o.ca === MINTS.GOOD1 || o.ca === MINTS.GOOD2).length >= 2 && sells.every((o) => o.pct === 100) && sells.every((o) => o.held === 0), "both closes pressed Sell 100% and left nothing held");
+const g1 = by("GOOD1"), g2 = by("GOOD2");
+const oi = (side, n) => orders.findIndex((o) => o.side === side && o.ca === MINTS[n]);
+ok(g1 && g2 && g1.entry_at <= g2.at && g2.entry_at <= g1.at && oi("buy", "GOOD2") < oi("sell", "GOOD1") && oi("buy", "GOOD1") < oi("sell", "GOOD2"), `two positions open at the same time (GOOD1 ${g1 && g1.entry_at}-${g1 && g1.at}, GOOD2 ${g2 && g2.entry_at}-${g2 && g2.at})`);
+ok(!orders.find((o) => o.ca === MINTS.RUGDEV), "RUGDEV (its creator sold 1.5 SOL): never bought, refused on the stream");
+ok(!buys.find((o) => o.ca === MINTS.GATEBAD) && refused.some((r) => r.mint === MINTS.GATEBAD && /dev > 5%/.test(r.why)), `GATEBAD: refused at the GMGN gate (${(refused.find((r) => r.mint === MINTS.GATEBAD) || {}).why})`);
+ok(!orders.find((o) => o.ca === MINTS.LATE1), "LATE1 after the daily stop: never bought");
+const rep = JSON.parse(run.out.slice(run.out.indexOf("{\n")));
+ok((rep.refusals["daily stop"] || 0) > 0, `the daily stop refused entries ${rep.refusals["daily stop"] || 0} times after the day went below -${S.daily_loss_sol} SOL`);
+ok(trades.length === 2 && trades.every((r) => r.at && r.in && r.out && typeof r.pnl_sol === "number"), `one journal line per trade (${trades.length}), with the why in and the why out`);
+const pops = await front.evaluate(() => window.__pops);
+ok(pops.length >= 2 && pops.some((t) => /PAID/.test(t)) && pops.some((t) => /STOPPED OUT/.test(t)), `GTA pop-up on the tab in front for each close: ${JSON.stringify(pops.map((t) => t.slice(0, 40)))}`);
+ok([...fronts].every((t) => t === "youtube"), `YouTube stayed in front for the whole run (seen in front: ${[...fronts].join(", ")})`);
+const gm = (await tabs()).filter((t) => (t.url || "").startsWith(BASE));
+ok(gm.length === 3 && gm.every((t) => !t.active), `the engine's own ${gm.length} GMGN tabs are background tabs`);
+await ctx.close(); G.srv.close(); await mf.dispose();
+if (!process.env.KEEP) rmSync(tmp, { recursive: true, force: true }); else console.log("kept", tmp);
+console.log(fails.length ? `\n${fails.length} FAILED` : "\nall checks passed"); process.exit(fails.length ? 1 : 0);

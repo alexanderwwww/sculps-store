@@ -1,0 +1,245 @@
+# DEGEN · the real-time memecoin scalper (Alex, 24 Nov 2026: "I want you to go on every coin. You are waiting 10, 20 minutes on
+# a right call. Scalping is different. Everything has to be calculated. We have so many tools, build it to happen in reality.")
+#
+# Every pump.fun trade and every PumpSwap trade, live from the chain (degen/stream.py), builds 15 s and 1 m candles for every
+# coin in range locally; every second each $20K-100K coin gets a calculated score (X Scalper flip on 15 s + 1 m trend,
+# momentum, buy pressure, unique buyers, distance from the 5-minute high, bonding progress, dev / bundle / holder risk from the
+# stream, and a cost check: its normal range must beat the ~5% round trip). Entries and exits go through the cursor on GMGN in
+# background tabs (degen/gmgn.py), up to max_concurrent at once; exits watch every trade (TP, stop, trail, X Scalper SELL, dev
+# sell, sellers taking over, time). GTA pop-up per close, one journal line per trade.
+#
+#   python3 degen/engine.py                 dry: the live stream, paper fills (nothing is clicked)
+#   python3 degen/engine.py --live          trades with Alex's preset button through the cursor on GMGN
+#   python3 degen/engine.py --replay FILE.jsonl.gz [--report out.json]   the recorded stream, paper fills, honest numbers
+#   options: --settings FILE  --hours H  --journal FILE
+#   stop new entries at any time: touch /tmp/degen-stop        the reason of the next buy: /tmp/degen-why-next.txt
+import asyncio, datetime as dt, json, os, queue, sys, threading, time
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.dirname(HERE))
+import stream as ST
+from core import Book, Position, score, exit_check
+A = sys.argv[1:]
+def arg(k, d=None): return A[A.index(k) + 1] if k in A else d
+LIVE, REPLAY = "--live" in A, arg("--replay")
+S = json.load(open(arg("--settings", os.path.join(HERE, "settings.json"))))
+JOURNAL = arg("--journal", os.environ.get("DEGEN_JOURNAL", os.path.join(HERE, "..", "..", "..", ".claude", "skills", "trading-why", "degen-journal.jsonl")))
+TMP = os.environ.get("DEGEN_TMP", "/tmp")
+STOP, WHY, STATUS = os.path.join(TMP, "degen-stop"), os.path.join(TMP, "degen-why-next.txt"), os.path.join(TMP, "degen-status.json")
+ATHENS = dt.timezone(dt.timedelta(hours=2))  # Europe/Athens in November (EET, no summer time until 29 Mar 2027)
+def athens(t): return dt.datetime.fromtimestamp(t, ATHENS).strftime("%Y-%m-%d %H:%M:%S")
+def log(m): print(time.strftime("%H:%M:%S"), m, flush=True)
+
+class Engine:
+    def __init__(s, S, hands=None, journal=JOURNAL, mode="dry"):
+        s.S, s.hands, s.journal, s.mode = S, hands, journal, mode
+        s.book = Book(S); s.pos = {}; s.pending = {}; s.closed = []; s.refusals = {}; s.jobs = []; s.lock = threading.RLock()
+        s.day = None; s.day_pnl = 0.0; s.last_tick = 0; s.armed = {}; s.n_events = 0
+    # ---------- the stream ----------
+    def on_event(s, kind, o):
+        s.n_events += 1
+        if kind == "sol": s.book.sol_usd = o["usd"]; return
+        if kind == "create": s.book.on_create(o); return
+        if kind == "complete": s.book.on_complete(o); return
+        if kind != "trade": return
+        c = s.book.on_trade(o)
+        if not c: return
+        now = o["t"]
+        with s.lock:
+            p = s.pending.get(c.mint)  # paper: the order fills at the first trade after the cursor's latency
+            if p and now >= p["due"]: s._paper_fill(p, c, now)
+            q = s.pos.get(c.mint)
+            if q and q.state == "open":
+                why = exit_check(q, c, now, s.S)
+                if why: s._exit(q, c, now, why)
+    # ---------- every second ----------
+    def tick(s, now):
+        if now - s.last_tick < 1: return
+        s.last_tick = now; d = athens(now)[:10]
+        if d != s.day: s.day, s.day_pnl = d, 0.0
+        with s.lock:
+            for m, p in list(s.pending.items()):  # a paper order with no later trade fills at the last price after 30 s
+                if now > p["due"] + 30: s._paper_fill(p, s.book.coins.get(m), now)
+            for q in list(s.pos.values()):
+                c = s.book.coins.get(q.mint)
+                if q.state == "open" and c:
+                    why = exit_check(q, c, now, s.S)
+                    if why: s._exit(q, c, now, why)
+        if int(now) % 60 == 0: s.book.gc()
+        cands = []
+        for c in list(s.book.coins.values()):
+            if now - c.last_t > 30 or c.mint in s.pos or c.mint in s.pending: continue
+            mc = s.book.usd(c.mc_sol)
+            if not (s.S["mc_min_usd"] <= mc <= s.S["mc_max_usd"]): continue
+            sc, why, f = score(c, now, s.book, s.S)
+            if why: s.refusals[why.split(" ")[0]] = s.refusals.get(why.split(" ")[0], 0) + 1; continue
+            if sc >= s.S["entry"]["arm_min"]: cands.append((sc, c, f))
+        cands.sort(key=lambda x: -x[0])
+        for sc, c, f in cands:
+            if sc >= s.S["entry"]["score_min"]: s._enter(c, now, sc, f)
+            elif s.hands and c.mint not in s.armed: s._arm(c)
+    # ---------- entries ----------
+    def _can_enter(s):
+        if os.path.exists(STOP): return "kill switch /tmp/degen-stop"
+        if s.day_pnl <= -s.S["daily_loss_sol"]: return f"daily stop: {s.day_pnl:+.3f} SOL today"
+        if len(s.pos) + len(s.pending) >= s.S["max_concurrent"]: return "all slots full"
+        return None
+    def _enter(s, c, now, sc, f):
+        no = s._can_enter()
+        if no: s.refusals[no.split(":")[0]] = s.refusals.get(no.split(":")[0], 0) + 1; return
+        c.cool = now + s.S["entry"]["cooldown_s"]
+        why = {"score": sc, "mc_usd": f["mc_usd"], "ret60": f["ret60"], "buy_share60": round(f["buy_share60"], 2), "net60_sol": round(f["net60"], 2), "buyers120": f["uniq_buyers120"],
+               "from_hi5m": round(f["from_hi5m"], 3), "exp_move": f["exp_move"], "xs15": f["xs15"], "xs1m": f["xs1m"], "prog": c.prog, "src": c.src,
+               "dev_pct": f["dev_pct"], "top10_pct": f["top10_pct"], "early_pct": f["early_pct"]}
+        try: open(WHY, "w").write(json.dumps({"at": athens(now), "mint": c.mint, "sym": c.sym, "why": why}, default=str) + "\n")
+        except OSError: pass
+        if not s.hands:  # paper
+            s.pending[c.mint] = {"mint": c.mint, "sym": c.sym, "due": now + s.S["entry_latency_s"], "why": why, "t": now}; return
+        sl = s.hands.free(c.mint)
+        if not sl: return
+        sl.busy = True; s.pending[c.mint] = {"mint": c.mint, "sym": c.sym, "due": 1e18, "why": why, "t": now}
+        log(f"BUY {c.sym or c.mint[:6]} score {sc} mc ${f['mc_usd']:,} (tab {sl.tab})")
+        t_wall = time.time(); s._job(lambda: s._live_buy(sl, c, why, t_wall))
+    def _live_buy(s, sl, c, why, t_sig):
+        G = s.S["gate"]
+        try:
+            have, sol = sl.buy(c.mint, s.S["pick"], G)
+            with s.lock:
+                s.pending.pop(c.mint, None); p = Position(c.mint, c.sym, s.book.now, c.px, sol, why); p.tokens = have; p.slot = sl; p.state = "open"; s.pos[c.mint] = p
+            log(f"  bought {c.sym or c.mint[:6]}: {have:g} tokens for {sol:g} SOL at ~{c.px:.4g} (signal to holding confirmed {time.time() - t_sig:.1f} s)")
+        except Exception as e:
+            with s.lock: s.pending.pop(c.mint, None)
+            sl.busy = False; why_no = str(e)[:200]; log(f"  NOT bought {c.sym or c.mint[:6]}: {why_no}")
+            s._write({"event": "refused", "at": athens(s.book.now), "mint": c.mint, "sym": c.sym, "why": why_no, "mode": s.mode})
+    def _arm(s, c):
+        sl = s.hands.free(None) if s.hands else None
+        if not sl or len(s.armed) > 20: return
+        s.armed[c.mint] = s.book.now; sl.busy = True
+        def run():
+            try: g = sl.arm(c.mint, s.S["gate"]); log(f"  armed {c.sym or c.mint[:6]} on tab {sl.tab}: {g['bad'] or 'gate clean'}")
+            except Exception as e: log(f"  arm {c.mint[:6]} failed: {e}")
+            finally: sl.busy = False
+        s._job(run)
+    def _paper_fill(s, p, c, now):
+        s.pending.pop(p["mint"], None)
+        if not c or not c.px: return
+        q = Position(p["mint"], p["sym"], now, c.px, s.S["size_sol"], p["why"]); q.state = "open"; s.pos[p["mint"]] = q
+    # ---------- exits ----------
+    def _exit(s, q, c, now, why):
+        q.state = "closing"; q.exit_reason = why
+        if not s.hands:
+            q.exit_due = now + s.S["exit_latency_s"]
+            def fill():  # paper: the first price after the exit latency (the next trade or the next tick)
+                q.exit_px = c.px; q.exit_t = s.book.now; s._close(q)
+            s._after(q, c, fill); return
+        log(f"SELL {q.sym or q.mint[:6]}: {why}")
+        def run():
+            ok = q.slot.sell(q.mint)
+            with s.lock:
+                q.exit_px = c.px; q.exit_t = s.book.now
+                if not ok: q.exit_reason += " / STILL HOLDING after 5 min of sell attempts"
+                s._close(q)
+            q.slot.busy = False
+        s._job(run)
+    def _after(s, q, c, fill):
+        s._waiting = getattr(s, "_waiting", []); s._waiting.append((q, c, fill))
+    def settle_paper(s, now):
+        w = getattr(s, "_waiting", [])
+        for item in list(w):
+            q, c, fill = item
+            if now >= q.exit_due and (c.last_t >= q.exit_due or now >= q.exit_due + 30): fill(); w.remove(item)
+    def _close(s, q):
+        s.pos.pop(q.mint, None)
+        gross = q.exit_px / q.px - 1; net = gross - s.S["cost_round_trip"]; pnl = q.size * net
+        s.day_pnl += pnl; q.state = "closed"; s.closed.append(q)
+        rec = {"event": "trade", "at": athens(q.exit_t), "mint": q.mint, "sym": q.sym, "mode": s.mode, "entry_at": athens(q.t), "hold_s": round(q.exit_t - q.t),
+               "entry_px": q.px, "exit_px": q.exit_px, "gross": round(gross, 4), "net": round(net, 4), "sol": q.size, "pnl_sol": round(pnl, 5),
+               "pnl_usd": round(pnl * s.book.sol_usd, 2), "out": q.exit_reason, "in": q.why, "day_pnl_sol": round(s.day_pnl, 5)}
+        s._write(rec)
+        if s.hands: s._popup(rec)
+        if s.mode != "replay": log(f"CLOSED {q.sym or q.mint[:6]} {q.exit_reason}: net {net:+.1%} = {pnl:+.4f} SOL (${rec['pnl_usd']:+.2f}), today {s.day_pnl:+.4f} SOL")
+    def _popup(s, rec):
+        try:
+            import gtapop, gmgn
+            gtapop.AG = gmgn.AG  # the same line the hands use (the simulation's local line in tests)
+            u = rec["pnl_usd"]; name = rec["sym"] or rec["mint"][:6]
+            r = gtapop.pop(("+" if u >= 0 else "−") + f"${abs(u):,.2f}", "#5fd35f" if u >= 0 else "#ff4d5e", ("PAID · " if u >= 0 else "STOPPED OUT · ") + name)
+            if isinstance(r, str) and r.startswith("popup failed"): log(r)
+        except Exception as e: log(f"popup: {e}")
+    def _write(s, rec):
+        try:
+            with open(s.journal, "a") as f: f.write(json.dumps(rec, default=str) + "\n")
+        except OSError as e: log(f"journal: {e}")
+    # ---------- background jobs (the cursor takes seconds; the stream never waits for it, except in a replay) ----------
+    def _job(s, fn):
+        th = threading.Thread(target=fn, daemon=True); th.start(); s.jobs.append(th)
+    def busy(s):
+        s.jobs = [j for j in s.jobs if j.is_alive()]; return bool(s.jobs)
+    def status(s, extra=None):
+        st = {"at": athens(time.time()), "mode": s.mode, "coins": len(s.book.coins), "in_range": sum(1 for c in s.book.coins.values() if s.S["mc_min_usd"] <= s.book.usd(c.mc_sol) <= s.S["mc_max_usd"]),
+              "open": [{"sym": q.sym, "mint": q.mint, "entry": q.px, "now": (s.book.coins.get(q.mint).px if s.book.coins.get(q.mint) else None), "state": q.state} for q in s.pos.values()],
+              "closed": len(s.closed), "day_pnl_sol": round(s.day_pnl, 5), "refusals": s.refusals, "sol_usd": s.book.sol_usd, **(extra or {})}
+        try: json.dump(st, open(STATUS + ".tmp", "w"), default=str); os.replace(STATUS + ".tmp", STATUS)
+        except OSError: pass
+        return st
+
+def report(E):
+    T = E.closed
+    def part(L):
+        if not L: return {"trades": 0}
+        n = [q.exit_px / q.px - 1 - E.S["cost_round_trip"] for q in L]
+        return {"trades": len(L), "win_rate": round(sum(1 for x in n if x > 0) / len(L), 3), "avg_net": round(sum(n) / len(n), 4), "median_net": round(sorted(n)[len(n) // 2], 4),
+                "sum_sol_at_size": round(sum(n) * E.S["size_sol"], 4), "avg_hold_s": round(sum(q.exit_t - q.t for q in L) / len(L)),
+                "exits": {k: sum(1 for q in L if q.exit_reason.split(" ")[0] == k) for k in sorted({q.exit_reason.split(" ")[0] for q in L})}}
+    h = len(T) // 2
+    return {"all": part(T), "first_half": part(T[:h]), "second_half": part(T[h:]), "refusals": E.refusals, "events": E.n_events, "cost_round_trip": E.S["cost_round_trip"]}
+
+def run_replay(path, S, journal, hands=None, mode="replay"):
+    E = Engine(S, hands, journal, mode); last = None
+    for kind, o in ST.read_rec(path):
+        t = o["t"]
+        if last is None: last = t
+        while last + 1 <= t:  # every second of stream time
+            last += 1; E.book.now = max(E.book.now, last); E.tick(last); E.settle_paper(last)
+            while hands and E.busy(): time.sleep(0.05)  # the cursor works in real seconds; the recorded stream waits for it
+        E.on_event(kind, o); E.settle_paper(t)
+        while hands and E.busy(): time.sleep(0.05)
+    while hands and E.busy(): time.sleep(0.05)
+    return E
+
+def run_live(S, hands, mode, hours):
+    q = queue.Queue(maxsize=200000); t0 = time.time()
+    def emit(k, o):
+        try: q.put_nowait((k, o))
+        except queue.Full: pass
+    src = ST.PumpPortalStream(emit, S["pumpportal_key"], log) if S.get("source") == "pumpportal" and S.get("pumpportal_key") else ST.ChainStream(emit, log)
+    threading.Thread(target=lambda: asyncio.run(src.run(lambda: hours and time.time() - t0 > hours * 3600)), daemon=True).start()
+    E = Engine(S, hands, JOURNAL, mode); last_sol = 0; last_st = 0
+    log(f"degen {mode}: {'chain' if isinstance(src, ST.ChainStream) else 'pumpportal'} stream, ${S['mc_min_usd']:,}-${S['mc_max_usd']:,}, max {S['max_concurrent']} at once, daily stop {S['daily_loss_sol']} SOL")
+    while not hours or time.time() - t0 < hours * 3600:
+        if time.time() - last_sol > 600:
+            u = ST.sol_usd(); last_sol = time.time()
+            if u: E.book.sol_usd = u
+        try:
+            k, o = q.get(timeout=0.2); o["t"] = time.time() if k == "trade" else o.get("t", time.time())
+            E.on_event(k, o)
+        except queue.Empty: pass
+        now = time.time(); E.book.now = max(E.book.now, now); E.tick(now); E.settle_paper(now)
+        if now - last_st > 10:
+            last_st = now; st = E.status({"stream": src.n, "queue": q.qsize()})
+            if int(now) % 300 < 10: log(f"status: {st['coins']} coins, {st['in_range']} in range, open {len(st['open'])}, closed {st['closed']}, today {st['day_pnl_sol']:+.4f} SOL, stream {src.n}")
+
+if __name__ == "__main__":
+    if REPLAY:
+        S.update(json.loads(arg("--override", "{}")))
+        jr = arg("--journal", os.path.join(TMP, "degen-replay-journal.jsonl"))
+        if os.path.exists(jr) and "--keep-journal" not in A: os.remove(jr)
+        hands = None
+        if "--live" in A:  # the simulation: the recorded stream, the real cursor code, on stand-in pages through a local line
+            import gmgn; hands = gmgn.Hands(S["max_concurrent"], log)
+        E = run_replay(REPLAY, S, jr, hands, "sim" if hands else "replay")
+        R = report(E); print(json.dumps(R, indent=1))
+        if arg("--report"): json.dump(R, open(arg("--report"), "w"), indent=1)
+        sys.exit(0)
+    hands = None
+    if LIVE:
+        import gmgn; hands = gmgn.Hands(S["max_concurrent"], log)
+    run_live(S, hands, "live" if LIVE else "dry", float(arg("--hours", 0)))

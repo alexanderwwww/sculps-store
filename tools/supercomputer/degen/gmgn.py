@@ -1,0 +1,138 @@
+# DEGEN · the hands on GMGN: memetrade.py's proven page reading (the right-hand trade panel, the holder panel, Alex's preset
+# buttons read live, the Buy button matched by its amount, Sell 100% with retries), refactored for speed and concurrency:
+#   - its OWN background GMGN tabs, one per slot (chrome.tabs.create active:false through the line's background), never
+#     Alex's tab and never the tab memeauto/memescalp use; every command names its tab id, so two coins can trade at once
+#     (one host has one socket on the line; the background relays a command to the exact tab: cursor/src/bg/bridge.js)
+#   - ARM: when a coin's score gets close, a free slot opens the coin's page and reads the research gate there, so the buy
+#     itself is three clicks (Buy tab, preset, Buy) on a page that is already loaded
+#   - nothing is ever brought to the front (quiet); look:false on every click
+# Lines: AGENT_LINE (default the real daytrader line), DEGEN_GMGN_BASE (default https://gmgn.ai). The simulation points both at
+# 127.0.0.1 stand-ins.
+import json, os, re, time, urllib.request
+AG = os.environ.get("AGENT_LINE", "https://daytrader.gardenbuddystore.workers.dev/agent").rstrip("/")
+BASE = os.environ.get("DEGEN_GMGN_BASE", "https://gmgn.ai").rstrip("/")
+
+def line(c, wait=25):
+    q = urllib.request.Request(f"{AG}/cmd?wait={wait}", json.dumps(c).encode(), {"content-type": "application/json", "user-agent": "degen"})
+    r = json.load(urllib.request.urlopen(q, timeout=wait + 20))
+    return r.get("result") or {"error": "no answer" if r.get("timeout") else str(r)[:200]}
+
+class Refused(Exception): pass
+
+class Slot:
+    """One background GMGN tab."""
+    def __init__(s, tab, log): s.tab, s.log = tab, log; s.ca = None; s.gate = None; s.gate_t = 0; s.presets = []; s.busy = False
+    def cmd(s, c, wait=25): return line({**c, "tab": s.tab}, wait)
+    def where(s):  # "ping" is answered by the extension's background; a query is answered by the page itself (its address)
+        return s.cmd({"type": "query", "selector": "title", "max": 1}, 5)
+    def panel(s):
+        els = s.cmd({"type": "query", "selector": "div,span", "max": 4000}, 30).get("els", [])
+        return [e for e in els if (e.get("rect") or [0])[0] > 1360 and (e.get("rect") or [0, 0, 0])[2] > 0]
+    def find(s, pred, els=None):
+        for e in (els if els is not None else s.panel()):
+            t = (e.get("text") or "").strip()
+            if pred(t, e["rect"]): return e
+    def click(s, e):
+        x, y, w, h = e["rect"]; exp = (e.get("text") or "").strip(); r = {}
+        for _ in range(8):  # the Buy/Sell buttons carry a live $ value that changes every tick: retry with what the page shows now
+            r = s.cmd({"type": "click", "point": [x + w // 2, y + h // 2], "expect": exp, "look": False, "wait": 300})
+            if r.get("clicked"): return r
+            m = re.search(r'that is "(.*)", not "', r.get("error") or "")
+            exp = (m.group(1) if m else ((r.get("found") or {}).get("text") or exp)).strip()
+        raise Refused(f"click failed on {e.get('text')!r}: {r.get('error')}")
+    def tabname(s, name):
+        for _ in range(8):
+            e = s.find(lambda t, r: t == name and 80 <= r[2] <= 110)
+            if e: return s.click(e)
+            time.sleep(1)
+        raise Refused(f"no {name} tab on the page")
+    def go(s, ca):
+        s.cmd({"type": "go", "url": f"/sol/token/{ca}"}, 15); s.ca = ca; s.gate = None
+        for _ in range(40):  # the page is back when its agent answers on the new address and the panel shows its tabs
+            time.sleep(0.5); p = s.where()
+            if ca in str(p.get("url") or ""):
+                if s.find(lambda t, r: t == "Buy" and 80 <= r[2] <= 110): return True
+        raise Refused(f"the GMGN page for {ca[:8]} did not load")
+    def metric(s, els, name):
+        e = s.find(lambda t, r: t.startswith(name + " ") and r[2] < 90, els)
+        v = (e.get("text") or "").split()[-1] if e else None
+        try: return float(v.rstrip("%").replace(",", "")) if v else None
+        except ValueError: return None
+    def read_gate(s, G):
+        for _ in range(8):  # the holder panel loads after the chart
+            els = s.panel(); M = {k: s.metric(els, k) for k in ["Top 10", "DEV", "Holders", "Snipers", "Insiders", "Phishing"]}
+            if M["Holders"] is not None and M["Top 10"] is not None: break
+            time.sleep(1.5)
+        bad = [x for x, ok in [("top 10 > %g%%" % G["top10_max"], (M["Top 10"] if M["Top 10"] is not None else 99) <= G["top10_max"]), ("dev > %g%%" % G["dev_max"], (M["DEV"] or 0) <= G["dev_max"]),
+               ("insiders > %g%%" % G["insiders_max"], (M["Insiders"] or 0) <= G["insiders_max"]), ("snipers > %g%%" % G["snipers_max"], (M["Snipers"] or 0) <= G["snipers_max"]),
+               ("phishing > %g%%" % G["phishing_max"], (M["Phishing"] or 0) <= G["phishing_max"]), ("holders < %g" % G["holders_min"], (M["Holders"] or 0) >= G["holders_min"])] if not ok]
+        s.gate = {"metrics": M, "bad": bad}; s.gate_t = time.time()
+        opts = sorted({float(t) for t in [x.get("text", "") for x in els if x["rect"][2] < 80] if re.fullmatch(r"\d+(\.\d+)?", t)})
+        s.presets = opts
+        return s.gate
+    def arm(s, ca, G):
+        if s.ca != ca: s.go(ca)
+        if not s.gate or time.time() - s.gate_t > 120: s.read_gate(G)
+        return s.gate
+    def holding(s):
+        s.tabname("Sell"); els = s.panel(); ty = s.find(lambda t, r: t == "Sell" and 80 <= r[2] <= 110, els)["rect"][1]
+        e = s.find(lambda t, r: ty + 25 <= r[1] <= ty + 50 and r[0] > 1560 and r[2] < 120 and t[:1].isdigit(), els)
+        t = (e.get("text") or "0").split()[0] if e else "0"; m = {"K": 1e3, "M": 1e6, "B": 1e9}
+        return float(t[:-1]) * m[t[-1]] if t[-1] in m else float(t.replace(",", "") or 0)
+    def buy(s, ca, pick, G):
+        """-> (tokens held, preset SOL used). Refused if the gate says no."""
+        g = s.arm(ca, G)
+        if g["bad"]: raise Refused("gate: " + ", ".join(g["bad"]))
+        s.tabname("Buy"); els = s.panel()
+        opts = sorted({float(t) for t in [x.get("text", "") for x in els if x["rect"][2] < 80] if re.fullmatch(r"\d+(\.\d+)?", t)}) or s.presets
+        if not opts: raise Refused("no preset buttons on the Buy panel")
+        sol = opts[min(pick, len(opts)) - 1]; ss = "%g" % sol
+        s.click(s.find(lambda t, r: t in (ss, str(sol)) and r[2] < 80, els))
+        def amt(t):
+            m = re.fullmatch(r"Buy\s+(?:[-]\s*)?([\d.]+)\s*\(\$[\d.,]+\)", t); return float(m.group(1)) if m else None
+        b = s.find(lambda t, r: amt(t) is not None and abs(amt(t) - sol) <= sol * 0.02 and r[2] > 250 and r[3] <= 40)
+        if not b: raise Refused(f"no Buy button showing {ss} SOL")
+        s.click(b); time.sleep(2)
+        have = 0
+        for _ in range(4):
+            have = s.holding()
+            if have > 0: break
+            time.sleep(2)
+        if have <= 0: raise Refused("bought nothing (no holding after the Buy click)")
+        return have, sol
+    def sell(s, ca):
+        """Sell 100%; a failed sell must never leave the coin held: retries for 5 minutes, reloading the page if needed."""
+        t0 = time.time(); left = None; have = None
+        while time.time() - t0 < 300:
+            try:
+                if s.ca != ca: s.go(ca)
+                s.tabname("Sell"); els = s.panel(); have = have or s.holding(); els = s.panel()
+                s.click(s.find(lambda t, r: t == "100%" and r[2] < 80, els))
+                b = s.find(lambda t, r: re.match(r"Sell\b", t) and "Auto" not in t and "Buy" not in t and r[2] > 250 and r[3] <= 40)
+                if not b: raise Refused("no Sell button")
+                s.click(b); time.sleep(2); left = s.holding()
+                if left <= (have or 0) * 0.01: return True
+            except Exception as e:
+                s.log(f"sell {ca[:6]} attempt failed: {e}"); s.ca = None; time.sleep(2)
+        return False
+
+class Hands:
+    """N slots = N background GMGN tabs, opened once at start."""
+    def __init__(s, n, log):
+        s.log = log; s.slots = []
+        for _ in range(n):
+            r = line({"type": "open", "url": f"{BASE}/?chain=sol", "active": False}, 20)
+            tid = ((r.get("opened") or {}).get("id"))
+            if tid is None: raise Refused(f"could not open a GMGN tab: {r}")
+            s.slots.append(Slot(tid, log))
+        for sl in s.slots:  # wait for each page's agent
+            for _ in range(40):
+                if "url" in sl.where(): break
+                time.sleep(0.5)
+        log(f"gmgn: {n} background tabs {[x.tab for x in s.slots]}")
+    def free(s, ca=None):
+        for sl in s.slots:
+            if not sl.busy and sl.ca == ca and ca: return sl
+        for sl in s.slots:
+            if not sl.busy: return sl
+        return None

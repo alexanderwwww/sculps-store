@@ -1,0 +1,54 @@
+{
+ "_": "degen settings. Alex's buy size is his GMGN preset button (pick 1-4, read live from the page); size_sol is only for paper P&L. Money in SOL.",
+ "source": "chain",
+ "pumpportal_key": "",
+ "mc_min_usd": 20000,
+ "mc_max_usd": 100000,
+ "track_from_usd": 8000,
+ "sol_usd_default": 140,
+ "pick": 2,
+ "size_sol": 0.1,
+ "max_concurrent": 3,
+ "daily_loss_sol": 0.3,
+ "cost_round_trip": 0.05,
+ "entry_latency_s": 4,
+ "exit_latency_s": 3,
+ "entry": {
+  "score_min": 70,
+  "arm_min": 55,
+  "cooldown_s": 600,
+  "min_trades60": 8,
+  "min_buyers120": 6,
+  "late_run5m": 0.8,
+  "min_move_x_cost": 2.0,
+  "xs_fresh_bars": 2,
+  "ret60_min": 0.03,
+  "ret60_max": 0.25,
+  "net60_sol": 2.0
+ },
+ "exit": {
+  "tp": 0.15,
+  "sl": -0.08,
+  "trail_arm": 0.08,
+  "trail": 0.05,
+  "max_hold_s": 300,
+  "sellers_x": 2.0,
+  "xs_sell_15s": true,
+  "dev_sell_exit": true
+ },
+ "risk": {
+  "dev_sell_sol_max": 0.0,
+  "max_dev_pct": 5,
+  "max_early_pct": 25,
+  "max_top10_pct": 35,
+  "max_wallet_share": 0.4
+ },
+ "gate": {
+  "top10_max": 30,
+  "dev_max": 5,
+  "insiders_max": 10,
+  "snipers_max": 10,
+  "phishing_max": 5,
+  "holders_min": 60
+ }
+}
