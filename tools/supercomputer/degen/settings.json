@@ -13,9 +13,9 @@
  "cost_round_trip": 0.05,
  "entry_latency_s": 4,
  "exit_latency_s": 3,
+ "entry_system": "valid_dip",
+ "_entry_system": "the dip law (systems.valid_dip) is ANDed into every entry in code; entry_system adds the lab winner on top (see degen/lab.py)",
  "entry": {
-  "score_min": 70,
-  "arm_min": 55,
   "cooldown_s": 600,
   "min_trades60": 8,
   "min_buyers120": 6,

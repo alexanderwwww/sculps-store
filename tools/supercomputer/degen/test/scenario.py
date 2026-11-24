@@ -1,39 +1,40 @@
-# A recorded-stream file (degen/stream.py's format) with known coins, for the simulation:
-#   GOOD1  quiet slide, X Scalper flips up on heavy buying, then runs +20%      -> buy, take profit
-#   GOOD2  the same pattern 30 s later (two positions at once), then dumps -12%  -> buy, stop
-#   RUGDEV the same pattern, but its creator sold 1.5 SOL before the move        -> refused by the stream (dev sold)
-#   GATEBAD the same pattern; its GMGN page shows DEV 30%                       -> refused at the GMGN gate
-#   LATE1  the same pattern after the daily stop was hit                        -> refused (daily stop)
+# A recorded-stream file (degen/stream.py's format) with known coins, for the simulation. Every coin draws the same chart:
+# 11 minutes of a flat base, a real move (+~45% in 90 s on heavy buying, a green spike: the law says never buy it), a
+# pullback of ~15% that slows (sellers fade, buyers come back) and holds above the base and the 61.8% retrace, a 15 s candle
+# closing back up (the VALID DIP: the only place the engine may buy), and then:
+#   GOOD1   runs +25%                                                        -> buy on the dip, take profit
+#   GOOD2   5 s later (two positions at once), then dumps                    -> buy on the dip, stop
+#   RUGDEV  its creator sells 1.5 SOL during the pullback                    -> refused on the stream (dev sold)
+#   GATEBAD its GMGN page shows DEV 30%                                      -> refused at the GMGN gate
+#   SPIKE   the move never pulls back (straight up, then flat)               -> never bought (no valid dip)
+#   LATE1   the same good chart after the daily stop was hit                 -> refused (daily stop)
 #   python3 test/scenario.py OUT.jsonl.gz
 import gzip, json, random, sys
 SOL = 140.0; T0 = 1_795_500_000.0
 def mint(name): return (name + "x" * 40)[:40] + "pump"
-COINS = {"GOOD1": (0, "tp"), "GOOD2": (5, "sl"), "RUGDEV": (150, "tp"), "GATEBAD": (-10, "tp"), "LATE1": (900, "tp")}
+COINS = {"GATEBAD": (-10, "tp"), "GOOD1": (0, "tp"), "GOOD2": (5, "sl"), "RUGDEV": (150, "tp"), "SPIKE": (200, "spike"), "LATE1": (900, "tp")}
 def coin_rows(name, off, outcome, rnd):
     m = mint(name); creator = "dev" + name; rows = []; t = T0 + off; mc = 220.0  # SOL ($30.8K)
     wallets = [f"w{name}{i:02d}" for i in range(40)]
-    def tr(buy, sol, k=0.0):
+    def tr(buy, sol, k=0.0, noise=0.006):
         nonlocal mc
-        mc *= (1 + k + rnd.gauss(0, 0.012)); px = mc / 1e9
-        rows.append(["T", round(t, 3), m, int(buy), round(sol, 4), round(sol / px / 1e0, 2), float("%.6g" % px), round(mc, 3), rnd.choice(wallets), creator, 0, 0.55, 0, None])
-    # 11 minutes of a slow slide: balanced flow, the 15 s and 1 m X Scalper point down
-    while t < T0 + off + 660:
-        t += rnd.uniform(1.0, 2.5); b = rnd.random() < 0.47; tr(b, rnd.uniform(0.1, 0.9), -0.0012)
-    if name == "RUGDEV":  # the creator takes 1.5 SOL out
-        t += 1; mc *= 0.985; rows.append(["T", round(t, 3), m, 0, 1.5, 1.0e7, float("%.6g" % (mc / 1e9)), round(mc, 3), creator, creator, 0, 0.55, 0, None])
-    # the move: 2 minutes of heavy buying, about +3% per 15 s
-    end = t + (120 if outcome == "tp" else 60)  # the losing coin turns soon after the entry
-    while t < end:
-        t += rnd.uniform(0.8, 1.6); b = rnd.random() < 0.82; tr(b, rnd.uniform(0.3, 1.4), 0.0055 if b else -0.004)
-    # what happens after: tp = +20% in a minute, sl = -12% in 30 s; then quiet trading
-    if outcome == "tp":
-        end = t + 70
-        while t < end: t += rnd.uniform(0.8, 1.5); tr(True, rnd.uniform(0.3, 1.0), 0.004)
-    else:
-        end = t + 40
-        while t < end: t += rnd.uniform(0.6, 1.2); tr(False, rnd.uniform(0.5, 1.5), -0.008)
-    end = t + 240
-    while t < end: t += rnd.uniform(2, 4); tr(rnd.random() < 0.5, rnd.uniform(0.1, 0.5), 0)
+        mc *= (1 + k + rnd.gauss(0, noise)); px = mc / 1e9
+        rows.append(["T", round(t, 3), m, int(buy), round(sol, 4), round(sol / px, 2), float("%.6g" % px), round(mc, 3), rnd.choice(wallets), creator, 0, 0.55, 0, None])
+    def phase(secs, dt, p_buy, k_buy, k_sell, size=(0.2, 1.2), noise=0.006):
+        nonlocal t
+        end = t + secs
+        while t < end:
+            t += rnd.uniform(*dt); b = rnd.random() < p_buy; tr(b, rnd.uniform(*size), k_buy if b else k_sell, noise)
+    phase(660, (1.0, 2.5), 0.5, 0.002, -0.002, (0.1, 0.8), 0.004)          # the base: flat, choppy, balanced
+    phase(90, (0.7, 1.3), 0.85, 0.009, -0.004)                            # the move: +~45%, heavy buying
+    if outcome == "spike": phase(300, (1.0, 2.0), 0.5, 0.002, -0.002, (0.1, 0.5), 0.003); return rows
+    phase(30, (0.6, 1.0), 0.15, 0.003, -0.008, (0.5, 1.5))                # the drop, hard sells
+    if name == "RUGDEV": t += 1; rows.append(["T", round(t, 3), m, 0, 1.5, 1.0e7, float("%.6g" % (mc / 1e9)), round(mc, 3), creator, creator, 0, 0.55, 0, None])
+    phase(30, (1.2, 2.0), 0.45, 0.002, -0.002, (0.1, 0.4), 0.002)         # the drop slows: small sells, buyers back
+    phase(16, (0.8, 1.2), 0.9, 0.006, -0.002, (0.3, 0.8), 0.002)          # the turn: a 15 s candle closes back up
+    if outcome == "tp": phase(70, (0.8, 1.5), 0.85, 0.006, -0.002, (0.3, 1.0), 0.003)
+    else: phase(40, (0.6, 1.2), 0.1, 0.002, -0.009, (0.5, 1.5), 0.003)
+    phase(240, (2, 4), 0.5, 0.001, -0.001, (0.1, 0.5), 0.003)
     return rows
 def build(path, seed=7):
     rnd = random.Random(seed); rows = [["S", T0 - 1, SOL]]

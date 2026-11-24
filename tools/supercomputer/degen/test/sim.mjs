@@ -4,7 +4,8 @@
 // token page on 127.0.0.1 (test/gmgn-standin.mjs). `python3 degen/engine.py --replay <recorded stream> --live` runs the REAL
 // engine and the REAL cursor code (degen/gmgn.py) on a recorded-format stream with known coins (test/scenario.py):
 //   signal -> buy click in a BACKGROUND tab -> real-time exit on the stream -> GTA pop-up on the front tab -> journal line,
-//   two positions at once in two tabs, and the refusals: dev sold (stream), DEV 30% on the GMGN page (gate), daily stop.
+//   only on a valid dip (the law), two positions at once in two tabs, and the refusals: a spike with no dip, dev sold
+//   (stream), DEV 30% on the GMGN page (gate), daily stop.
 //   node degen/test/sim.mjs
 import { chromium } from "playwright";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
@@ -64,7 +65,9 @@ const orders = G.orders, buys = orders.filter((o) => o.side === "buy"), sells = 
 console.log(`engine ran ${secs} s (rc ${run.rc}); orders on the stand-in: ${orders.map((o) => `${o.side} ${o.ca.slice(0, 7)} ${o.sol ?? o.pct + "%"}`).join(", ")}`);
 if (run.rc !== 0 || process.env.V) console.log(run.out.split("\n").slice(-60).join("\n"));
 ok(run.rc === 0, "the engine finished the recorded stream");
-ok(!!buys.find((o) => o.ca === MINTS.GOOD1) && !!buys.find((o) => o.ca === MINTS.GOOD2), "GOOD1 and GOOD2: the X Scalper + flow signal pressed Buy on GMGN");
+ok(!!buys.find((o) => o.ca === MINTS.GOOD1) && !!buys.find((o) => o.ca === MINTS.GOOD2), "GOOD1 and GOOD2: the valid dip pressed Buy on GMGN");
+ok(trades.every((r) => r.in && r.in.dip && r.in.dip.depth >= 0.08 && r.in.dip.now_off > 0), `the law: every buy was on a valid dip under its peak (${trades.map((r) => r.in && r.in.dip && (100 * r.in.dip.now_off).toFixed(0) + "% under the peak").join(", ")})`);
+ok(!orders.find((o) => o.ca === MINTS.SPIKE), "SPIKE (a green run that never pulls back): never bought");
 ok(buys.every((o) => o.sol === 0.052), "the buy used Alex's preset #2 read from the page (0.052 SOL), nothing hard-coded");
 ok(by("GOOD1") && /take profit/.test(by("GOOD1").out) && by("GOOD1").net > 0, `GOOD1 sold on the stream in real time: ${by("GOOD1") && by("GOOD1").out}`);
 ok(by("GOOD2") && /stop|sellers|X Scalper|trail/.test(by("GOOD2").out) && by("GOOD2").net < 0, `GOOD2 cut on the dump: ${by("GOOD2") && by("GOOD2").out}`);

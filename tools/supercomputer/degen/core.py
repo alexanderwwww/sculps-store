@@ -121,26 +121,36 @@ def features(c, now):
     else: f["top10_pct"] = f["dev_pct"] = f["early_pct"] = None
     return f
 
-def score(c, now, book, S):
-    """-> (score 0-100, refusal reason or None, features). Hard refusals first (rug signs, range, thin flow), then the score."""
+def risk(c, now, book, S, cool=True):
+    """The hard refusals every entry system shares: range, rug signs from the stream (dev sold, dev / bundle / top-10 holdings,
+    one wallet doing the buying), thin flow, and the cost check (the coin's normal range must cover the round trip twice).
+    -> (refusal or None, features)"""
     E, K = S["entry"], S["risk"]
     mc = book.usd(c.mc_sol)
-    if not (S["mc_min_usd"] <= mc <= S["mc_max_usd"]): return 0, "out of range", None
-    if c.mayhem: return 0, "mayhem coin", None
-    if now < c.cool: return 0, "cooldown", None
-    if now - c.last_t > 30: return 0, "quiet", None
+    if not (S["mc_min_usd"] <= mc <= S["mc_max_usd"]): return "out of range", None
+    if c.mayhem: return "mayhem coin", None
+    if cool and now < c.cool: return "cooldown", None
+    if now - c.last_t > 30: return "quiet", None
     f = features(c, now); f["mc_usd"] = round(mc)
-    if c.dev_sold > K["dev_sell_sol_max"]: return 0, f"dev sold {c.dev_sold:.2f} SOL", f
-    if f["dev_pct"] is not None and f["dev_pct"] > K["max_dev_pct"]: return 0, f"dev holds {f['dev_pct']:.1f}%", f
-    if f["early_pct"] is not None and f["early_pct"] > K["max_early_pct"]: return 0, f"bundle/snipers hold {f['early_pct']:.1f}%", f
-    if f["top10_pct"] is not None and f["top10_pct"] > K["max_top10_pct"]: return 0, f"top 10 hold {f['top10_pct']:.1f}%", f
-    if f["top_wallet_share120"] > K["max_wallet_share"] and f["uniq_buyers120"] < 20: return 0, f"one wallet is {f['top_wallet_share120']:.0%} of the buying", f
-    if f["n60"] < E["min_trades60"] or f["uniq_buyers120"] < E["min_buyers120"]: return 0, "thin flow", f
-    if f["run5m"] > E["late_run5m"] and f["from_hi5m"] > -0.03: return 0, f"late: +{f['run5m']:.0%} in 5 min, at the high", f
+    if c.dev_sold > K["dev_sell_sol_max"]: return f"dev sold {c.dev_sold:.2f} SOL", f
+    if f["dev_pct"] is not None and f["dev_pct"] > K["max_dev_pct"]: return f"dev holds {f['dev_pct']:.1f}%", f
+    if f["early_pct"] is not None and f["early_pct"] > K["max_early_pct"]: return f"bundle/snipers hold {f['early_pct']:.1f}%", f
+    if f["top10_pct"] is not None and f["top10_pct"] > K["max_top10_pct"]: return f"top 10 hold {f['top10_pct']:.1f}%", f
+    if f["top_wallet_share120"] > K["max_wallet_share"] and f["uniq_buyers120"] < 20: return f"one wallet is {f['top_wallet_share120']:.0%} of the buying", f
+    if f["n60"] < E["min_trades60"] or f["uniq_buyers120"] < E["min_buyers120"]: return "thin flow", f
     # cost-aware: the coin's normal 15 s range, scaled to the holding time, must cover the round trip twice
     exp_move = f["atr15"] * math.sqrt(max(1, S["exit"]["max_hold_s"] / 15)) * 0.5
     f["exp_move"] = round(exp_move, 4)
-    if exp_move < E["min_move_x_cost"] * S["cost_round_trip"]: return 0, f"too quiet to beat the {S['cost_round_trip']:.0%} cost", f
+    if exp_move < E["min_move_x_cost"] * S["cost_round_trip"]: return f"too quiet to beat the {S['cost_round_trip']:.0%} cost", f
+    return None, f
+
+def score(c, now, book, S, f=None):
+    """-> (score 0-100, refusal reason or None, features): the shared refusals, then the momentum score (one of the systems)."""
+    E = S["entry"]
+    if f is None:
+        why, f = risk(c, now, book, S)
+        if why: return 0, why, f
+    if f["run5m"] > E["late_run5m"] and f["from_hi5m"] > -0.03: return 0, f"late: +{f['run5m']:.0%} in 5 min, at the high", f
     x15, x1 = xs_state(c, now); sc = 0
     if x15:
         if x15["buy_age"] is not None and x15["buy_age"] <= E["xs_fresh_bars"]: sc += 30
@@ -155,7 +165,7 @@ def score(c, now, book, S):
     if -0.15 <= f["from_hi5m"] <= -0.02: sc += 5
     if c.src == "curve" and c.prog is not None and 0.4 <= c.prog <= 0.97: sc += 5
     if c.src == "amm" and c.grad_t and now - c.grad_t < 1800: sc += 5
-    if x15 and x15["dir"] != 1: sc = min(sc, E["score_min"] - 1)  # never buy against the 15 s X Scalper
+    if x15 and x15["dir"] != 1: sc = min(sc, 69)  # never above the momentum bar (70) against the 15 s X Scalper
     f["xs15"] = x15; f["xs1m"] = x1
     return sc, None, f
 

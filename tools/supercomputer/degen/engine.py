@@ -16,7 +16,8 @@
 import asyncio, datetime as dt, json, os, queue, sys, threading, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.dirname(HERE))
 import stream as ST
-from core import Book, Position, score, exit_check
+from core import Book, Position, risk, score, exit_check
+from systems import valid_dip, fires
 A = sys.argv[1:]
 def arg(k, d=None): return A[A.index(k) + 1] if k in A else d
 LIVE, REPLAY = "--live" in A, arg("--replay")
@@ -64,18 +65,24 @@ class Engine:
                     why = exit_check(q, c, now, s.S)
                     if why: s._exit(q, c, now, why)
         if int(now) % 60 == 0: s.book.gc()
-        cands = []
+        cands = []; system = s.S["entry_system"]
         for c in list(s.book.coins.values()):
             if now - c.last_t > 30 or c.mint in s.pos or c.mint in s.pending: continue
             mc = s.book.usd(c.mc_sol)
             if not (s.S["mc_min_usd"] <= mc <= s.S["mc_max_usd"]): continue
-            sc, why, f = score(c, now, s.book, s.S)
+            why, f = risk(c, now, s.book, s.S)
             if why: s.refusals[why.split(" ")[0]] = s.refusals.get(why.split(" ")[0], 0) + 1; continue
-            if sc >= s.S["entry"]["arm_min"]: cands.append((sc, c, f))
+            ctx = {"sol_usd": s.book.sol_usd}; sc = ctx["score"] = score(c, now, s.book, s.S, f)[0]
+            # THE LAW (Alex, 24 Nov: "only on a VALID price drop"): no valid dip, no trade, whatever the system says
+            if not valid_dip(c, now, ctx):
+                d = ctx.get("dip")  # a pullback is forming after a real move: get its GMGN page ready
+                if s.hands and d and d["depth"] >= 0.05 and c.mint not in s.armed: s._arm(c)
+                s.refusals["no valid dip"] = s.refusals.get("no valid dip", 0) + 1; continue
+            if system != "valid_dip" and not fires(system, c, now, ctx): s.refusals["system said no"] = s.refusals.get("system said no", 0) + 1; continue
+            f["dip"] = {k: (round(v, 10) if isinstance(v, float) else v) for k, v in ctx["dip"].items() if k not in ("B", "P")}; f["system"] = system
+            cands.append((sc, c, f))
         cands.sort(key=lambda x: -x[0])
-        for sc, c, f in cands:
-            if sc >= s.S["entry"]["score_min"]: s._enter(c, now, sc, f)
-            elif s.hands and c.mint not in s.armed: s._arm(c)
+        for sc, c, f in cands: s._enter(c, now, sc, f)
     # ---------- entries ----------
     def _can_enter(s):
         if os.path.exists(STOP): return "kill switch /tmp/degen-stop"
@@ -87,8 +94,8 @@ class Engine:
         if no: s.refusals[no.split(":")[0]] = s.refusals.get(no.split(":")[0], 0) + 1; return
         c.cool = now + s.S["entry"]["cooldown_s"]
         why = {"score": sc, "mc_usd": f["mc_usd"], "ret60": f["ret60"], "buy_share60": round(f["buy_share60"], 2), "net60_sol": round(f["net60"], 2), "buyers120": f["uniq_buyers120"],
-               "from_hi5m": round(f["from_hi5m"], 3), "exp_move": f["exp_move"], "xs15": f["xs15"], "xs1m": f["xs1m"], "prog": c.prog, "src": c.src,
-               "dev_pct": f["dev_pct"], "top10_pct": f["top10_pct"], "early_pct": f["early_pct"]}
+               "from_hi5m": round(f["from_hi5m"], 3), "exp_move": f.get("exp_move"), "xs15": f["xs15"], "xs1m": f["xs1m"], "prog": c.prog, "src": c.src,
+               "dev_pct": f["dev_pct"], "top10_pct": f["top10_pct"], "early_pct": f["early_pct"], "system": f.get("system"), "dip": f.get("dip")}
         try: open(WHY, "w").write(json.dumps({"at": athens(now), "mint": c.mint, "sym": c.sym, "why": why}, default=str) + "\n")
         except OSError: pass
         if not s.hands:  # paper
