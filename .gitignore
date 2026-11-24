@@ -47,3 +47,6 @@ tools/supercomputer/*-live.output
 tools/supercomputer/fonts/
 tools/supercomputer/library/dreamineering_meme-times/
 .claude/skills/trading-why/whale-copy-state.json
+
+# private Solana RPC endpoint (URL carries the key); lives at /root/.solana_rpc
+.solana_rpc

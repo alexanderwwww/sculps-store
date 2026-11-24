@@ -35,8 +35,17 @@ import asyncio, threading, base64, gzip, json, os, struct, sys, time, urllib.req
 PUMP = "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P"
 AMM = "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA"
 WSOL = "So11111111111111111111111111111111111111112"
-RPC_WSS = os.environ.get("DEGEN_RPC_WSS", "wss://api.mainnet-beta.solana.com")
-RPC_HTTP = os.environ.get("DEGEN_RPC_HTTP", "https://api.mainnet-beta.solana.com")
+# RPC: env DEGEN_RPC_WSS / DEGEN_RPC_HTTP win, then the private node in /root/.solana_rpc ({"provider","http","wss"}, chmod 600,
+# never in git: the URL carries the key), then the free public node (drops every 8-20 s and lost ~26% of trades, 24 Nov 2026).
+def _rpc_file(path=os.environ.get("DEGEN_RPC_FILE", "/root/.solana_rpc")):
+    try:
+        with open(path) as f: c = json.load(f)
+        return c.get("wss") or None, c.get("http") or None, c.get("provider") or "file"
+    except Exception: return None, None, None
+_FW, _FH, _FP = _rpc_file()
+RPC_WSS = os.environ.get("DEGEN_RPC_WSS") or _FW or "wss://api.mainnet-beta.solana.com"
+RPC_HTTP = os.environ.get("DEGEN_RPC_HTTP") or _FH or "https://api.mainnet-beta.solana.com"
+RPC_NAME = "env" if os.environ.get("DEGEN_RPC_WSS") else (_FP if _FW else "public")  # logged instead of the URL (the key)
 D_TRADE, D_CREATE, D_COMPLETE, D_MIGR = bytes.fromhex("bddb7fd34ee661ee"), bytes.fromhex("1b72a94ddeeb6376"), bytes.fromhex("5f72619cd42e9808"), bytes.fromhex("bde95db95c94ea94")
 D_BUY, D_SELL, D_POOL = bytes.fromhex("67f4521f2cf57777"), bytes.fromhex("3e2f370aa503dc2a"), bytes.fromhex("b1310cd2a076a774")
 SUPPLY = 1_000_000_000          # pump.fun mints 1e9 tokens (6 decimals): CreateEvent token_total_supply, checked in --probe
@@ -165,12 +174,18 @@ class ChainStream:
                 s.pool_mint[pool] = base if quote == WSOL else ""
             except Exception: s.pool_mint.setdefault(pool, None)
     async def run(s, stop=lambda: False):
+        global RPC_WSS, RPC_HTTP, RPC_NAME
+        dead = 0  # connects in a row that never delivered one notification (a free-tier node out of quota answers like this)
         while not stop():
+            if dead >= 3 and RPC_NAME != "public":
+                s.log(f"chain stream: {RPC_NAME} node gave nothing 3 times in a row (quota?), falling back to the public node")
+                RPC_WSS, RPC_HTTP, RPC_NAME = "wss://api.mainnet-beta.solana.com", "https://api.mainnet-beta.solana.com", "public"
+            n0 = s.n["notif"]
             try:
                 async with websockets.connect(RPC_WSS, ping_interval=20, ping_timeout=30, max_size=2 ** 24, close_timeout=5) as ws:
                     for i, prog in enumerate((PUMP, AMM)):
                         await ws.send(json.dumps({"jsonrpc": "2.0", "id": i + 1, "method": "logsSubscribe", "params": [{"mentions": [prog]}, {"commitment": "processed"}]}))
-                    s.log("chain stream: subscribed to pump + PumpSwap logs")
+                    s.log(f"chain stream: subscribed to pump + PumpSwap logs via {RPC_NAME} node")
                     last_res = time.time(); s._res_busy = False
                     while True:
                         raw = await asyncio.wait_for(ws.recv(), 20)  # audit 24 Nov: 20 s of silence = a dead subscription, reconnect
@@ -187,6 +202,7 @@ class ChainStream:
                                     finally: s._res_busy = False
                                 threading.Thread(target=_res, daemon=True).start()
             except Exception as e:
+                dead = dead + 1 if s.n["notif"] == n0 else 0
                 s.n["reconnects"] += 1; s.log(f"chain stream dropped ({str(e)[:90]}), reconnecting"); await asyncio.sleep(2)
 
 class PumpPortalStream:
