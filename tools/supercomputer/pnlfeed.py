@@ -79,7 +79,7 @@ def banner(host):  # TRADING TIME banner (Alex 24 Nov: "do a timer for when we t
         font(host)
         import schedule as _sch, os as _os
         js = open(_os.path.join(_os.path.dirname(_os.path.abspath(globals().get("__file__", "/home/user/sculps-store/tools/supercomputer/pnlfeed.py"))), "banner.js")).read()
-        js = js.replace("__WIN__", json.dumps(_sch.WINDOWS)).replace("__NQ__", json.dumps(list(_sch.NQ)))
+        js = js.replace("__MK__", json.dumps(_sch.MARKETS)).replace("__NQ__", json.dumps(list(_sch.NQ)))
         line({"type": "eval", "host": host, "js": js}, 10)
     except Exception as e: print("banner", e, flush=True)
 OPEN = {}  # venue -> (positions, equity when the trade opened)
