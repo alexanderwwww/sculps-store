@@ -50,6 +50,35 @@ await until(async () => (await (await fetch(`${AG}/results`)).json()).live?.bg);
 ok(extId === JSON.parse(readFileSync(join(HERE, "../ext-key.json"), "utf8")).id, `fixed extension id from the manifest key: ${extId}`);
 await sw.evaluate(() => { self.__simMark = "same-core"; });
 
+// THE VOTE VERSION on the chart (agent v20): what the agent drew, checked against the shared module run here on the very
+// candles the agent used (the chart's + the 5m/15m/1h/4h/1D it fetched), plus an independent check of the Daily+4H gate
+const VOPT = (tf) => ({ vote: { tfs: [5, 15, 60], rule: "majority", d4h: "gate", bars: tf }, retest: true });
+const GREY = "#8e8f94", secOf = (t) => Math.floor(t / 1000);
+const view = (pg) => pg.evaluate(() => { const s = window.__scxChartState; return s && s.input && { key: s.key, err: s.err, bars: s.input.bars, tf: s.input.tf,
+  shapes: [...window.__shapes.values()].map((x) => ({ shape: x.o.shape, text: x.o.text, pts: x.pts, bg: x.o.overrides && x.o.overrides.backgroundColor, sym: x.sym })) }; });
+function checkDrawing(V) {
+  const bars = V.bars, n = bars.length, r = xscalper(bars, VOPT(V.tf)), sigs = r.signals.filter((s) => s.i >= n - 400), bad = [];
+  const C = bars[n - 1].t - bars[n - 2].t, dirAt = (tb, tfMin, t) => { const rows = xscalper(tb).rows; let j = -1; while (j + 1 < tb.length && tb[j + 1].t + tfMin * 60000 <= t + C) j++; return j >= 0 ? rows[j].dir : 0; };
+  const texts = V.shapes.filter((x) => x.shape === "text"), rects = V.shapes.filter((x) => x.shape === "rectangle"), lines = V.shapes.filter((x) => x.shape === "trend_line");
+  const tags = texts.filter((x) => /^(BUY|SELL) \d+\/\d+$/.test(x.text)), st = {};
+  for (const s of sigs) {
+    const R = s.retest, t = secOf(s.t), tag = tags.find((x) => x.pts[0].time === t); st[R.state] = (st[R.state] || 0) + 1;
+    const sum = s.vote.strength.split(" ").reduce((z, x) => z + +x.split("/")[0], 0);
+    if (!tag || tag.text !== `${s.side} ${sum}/21`) bad.push(`tag ${t}: ${tag && tag.text} want ${s.side} ${sum}/21`);
+    const d = s.side === "BUY" ? 1 : -1; if (dirAt(V.tf[240], 240, s.t) !== d || dirAt(V.tf[1440], 1440, s.t) !== d) bad.push(`tag ${t} against the Daily+4H trend`);
+    const dead = R.state === "failed" || R.state === "none";
+    if (tag && dead !== (tag.bg === GREY)) bad.push(`tag ${t} ${R.state} but colour ${tag.bg}`);
+    const cd = texts.filter((x) => x.pts[0].time === t && /^⏳ \d$/.test(x.text));
+    if (R.state === "pending" ? cd.length !== 1 || cd[0].text !== `⏳ ${R.deadlineI - (n - 1)}` : cd.length) bad.push(`countdown ${t}: ${cd.map((x) => x.text)} (${R.state})`);
+    const tc = R.state === "confirmed" ? secOf(bars[R.i].t) : null, ticks = texts.filter((x) => x.text === "✓" && x.pts[0].time === tc), boxes = rects.filter((x) => x.pts[0].time === tc);
+    if (R.state === "confirmed" && (ticks.length !== 1 || boxes.length !== 2 || lines.filter((x) => x.pts[0].time === tc).length !== 1)) bad.push(`confirmed ${t}: ✓ ${ticks.length}, boxes ${boxes.length} at the confirmation candle`);
+  }
+  const conf = st.confirmed || 0, want = sigs.length + (st.pending || 0) + 4 * conf;
+  if (V.shapes.length !== want || rects.length !== 2 * conf) bad.push(`${V.shapes.length} shapes, want ${want} (nothing else on the chart)`);
+  const ungated = xscalper(bars, { vote: { tfs: [5, 15, 60], rule: "majority", d4h: "none", bars: V.tf } }).signals.filter((s) => s.i >= n - 400).length;
+  return { ok: !bad.length, bad: bad.slice(0, 4), sigs, st, ungated, n, text: tags.map((x) => x.text) };
+}
+
 // 1. v1
 ok(await until(async () => (await v(A)) === 1 && (await v(B)) === 1, 40000), "v1: both chart tabs run the served agent v1");
 ok(await A.evaluate(() => !!document.getElementById("sc-time")), "v1: the GTA timer is on the trading tab");
@@ -57,11 +86,12 @@ ok((await Y.evaluate(() => window.__scxV)) === undefined && !(await Y.evaluate((
 const shapesOf = (pg) => pg.evaluate(() => { const k = {}; for (const s of window.__shapes.values()) k[s.o.shape] = (k[s.o.shape] || 0) + 1; return k; });
 const drawnOk = await until(async () => { const k = await shapesOf(A); return k.rectangle > 0 && !k.polyline ? k : null; }, 20000);
 ok(!!drawnOk, `X Scalper drawn with the chart's own tools: ${JSON.stringify(drawnOk)}`);
-// the same signals as the shared module on the same candles
-const bars = (await A.evaluate(async () => (await window.TradingViewApi.activeChart().exportData({})).data)).map((r) => ({ t: r[0] * 1000, o: r[1], h: r[2], l: r[3], c: r[4], v: r[5] }));
-const ref = xscalper(bars), inView = ref.signals.filter((s) => s.i >= bars.length - 300).slice(-12), k1 = await shapesOf(A);
-const allSig = ref.signals.filter((x) => x.i >= bars.length - 400).length; ok((k1.rectangle || 0) === allSig * 2 && (k1.trend_line || 0) === allSig, `every trade in view: ${allSig} signals -> ${k1.rectangle} target/stop boxes and ${k1.trend_line} dashed lines, no arrows: ${!k1.arrow_up && !k1.arrow_down}`);
-ok((k1.text || 0) === allSig, `only BUY/SELL tags as text, no TP crosses: ${k1.text || 0} for ${allSig} trades`);
+// the same signals as the shared module on the same candles: gated tags only, vote strength, retest marks, nothing else
+const V1 = await view(A), c1 = checkDrawing(V1), k1 = await shapesOf(A);
+ok(c1.ok && c1.sigs.length > 0, `vote version drawn: ${c1.sigs.length} gated tags of ${c1.ungated} ungated vote flips (${c1.text.join(", ")}), retest ${JSON.stringify(c1.st)} ${c1.bad.join("; ")}`);
+ok(!k1.arrow_up && !k1.arrow_down && !k1.polyline, `no arrows, no clouds: ${JSON.stringify(k1)}`);
+const asked = await A.evaluate(() => window.__hlAsked.slice());
+ok(["5m", "15m", "1h", "4h", "1d"].every((iv) => asked.includes("BTC " + iv)), `the vote timeframes fetched for the chart's symbol: ${[...new Set(asked)].join(", ")}`);
 const badge = await A.evaluate(() => document.getElementById("scx-last")?.textContent || "");
 ok(!badge, `clean look: no badge over the chart`);
 ok((await front()) === "youtube", "YouTube is in front after v1");
@@ -82,26 +112,54 @@ await B.bringToFront(); await B.evaluate(() => { window.__noReload = 1; });
 await mf.setOptions(opts(3)); await cmd({ type: "agent", check: true });
 ok(await until(async () => (await v(B)) === 3 && (await v(A)) === 3, 30000), "v3: both tabs on v3");
 ok((await B.evaluate(() => window.__noReload)) === 1, "v3: the chart tab in front was swapped in place, not reloaded (quiet on)");
-ok(await until(async () => ((await shapesOf(B)).rectangle || 0) > 0), "v3: the drawing is back on the swapped tab");
+ok(await until(async () => ((await shapesOf(B)).text || 0) > 0), "v3: the drawing is back on the swapped tab");
 await Y.bringToFront();
+
+// 3b. the retest, walked candle by candle on the ETH chart (in the background, YouTube in front): the chart is cut back to
+// the moment a tag printed, then given its next candles
+const VB = await view(B), cb = checkDrawing(VB);
+ok(cb.ok, `ETH chart drawn right: ${cb.sigs.length} tags, retest ${JSON.stringify(cb.st)} ${cb.bad.join("; ")}`);
+const cs = cb.sigs.find((s) => s.retest.state === "confirmed" && s.retest.i - s.i >= 3), fs_ = cb.sigs.find((s) => s.retest.state === "failed") || cb.sigs.find((s) => s.retest.state === "none");
+ok(!!cs && !!fs_, `the ETH chart has a tag confirmed ${cs && cs.retest.i - cs.i} candles later and one that ${fs_ && fs_.retest.state === "none" ? "ran away" : "failed"}`);
+const stateAt = async (len, fire, want, ms = 15000) => { await B.evaluate(([x, f]) => window.__cut(x, f), [len, fire]);
+  return until(async () => { const V = await view(B); if (!V || V.bars.length !== len) return null; const c = checkDrawing(V); return c.ok && want(V, c) ? c : null; }, ms); };
+const tagOf = (V, s) => V.shapes.find((x) => x.shape === "text" && x.pts[0].time === secOf(s.t) && /^(BUY|SELL)/.test(x.text)) || {};
+const cdOf = (V, s) => (V.shapes.find((x) => x.shape === "text" && x.pts[0].time === secOf(s.t) && /^⏳/.test(x.text)) || {}).text;
+if (cs) {
+  ok(!!(await stateAt(cs.i + 1, true, (V) => cdOf(V, cs) === "⏳ 5" && tagOf(V, cs).bg !== GREY)), `${cs.side} tag printed: "⏳ 5", no box yet`);
+  ok(!!(await stateAt(cs.i + 3, false, (V) => cdOf(V, cs) === "⏳ 3", 40000)), `two candles later (found by the agent's own poll): "⏳ 3"`);
+  ok(!!(await stateAt(cs.retest.i + 1, true, (V) => { const t = secOf(VB.bars[cs.retest.i].t); return !cdOf(V, cs) && V.shapes.some((x) => x.text === "✓" && x.pts[0].time === t) && V.shapes.filter((x) => x.shape === "rectangle" && x.pts[0].time === t).length === 2; })),
+    `confirmed: the countdown is gone, a ✓ on the confirmation candle and the box starts there`);
+}
+if (fs_) {
+  const end = fs_.retest.state === "failed" ? fs_.retest.i + 1 : fs_.retest.deadlineI + 1;
+  ok(!!(await stateAt(fs_.i + 1, true, (V) => cdOf(V, fs_) === "⏳ 5")), `${fs_.side} tag printed: "⏳ 5"`);
+  ok(!!(await stateAt(end, true, (V) => tagOf(V, fs_).bg === GREY && !cdOf(V, fs_) && !V.shapes.some((x) => x.shape === "rectangle" && x.pts[0].time >= secOf(fs_.t) && x.pts[0].time <= secOf(VB.bars[end - 1].t)))),
+    `${fs_.retest.state}: the tag greys out, no box`);
+}
+await B.evaluate(() => window.__cut(null, true));
+ok(await until(async () => { const V = await view(B); return V && V.bars.length === VB.bars.length && checkDrawing(V).ok; }), "ETH chart back to all its candles, drawn right");
+ok((await front()) === "youtube", "YouTube stayed in front through the retest walk");
 
 // 4. every timeframe, on the chart's own candles
 const TFS = ["1", "5", "15", "60", "240", "1D", "1W", "1M"];
 for (const r of TFS) {
   await A.evaluate((x) => window.__setRes(x), r);
-  const got = await until(async () => { const st = await A.evaluate(() => { const s = window.__scxChartState; return s && { key: s.key, src: s.src, n: s.drawn }; }); return st && st.key.includes(`|${r}|`) && st.n > 0 ? st : null; }, 15000);
-  ok(!!got, `timeframe ${r}: redrawn from ${got && got.src} (${got && got.n} shapes)`);
+  const got = await until(async () => { const V = await view(A); if (!V || !V.key.includes(`|${r}|`)) return null; const c = checkDrawing(V); return c.ok ? c : null; }, 15000);
+  ok(!!got, `timeframe ${r}: redrawn from the chart's candles, vote version: ${got && got.sigs.length} tags ${got && JSON.stringify(got.st)}`);
 }
+{ const asked = await A.evaluate(() => window.__hlAsked.slice()), cnt = (iv) => asked.filter((x) => x === "BTC " + iv).length;
+  ok(cnt("1d") === 1 && cnt("4h") === 1 && cnt("1h") <= 2, `cached per symbol and timeframe: after ${TFS.length} redraws Hyperliquid was asked 1d x${cnt("1d")}, 4h x${cnt("4h")}, 1h x${cnt("1h")}, 5m x${cnt("5m")}`); }
 await A.evaluate(() => window.__setRes("15"));
 // symbol change: old drawing removed, new one for the new symbol
 await A.evaluate(() => window.__setSymbol("SOL"));
-ok(await until(async () => A.evaluate(() => { const all = [...window.__shapes.values()]; return all.length > 0 && all.every((s) => /SOL/.test(s.sym)); })), "symbol change: redrawn for SOL, nothing left from BTC");
+ok(await until(async () => A.evaluate(() => { const all = [...window.__shapes.values()]; return all.length > 0 && all.every((s) => /SOL/.test(s.sym)); })) && checkDrawing(await view(A)).ok, "symbol change: redrawn for SOL (vote version), nothing left from BTC");
 // a chart with no data of its own: public candles at each timeframe (aggregated when the source has no such interval)
 const N = await ctx.newPage(); await N.goto(`http://127.0.0.1:${P}/chart?sym=BTC&noexport=1&res=45`); await Y.bringToFront();
 const want = [["45", "15m"], ["1", "1m"], ["180", "1h"], ["240", "4h"], ["1D", "1d"], ["2D", "1d"], ["1W", "1w"], ["1M", "1M"]];
 for (const [r, iv] of want) {
   if (r !== "45") await N.evaluate((x) => window.__setRes(x), r);
-  const got = await until(async () => { const st = await N.evaluate(() => { const s = window.__scxChartState; return s && { key: s.key, src: s.src, n: s.drawn }; }); return st && st.key.includes(`|${r}|`) && st.n > 0 ? st : null; }, 20000);
+  const got = await until(async () => { const st = await N.evaluate(() => { const s = window.__scxChartState; return s && { key: s.key, src: s.src, n: s.drawn }; }); return st && st.key.includes(`|${r}|`) && !st.err ? st : null; }, 20000);
   ok(!!got && got.src.startsWith(`hyperliquid ${iv}`), `public candles, timeframe ${r}: ${got && got.src}`);
 }
 ok((await front()) === "youtube", "YouTube still in front after all redraws");
