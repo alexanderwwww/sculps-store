@@ -21,3 +21,4 @@
 {"event": "refused", "at": "2026-11-24 11:56:22", "mint": "JD9LQ3MrkwhS998btJYK3xWijYFHWbqk6tQFXHrSpump", "sym": null, "why": "wallet 0.1 SOL is under the 0.1 SOL preset + 0.01 reserve", "mode": "live"}
 {"event": "refused", "at": "2026-11-24 11:58:17", "mint": "9cDnmLRDWeJzcpyw8tSFAT7HS4Aunx6MmZWjMfrzpump", "sym": null, "why": "gate: top 10 > 30%", "mode": "live"}
 {"event": "refused", "at": "2026-11-24 12:14:21", "mint": "4MrsXQzaosYNyFd4wKDvgnC5xRtRqgXRrijFTGj9pump", "sym": null, "why": "gate: holders < 60", "mode": "live"}
+{"event": "refused", "at": "2026-11-24 13:12:51", "mint": "7fmD1p3jzva28EPP9bPqbDoxZGj5j398yJoE3EVypump", "sym": null, "why": "the GMGN page for 7fmD1p3j did not load", "mode": "live"}
