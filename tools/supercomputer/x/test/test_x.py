@@ -26,7 +26,7 @@ class Core(unittest.TestCase):
 class Settings(unittest.TestCase):
     def test_council_sizes_in_one_file(self):
         S = readers.settings()
-        self.assertEqual((S["hyperliquid"]["risk_pct_per_stop"], S["hyperliquid"]["max_leverage"]), (0.015, 3))
+        self.assertEqual((S["hyperliquid"]["risk_pct_per_stop"], S["hyperliquid"]["max_leverage"]), (0.015, 20))  # Alex 24 Nov: 20x on Hyperliquid
         self.assertEqual((S["kraken"]["max_risk_per_trade_usd"], S["kraken"]["death_line_usd"]), (25, 4850))
         self.assertEqual((S["tvpaper"]["max_risk_per_trade_usd"], S["tvpaper"]["day_stop_loss_usd"], S["tvpaper"]["day_stop_profit_usd"]), (150, -450, 900))
     def test_schedule_night_full_day_half(self):
@@ -69,7 +69,7 @@ class HLScalp(unittest.TestCase):
     def bars(s, c, iv, mins): return ST.closed([tuple(b) for b in s.d[c][iv]], mins, s.now)
     def test_limits_in_settings(s):
         S = core.settings(); P = S["strategies"]["hl_scalp"]
-        s.assertLessEqual(P["leverage"], 5); s.assertLessEqual(P["risk_pct_per_stop"], 0.015); s.assertEqual(P["day_floor_pct"], 0.06)
+        s.assertLessEqual(P["leverage"], S["all"]["leverage_cap"]); s.assertLessEqual(P["risk_pct_per_stop"], 0.015); s.assertEqual(P["day_floor_pct"], 0.06)
         s.assertIn("hl_scalp", S["live_override"]); s.assertEqual(learn.status_of("hl_scalp"), "live")
     def test_dip_fires_only_on_the_dip_coin_with_the_trend(s):
         tf = s.P["tf"]; iv = f"{tf}m"
@@ -89,8 +89,8 @@ class HLScalp(unittest.TestCase):
     def test_calc_caps_a_rules_own_limits(s):
         snap = dict(equity=1000.0, maker=0.00015, taker=0.00045, sz_decimals=4, venue_max_lev=25.0, min_notional=10.0, ts=time.time())
         pl = calc.plan("hyperliquid", "long", 3000.0, 2985.0, 3015.0, snap, readers.settings(), limits=dict(max_leverage=20, risk_pct_per_stop=0.5))
-        s.assertTrue(pl["ok"], pl.get("reason")); s.assertEqual(pl["leverage"], 5); s.assertLessEqual(pl["risk_usd"], 1000 * 0.05 + 1e-9)
-        s.assertLessEqual(pl["notional"], 3 * 1000 + 1e-6)
+        s.assertTrue(pl["ok"], pl.get("reason")); s.assertEqual(pl["leverage"], 20); s.assertLessEqual(pl["risk_usd"], 1000 * 0.05 + 1e-9)  # cap = settings all.leverage_cap (Alex: 20x)
+        s.assertLessEqual(pl["notional"], 20 * 1000 + 1e-6)
         pl = calc.plan("hyperliquid", "long", 3000.0, 2985.0, 3015.0, snap, readers.settings(), limits=dict(max_leverage=5, risk_pct_per_stop=0.015))
         s.assertLessEqual(pl["risk_usd"], 15.0 + 1e-9); s.assertEqual(pl["leverage"], 5)
     def test_same_signal_as_the_backtest(s):
