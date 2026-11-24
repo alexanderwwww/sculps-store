@@ -6,23 +6,34 @@
 // makes (activeChart, symbol, resolution, exportData, createShape, createMultipointShape, removeEntity, onSymbolChanged,
 // onIntervalChanged) the way the charting library documents them, and draws every shape so the result can be looked at.
 const q = new URLSearchParams(location.search);
-let SYM = "BINANCE:" + (q.get("sym") || "BTC") + "USDT", RES = q.get("res") || "15", BARS = [];
+let SYM = "BINANCE:" + (q.get("sym") || "BTC") + "USDT", RES = q.get("res") || "15", BARS = [], FULL = [];
+// THE MARKET CLOCK: the stand-in market runs from a fixed moment (1795000000 = 18 Nov 2026 09:46 UTC) and ticks in real time,
+// so every run sees the same candles (the agent reads Date.now() here too, in the page's own world).
+{ const T0 = 1795000000e3, L0 = Date.now(), realNow = Date.now.bind(Date); Date.now = () => T0 + (realNow() - L0); }
 const SEC = (r) => { const m = String(r).toUpperCase().match(/^(\d*)([DWM]?)$/); const n = +(m[1] || 1); return m[2] === "D" ? n * 86400 : m[2] === "W" ? n * 604800 : m[2] === "M" ? n * 2629800 : n * 60; };
-// deterministic candles for a symbol at a bar length (seconds), ending now
-function gen(sym, step, count = 400, end = Math.floor(Date.now() / 1000)) { let seed = [...sym].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
-  let p = 100 + (seed % 900), b = [], t0 = Math.floor(end / step) * step - count * step;
-  for (let i = 0; i < count; i++) { const o = p; p *= 1 + (Math.sin(i / 18) * 0.004 + (rnd() - 0.5) * 0.006); b.push({ time: t0 + i * step, open: o, high: Math.max(o, p) * (1 + rnd() * 0.002), low: Math.min(o, p) * (1 - rnd() * 0.002), close: p, volume: 100 + rnd() * 50 }); }
+// one price path per coin (waves of 23 min .. 97 days), so every timeframe of a symbol is the same market and the vote
+// version's 5m/15m/1h/4h/1D candles agree with the chart's: deterministic candles at a bar length (seconds), ending now
+const coinOf = (s) => String(s).split(":").pop().replace(/USDT$/, "");
+function hash(n) { n = (n ^ 61) ^ (n >>> 16); n = (n + (n << 3)) >>> 0; n ^= n >>> 4; n = Math.imul(n, 0x27d4eb2d) >>> 0; n ^= n >>> 15; return n / 4294967296; }
+function pathOf(coin) { const s = [...coin].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), ph = [1, 2, 3, 4, 5, 6].map((k) => hash(s + k * 977) * 6.283), base = 100 + (s % 900);
+  const W = [[0.10, 21 * 86400], [0.035, 3.3 * 86400], [0.014, 9 * 3600], [0.006, 100 * 60], [0.0025, 23 * 60], [0.04, 97 * 86400]];
+  return (t) => base * Math.exp(W.reduce((a, [amp, per], k) => a + amp * Math.sin(6.283 * t / per + ph[k]), 0) + 0.0012 * (hash(Math.floor(t / 60) + s) - 0.5)); }
+function gen(sym, step, count = 1000, end = Math.floor(Date.now() / 1000)) { const p = pathOf(coinOf(sym)), b = [], t0 = Math.floor(end / step) * step - count * step, K = 8;
+  for (let i = 0; i < count; i++) { const t = t0 + i * step, o = p(t), c = p(t + step); let h = Math.max(o, c), l = Math.min(o, c);
+    for (let k = 1; k < K; k++) { const x = p(t + (step * k) / K); h = Math.max(h, x); l = Math.min(l, x); }
+    b.push({ time: t, open: o, high: h, low: l, close: c, volume: 100 + 50 * hash(t + 1) }); }
   return b; }
-BARS = gen(SYM, SEC(RES));
-// ?noexport=1: a chart that gives no exportData, so the agent must fetch public candles. Hyperliquid's candleSnapshot is
-// answered here (same shape as the real one, read 24 Nov; only the intervals it really has, others refused like it does)
+FULL = BARS = gen(SYM, SEC(RES));
+// Hyperliquid's candleSnapshot is answered here (same shape as the real one, read 24 Nov; only the intervals it really has,
+// others refused like it does): the vote version's extra timeframes on every chart, and all candles on a ?noexport=1 chart
+// (one that gives no exportData, so the agent must fetch public candles)
 const HLIV = { "1m": 60, "3m": 180, "5m": 300, "15m": 900, "30m": 1800, "1h": 3600, "2h": 7200, "4h": 14400, "8h": 28800, "12h": 43200, "1d": 86400, "3d": 259200, "1w": 604800, "1M": 2629800 };
 window.__hlAsked = [];
-if (q.get("noexport")) { const real = window.fetch; window.fetch = async (u, o) => {
-  if (String(u).startsWith("https://api.hyperliquid.xyz/info")) { const req = JSON.parse(o.body).req; window.__hlAsked.push(req.interval); const st = HLIV[req.interval];
+{ const real = window.fetch; window.fetch = async (u, o) => {
+  if (String(u).startsWith("https://api.hyperliquid.xyz/info")) { const req = JSON.parse(o.body).req; window.__hlAsked.push(req.coin + " " + req.interval); const st = HLIV[req.interval];
     if (!st) return new Response("Failed to deserialize the JSON body", { status: 422 });
     const n = Math.min(5000, Math.floor((req.endTime - req.startTime) / 1000 / st));
-    return new Response(JSON.stringify(gen(req.coin + req.interval, st, n, Math.floor(req.endTime / 1000)).map((b) => ({ t: b.time * 1000, T: b.time * 1000 + st * 1000 - 1, s: req.coin, i: req.interval, o: String(b.open), c: String(b.close), h: String(b.high), l: String(b.low), v: String(b.volume), n: 10 }))), { headers: { "content-type": "application/json" } }); }
+    return new Response(JSON.stringify(gen(req.coin, st, n, Math.floor(req.endTime / 1000)).map((b) => ({ t: b.time * 1000, T: b.time * 1000 + st * 1000 - 1, s: req.coin, i: req.interval, o: String(b.open), c: String(b.close), h: String(b.high), l: String(b.low), v: String(b.volume), n: 10 }))), { headers: { "content-type": "application/json" } }); }
   return real(u, o); }; }
 const shapes = new Map(); let nextId = 1; window.__shapes = shapes; window.__calls = [];
 const sub = () => { const fns = new Set(); return { subscribe: (o, f) => fns.add(f), unsubscribe: (o, f) => fns.delete(f), fire: () => fns.forEach((f) => f()) }; };
@@ -37,8 +48,11 @@ const chart = {
   onSymbolChanged: () => symEv, onIntervalChanged: () => resEv,
 };
 window.TradingViewApi = { activeChart: () => chart };
-window.__setSymbol = (s) => { SYM = "BINANCE:" + s + "USDT"; BARS = gen(SYM, SEC(RES)); symEv.fire(); };
-window.__setRes = (r) => { RES = r; BARS = gen(SYM, SEC(RES)); resEv.fire(); };
+window.__setSymbol = (s) => { SYM = "BINANCE:" + s + "USDT"; FULL = BARS = gen(SYM, SEC(RES)); symEv.fire(); };
+window.__setRes = (r) => { RES = r; FULL = BARS = gen(SYM, SEC(RES)); resEv.fire(); };
+// the chart as it was when only its first n candles existed (null = all): how the sim walks a tag through its retest.
+// fire = tell the agent at once (like a timeframe change); without it the agent finds the new candles on its own poll
+window.__cut = (n, fire) => { BARS = n == null ? FULL : FULL.slice(0, n); if (fire) resEv.fire(); };
 const cv = document.getElementById("c"), g = cv.getContext("2d");
 function frame() {
   document.getElementById("sym").textContent = SYM; document.getElementById("res").textContent = RES;
@@ -51,7 +65,9 @@ function frame() {
     if (o.shape === "polyline") { g.strokeStyle = ov.linecolor; g.lineWidth = ov.linewidth || 1; g.beginPath(); s.pts.forEach((p, i) => (i ? g.lineTo(X(p.time), Y(p.price)) : g.moveTo(X(p.time), Y(p.price)))); g.stroke(); g.lineWidth = 1; }
     if (o.shape === "rectangle") { const [a, b] = s.pts; g.globalAlpha = 0.2; g.fillStyle = ov.backgroundColor; g.fillRect(X(a.time), Y(a.price), X(b.time) - X(a.time), Y(b.price) - Y(a.price)); g.globalAlpha = 1; }
     if (o.shape === "arrow_up" || o.shape === "arrow_down") { const p = s.pts[0], x = X(p.time), y = Y(p.price), up = o.shape === "arrow_up"; g.fillStyle = ov.color; g.beginPath(); g.moveTo(x, up ? y + 4 : y - 4); g.lineTo(x - 7, up ? y + 16 : y - 16); g.lineTo(x + 7, up ? y + 16 : y - 16); g.fill(); g.font = "bold 12px sans-serif"; g.fillText(o.text, x - 14, up ? y + 30 : y - 22); }
-    if (o.shape === "text") { const p = s.pts[0]; g.fillStyle = ov.color; g.font = "bold 11px sans-serif"; g.fillText(o.text, X(p.time) - 6, Y(p.price) + (o.text === "R" ? -6 : 14)); }
+    if (o.shape === "text") { const p = s.pts[0], x = X(p.time) - 6, y = Y(p.price) + 14; g.font = "bold " + (ov.fontsize || 11) + "px sans-serif";
+      if (ov.fillBackground) { g.fillStyle = ov.backgroundColor; g.fillRect(x - 3, y - (ov.fontsize || 11), g.measureText(o.text).width + 6, (ov.fontsize || 11) + 4); }
+      g.fillStyle = ov.color; g.fillText(o.text, x, y); }
   }
   requestAnimationFrame(frame);
 }
