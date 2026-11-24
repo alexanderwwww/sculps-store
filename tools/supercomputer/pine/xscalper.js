@@ -4,9 +4,17 @@
 //   (first TR = high-low, RMA seeded with the SMA of the first n) · ta.ema seeded with the SMA of the first n (na before) ·
 //   `var` state carried bar to bar, x[1] = the previous bar's value, any comparison with na is false.
 // Self-contained (no imports, no outer names): the daytrader worker sends this function's source into the chart pages.
-// bars: [{t, o, h, l, c}] oldest first -> {rows: [{t, kal, atr, up, dn, dir, fast, slow}], signals: [{i, t, side, entry, sl, tp, end}]}
+//   ta.vwma(close,50) = sum(close*volume)/sum(volume) over 50 bars; ta.highest/ta.lowest over 50 (na before 50 bars).
+//   A chart with NO volume at all (some pages give none) counts every bar as volume 1 (= the plain average): the Python
+//   port does the same.
+// bars: [{t, o, h, l, c, v?}] oldest first ->
+//   {rows: [{t, kal, atr, up, dn, dir, fast, slow, mid, obTop, obBot, osTop, osBot}],
+//    signals: [{i, t, side, entry, sl, tp, end}], marks: [{i, t, kind: "R" | "TP", side: "up" | "down", price}],
+//    last: {side, entry} | null}
 export function xscalper(bars, opt) {
-  const o = Object.assign({ q: 0.05, atrLen: 14, mult: 2.0, slAtr: 1.5, rr: 2.0, boxLen: 40 }, opt || {});
+  const o = Object.assign({ q: 0.05, atrLen: 14, mult: 2.0, slAtr: 1.5, rr: 2.0, boxLen: 40, bandLen: 50, bandMul: 0.236 }, opt || {});
+  const hasVol = bars.some((b) => b.v != null && +b.v > 0), vol = (b) => (hasVol ? +(b.v || 0) : 1);
+  const marks = []; let last = null, prevOB = false, prevOS = false;
   const isNa = (x) => x === null || x === undefined || Number.isNaN(x);
   const rows = [], signals = [];
   let kEst = null, kErr = 1.0, trSum = 0, atr = null, up = null, dn = null, dir = 1, prevKal = null;
@@ -34,12 +42,26 @@ export function xscalper(bars, opt) {
     const flipUp = dir === 1 && before === -1, flipDn = dir === -1 && before === 1;
     // ribbon
     fast = ema(fast, fastSeed, kal, 8); slow = ema(slow, slowSeed, kal, 34);
-    rows.push({ t: b.t, kal, atr, up, dn, dir, fast, slow });
+    // VWMA bands: overbought / oversold zones
+    let mid = null, obTop = null, obBot = null, osTop = null, osBot = null;
+    if (i >= o.bandLen - 1) {
+      let pv = 0, vv = 0, hi = -Infinity, lo = Infinity;
+      for (let j = i - o.bandLen + 1; j <= i; j++) { const x = bars[j]; pv += +x.c * vol(x); vv += vol(x); hi = Math.max(hi, +x.h); lo = Math.min(lo, +x.l); }
+      if (vv > 0) { mid = pv / vv; const rng = hi - lo; obTop = mid + rng * (0.5 + o.bandMul); obBot = mid + rng * 0.5; osTop = mid - rng * 0.5; osBot = mid - rng * (0.5 + o.bandMul); }
+    }
+    const inOB = obBot !== null && h >= obBot, inOS = osTop !== null && l <= osTop;
+    if (prevOB && !inOB && dir === 1) marks.push({ i, t: b.t, kind: "R", side: "down", price: h });
+    if (prevOS && !inOS && dir === -1) marks.push({ i, t: b.t, kind: "R", side: "up", price: l });
+    if (dir === 1 && inOB && !prevOB) marks.push({ i, t: b.t, kind: "TP", side: "down", price: h });
+    if (dir === -1 && inOS && !prevOS) marks.push({ i, t: b.t, kind: "TP", side: "up", price: l });
+    prevOB = inOB; prevOS = inOS;
+    if (flipUp) last = { side: "BUY", entry: c }; if (flipDn) last = { side: "SELL", entry: c };
+    rows.push({ t: b.t, kal, atr, up, dn, dir, fast, slow, mid, obTop, obBot, osTop, osBot });
     if ((flipUp || flipDn) && atr !== null) {
       const e = c, sl = flipUp ? e - o.slAtr * atr : e + o.slAtr * atr, tp = flipUp ? e + o.rr * (e - sl) : e - o.rr * (sl - e);
       signals.push({ i, t: b.t, side: flipUp ? "BUY" : "SELL", entry: e, sl, tp, end: i + o.boxLen });
     }
     prevKal = kal;
   }
-  return { rows, signals };
+  return { rows, signals, marks, last };
 }

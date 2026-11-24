@@ -202,4 +202,10 @@ if (!window.__scAnywhere && window.top === window) {
   startLine({ host: HOST, build: BUILD, run, ...(CONFIG.lineBase ? { base: CONFIG.lineBase } : {}) }); // the same line on every tab (Alex: "the same cursor works on every tab and you just command it")
   // the background relays page commands here by tab id (bridge.js), so two tabs on one host can each be addressed
   chrome.runtime.onMessage.addListener((m, _s, reply) => { if (!m || m.t !== "run" || !m.c) return; Promise.resolve().then(() => run(m.c)).then(reply, (e) => reply({ error: String((e && e.message) || e) })); return true; });
+  // build 857: a page that embeds TradingView's charting library (its frame) gets the X Scalper signals too: the background
+  // injects the served page agent here. Looked for during the first minute (charts load late).
+  let looks = 0; const lookChart = setInterval(() => {
+    if (++looks > 30) return clearInterval(lookChart);
+    if (document.querySelector('iframe[id^="tradingview_"], iframe[src*="charting_library"], iframe[src*="tradingview"]')) { clearInterval(lookChart); try { chrome.runtime.sendMessage({ t: "chartHere" }); } catch {} }
+  }, 2000);
 }

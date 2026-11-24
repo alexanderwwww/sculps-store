@@ -11,19 +11,134 @@ import BANNER from "../../supercomputer/banner.js";
 import SCHED from "../../supercomputer/schedule.json";
 import EXT from "../x/ext.json";
 import ZIP from "../x/ext.zip";
+import { xscalper } from "../../supercomputer/pine/xscalper.js";
 
 export const AGENT_V = 1;
-export const MATCHES = ["pro.kraken.com", "www.tradingview.com", "app.hyperliquid.xyz"];
+export const MATCHES = ["pro.kraken.com", "www.tradingview.com", "app.hyperliquid.xyz", "gmgn.ai"];
+// the GTA timer shows on these hosts; the chart signals on every page with a TradingView chart (the core also injects the
+// agent into any other page whose content script finds a TradingView charting-library frame)
 
 // runs in the trading page. Self-contained: it is sent as source text.
 function agentMain(X) {
   if (typeof window.__scxStop === "function") { try { window.__scxStop(); } catch (e) {} }
   window.__scxV = X.v; document.documentElement.dataset.scx = String(X.v);
-  window.__scxStop = () => { try { clearInterval(window.__scTime); window.__scTime = null; const b = document.getElementById("sc-time"); if (b) b.remove(); } catch (e) {} };
+  window.__scxStop = () => {
+    try { clearInterval(window.__scTime); window.__scTime = null; const b = document.getElementById("sc-time"); if (b) b.remove(); } catch (e) {}
+    try { if (typeof window.__scxChartStop === "function") window.__scxChartStop(); } catch (e) {}
+  };
 }
-export function agentCode(v) {
+
+// X SCALPER ON THE CHART (Alex 24 Nov: "for ALL charts automatically when I open them, even where the site doesn't allow
+// it"). Runs in the page's own world (injected past its CSP). Finds the TradingView chart API the page carries
+// (tradingview.com: TradingViewApi; sites that embed TradingView's charting library: the widget or the frame's
+// tradingViewApi), reads the candles (the chart's own exportData first, else public candles for that symbol: Hyperliquid
+// candleSnapshot, GeckoTerminal for a gmgn.ai token), runs the shared port of x-scalper.pine and draws it with the chart's
+// own drawing tools: the ribbon and the OB/OS bands as lines, BUY/SELL arrows, target/stop boxes, R and TP marks, and a
+// last-signal badge at the chart's top right. Redrawn on a symbol or timeframe change and on each new candle.
+// TO VERIFY ON THE FIRST LIVE RUN (proven only on the stand-in chart in test/sim-x.mjs): where Kraken, Hyperliquid and
+// GMGN keep the widget, exportData's columns, the shape names/overrides (polyline, rectangle, arrow_up/down, text), the
+// symbol names each site uses, the gmgn.ai address pattern /<chain>/token/<address>.
+function chartMain(X, xscalper) {
+  if (typeof window.__scxChartStop === "function") { try { window.__scxChartStop(); } catch (e) {} }
+  const cfg = window.__scxCfg || {};
+  if (cfg.chart === false) return "chart off";
+  const G = "#2ee07a", R = "#ff4d5e", MIN = { "1m": 1, "3m": 3, "5m": 5, "15m": 15, "30m": 30, "1h": 60, "2h": 120, "4h": 240, "1d": 1440 };
+  const RES = { "1": "1m", "3": "3m", "5": "5m", "15": "15m", "30": "30m", "60": "1h", "120": "2h", "240": "4h", "D": "1d", "1D": "1d" };
+  const st = { chart: null, ids: [], key: "", timer: null, subs: [], stopped: false, src: null, err: null, drawn: 0, at: 0, tried: 0, busy: false, again: false };
+  window.__scxChartState = st;
+  const wins = () => { const w = [window]; for (const f of document.querySelectorAll("iframe")) { try { if (f.contentWindow && f.contentWindow.document) w.push(f.contentWindow); } catch (e) {} } return w; };
+  function findChart() {
+    for (const w of wins()) for (const k of ["TradingViewApi", "tradingViewApi", "tvWidget", "widget", "tvChart"]) {
+      try { const a = w[k]; if (a && typeof a.activeChart === "function") { const c = a.activeChart(); if (c && typeof c.createShape === "function") return c; } } catch (e) {}
+    }
+    return null;
+  }
+  const res = () => { try { return RES[String(st.chart.resolution())] || "15m"; } catch (e) { return "15m"; } };
+  const sym = () => { try { return String(st.chart.symbol() || ""); } catch (e) { return ""; } };
+  function parseExport(d) {
+    if (!d || !Array.isArray(d.data) || !Array.isArray(d.schema)) return [];
+    const ix = (name) => d.schema.findIndex((s) => String(s.plotTitle || s.title || "").toLowerCase() === name);
+    const ti = d.schema.findIndex((s) => s.type === "time"), o = ix("open"), h = ix("high"), l = ix("low"), c = ix("close"), v = ix("volume");
+    if (ti < 0 || o < 0 || h < 0 || l < 0 || c < 0) return [];
+    return d.data.map((r) => ({ t: r[ti] < 1e12 ? r[ti] * 1000 : r[ti], o: +r[o], h: +r[h], l: +r[l], c: +r[c], v: v >= 0 ? +r[v] : null })).filter((b) => isFinite(b.c));
+  }
+  async function candles() {
+    try { if (typeof st.chart.exportData === "function") { const b = parseExport(await st.chart.exportData({ includeTime: true, includeSeries: true, includedStudies: [] })); if (b.length >= 60) { st.src = "chart"; return b; } } } catch (e) {}
+    const iv = res(), ms = MIN[iv] * 60000, host = location.hostname;
+    const g = location.pathname.match(/^\/(sol|eth|base|bsc)\/token\/([A-Za-z0-9]+)/);
+    if (host === "gmgn.ai" && g) { // GeckoTerminal public OHLCV (read 24 Nov: [sec, o, h, l, c, v], newest first, CORS *)
+      const net = { sol: "solana", eth: "eth", base: "base", bsc: "bsc" }[g[1]];
+      const pools = await (await fetch(`https://api.geckoterminal.com/api/v2/networks/${net}/tokens/${g[2]}/pools?page=1`)).json();
+      const pool = pools.data && pools.data[0] && pools.data[0].attributes.address;
+      const [tf, agg] = MIN[iv] >= 1440 ? ["day", 1] : MIN[iv] >= 60 ? ["hour", MIN[iv] / 60] : ["minute", MIN[iv]];
+      const j = await (await fetch(`https://api.geckoterminal.com/api/v2/networks/${net}/pools/${pool}/ohlcv/${tf}?aggregate=${agg}&limit=500&currency=usd`)).json();
+      st.src = "geckoterminal"; return j.data.attributes.ohlcv_list.map((r) => ({ t: r[0] * 1000, o: r[1], h: r[2], l: r[3], c: r[4], v: r[5] })).reverse();
+    }
+    // crypto by its base coin: Hyperliquid candleSnapshot (read 24 Nov: {t ms, o, h, l, c, v} strings, CORS *)
+    let coin = sym().split(":").pop().toUpperCase().replace(/[-_/]?(USDT|USDC|USD|PERP)(\.P)?$/, "").replace(/^PF_/, "").replace(/^XBT$/, "BTC");
+    if (!coin) throw new Error("no symbol");
+    const now = Date.now();
+    const j = await (await fetch("https://api.hyperliquid.xyz/info", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type: "candleSnapshot", req: { coin, interval: iv, startTime: now - 500 * ms, endTime: now } }) })).json();
+    if (!Array.isArray(j)) throw new Error(`no public candles for ${coin}`);
+    st.src = "hyperliquid"; return j.map((b) => ({ t: b.t, o: +b.o, h: +b.h, l: +b.l, c: +b.c, v: +b.v }));
+  }
+  const keep = async (p) => { try { const id = await p; if (id != null) st.ids.push(id); } catch (e) {} };
+  function clear() { for (const id of st.ids.splice(0)) { try { st.chart.removeEntity(id); } catch (e) {} } const b = document.getElementById("scx-last"); if (b) b.remove(); }
+  const LOCK = { lock: true, disableSelection: true, disableSave: true, disableUndo: true };
+  async function draw(force) {
+    if (st.stopped || !st.chart) return;
+    if (st.busy) { if (force) st.again = true; return; }
+    st.busy = true; st.tried = Date.now();
+    try { await drawNow(force); } finally { st.busy = false; if (st.again && !st.stopped) { st.again = false; draw(true); } }
+  }
+  async function drawNow(force) {
+    let bars; try { bars = await candles(); } catch (e) { st.err = String(e && e.message || e); return; }
+    if (!bars || bars.length < 60) { st.err = "not enough candles"; return; }
+    const key = `${sym()}|${res()}|${bars.length}|${bars[bars.length - 1].t}|${bars[bars.length - 1].c}`;
+    if (!force && key === st.key) return;
+    st.key = key; st.err = null;
+    const r = xscalper(bars), n = bars.length, from = Math.max(0, n - 300), sec = (t) => Math.floor(t / 1000), barMs = bars[n - 1].t - bars[n - 2].t;
+    clear();
+    const line = (k, color, width) => { const pts = []; for (let i = from; i < n; i++) { const v = r.rows[i][k]; if (v != null) pts.push({ time: sec(bars[i].t), price: v }); }
+      if (pts.length > 1) return keep(st.chart.createMultipointShape(pts, { shape: "polyline", ...LOCK, overrides: { linecolor: color, linewidth: width } })); };
+    const trend = r.rows[n - 1].dir === 1 ? G : R;
+    await line("fast", trend, 2); await line("slow", trend, 1);
+    await line("obTop", R, 1); await line("obBot", R, 1); await line("osTop", G, 1); await line("osBot", G, 1);
+    const box = (t1, t2, hi, lo, color) => keep(st.chart.createMultipointShape([{ time: sec(t1), price: hi }, { time: sec(t2), price: lo }], { shape: "rectangle", ...LOCK, overrides: { color, backgroundColor: color, fillBackground: true, transparency: 82, linewidth: 1 } }));
+    for (const s of r.signals.filter((x) => x.i >= from).slice(-12)) {
+      const buy = s.side === "BUY", t2 = s.t + 40 * barMs;
+      await keep(st.chart.createShape({ time: sec(s.t), price: buy ? bars[s.i].l : bars[s.i].h }, { shape: buy ? "arrow_up" : "arrow_down", text: s.side, ...LOCK, overrides: { color: buy ? G : R } }));
+      await box(s.t, t2, Math.max(s.tp, s.entry), Math.min(s.tp, s.entry), G);
+      await box(s.t, t2, Math.max(s.sl, s.entry), Math.min(s.sl, s.entry), R);
+    }
+    for (const m of r.marks.filter((x) => x.i >= from).slice(-20))
+      await keep(st.chart.createShape({ time: sec(m.t), price: m.price }, { shape: "text", text: m.kind === "TP" ? "✕ TP" : "R", ...LOCK, overrides: { color: m.side === "up" ? G : R, fontsize: 12, bold: true } }));
+    // the last signal and its entry, top right of the chart
+    if (r.last) {
+      const frame = [...document.querySelectorAll('iframe[id^="tradingview_"], .chart-container, .chart-gui-wrapper, canvas')].map((e) => [e, e.getBoundingClientRect()]).filter(([, b]) => b.width > 300 && b.height > 200).sort((a, b) => b[1].width * b[1].height - a[1].width * a[1].height)[0];
+      const b = frame ? frame[1] : { top: 60, right: innerWidth - 10 };
+      const el = document.createElement("div"); el.id = "scx-last";
+      el.style.cssText = `position:fixed;top:${Math.round(b.top + 8)}px;left:${Math.round(b.right - 190)}px;width:120px;z-index:2147483000;pointer-events:none;font:700 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;background:rgba(7,8,13,.88);border-radius:10px;padding:7px 10px;color:#eef0ff;display:flex;gap:8px;justify-content:space-between`;
+      el.innerHTML = `<span style="color:${r.last.side === "BUY" ? G : R}">${r.last.side}</span><span>${(+r.last.entry).toPrecision(6).replace(/\.?0+$/, "")}</span>`;
+      document.body.appendChild(el);
+    }
+    st.drawn = st.ids.length; st.at = Date.now(); st.signals = r.signals.length; st.last = r.last;
+  }
+  const redraw = () => { st.key = ""; draw(true); };
+  function attach(c) {
+    st.chart = c;
+    for (const ev of ["onSymbolChanged", "onIntervalChanged"]) { try { const s = c[ev](); s.subscribe(null, redraw); st.subs.push(() => s.unsubscribe(null, redraw)); } catch (e) {} }
+    draw(true);
+  }
+  st.timer = setInterval(() => { if (st.stopped) return; const c = findChart(); if (!c) return; if (c !== st.chart) { for (const u of st.subs.splice(0)) { try { u(); } catch (e) {} } if (st.chart) clear(); attach(c); } else if (Date.now() - st.tried > 15000) draw(false); }, 2000);
+  window.__scxChartStop = () => { st.stopped = true; clearInterval(st.timer); for (const u of st.subs.splice(0)) { try { u(); } catch (e) {} } if (st.chart) clear(); };
+  return "chart on";
+}
+export function agentCode(v, timerHosts = MATCHES) {
   const banner = String(BANNER).replace("__MK__", JSON.stringify(SCHED.MARKETS)).replace("__NQ__", JSON.stringify(SCHED.NQ));
-  return `(${agentMain.toString()})(${JSON.stringify({ v })});\n${banner};\nwindow.__scxV`;
+  return `(${agentMain.toString()})(${JSON.stringify({ v })});\n` +
+    `if (${JSON.stringify(timerHosts)}.includes(location.hostname)) {\n${banner};\n}\n` +
+    `(${chartMain.toString()})(${JSON.stringify({ v })}, ${xscalper.toString()});\nwindow.__scxV`;
 }
 const J = (o) => new Response(JSON.stringify(o), { headers: { "content-type": "application/json", "access-control-allow-origin": "*", "cache-control": "no-store" } });
 
@@ -31,7 +146,7 @@ export function xRoute(u, env = {}) {
   const v = env.X_AGENT_V || AGENT_V; // X_AGENT_V: set only by the local simulation (test/sim-x.mjs) to publish v2, v3
   const matches = [...MATCHES, ...String(env.X_MATCHES || "").split(",").filter(Boolean)];
   if (u.pathname === "/x/version.json") return J({ v, matches, js: `agent.js?v=${v}` });
-  if (u.pathname === "/x/agent.js") return new Response(agentCode(v), { headers: { "content-type": "text/javascript; charset=utf-8", "access-control-allow-origin": "*", "cache-control": "no-store" } });
+  if (u.pathname === "/x/agent.js") return new Response(agentCode(v, matches), { headers: { "content-type": "text/javascript; charset=utf-8", "access-control-allow-origin": "*", "cache-control": "no-store" } });
   if (u.pathname === "/x/ext/version.json") return J(EXT);
   if (u.pathname === `/x/ext/${EXT.zip}`) return new Response(ZIP, { headers: { "content-type": "application/zip", "cache-control": "no-store" } });
   return null;

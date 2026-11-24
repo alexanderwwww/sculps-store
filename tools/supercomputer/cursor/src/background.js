@@ -145,7 +145,9 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
 // build 857: the line also answers `agent` {check} (the served page agent) and `update` {rollback | helper} (the core's
 // own update), and ping says the agent version and the last update
 const busy = () => !!S.pending;
-const AG = createAgents({ chrome, cdp: (id, m, p) => B.cdp(id, m, p), base: `${CONFIG.site}/x`, quiet: () => B.quiet, busy });
+// X Scalper on the charts: on by default, one switch in the popup (stored)
+let chartOn = true; const chartReady = chrome.storage.local.get(["chart"]).then((r) => { if (typeof r.chart === "boolean") chartOn = r.chart; }, () => {});
+const AG = createAgents({ chrome, cdp: (id, m, p) => B.cdp(id, m, p), base: `${CONFIG.site}/x`, quiet: () => B.quiet, busy, cfg: () => ({ chart: chartOn }) });
 const U = createUpdater({ chrome, config: CONFIG, busy });
 const runLine = async (c) => {
   if (c.type === "agent") return AG.cmd(c);
@@ -159,7 +161,7 @@ chrome.tabs.onRemoved.addListener((id) => AG.forget(id));
 // start: the page agent, the update check, and after an update the trading tabs reload in the background (never the tab
 // in front: the old build's scripts there keep running until it reloads by itself)
 (async () => {
-  await B.ready; await ready;
+  await B.ready; await ready; await chartReady;
   const upd = await U.started();
   await AG.check(true);
   if (upd && upd.ok && Date.now() - upd.at < 10 * 60e3) {
@@ -169,13 +171,20 @@ chrome.tabs.onRemoved.addListener((id) => AG.forget(id));
   }
   U.helper().then(() => U.check());
 })();
+// a page with a TradingView chart frame that is not on the list (its content script found the frame): it gets the agent too
+chrome.runtime.onMessage.addListener((m, sender, reply) => {
+  if (!m || m.t !== "chartHere" || !sender.tab) return;
+  AG.adopt(sender.tab).then((v) => reply({ v }), () => reply({ v: null }));
+  return true;
+});
 // the toolbar popup: build, line, quiet, the page agent, the update helper and the autopilot's money
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
-  if (!m || (m.t !== "status" && m.t !== "setQuiet")) return;
+  if (!m || (m.t !== "status" && m.t !== "setQuiet" && m.t !== "setChart")) return;
   (async () => {
-    await ready; await B.ready;
+    await ready; await B.ready; await chartReady;
     if (m.t === "setQuiet") await B.setQuiet(!!m.on);
-    reply({ build: CONFIG.build, line: !!LINE.live, quiet: B.quiet, agent: AG.status(), update: U.status(), state: S.state, ledger: S.ledger, open: S.open, site: CONFIG.site, sched: CONFIG.sched });
+    if (m.t === "setChart") { chartOn = !!m.on; await chrome.storage.local.set({ chart: chartOn }); await AG.reinject(); }
+    reply({ build: CONFIG.build, line: !!LINE.live, quiet: B.quiet, chart: chartOn, agent: AG.status(), update: U.status(), state: S.state, ledger: S.ledger, open: S.open, site: CONFIG.site, sched: CONFIG.sched });
   })();
   return true;
 });

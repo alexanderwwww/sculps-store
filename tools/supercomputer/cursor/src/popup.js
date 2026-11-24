@@ -32,7 +32,7 @@ function drawPnl() {
 function drawMachine() {
   $("build").textContent = `build ${st.build}`;
   $("lineDot").className = "dot" + (st.line ? " on" : ""); $("lineTxt").textContent = st.line ? "connected" : "offline"; $("lineTxt").className = st.line ? "up" : "dn";
-  $("quiet").checked = !!st.quiet;
+  $("quiet").checked = !!st.quiet; $("chart").checked = st.chart !== false;
   const u = st.update || {};
   $("upd").textContent = u.helper ? "on" : u.helper === false ? "off" : "…"; $("upd").className = u.helper ? "up" : "";
   $("agent").textContent = st.agent && st.agent.v != null ? `v${st.agent.v}` : "—";
@@ -48,4 +48,5 @@ async function refresh() {
   try { pnl = await (await fetch(`${st.site}/pnl`, { cache: "no-store" })).json(); drawPnl(); } catch {}
 }
 $("quiet").addEventListener("change", async (e) => { try { st = await chrome.runtime.sendMessage({ t: "setQuiet", on: e.target.checked }); drawMachine(); } catch {} });
+$("chart").addEventListener("change", async (e) => { try { st = await chrome.runtime.sendMessage({ t: "setChart", on: e.target.checked }); drawMachine(); } catch {} });
 refresh(); setInterval(drawWindows, 1000); setInterval(refresh, 5000);
