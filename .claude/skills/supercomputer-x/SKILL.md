@@ -50,3 +50,7 @@ background tabs, YouTube in front, quiet on; 41 checks).
 - X tags inputs with its own ids (sc-size, sc-price): a page that looks its boxes up by id breaks; stand-ins hold references.
 - Playwright emulates focus, so document.visibilityState lies in tests: ask Chrome (tabs, active) whether a tab is in front.
 - Cancel only X's own orders (matched by price), never "everything on the coin".
+
+## First install, 24 Nov 2026 ~05:00 Athens: what the real Chrome showed
+- 857 running ("Supercomputer X", bg host answers). Auto-update helper NOT registered yet (helper:false): Alex had not run Install auto-update.bat.
+- Old tabs kept the old agent until reloaded. `reload` with how:"replace" opened fresh Kraken/TradingView/Hyperliquid/office tabs, but the old TradingView tab was left open (closed by id afterwards) and the new TradingView tab ended up in front. To fix in the next page/core update: replace must close the old tab and must never activate the new one unless the old was the active tab AND quiet is off.
