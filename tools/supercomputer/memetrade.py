@@ -4,13 +4,16 @@
 # +25%, a 12% drop from the best price after +10%, -15%, or 12 minutes. Every element is found again before each click (GMGN
 # moves the panel after a reload), and every click names the exact text it expects, so it never presses the wrong thing.
 #   python3 memetrade.py <CA> [--sol 0.052] [--dry]
-import json, re, sys, time, urllib.request
+import os, json, re, sys, time, urllib.request
 AG = "https://daytrader.gardenbuddystore.workers.dev/agent"
 CA = sys.argv[1]; A = sys.argv[2:]; SOL = A[A.index("--sol") + 1] if "--sol" in A else "0.1618"; DRY = "--dry" in A
 TP, TRAIL_ARM, TRAIL, SL, MAX_MIN = 0.20, 0.08, 0.10, -0.12, 12  # Alex, 23 Nov 2026 04:40: "15 not enough, like 20, but if you see bad ground you leave"
 def http(u, b=None):
     return json.load(urllib.request.urlopen(urllib.request.Request(u, data=b.encode() if b else None, headers={"content-type": "application/json", "user-agent": "memetrade"}), timeout=20))
 def line(cmd, wait=20):
+    if os.path.exists('/tmp/quiet'):  # Alex 24 Nov: "do everything in the background": never front a tab, never a picture that fronts
+        if cmd.get('type') in ('front', 'look'): return {'skipped': 'quiet'}
+        if cmd.get('type') == 'click': cmd = {**cmd, 'look': False}
     c = http(f"{AG}/cmd", json.dumps({"host": "gmgn.ai", **cmd}))
     for _ in range(wait * 2):
         time.sleep(0.5)
