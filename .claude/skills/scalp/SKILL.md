@@ -82,3 +82,4 @@ lives on 2 outliers, not a scalp. NOT implemented, NOT to trade live.
 - If Alex wants a forward test now: run the breakout family in **dry** mode (paper, no money) as the CLAUDE book for a day; the GROK book
   waits until Grok returns "play" calls with timestamps that can be joined to a recording.
 - Helius (24 Nov): account getsculps / project "aquarius", free plan, 1M/1M credits USED (Aquarius burned them), resets 16 Dec 2026. Keys are masked on the page; the key is useless until the reset or a paid plan (~$49/mo).
+- Feed (24 Nov): Chainstack free (Google getsculps) works with 0 drops and 3x the trades of the public node, but the free 3M messages/month last ~25 min at the real load (~1,800 msg/s). 24/7 needs paid (~$15/day by Alchemy PAYG estimate). Key in /root/.solana_rpc (not in git); stream.py falls back to the public node when it is exhausted.
