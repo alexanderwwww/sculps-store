@@ -1,1 +1,3 @@
 {"event": "refused", "at": "2026-11-24 11:03:41", "mint": "CvRJ8MrnB1AwjrgX25uyeLJiXNSugTo2ZHh8UXDTpump", "sym": null, "why": "gate: phishing > 5%", "mode": "live"}
+{"event": "refused", "at": "2026-11-24 11:13:51", "mint": "Fcg48LbX8NQA6G4ehxSCCQBp8APusnpXAqnWjzY1pump", "sym": "ANSEM", "why": "no Buy button showing 0.0003 SOL", "mode": "live"}
+{"event": "refused", "at": "2026-11-24 11:15:28", "mint": "Fcg48LbX8NQA6G4ehxSCCQBp8APusnpXAqnWjzY1pump", "sym": "ANSEM", "why": "no Buy button showing 0.0003 SOL", "mode": "live"}
