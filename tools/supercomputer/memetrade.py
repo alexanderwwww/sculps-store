@@ -7,7 +7,9 @@
 import os, json, re, sys, time, urllib.request
 AG = "https://daytrader.gardenbuddystore.workers.dev/agent"
 CA = sys.argv[1]; A = sys.argv[2:]; SOL = A[A.index("--sol") + 1] if "--sol" in A else "0.1"; DRY = "--dry" in A  # default only; the live preset buttons decide (24 Nov); DRY = "--dry" in A
-TP, TRAIL_ARM, TRAIL, SL, MAX_MIN = 0.12, 0.07, 0.04, -0.09, 10  # Alex 24 Nov 08:15: "small profits all the time" (12% gross ≈ 7% after the ~5% round trip)  # Alex, 23 Nov 2026 04:40: "15 not enough, like 20, but if you see bad ground you leave"
+TP, TRAIL_ARM, TRAIL, SL, MAX_MIN = 0.12, 0.07, 0.04, -0.09, 10
+_f = lambda k, d: float(A[A.index(k) + 1]) if k in A else d  # memescalp.py passes the scalp exits for big coins
+TP, TRAIL_ARM, TRAIL, SL, MAX_MIN = _f("--tp", TP), _f("--trail-arm", TRAIL_ARM), _f("--trail", TRAIL), _f("--sl", SL), _f("--max-min", MAX_MIN)  # Alex 24 Nov 08:15: "small profits all the time" (12% gross ≈ 7% after the ~5% round trip)  # Alex, 23 Nov 2026 04:40: "15 not enough, like 20, but if you see bad ground you leave"
 def http(u, b=None):
     return json.load(urllib.request.urlopen(urllib.request.Request(u, data=b.encode() if b else None, headers={"content-type": "application/json", "user-agent": "memetrade"}), timeout=20))
 def line(cmd, wait=20):
@@ -74,7 +76,7 @@ _born = min([x.get("pairCreatedAt") for x in _all if x.get("pairCreatedAt")] or 
 age = (time.time() * 1000 - _born) / 60000
 soc = ((P.get("info") or {}).get("socials") or []) + ((P.get("info") or {}).get("websites") or [])
 bad = [x for x, ok in [("top 10 > 30%", (M["Top 10"] or 99) <= 30), ("dev > 5%", (M["DEV"] or 0) <= 5), ("insiders > 10%", (M["Insiders"] or 0) <= 10),
-       ("snipers > 10%", (M["Snipers"] or 0) <= 10), ("phishing > 5%", (M["Phishing"] or 0) <= 5), ("holders < 150", (M["Holders"] or 0) >= 150),
+       ("snipers > 10%", (M["Snipers"] or 0) <= 10), ("phishing > 5%", (M["Phishing"] or 0) <= (30 if "--big" in A else 5)), ("holders < 150", (M["Holders"] or 0) >= 150),
        ("liquidity < $12K", liq >= 12_000 or (not liq and (P.get("marketCap") or 0) >= 20_000)), ("younger than 20 min", age >= 20), ("no X or website", bool(soc))] if not ok]
 log("research:", M, f"liq ${liq:,.0f}", f"age {age:.0f} min", "socials", len(soc))
 if bad and "--force" not in A: log("REFUSED:", ", ".join(bad)); sys.exit(3)

@@ -3,12 +3,15 @@
  "day": {},
  "halted": {},
  "last_pb": {
-  "daily_trend:SOL": 1795498200000,
-  "daily_trend:BTC": 1795500000000
+  "daily_trend:SOL": 1795500900000,
+  "daily_trend:BTC": 1795500000000,
+  "daily_trend:ETH": 1795500900000
  },
  "last_learn": {
-  "trend_ma:SOL:n20:fcap0.3": 1795497300000,
-  "trend_ma:SOL:n10": 1795498200000
+  "trend_ma:SOL:n20:fcap0.3": 1795500000000,
+  "trend_ma:SOL:n10": 1795498200000,
+  "trend_ma:ETH:n50": 1795500000000,
+  "trend_ma:ETH:n20:fcap0.3": 1795500000000
  },
  "learn_at": 1795498260.661942
 }
