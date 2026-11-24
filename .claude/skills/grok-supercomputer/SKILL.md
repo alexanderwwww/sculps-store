@@ -12,3 +12,8 @@ description: Grok Supercomputer — Grok in Alex's own grok.com chat, driven by 
 
 ## Setup prompt
 See prompt.md in this folder.
+
+## Live chat (24 Nov 2026)
+- Signed in on the laptop Chrome via "Login with Google" (first account in the chooser). Chat: https://grok.com/c/a7ccf20f-133d-4953-a18a-5702deaf3a66 (briefed with prompt.md + the meme mission, commands MEME <CA> and HOT added).
+- Driving it in a background tab: the input is a ProseMirror div (`.ProseMirror`): focus it, `document.execCommand('insertText', false, text)`, then click `button[aria-label=Submit]`. Read the last `.message-bubble`. The textarea on the page is a decoy; CDP insertText does nothing in a background tab.
+- First HOT (10:16 Athens) flagged $Satoshi DXkCsX...pump as a coordinated shill/serial deployer: the same coin the degen dry engine traded 7 times. Use Grok's "avoid" as a veto on re-entries.
