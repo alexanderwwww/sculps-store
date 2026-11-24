@@ -16,12 +16,18 @@
 //   55% fewer signals, 97-98% of the swings >= 6 ATR still get one, but each one is on average ~4.7 ATR (~44% of the swing)
 //   after the true top/bottom, ~16 bars late. Still non-repainting: bar-close data only, a printed signal never moves.
 //   Then rows[].dir (bar colour, TP marks) follows the major trend and rows[].minorDir keeps the calibrated one.
+// opt.retest (default off: 2-year test below did not prove it): each signal gets retest {state, i, price, deadlineI}.
+//   "pending" until a pullback to the level (retestLevel "atr" = flip close -/+ retestK (0.3) x ATR14; "open" = signal candle's
+//   open; "band" = the supertrend line at the flip) is followed by a candle closing back in the signal's direction within
+//   retestN (5) bars -> "confirmed" (i, price = that close = the entry). "failed": a close beyond the line at the flip (the
+//   stop) or the opposite flip first. "none": the window ran out without a confirmation (runaway; measured: chasing it loses).
+//   Uses only bars that exist: a confirmed/failed/none state never changes when bars are added.
 export function xscalper(bars, opt) {
-  const o = Object.assign({ major: false, majorFactor: 3.5, factor: 2, stAtr: 7, g1: 0.9, g2: 0.005, atrLen: 14, cloudLen: 14, obMult: 2, osMult: 2 }, opt || {});
+  const o = Object.assign({ retest: false, retestN: 5, retestLevel: "atr", retestK: 0.3, major: false, majorFactor: 3.5, factor: 2, stAtr: 7, g1: 0.9, g2: 0.005, atrLen: 14, cloudLen: 14, obMult: 2, osMult: 2 }, opt || {});
   const hasVol = bars.some((b) => b.v != null && +b.v > 0), vol = (b) => (hasVol ? +(b.v || 0) : 1);
   const rows = [], signals = [], marks = [];
   let kf = null, velo = 0, atr = null, up = null, dn = null, dir = 1, mup = null, mdn = null, mdir = 1, prevKal = null, last = null, prevInOB = false, prevInOS = false;
-  const hh = [], ll = [], trs = [], trc = [];
+  const hh = [], ll = [], trs = [], trc = [], atr14 = [];
   for (let i = 0; i < bars.length; i++) {
     const b = bars[i], c = +b.c, h = +b.h, l = +b.l;
     // SIGNALS, calibrated 24 Nov on the official Pro Scalper chart (OANDA gold 1m, 6 Aug 2025): 164 of 164 bars and all 5
@@ -50,6 +56,7 @@ export function xscalper(bars, opt) {
       if (mupP !== null && mdnP !== null) mdir = mdir === -1 ? (c > mdn ? 1 : -1) : (c < mup ? -1 : 1);
     }
     const sdir = o.major ? mdir : dir;
+    atr14.push(atrC);
     // clouds: VWMA of the rolling highest high / lowest low, then ATR steps outwards
     let hiN = -Infinity, loN = Infinity; for (let j = Math.max(0, i - o.cloudLen + 1); j <= i; j++) { hiN = Math.max(hiN, +bars[j].h); loN = Math.min(loN, +bars[j].l); }
     hh.push({ x: hiN, v: vol(b) }); ll.push({ x: loN, v: vol(b) });
@@ -70,8 +77,27 @@ export function xscalper(bars, opt) {
     prevInOB = inOB; prevInOS = inOS;
     rows.push(o.major ? { t: b.t, kal, atr, dir: mdir, minorDir: dir, ob, os } : { t: b.t, kal, atr, dir, ob, os });
     const flipped = o.major ? atrC !== null && mBefore !== mdir && i > o.atrLen + 1 : atr !== null && before !== dir && i > o.stAtr + 1;
-    if (flipped) { const side = sdir === 1 ? "BUY" : "SELL"; signals.push({ i, t: b.t, side, entry: c }); last = { side, entry: c }; }
+    if (flipped) { const side = sdir === 1 ? "BUY" : "SELL"; signals.push({ i, t: b.t, side, entry: c }); last = { side, entry: c };
+      if (o.retest) signals[signals.length - 1].retest = { line: sdir === 1 ? (o.major ? mup : up) : (o.major ? mdn : dn) }; }
     prevKal = kal;
   }
+  if (o.retest) signals.forEach((s, k) => { s.retest = retestState(bars, s, s.retest.line, atr14[s.i], signals[k + 1] ? signals[k + 1].i : Infinity, o); });
   return { rows, signals, marks, last };
+}
+
+// The retest state of one signal from the bars that exist now. line = the stop (supertrend line at the flip; for a signal
+// without one, close -/+ 2 ATR); nextI = the bar of the next (opposite) signal.
+export function retestState(bars, s, line, a, nextI, o) {
+  const N = o.retestN, deadlineI = s.i + N, d = s.side === "BUY" ? 1 : -1, b0 = bars[s.i], c0 = +b0.c;
+  if (a == null) return { state: "none", i: null, price: null, deadlineI };
+  const stop = line == null ? c0 - d * 2 * a : line;
+  const L = o.retestLevel === "band" ? stop : o.retestLevel === "open" ? +b0.o : c0 - d * o.retestK * a;
+  let touched = false;
+  for (let j = s.i + 1; j <= Math.min(deadlineI, bars.length - 1); j++) {
+    const b = bars[j], c = +b.c;
+    if (j >= nextI || d * (c - stop) < 0) return { state: "failed", i: j, price: c, deadlineI };
+    if (d === 1 ? +b.l <= L : +b.h >= L) touched = true;
+    if (touched && d * (c - L) > 0 && d * (c - +b.o) > 0) return { state: "confirmed", i: j, price: c, deadlineI };
+  }
+  return deadlineI <= bars.length - 1 ? { state: "none", i: null, price: null, deadlineI } : { state: "pending", i: null, price: null, deadlineI };
 }

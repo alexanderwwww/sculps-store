@@ -15,7 +15,7 @@ import ZIP from "../x/ext.zip";
 import { xscalper } from "../../supercomputer/pine/xscalper.js";
 import { tfOf, sourceFor, aggregate } from "../../supercomputer/pine/tf.js";
 
-export const AGENT_V = 16;
+export const AGENT_V = 18;
 export const MATCHES = ["pro.kraken.com", "www.tradingview.com", "app.hyperliquid.xyz", "gmgn.ai"];
 // the GTA timer shows on these hosts; the chart signals on every page with a TradingView chart (the core also injects the
 // agent into any other page whose content script finds a TradingView charting-library frame)
@@ -51,7 +51,7 @@ function chartMain(X, xscalper, TF) {
   // (24 Nov). On tradingview.com X Scalper goes in as a real Pine indicator instead (x/pine_install.py), not as drawings.
   const G = "#2ee07a", R = "#ff4d5e";
   // Alex 24 Nov: every chart grey with black-and-white candles (white = up, black = down)
-  const LOOK = { "paneProperties.backgroundType": "solid", "paneProperties.background": "#3b3b41", "paneProperties.vertGridProperties.color": "#46464d", "paneProperties.horzGridProperties.color": "#46464d",
+  const LOOK = { "paneProperties.backgroundType": "solid", "paneProperties.background": "#a7a8ad", "paneProperties.vertGridProperties.color": "#b4b5b9", "paneProperties.horzGridProperties.color": "#b4b5b9", "scalesProperties.textColor": "#1d1e22", "scalesProperties.lineColor": "#8e8f94",
     "mainSeriesProperties.candleStyle.upColor": "#ffffff", "mainSeriesProperties.candleStyle.downColor": "#000000", "mainSeriesProperties.candleStyle.borderUpColor": "#ffffff", "mainSeriesProperties.candleStyle.borderDownColor": "#000000",
     "mainSeriesProperties.candleStyle.wickUpColor": "#e6e6e6", "mainSeriesProperties.candleStyle.wickDownColor": "#111111", "mainSeriesProperties.candleStyle.drawBorder": true,
     "mainSeriesProperties.hollowCandleStyle.upColor": "#ffffff", "mainSeriesProperties.hollowCandleStyle.downColor": "#000000" };
@@ -139,14 +139,15 @@ function chartMain(X, xscalper, TF) {
     clear();
     // Alex 24 Nov: colours that fit the grey/black/white charts: BLUE = buy side (the cloud under price, BUY tags and boxes),
     // PURPLE = sell side (the cloud over price, SELL tags and boxes).
-    const BL = "#3d8bff", PU = "#a259ff";
+    const BL = "#1f6bff", PU = "#a020f0"; // vibrant web blue / purple (Alex 24 Nov)
     const CR = ["rgba(162,89,255,0.42)", "rgba(132,64,230,0.30)", "rgba(110,50,200,0.18)"], CG = ["rgba(61,139,255,0.42)", "rgba(45,110,230,0.30)", "rgba(35,90,200,0.18)"];
     const back = (id) => { try { const s = st.chart.getShapeById(id); if (s && s.sendToBack) s.sendToBack(); } catch (e) {} };
     const poly = async (pts, fill, tr) => { if (pts.length < 4) return; pts.push(pts[0]);
       const id = await st.chart.createMultipointShape(pts, { shape: "polyline", filled: true, ...LOCK, overrides: { linecolor: fill, linewidth: 1, linestyle: 0, fillBackground: true, backgroundColor: fill, transparency: tr } });
       if (id != null) { st.ids.push(id); back(id); } };
     // clouds: 3 layers each, edge k to k+1, split where a value is missing (like Pine leaves gaps)
-    for (const [key, cols] of [["ob", CR], ["os", CG]]) for (let k = 0; k < 3; k++) {
+    // clouds off: Alex 24 Nov "I just need the boxes and the buy and sell"
+    for (const [key, cols] of []) for (let k = 0; k < 3; k++) {
       let seg = [];
       const flush = async () => { if (seg.length > 2) { const a = seg.map((i) => ({ time: sec(bars[i].t), price: r.rows[i][key][k] })), b2 = seg.slice().reverse().map((i) => ({ time: sec(bars[i].t), price: r.rows[i][key][k + 1] })); await poly(a.concat(b2), cols[k], [60, 70, 80][k]); } seg = []; };
       for (let i = from; i < n; i++) { if (r.rows[i][key]) seg.push(i); else await flush(); }
@@ -162,11 +163,11 @@ function chartMain(X, xscalper, TF) {
       const s = sigs[q], buy = s.side === "BUY", atr = r.rows[s.i].atr || 0, e = s.entry, sl = buy ? e - 1.5 * atr : e + 1.5 * atr;
       const xi = q + 1 < sigs.length ? sigs[q + 1].i : n - 1, xp = q + 1 < sigs.length ? sigs[q + 1].entry : bars[n - 1].c;
       const won = buy ? xp >= e : xp <= e, t1 = sec(s.t), t2 = sec(bars[Math.max(xi, s.i + 1)].t);
-      const own = buy ? "61,139,255" : "162,89,255", other = buy ? "162,89,255" : "61,139,255";
+      const own = buy ? "31,107,255" : "160,32,240", other = buy ? "160,32,240" : "31,107,255";
       const box = async (hi, lo, col) => { if (Math.abs(hi - lo) <= 0) return; const id = await st.chart.createMultipointShape([{ time: t1, price: hi }, { time: t2, price: lo }], { shape: "rectangle", ...LOCK, overrides: { color: col, backgroundColor: col, fillBackground: true, transparency: 80, linewidth: 1 } }); if (id != null) { st.ids.push(id); back(id); } };
-      await box(Math.max(xp, e), Math.min(xp, e), `rgba(${won ? own : other},0.40)`); // the move it made
-      await box(Math.max(sl, e), Math.min(sl, e), `rgba(${other},0.16)`); // the stop
-      await keep(st.chart.createMultipointShape([{ time: t1, price: e }, { time: t2, price: xp }], { shape: "trend_line", ...LOCK, overrides: { linecolor: "#b8bcc4", linestyle: 2, linewidth: 1 } }));
+      await box(Math.max(xp, e), Math.min(xp, e), `rgba(${won ? own : other},0.55)`); // the move it made
+      await box(Math.max(sl, e), Math.min(sl, e), `rgba(${other},0.22)`); // the stop
+      await keep(st.chart.createMultipointShape([{ time: t1, price: e }, { time: t2, price: xp }], { shape: "trend_line", ...LOCK, overrides: { linecolor: "#ffffff", linestyle: 2, linewidth: 1 } }));
       // the tag: small solid rectangle, BUY under the low, SELL over the high
       await keep(st.chart.createShape({ time: t1, price: buy ? bars[s.i].l - 0.6 * atr : bars[s.i].h + 0.6 * atr }, { shape: "text", text: s.side, ...LOCK, overrides: { color: "#ffffff", bold: true, fontsize: 12, fillBackground: true, backgroundColor: buy ? BL : PU, backgroundTransparency: 0, drawBorder: false } }));
     }

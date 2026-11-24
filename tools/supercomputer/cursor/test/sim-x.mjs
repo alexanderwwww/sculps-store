@@ -55,7 +55,7 @@ ok(await until(async () => (await v(A)) === 1 && (await v(B)) === 1, 40000), "v1
 ok(await A.evaluate(() => !!document.getElementById("sc-time")), "v1: the GTA timer is on the trading tab");
 ok((await Y.evaluate(() => window.__scxV)) === undefined && !(await Y.evaluate(() => !!document.getElementById("sc-time"))), "v1: nothing injected into YouTube");
 const shapesOf = (pg) => pg.evaluate(() => { const k = {}; for (const s of window.__shapes.values()) k[s.o.shape] = (k[s.o.shape] || 0) + 1; return k; });
-const drawnOk = await until(async () => { const k = await shapesOf(A); return k.polyline >= 6 && k.rectangle > 0 ? k : null; }, 20000);
+const drawnOk = await until(async () => { const k = await shapesOf(A); return k.rectangle > 0 && !k.polyline ? k : null; }, 20000);
 ok(!!drawnOk, `X Scalper drawn with the chart's own tools: ${JSON.stringify(drawnOk)}`);
 // the same signals as the shared module on the same candles
 const bars = (await A.evaluate(async () => (await window.TradingViewApi.activeChart().exportData({})).data)).map((r) => ({ t: r[0] * 1000, o: r[1], h: r[2], l: r[3], c: r[4], v: r[5] }));
@@ -82,7 +82,7 @@ await B.bringToFront(); await B.evaluate(() => { window.__noReload = 1; });
 await mf.setOptions(opts(3)); await cmd({ type: "agent", check: true });
 ok(await until(async () => (await v(B)) === 3 && (await v(A)) === 3, 30000), "v3: both tabs on v3");
 ok((await B.evaluate(() => window.__noReload)) === 1, "v3: the chart tab in front was swapped in place, not reloaded (quiet on)");
-ok(await until(async () => ((await shapesOf(B)).polyline || 0) >= 6), "v3: the drawing is back on the swapped tab");
+ok(await until(async () => ((await shapesOf(B)).rectangle || 0) > 0), "v3: the drawing is back on the swapped tab");
 await Y.bringToFront();
 
 // 4. every timeframe, on the chart's own candles
