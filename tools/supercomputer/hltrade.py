@@ -92,10 +92,11 @@ class HLPage:
         t = s.body()
         m = re.search(r"(Post only order would have immediately matched[^\n]*|Order must have minimum value[^\n]*|Insufficient margin[^\n]*|Order could not[^\n]*)", t)
         return m.group(1) if m else None
-    def _row_button(s, section, coin, word):
-        js = ("JSON.stringify((()=>{const rows=[...document.querySelectorAll('tr,[role=row]')].filter(r=>r.offsetParent&&r.closest('[data-x-section]')?.getAttribute('data-x-section')!==null);"
-              "const all=[...document.querySelectorAll('tr,[role=row]')].filter(r=>r.offsetParent&&new RegExp('(^|\\\\s)'+%s+'(\\\\s|$)').test(r.innerText)&&/%s/.test((r.closest('table,[role=table]')||document.body).innerText));"
-              "for(const r of all){const b=[...r.querySelectorAll('button,[role=button],a,div,span')].find(b=>b.children.length===0&&b.innerText.trim()===%s);if(b){const q=b.getBoundingClientRect();return [q.x+q.width/2,q.y+q.height/2]}}return null})())") % (json.dumps(coin), section, json.dumps(word))
+    def _row_button(s, coin, word):
+        """Centre of the leaf control reading exactly `word` in a VISIBLE table row that names `coin` (only the open tab's rows show)."""
+        js = ("JSON.stringify((()=>{for(const r of document.querySelectorAll('tr,[role=row]')){if(!r.offsetParent||!r.innerText.split(/\\s+/).includes(%s))continue;"
+              "const b=[...r.querySelectorAll('button,[role=button],a,div,span')].find(b=>b.children.length===0&&b.innerText.trim()===%s);"
+              "if(b){const q=b.getBoundingClientRect();return [q.x+q.width/2,q.y+q.height/2]}}return null})())") % (json.dumps(coin), json.dumps(word))
         return json.loads(s.js(js, f"find {word} for {coin}") or "null")
     def cancel_all(s, coin):
         """Every open order on this coin: the Open Orders tab, the row's own Cancel. Checked after by the info API."""
@@ -104,7 +105,7 @@ class HLPage:
             s.do({"type": "click", "selector": "[data-tab=orders]"}, "open orders tab")
         time.sleep(0.6); n = 0
         for _ in range(6):
-            pt = s._row_button("Cancel", coin, "Cancel")
+            pt = s._row_button(coin, "Cancel")
             if not pt: break
             s.do({"type": "click", "point": [int(pt[0]), int(pt[1])], "allowRow": True}, "cancel"); time.sleep(1.0); n += 1
         return n
@@ -113,7 +114,7 @@ class HLPage:
         try: s.do({"type": "click", "text": "Positions", "allowRow": True}, "positions tab")
         except CursorError: pass
         time.sleep(0.6)
-        pt = s._row_button("Close", coin, "Market")
+        pt = s._row_button(coin, "Market")
         if not pt: raise CursorError(f"no Market close on the {coin} position row")
         s.do({"type": "click", "point": [int(pt[0]), int(pt[1])], "allowRow": True}, "market close"); time.sleep(1.0)
         if "Market Close" in s.body() or "Confirm" in s.body():

@@ -3,38 +3,59 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#07080d">
-<title>pad</title>
+<title>Supercomputer X</title>
 <!-- pad: Alex's phone controller for the laptop's Chrome (24 Nov 2026: "give me widget control of the cursor, like a PS5
-     controller, touch pad and clicks, a bookmark on my phone"). It talks to the extension's background (build 856+) through
-     the agent line: live picture of the tab in front, touch-screen taps, a trackpad with a cursor, scroll, typing, tabs. -->
+     controller, touch pad and clicks, a bookmark on my phone"; build 857: "I don't see the screen": the live picture is the
+     main thing, full screen, ~0.5 s refresh, and it says why when there is no picture). Talks to the extension's background
+     (host bg) through the agent line. Same look as the extension's popup. -->
 <style>
-:root{--bg:#07080d;--panel:#11131c;--line:#232738;--ink:#eef0ff;--dim:#8a90a8;--blue:#2f6bff;--green:#2ee07a;--red:#ff4d5e}
+:root{--bg:#07080d;--panel:#11131c;--line:#232738;--ink:#eef0ff;--dim:#8a90a8;--green:#2ee07a;--red:#ff4d5e;--gold:#ffd23f}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:600 14px -apple-system,BlinkMacSystemFont,Inter,sans-serif;overscroll-behavior:none;touch-action:none}
-body{display:flex;flex-direction:column;padding:max(10px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));gap:10px}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:600 14px -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;overscroll-behavior:none;touch-action:none}
+body{display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom));gap:8px}
 header{display:flex;align-items:center;gap:8px}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 10px currentColor}
-.dot.on{background:var(--green)}
-#tab{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--dim);font-size:13px}
-button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;touch-action:manipulation}
+header b{font-size:14px;letter-spacing:.01em}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--red);box-shadow:0 0 10px currentColor;color:var(--red);flex:none}
+.dot.on{background:var(--green);color:var(--green)}
+#rate{color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums;margin-left:auto}
+#trade{display:flex;gap:6px;overflow:hidden}
+.chip{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip small{display:block;font-size:9px;letter-spacing:.14em;color:var(--green);font-weight:700}
+.chip span{font-variant-numeric:tabular-nums;font-weight:800}
+.up{color:var(--green)}.dn{color:var(--red)}.soon{color:var(--gold)}
+#tabRow{display:flex;align-items:center;gap:8px}
+#tab{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--dim);font-size:12px}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 11px;touch-action:manipulation}
 button:active{transform:scale(.96);background:#1a1e2c}
-#screen{position:relative;border-radius:14px;overflow:hidden;background:#000;border:1px solid var(--line);aspect-ratio:16/9;flex:none}
-#screen img{width:100%;height:100%;object-fit:contain;display:block}
-#cur{position:absolute;width:18px;height:18px;margin:-2px 0 0 -2px;pointer-events:none;filter:drop-shadow(0 1px 2px #000)}
-#ripple{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:2px solid var(--blue);opacity:0;pointer-events:none}
+#screen{position:relative;border-radius:12px;overflow:hidden;background:#000;border:1px solid var(--line);aspect-ratio:16/9;flex:none;width:100%}
+#screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+#screen.full{position:fixed;z-index:20;border-radius:0;border:0;aspect-ratio:auto;margin:0}
+#cur{position:absolute;width:18px;height:18px;margin:-2px 0 0 -2px;pointer-events:none;filter:drop-shadow(0 1px 2px #000);z-index:2}
+#ripple{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:2px solid var(--green);opacity:0;pointer-events:none;z-index:2}
 #ripple.go{animation:rp .45s ease-out}@keyframes rp{0%{opacity:1;transform:scale(.4)}100%{opacity:0;transform:scale(1.6)}}
-#pad{flex:1;min-height:150px;border-radius:22px;background:radial-gradient(120% 90% at 50% 0%,#1b2033 0%,#0d0f17 70%);border:1px solid #2a3047;box-shadow:inset 0 1px 0 #ffffff14,0 10px 30px #0008;position:relative;display:flex;align-items:center;justify-content:center;color:#3a4160;font-size:12px;letter-spacing:.2em}
-.row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.big{padding:16px 0;font-size:15px;border-radius:18px}
-.L{background:linear-gradient(#24346a,#172446);border-color:#33498f}
-.mode{display:flex;gap:6px;margin-top:auto}.mode button{flex:1;padding:8px}.mode .sel{background:var(--blue);border-color:var(--blue)}
-#kb{display:none;gap:8px}#kb.on{display:flex}#kb input{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;user-select:text;-webkit-user-select:text}
-#tabs{position:fixed;inset:auto 12px 12px;max-height:60vh;overflow:auto;background:#0d0f17f2;border:1px solid var(--line);border-radius:18px;padding:8px;display:none;z-index:9;backdrop-filter:blur(12px)}
+#why{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;gap:6px;background:#07080de6;z-index:3;pointer-events:none}
+#why b{font-size:16px}#why span{color:var(--dim);font-size:13px;font-weight:500}
+#why.off{display:none}
+#age{position:absolute;right:8px;bottom:8px;background:#000b;color:var(--gold);font-size:11px;padding:3px 7px;border-radius:8px;z-index:3;display:none}
+#fullBtn{position:absolute;right:8px;top:8px;z-index:4;padding:6px 9px;font-size:12px;background:#000a;border-color:#ffffff22}
+#exitFull{position:fixed;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));z-index:30;display:none;background:#000c;border-color:#ffffff33}
+body.isFull #exitFull{display:block}
+#pad{flex:1;min-height:120px;border-radius:20px;background:radial-gradient(120% 90% at 50% 0%,#1b2033 0%,#0d0f17 70%);border:1px solid #2a3047;box-shadow:inset 0 1px 0 #ffffff14,0 10px 30px #0008;position:relative;display:flex;align-items:center;justify-content:center;color:#3a4160;font-size:12px;letter-spacing:.2em}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.big{padding:14px 0;font-size:15px;border-radius:16px}
+.L{background:var(--green);color:#07080d;border-color:var(--green);font-weight:800}
+.mode{display:flex;gap:6px}.mode button{flex:1;padding:7px}.mode .sel{background:#1f2433;border-color:var(--green);color:var(--green)}
+#kb{display:none;gap:7px}#kb.on{display:flex}#kb input{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 11px;user-select:text;-webkit-user-select:text}
+#tabs{position:fixed;inset:auto 10px 10px;max-height:60vh;overflow:auto;background:#0d0f17f2;border:1px solid var(--line);border-radius:18px;padding:8px;display:none;z-index:40;backdrop-filter:blur(12px)}
 #tabs.on{display:block}#tabs div{padding:12px;border-radius:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tabs div:active{background:#1a1e2c}#tabs .a{color:var(--green)}
-#msg{position:fixed;left:50%;top:12px;transform:translateX(-50%);background:#000c;padding:6px 12px;border-radius:10px;font-size:12px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:10}
+#msg{position:fixed;left:50%;top:12px;transform:translateX(-50%);background:#000c;padding:6px 12px;border-radius:10px;font-size:12px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:50}
 </style></head><body>
-<header><span class="dot" id="dot"></span><span id="tab">connecting…</span><button id="tabsBtn">Tabs</button></header>
-<div id="screen"><img id="img" alt=""><svg id="cur" viewBox="0 0 18 18"><path d="M2 1 L2 15 L6 11 L9 17 L11.5 16 L8.6 10 L14 10 Z" fill="#fff" stroke="#000" stroke-width="1.2"/></svg><div id="ripple"></div></div>
+<header><span class="dot" id="dot"></span><b>Supercomputer X</b><span id="rate"></span></header>
+<div id="trade"></div>
+<div id="screen"><img id="img" alt=""><svg id="cur" viewBox="0 0 18 18"><path d="M2 1 L2 15 L6 11 L9 17 L11.5 16 L8.6 10 L14 10 Z" fill="#fff" stroke="#000" stroke-width="1.2"/></svg><div id="ripple"></div>
+  <div id="why"><b id="whyT">Connecting to the laptop…</b><span id="whyS"></span></div><div id="age"></div><button id="fullBtn">⤢ Full screen</button></div>
+<button id="exitFull">✕ Exit full screen</button>
+<div id="tabRow"><span id="tab">connecting…</span><button id="tabsBtn">Tabs</button></div>
 <div class="mode"><button id="mTouch" class="sel">Touch screen</button><button id="mPad">Trackpad</button></div>
 <div id="pad">TRACKPAD · tap = click · 2 fingers = scroll</div>
 <div class="row"><button class="big L" id="bClick">Click</button><button class="big" id="bDouble">Double</button><button class="big" id="bRight">Right</button><button class="big" id="bKb">Keys</button></div>
@@ -42,46 +63,115 @@ button:active{transform:scale(.96);background:#1a1e2c}
 <div class="row"><button id="bUp">▲ Scroll</button><button id="bDown">▼ Scroll</button><button id="bBack">◀ Back</button><button id="bEsc">Esc</button></div>
 <div id="tabs"></div><div id="msg"></div>
 <script>
+/*SCX_SCHED*/
 const AG = location.origin + "/agent";
 const $ = (id) => document.getElementById(id);
-const S = { mode: "touch", x: 400, y: 300, vw: 1280, vh: 720, tab: null, busy: false, live: false };
+const sleep = (ms) => new Promise((z) => setTimeout(z, ms));
+const S = { mode: "touch", x: 400, y: 300, vw: 1280, vh: 720, tab: null, live: false, q: 45, ms: 0, lastPic: 0, bgBuild: null, full: false, rot: false, why: null };
 function msg(t) { const m = $("msg"); m.textContent = t; m.style.opacity = 1; clearTimeout(msg.t); msg.t = setTimeout(() => m.style.opacity = 0, 1600); }
+class NoAnswer extends Error {}
 async function cmd(c, wait = 12) {
-  try { const r = await fetch(`${AG}/cmd?wait=${wait}`, { method: "POST", body: JSON.stringify({ host: "bg", tab: "active", ttl: 15, ...c }) });
-    const j = await r.json(); if (j.timeout) throw new Error("no answer"); setLive(true); return j.result || {}; }
-  catch (e) { setLive(false); throw e; } }
+  let j; try { const r = await fetch(`${AG}/cmd?wait=${wait}`, { method: "POST", body: JSON.stringify({ host: "bg", tab: "active", ttl: 15, ...c }) }); j = await r.json(); }
+  catch (e) { setLive(false); throw Object.assign(new Error("net"), { why: "net" }); }
+  if (j.timeout) { setLive(false); throw new NoAnswer("no answer"); }
+  setLive(true); return j.result || {}; }
 function setLive(v) { S.live = v; $("dot").className = "dot" + (v ? " on" : ""); }
 const cdp = (method, params) => cmd({ type: "cdp", method, params });
-// ---- the picture: the tab in front, about once a second, never fronting anything ----
+// ---- why there is no picture (Alex in another city must know at a glance) ----
+const WHY = {
+  net: ["No connection to the line", "The phone has no internet right now."],
+  nobg: ["The laptop is not connected", "The laptop is off or asleep, or Chrome is closed."],
+  old: ["The laptop runs an old build", "Supercomputer X 857 is needed for the live picture. It installs itself once auto-update is on."],
+  slow: ["The laptop did not answer in time", "Chrome may be busy or the laptop's internet is slow. Trying again…"],
+};
+function setWhy(key, extra) {
+  S.why = key; const w = $("why");
+  if (!key) { w.classList.add("off"); return; }
+  const [t, s] = WHY[key] || [key, extra || ""]; $("whyT").textContent = t; $("whyS").textContent = extra && WHY[key] ? `${s} ${extra}` : s; w.classList.remove("off");
+}
+// who is on the line: the laptop's background (host bg) and its build
+async function lineInfo() {
+  try { const j = await (await fetch(`${AG}/results`, { cache: "no-store" })).json(); const b = (j.live && j.live.bg) || [];
+    S.bgBuild = b.length ? Math.max(...b.map(Number).filter((n) => !isNaN(n))) : 0; } catch { S.bgBuild = null; }
+  return S.bgBuild;
+}
+// ---- the picture: the tab in front (whatever it is, YouTube full screen too), one round trip, ~0.5 s, never fronts ----
+function size(vw, vh) { if (vw && vh && (vw !== S.vw || vh !== S.vh)) { S.vw = vw; S.vh = vh; layout(); } }
 async function shot() {
-  try { const m = await cdp("Page.getLayoutMetrics", {}); const v = m.result && (m.result.cssVisualViewport || m.result.layoutViewport);
-    if (v) { S.vw = v.clientWidth; S.vh = v.clientHeight; $("screen").style.aspectRatio = `${S.vw}/${S.vh}`; }
-    const r = await cmd({ type: "look", quality: 40 }); if (r.jpeg) $("img").src = "data:image/jpeg;base64," + r.jpeg;
-    if (r.tabId !== S.tab) { S.tab = r.tabId; tabTitle(); }
-  } catch (e) { $("tab").textContent = "no answer from the laptop (Chrome open? extension build 856?)"; } }
+  const t0 = Date.now();
+  try {
+    let r;
+    if (S.bgBuild && S.bgBuild < 857) { // build 856: two calls (no "screen" there)
+      const m = await cdp("Page.getLayoutMetrics", {}); const v = m.result && (m.result.cssVisualViewport || m.result.layoutViewport); if (v) size(v.clientWidth, v.clientHeight);
+      r = await cmd({ type: "look", quality: S.q });
+    } else { r = await cmd({ type: "screen", quality: S.q }); size(r.vw, r.vh); }
+    S.ms = Date.now() - t0;
+    if (r.jpeg) { $("img").src = "data:image/jpeg;base64," + r.jpeg; S.lastPic = Date.now(); setWhy(null); }
+    else setWhy("Chrome answered, but the tab in front gives no picture", r.error || "");
+    if (r.tab) { $("tab").textContent = r.tab.title || r.tab.url; S.tab = r.tab.id; }
+    else if (r.tabId !== S.tab) { S.tab = r.tabId; tabTitle(); }
+    if (S.bgBuild && S.bgBuild < 857 && !r.jpeg) setWhy("old");
+  } catch (e) {
+    S.ms = Date.now() - t0;
+    if (e.why === "net") setWhy("net");
+    else { const b = await lineInfo(); setWhy(b === 0 ? "nobg" : b && b < 857 ? "old" : "slow"); }
+  }
+  // quality follows the speed: slow line -> smaller pictures, fast -> sharper
+  S.q = Math.max(15, Math.min(55, S.q + (S.ms > 600 ? -10 : S.ms < 350 ? 5 : 0)));
+  $("rate").textContent = S.lastPic ? `live · ${(S.ms / 1000).toFixed(2)} s` : "";
+  const age = S.lastPic ? (Date.now() - S.lastPic) / 1000 : 0; $("age").style.display = S.lastPic && age > 4 && !S.why ? "block" : "none"; $("age").textContent = `picture ${Math.round(age)} s old`;
+}
 async function tabTitle() { try { const t = (await cmd({ type: "tabs" })).tabs || []; const a = t.find((x) => x.id === S.tab) || t.find((x) => x.active); if (a) $("tab").textContent = a.title; } catch {} }
-(async function loop() { if (!document.hidden) await shot(); setTimeout(loop, 900); })();
+(async function loop() { await lineInfo(); for (;;) { if (document.hidden) { await sleep(1000); continue; } const t0 = Date.now(); await shot(); await sleep(Math.max(60, 500 - (Date.now() - t0))); } })();
+setInterval(lineInfo, 15000);
+// ---- trading first: the windows (schedule.py) and the P&L the feeder reads off his tabs ----
+let PNL = null;
+const money = (n) => (n == null ? "—" : (n < 0 ? "−" : "+") + "$" + Math.abs(n).toLocaleString("en-US", { maximumFractionDigits: 0 }));
+function drawTrade() {
+  const chips = [];
+  if (typeof windows === "function") for (const w of windows(SCHED.MARKETS, SCHED.NQ, Date.now()))
+    chips.push(w.on ? `<div class="chip"><small>${w.nq ? "9:45 CANDLE" : w.name}</small><span class="up">${hms(w.left)} left</span></div>`
+      : `<div class="chip"><small>${w.market} IN</small><span class="${w.in != null && w.in <= 900 ? "soon" : ""}">${w.in == null ? "—" : hms(w.in)}</span></div>`);
+  if (PNL && PNL.tv && PNL.tv.equity != null) { const p = PNL.tv.equity - 100000; chips.push(`<div class="chip"><small>P&amp;L</small><span class="${p >= 0 ? "up" : "dn"}">${money(p)}</span></div>`); }
+  $("trade").innerHTML = chips.join("");
+}
+async function loadPnl() { try { PNL = await (await fetch("/pnl", { cache: "no-store" })).json(); } catch {} drawTrade(); }
+setInterval(drawTrade, 1000); setInterval(loadPnl, 10000); loadPnl();
+// ---- geometry: picture <-> laptop page, also in full screen (turned sideways on a phone held upright) ----
+function layout() {
+  const s = $("screen");
+  if (S.full) { const W = innerWidth, H = innerHeight; S.rot = H > W && S.vw > S.vh;
+    Object.assign(s.style, S.rot ? { width: H + "px", height: W + "px", left: (W - H) / 2 + "px", top: (H - W) / 2 + "px", transform: "rotate(90deg)" } : { width: W + "px", height: H + "px", left: "0", top: "0", transform: "none" }); }
+  else { S.rot = false; Object.assign(s.style, { width: "", height: "", left: "", top: "", transform: "", aspectRatio: `${S.vw}/${S.vh}` }); }
+  drawCur();
+}
+function geom() { const s = $("screen"), r = s.getBoundingClientRect(), w = S.rot ? r.height : r.width, h = S.rot ? r.width : r.height, k = Math.min(w / S.vw, h / S.vh); return { r, k, ox: (w - S.vw * k) / 2, oy: (h - S.vh * k) / 2 }; }
+function toPage(cx, cy) { const g = geom(); const lx = S.rot ? cy - g.r.top : cx - g.r.left, ly = S.rot ? g.r.right - cx : cy - g.r.top;
+  return { x: Math.max(0, Math.min(S.vw - 1, (lx - g.ox) / g.k)), y: Math.max(0, Math.min(S.vh - 1, (ly - g.oy) / g.k)) }; }
+function drawCur() { const g = geom(); $("cur").style.left = g.ox + S.x * g.k + "px"; $("cur").style.top = g.oy + S.y * g.k + "px"; return g; }
+function setFull(on) { S.full = on; $("screen").classList.toggle("full", on); document.body.classList.toggle("isFull", on); $("fullBtn").style.display = on ? "none" : "";
+  if (on) { try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch {} } else { try { document.fullscreenElement && document.exitFullscreen(); } catch {} }
+  layout(); }
+$("fullBtn").addEventListener("click", (e) => { e.stopPropagation(); setFull(true); });
+$("exitFull").onclick = () => setFull(false);
+addEventListener("resize", layout); document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && S.full) setTimeout(layout, 50); });
 // ---- mouse ----
-function drawCur() { const r = $("screen").getBoundingClientRect(), k = Math.min(r.width / S.vw, r.height / S.vh), ox = (r.width - S.vw * k) / 2, oy = (r.height - S.vh * k) / 2;
-  $("cur").style.left = ox + S.x * k + "px"; $("cur").style.top = oy + S.y * k + "px"; return { k, ox, oy }; }
 function ripple() { const g = drawCur(), p = $("ripple"); p.style.left = g.ox + S.x * g.k + "px"; p.style.top = g.oy + S.y * g.k + "px"; p.classList.remove("go"); void p.offsetWidth; p.classList.add("go"); }
 const mouse = (type, extra = {}) => cdp("Input.dispatchMouseEvent", { type, x: Math.round(S.x), y: Math.round(S.y), ...extra });
 async function click(button = "left", count = 1) { ripple();
-  try { await mouse("mouseMoved"); for (let i = 1; i <= count; i++) { await mouse("mousePressed", { button, clickCount: i }); await mouse("mouseReleased", { button, clickCount: i }); } setTimeout(shot, 250); }
+  try { await mouse("mouseMoved"); for (let i = 1; i <= count; i++) { await mouse("mousePressed", { button, clickCount: i }); await mouse("mouseReleased", { button, clickCount: i }); } }
   catch { msg("click did not reach the laptop"); } }
 let moving = false; async function moveNow() { if (moving) return; moving = true; try { await mouse("mouseMoved"); } catch {} moving = false; }
-const scroll = (dy) => { mouse("mouseWheel", { deltaX: 0, deltaY: dy }).then(() => setTimeout(shot, 300)).catch(() => msg("scroll failed")); };
-// touch-screen mode: tap the picture where you want the click
-$("screen").addEventListener("click", (e) => { if (S.mode !== "touch") return; const r = $("screen").getBoundingClientRect(), g = drawCur();
-  S.x = Math.max(0, Math.min(S.vw - 1, (e.clientX - r.left - g.ox) / g.k)); S.y = Math.max(0, Math.min(S.vh - 1, (e.clientY - r.top - g.oy) / g.k)); click(); });
-// trackpad mode: drag moves the cursor, a tap clicks, two fingers scroll
+const scroll = (dy) => { mouse("mouseWheel", { deltaX: 0, deltaY: dy }).catch(() => msg("scroll failed")); };
+// touch-screen: tap the picture where you want the click (full screen too)
+$("screen").addEventListener("click", (e) => { if (S.mode !== "touch" && !S.full) return; if (e.target.closest("button")) return; const p = toPage(e.clientX, e.clientY); S.x = p.x; S.y = p.y; click(); });
+// trackpad: drag moves the cursor, a tap clicks, two fingers scroll
 let tp = null;
-$("pad").addEventListener("touchstart", (e) => { e.preventDefault(); const t = e.touches; tp = { n: t.length, x: t[0].clientX, y: t[0].clientY, sx: t[0].clientX, sy: t[0].clientY, t0: Date.now(), moved: 0 }; }, { passive: false });
+$("pad").addEventListener("touchstart", (e) => { e.preventDefault(); const t = e.touches; tp = { n: t.length, x: t[0].clientX, y: t[0].clientY, t0: Date.now(), moved: 0 }; }, { passive: false });
 $("pad").addEventListener("touchmove", (e) => { e.preventDefault(); if (!tp) return; const t = e.touches[0], dx = t.clientX - tp.x, dy = t.clientY - tp.y; tp.x = t.clientX; tp.y = t.clientY; tp.moved += Math.abs(dx) + Math.abs(dy);
   if (e.touches.length >= 2 || tp.n >= 2) { tp.n = 2; tp.acc = (tp.acc || 0) + dy; if (Math.abs(tp.acc) > 30) { scroll(-tp.acc * 4); tp.acc = 0; } return; }
   const sp = Math.hypot(dx, dy) > 12 ? 3.2 : 1.8; S.x = Math.max(0, Math.min(S.vw - 1, S.x + dx * sp)); S.y = Math.max(0, Math.min(S.vh - 1, S.y + dy * sp)); drawCur(); moveNow(); }, { passive: false });
 $("pad").addEventListener("touchend", (e) => { e.preventDefault(); if (tp && tp.n === 1 && tp.moved < 10 && Date.now() - tp.t0 < 300) click(); if (!e.touches.length) tp = null; }, { passive: false });
-// mouse on a laptop works too (for testing the page on a computer)
 let md = null; $("pad").addEventListener("mousedown", (e) => md = { x: e.clientX, y: e.clientY, m: 0 });
 addEventListener("mousemove", (e) => { if (!md) return; const dx = e.clientX - md.x, dy = e.clientY - md.y; md.x = e.clientX; md.y = e.clientY; md.m += Math.abs(dx) + Math.abs(dy); S.x = Math.max(0, Math.min(S.vw - 1, S.x + dx * 2)); S.y = Math.max(0, Math.min(S.vh - 1, S.y + dy * 2)); drawCur(); moveNow(); });
 addEventListener("mouseup", () => { if (md && md.m < 4) click(); md = null; });
@@ -90,17 +180,17 @@ $("mTouch").onclick = () => setMode("touch"); $("mPad").onclick = () => setMode(
 $("bClick").onclick = () => click(); $("bDouble").onclick = () => click("left", 2); $("bRight").onclick = () => click("right");
 $("bUp").onclick = () => scroll(-500); $("bDown").onclick = () => scroll(500);
 // ---- keys ----
-const key = async (k, code, vk, text) => { await cdp("Input.dispatchKeyEvent", { type: text ? "keyDown" : "rawKeyDown", key: k, code, windowsVirtualKeyCode: vk, ...(text ? { text } : {}) }); await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: k, code, windowsVirtualKeyCode: vk }); setTimeout(shot, 250); };
+const key = async (k, code, vk, text) => { await cdp("Input.dispatchKeyEvent", { type: text ? "keyDown" : "rawKeyDown", key: k, code, windowsVirtualKeyCode: vk, ...(text ? { text } : {}) }); await cdp("Input.dispatchKeyEvent", { type: "keyUp", key: k, code, windowsVirtualKeyCode: vk }); };
 $("bKb").onclick = () => { $("kb").classList.toggle("on"); if ($("kb").classList.contains("on")) $("kin").focus(); };
-$("kSend").onclick = async () => { const t = $("kin").value; if (!t) return; try { await cdp("Input.insertText", { text: t }); $("kin").value = ""; msg("typed"); setTimeout(shot, 250); } catch { msg("typing failed"); } };
+$("kSend").onclick = async () => { const t = $("kin").value; if (!t) return; try { await cdp("Input.insertText", { text: t }); $("kin").value = ""; msg("typed"); } catch { msg("typing failed"); } };
 $("kin").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("kSend").onclick().then(() => key("Enter", "Enter", 13, "\r")); } });
 $("kEnter").onclick = () => key("Enter", "Enter", 13, "\r"); $("kBack").onclick = () => key("Backspace", "Backspace", 8);
 $("bEsc").onclick = () => key("Escape", "Escape", 27);
-$("bBack").onclick = () => cmd({ type: "eval", js: "history.back();1" }).then(() => setTimeout(shot, 800)).catch(() => msg("back failed"));
+$("bBack").onclick = () => cmd({ type: "eval", js: "history.back();1" }).catch(() => msg("back failed"));
 // ---- tabs: switch what the laptop shows ----
 $("tabsBtn").onclick = async () => { const box = $("tabs"); if (box.classList.contains("on")) return box.classList.remove("on");
   try { const t = (await cmd({ type: "tabs" })).tabs || []; box.innerHTML = ""; for (const x of t) { const d = document.createElement("div"); d.textContent = x.title || x.url; if (x.active) d.className = "a";
-      d.onclick = async () => { box.classList.remove("on"); try { await cmd({ type: "front", tab: x.id, force: true }); S.tab = null; setTimeout(shot, 400); } catch { msg("switch failed"); } }; box.appendChild(d); }
+      d.onclick = async () => { box.classList.remove("on"); try { await cmd({ type: "front", tab: x.id, force: true }); S.tab = null; } catch { msg("switch failed"); } }; box.appendChild(d); }
     box.classList.add("on"); } catch { msg("no answer"); } };
-drawCur(); addEventListener("resize", drawCur);
+layout();
 </script></body></html>

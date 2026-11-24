@@ -2,29 +2,52 @@
 # One paper trade on Alex's TradingView paper account through the cursor line (the steps proven on 23 Nov 2026):
 # chart -> Trade ticket -> side -> Market -> % balance -> TP and SL switches -> TP, SL -> check every box -> place -> read the row.
 #   python3 papertrade.py <TV symbol e.g. CRYPTO:ETHUSD> <long|short> <pct of balance> <tp> <sl>
-import json, re, sys, time, urllib.parse, urllib.request
-open("/tmp/screen-hold", "w").close()  # the TV rotator holds on this tab while the trade is placed
-AG = "https://daytrader.gardenbuddystore.workers.dev/agent"; H = "www.tradingview.com"
-SYM, SIDE, PCT, TP, SL = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4]), float(sys.argv[5])
+#   python3 papertrade.py --close <TV symbol>     closes that paper position from its row, then reads the table back
+# Exit codes: 0 placed (row seen) / closed, 1 nothing placed (ticket not right), 2 placed but NOT SEEN in positions / not closed.
+# AGENT_LINE, X_TV_HOST and X_TMP point it at the simulation's local line, stand-in page and temp dir (x/test/sim.mjs).
+import json, os, re, sys, time, urllib.parse, urllib.request
+TMP = os.environ.get("X_TMP", "/tmp")
+open(os.path.join(TMP, "screen-hold"), "w").close()  # the TV rotator holds on this tab while the trade is placed
+AG = os.environ.get("AGENT_LINE", "https://daytrader.gardenbuddystore.workers.dev/agent"); H = os.environ.get("X_TV_HOST", "www.tradingview.com")
+CLOSE = sys.argv[1] == "--close"
+if not CLOSE: SYM, SIDE, PCT, TP, SL = sys.argv[1], sys.argv[2], sys.argv[3], float(sys.argv[4]), float(sys.argv[5])
+else: SYM = sys.argv[2]
 # optional 6th arg: the entry price the levels were computed from (another feed). TP/SL are shifted by (TradingView live - that
 # entry), so a 0.5% gap between Hyperliquid and TradingView's CRYPTO index can't put the target on the wrong side (24 Nov ETH).
 REF = float(sys.argv[6]) if len(sys.argv) > 6 else None
 def http(u, b=None): return json.load(urllib.request.urlopen(urllib.request.Request(u, data=b.encode() if b else None, headers={"content-type": "application/json", "user-agent": "paper"}), timeout=20))
 def line(cmd, wait=20):
-    if __import__('os').path.exists('/tmp/quiet') and cmd.get('type') in ('front', 'look'): return {'skipped': 'quiet'}  # QUIET mode (24 Nov)
-    if __import__('os').path.exists('/tmp/quiet') and cmd.get('type') == 'click': cmd = {**cmd, 'look': False}  # a failed click screenshots, and a screenshot fronts the tab (24 Nov)
+    if os.path.exists(os.path.join(TMP, 'quiet')) and cmd.get('type') in ('front', 'look'): return {'skipped': 'quiet'}  # QUIET mode (24 Nov)
+    if os.path.exists(os.path.join(TMP, 'quiet')) and cmd.get('type') == 'click': cmd = {**cmd, 'look': False}  # a failed click screenshots, and a screenshot fronts the tab (24 Nov)
     c = http(f"{AG}/cmd", json.dumps({"host": H, **cmd}))
     for _ in range(wait * 2):
         time.sleep(0.5)
         for r in http(f"{AG}/results").get("results", []):
             if r.get("id") == c["id"]: return r
-    return {"error": "no answer"}
+    return {"error": "no answer", "timeout": True}
 def vals(): return [e.get("value") for e in line({"type": "query", "selector": "input[inputmode=decimal]", "max": 8}).get("els", [])]
 def button(): return line({"type": "read", "selector": "[data-name=place-and-modify-button]"}).get("text", "")
 # ONE job on the TradingView tab at a time (23 Nov 2026, 06:52: the whale copier's BTC ticket was filled while another job had
 # switched the chart to Nasdaq, so BTC's stop and target sat on a NAS100 ticket). Every TV job takes /tmp/tv.lock first.
 import fcntl
-LOCK = open("/tmp/tv.lock", "w"); fcntl.flock(LOCK, fcntl.LOCK_EX)
+LOCK = open(os.path.join(TMP, "tv.lock"), "w")
+if os.environ.get("X_HAS_TV_LOCK") != "1": fcntl.flock(LOCK, fcntl.LOCK_EX)  # X already holds it for this whole job
+if CLOSE:
+    # the position row's own close control (a leaf reading "Close" or an aria-label "Close position"), then any confirm.
+    # Built 24 Nov from the words a person sees; first proven on the stand-in, not yet on his real TradingView (x/run.py --probe).
+    line({"type": "click", "text": "Positions"}); time.sleep(1)
+    js = ("JSON.stringify((()=>{for(const r of document.querySelectorAll('tr')){if(!r.offsetParent||!r.innerText.includes(%s))continue;"
+          "const b=[...r.querySelectorAll('button,[role=button],span,div')].find(b=>(b.children.length===0&&/^close$/i.test(b.innerText.trim()))||/^close position$/i.test(b.getAttribute('aria-label')||''));"
+          "if(b){const q=b.getBoundingClientRect();return [q.x+q.width/2,q.y+q.height/2]}}return null})())") % json.dumps(SYM)
+    pt = json.loads(line({"type": "eval", "js": js}).get("value") or "null")
+    if not pt: sys.exit(f"no close control on the {SYM} row, nothing closed")
+    print("close click:", json.dumps(line({"type": "click", "point": [int(pt[0]), int(pt[1])], "allowRow": True}))[:200]); time.sleep(1.5)
+    cj = ("JSON.stringify((()=>{const d=[...document.querySelectorAll('[role=dialog]')].filter(x=>x.offsetParent).pop();if(!d)return null;"
+          "const b=[...d.querySelectorAll('button')].find(b=>/^(close|close position|confirm|yes)$/i.test(b.innerText.trim()));if(!b)return null;const q=b.getBoundingClientRect();return [q.x+q.width/2,q.y+q.height/2]})())")
+    cb = json.loads(line({"type": "eval", "js": cj}).get("value") or "null")
+    if cb: line({"type": "click", "point": [int(cb[0]), int(cb[1])], "allowRow": True}); time.sleep(1.5)
+    left = [r for r in line({"type": "read", "selector": "tbody"}, 25).get("text", "").split("\n") if SYM in r]
+    print("closed" if not left else "NOT CLOSED", left[:1]); sys.exit(0 if not left else 2)
 line({"type": "go", "url": "/chart/GBourfmU/?symbol=" + urllib.parse.quote(SYM, safe="")}); time.sleep(14)
 line({"type": "clear"}); line({"type": "front"})  # TradingView comes to the front for every paper trade, so Alex sees it (build 853+)
 if not button(): line({"type": "click", "text": "Trade"}); time.sleep(3)
@@ -68,6 +91,7 @@ if not ok: sys.exit("ticket not right, nothing placed")
 pc = line({"type": "click", "selector": "[data-name=place-and-modify-button]"}); print("place click:", json.dumps(pc)[:300]); time.sleep(4)
 row = [r for r in line({"type": "read", "selector": "tbody"}, 25).get("text", "").split("\n") if SYM in r]
 print("placed" if row else "NOT SEEN in positions", (row[0][:160] if row else ""))
+if not row: sys.exit(2)
 # THE BOX (Alex 23 Nov: "I wanna see these boxes too"): TradingView's own long/short position tool drawn at the entry, with
 # the stop and the target, so the trade looks on the chart the way the pros' charts look. Ticks come from the price's decimals.
 if row:

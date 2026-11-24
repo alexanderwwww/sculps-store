@@ -1,19 +1,18 @@
 # Brokers for hlscalp. One interface, two implementations:
-#   LiveBroker  - Hyperliquid through the official hyperliquid-python-sdk (0.24.0, source read: exchange.py bulk_orders / update_leverage /
-#                 cancel / market_close, utils/signing.py order wire + float_to_wire, examples/basic_tpsl.py normalTpsl grouping,
-#                 examples/basic_agent.py agent wallet with account_address = the main account). Signs ONLY when the engine runs --live.
-#   PaperBroker - the same interface simulated on the price feed (fills need a trade THROUGH the price, like the backtest). Used by --dry
-#                 (the default) and by the tests, with knobs for every branch: reject, partial fill, missing TP/SL.
-import json, time, urllib.request
-import os, sys
+#   CursorBroker - Hyperliquid through the CURSOR: the Supercomputer extension drives Alex's own app.hyperliquid.xyz page
+#                  (tools/supercomputer/hltrade.py HLPage), and every result is read back from the public info API. There is NO
+#                  exchange API order path here: no agent wallet, no SDK, no signing (Alex, 24 Nov 2026: "No API here. We have
+#                  the cursor."). Used by Supercomputer X (tools/supercomputer/x/run.py).
+#   PaperBroker  - the same interface simulated on the price feed (fills need a trade THROUGH the price, like the backtest). Used by
+#                  engine.py (dry research) and by the tests, with knobs for every branch: reject, partial fill, missing TP/SL.
+import json, os, sys, time, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rules
-API = "https://api.hyperliquid.xyz"
-
+API = "https://api.hyperliquid.xyz"  # the public websocket/info base (read-only market data in feed.py)
 def info(body, timeout=15):
     for i in range(4):
         try:
-            r = urllib.request.Request(API + "/info", data=json.dumps(body).encode(), headers={"content-type": "application/json"})
+            r = urllib.request.Request(os.environ.get("X_HL_INFO", "https://api.hyperliquid.xyz/info"), data=json.dumps(body).encode(), headers={"content-type": "application/json"})
             return json.load(urllib.request.urlopen(r, timeout=timeout))
         except urllib.error.HTTPError as e:
             if e.code != 429 or i == 3: raise
@@ -49,59 +48,46 @@ class PublicAccount:
         f = info({"type": "userFillsByTime", "user": s.address, "startTime": int(t_ms)})
         return [x for x in f if x["coin"] == coin]
 
-def _statuses(resp):
-    if not isinstance(resp, dict) or resp.get("status") != "ok": return None, str(resp)
-    return resp["response"]["data"]["statuses"], None
-
-class LiveBroker(PublicAccount):
-    """Real orders. Built only by `engine.py --live`, from .keys.json (agent wallet). Never withdraws: the agent cannot."""
-    def __init__(s, keys):
-        super().__init__(keys["account_address"])
-        import eth_account
-        from hyperliquid.exchange import Exchange
-        from hyperliquid.utils import constants
-        s.ex = Exchange(eth_account.Account.from_key(keys["agent_private_key"]), constants.MAINNET_API_URL, account_address=keys["account_address"])
-        s.agent = keys["agent_address"]
-    def agent_approved(s):
-        return any(a.get("address", "").lower() == s.agent.lower() for a in info({"type": "extraAgents", "user": s.address}))
+class CursorBroker(PublicAccount):
+    """Orders through the page (the cursor), facts from the public info API. Reads are public; nothing is signed.
+    press=False fills the ticket and stops before Place Order (a dry run on the real line)."""
+    def __init__(s, address, page=None, press=True, out=print):
+        super().__init__(address)
+        here = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, here)
+        import hltrade; s.H = hltrade; s.pg = page or hltrade.HLPage(out=out); s.press = press; s.out = out; s.last_ticket = None
+    def agent_approved(s): return True  # no agent wallet exists any more: the cursor is Alex's own signed-in page
     def set_leverage(s, coin, lev):
-        r = s.ex.update_leverage(int(lev), coin, True)
-        return isinstance(r, dict) and r.get("status") == "ok", r
+        if not s.press: return True, "dry: leverage not changed"
+        try: s.pg.goto(coin); return True, s.pg.leverage(int(lev))
+        except Exception as e: return False, str(e)
     def bracket(s, coin, side, sz, px, tp, sl):
-        """Entry ALO + TP + SL in ONE action (grouping normalTpsl, examples/basic_tpsl.py). Stop and TP are market triggers whose limit
-        price is a 3% slippage bound; the children follow the parent's fill."""
-        b = side == "long"; d = s.meta(coin)["szDecimals"]
-        bound = lambda p, buy: rules.px_round(p * (1.03 if buy else 0.97), d)
-        orders = [
-            dict(coin=coin, is_buy=b, sz=sz, limit_px=px, order_type={"limit": {"tif": "Alo"}}, reduce_only=False),
-            dict(coin=coin, is_buy=not b, sz=sz, limit_px=bound(tp, not b), order_type={"trigger": {"isMarket": True, "triggerPx": tp, "tpsl": "tp"}}, reduce_only=True),
-            dict(coin=coin, is_buy=not b, sz=sz, limit_px=bound(sl, not b), order_type={"trigger": {"isMarket": True, "triggerPx": sl, "tpsl": "sl"}}, reduce_only=True),
-        ]
-        st_, err = _statuses(s.ex.bulk_orders(orders, grouping="normalTpsl"))
-        if st_ is None: return dict(ok=False, error=err)
-        first = st_[0]
-        if isinstance(first, dict) and "error" in first: return dict(ok=False, error=first["error"])
-        if isinstance(first, dict) and "resting" in first: return dict(ok=True, oid=first["resting"]["oid"], children=st_[1:])
-        if isinstance(first, dict) and "filled" in first: return dict(ok=True, oid=first["filled"]["oid"], children=st_[1:])
-        return dict(ok=False, error=f"unexpected status {first}")
-    def place_protection(s, coin, side, sz, tp, sl):
-        b = side == "long"; d = s.meta(coin)["szDecimals"]; out = []
-        for kind, p in (("tp", tp), ("sl", sl)):
-            lim = rules.px_round(p * (0.97 if b else 1.03), d)
-            st_, err = _statuses(s.ex.order(coin, not b, sz, lim, {"trigger": {"isMarket": True, "triggerPx": p, "tpsl": kind}}, reduce_only=True))
-            out.append(err or st_[0])
-        return all(isinstance(x, dict) and "error" not in x for x in out), out
-    def tp_alo(s, coin, side, sz, tp):
-        st_, err = _statuses(s.ex.order(coin, side != "long", sz, tp, {"limit": {"tif": "Alo"}}, reduce_only=True))
-        return st_ is not None and isinstance(st_[0], dict) and "resting" in st_[0], err or st_[0]
+        """Post-only LIMIT entry with TP and SL on the same ticket; then read back from the exchange that it rests or filled."""
+        try:
+            before, _ = s.position(coin)
+            s.last_ticket = s.pg.ticket(coin, side, sz, tp, sl, kind="limit", price=px)
+            if not s.press: return dict(ok=False, dry=True, error="dry: stopped before Place Order", ticket=s.last_ticket)
+            msg = s.pg.submit()
+            if msg: return dict(ok=False, error=msg)
+            rb = s.H.readback(s.address, coin, side, sz, px, before)
+            if rb["state"] == "none": return dict(ok=False, error="NOT CONFIRMED: no resting order and no position change on the exchange after Place Order")
+            if rb["state"] == "resting": return dict(ok=True, oid=rb["oid"])
+            return dict(ok=True, oid=None, filled_now=rb)
+        except Exception as e: return dict(ok=False, error=str(e))
+    def place_protection(s, coin, side, sz, tp, sl): return False, "no separate TP/SL path on the page: the caller flattens"
+    def tp_alo(s, coin, side, sz, tp): return False, "the TP is on the order"
     def cancel(s, coin, oid):
-        st_, err = _statuses(s.ex.cancel(coin, oid))
-        return st_ is not None and st_[0] == "success", err or st_[0]
+        try: s.pg.cancel_all(coin)
+        except Exception as e: return False, str(e)
+        left = [o for o in s.open_orders(coin) if o["oid"] == oid]
+        return not left, "gone from the book" if not left else "still on the book"
     def close(s, coin):
-        r = s.ex.market_close(coin)
-        return r
+        try: s.pg.close(coin)
+        except Exception as e: return dict(status="err", error=str(e))
+        p, _ = s.position(coin); return dict(status="ok" if abs(p) < 1e-12 else "err", position=p)
     def cleanup(s, coin):
-        for o in s.open_orders(coin): s.cancel(coin, o["oid"])
+        if s.open_orders(coin):
+            try: s.pg.cancel_all(coin)
+            except Exception: pass
 
 class PaperBroker:
     """Simulated exchange on the feed. knobs: reject=n (first n ALO posts rejected as would-cross), partial=f (an ALO fills only f of

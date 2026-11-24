@@ -6,7 +6,7 @@
 //   node test/sim-bridge.mjs            (builds everything itself; needs no network)
 import { chromium } from "playwright";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
-import { build } from "esbuild";
+import { workerBundle } from "./worker-bundle.mjs";
 import http from "node:http";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -19,7 +19,7 @@ const fails = []; const ok = (c, m) => { console.log(`${c ? "  ok " : "FAIL "} $
 const tmp = mkdtempSync(join(tmpdir(), "sim-bridge-"));
 
 // 1. the worker, bundled the way wrangler does (html as text), run in Miniflare with its two Durable Objects
-const wb = (await build({ entryPoints: [join(DT, "src/worker.mjs")], bundle: true, write: false, format: "esm", loader: { ".html": "text" }, logLevel: "error" })).outputFiles[0].text;
+const wb = await workerBundle({ build: process.env.CU_BUILD || "857" });
 const mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: wb, compatibilityDate: "2026-09-15", durableObjects: { STORE: { className: "Store", useSQLite: true }, LINE: { className: "Line", useSQLite: true } }, port: 0, host: "127.0.0.1" }));
 const LINE = new URL("agent", (await mf.ready).href).href.replace(/\/$/, "");
 const AG = LINE; // .../agent
@@ -34,7 +34,7 @@ await new Promise((z) => srv.once("listening", z)); const P = `http://127.0.0.1:
 
 // 3. the extension, built as the release is, but on the local line
 const ext = join(tmp, "ext");
-execFileSync("node", [join(HERE, "../build.mjs"), ext], { env: { ...process.env, CU_BUILD: "856", CU_LINE_BASE: AG }, stdio: "inherit" });
+execFileSync("node", [join(HERE, "../build.mjs"), ext], { env: { ...process.env, CU_BUILD: process.env.CU_BUILD || "857", CU_LINE_BASE: AG }, stdio: "inherit" });
 const ctx = await chromium.launchPersistentContext(join(tmp, "profile"), { channel: "chromium", args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`] });
 let [sw] = ctx.serviceWorkers(); if (!sw) sw = await ctx.waitForEvent("serviceworker", { timeout: 15000 });
 const tv = ctx.pages()[0] || (await ctx.newPage()); await tv.goto(`${P}/youtube`);

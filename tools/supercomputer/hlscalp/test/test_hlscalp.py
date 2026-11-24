@@ -114,9 +114,9 @@ class TestLoop(unittest.TestCase):
         r = Run(rows=FILL + UP, when="2026-11-28 16:00")
         self.assertEqual(r.ev(), ["skip"]); self.assertIn("0 schedule", r.rows[0]["reason"])
 
-    def test_night_session_half_size(self):
+    def test_day_session_half_size(self):  # council 24 Nov: night 22:00-01:00 full size, day 15:00-19:00 half
         day = Run(rows=FILL + UP); night = Run(rows=FILL + UP, when="2026-11-24 23:00")
-        self.assertAlmostEqual(night.first("placed")["sz"], day.first("placed")["sz"] / 2, places=4)
+        self.assertAlmostEqual(day.first("placed")["sz"], night.first("placed")["sz"] / 2, places=4)
 
     def test_whale_veto(self):
         r = Run(rows=FILL + UP, whales=lambda: -250e6)
@@ -260,37 +260,24 @@ class TestReadersKeysLive(unittest.TestCase):
     def test_kraken_and_funded_refuse_without_a_read(self):
         with self.assertRaises(readers.ReadError): readers.KrakenReader(account_file="/nonexistent.json").equity()
         with self.assertRaises(readers.ReadError): readers.FundedReader(account_file="/nonexistent.json").snapshot("MNQ")
-    def test_placeholder_key_refused(self):
-        with self.assertRaises(ValueError): K.load()
-    def test_live_refuses_without_params_or_key(self):
-        r = subprocess.run([sys.executable, os.path.join(PKG, "engine.py"), "--live", "--params", "/nonexistent.json"], capture_output=True, text=True, timeout=60)
-        self.assertIn("NOT LIVE", r.stderr + r.stdout)
-        p = os.path.join(tempfile.mkdtemp(), "p.json"); json.dump(dict(rules.DEFAULT), open(p, "w"))
-        r = subprocess.run([sys.executable, os.path.join(PKG, "engine.py"), "--live", "--params", p], capture_output=True, text=True, timeout=60)
-        self.assertIn("NOT LIVE: no agent key", r.stderr + r.stdout)
-
-    def test_sdk_wire_for_bracket(self):
-        """Builds the exact signed action the SDK would POST for an ALO entry + TP + SL (normalTpsl), with a throwaway key; the POST is caught."""
-        import eth_account
-        from hyperliquid.exchange import Exchange
-        meta = {"universe": [{"name": "BTC", "szDecimals": 5, "maxLeverage": 40}, {"name": "ETH", "szDecimals": 4, "maxLeverage": 25}]}
-        ex = Exchange(eth_account.Account.create(), "https://api.hyperliquid.xyz", meta=meta, spot_meta={"universe": [], "tokens": []},
-                      account_address=K.MAIN)
-        sent = []
-        ex._post_action = lambda action, sig, nonce: sent.append((action, sig)) or {"status": "ok", "response": {"type": "order", "data": {"statuses": [{"resting": {"oid": 42}}, "waitingForFill", "waitingForFill"]}}}
-        lb = B.LiveBroker.__new__(B.LiveBroker); lb.ex = ex; lb._meta = {u["name"]: u for u in meta["universe"]}; lb.address = K.MAIN
-        r = lb.bracket("BTC", "long", 0.0015, 87012.0, 87900.0, 86500.0)
-        self.assertEqual(r, dict(ok=True, oid=42, children=["waitingForFill", "waitingForFill"]))
-        a, sig = sent[0]
-        self.assertEqual(a["type"], "order"); self.assertEqual(a["grouping"], "normalTpsl")
-        e, tp, sl = a["orders"]
-        self.assertEqual(e["t"], {"limit": {"tif": "Alo"}}); self.assertTrue(e["b"]); self.assertFalse(e["r"]); self.assertEqual(e["p"], "87012"); self.assertEqual(e["s"], "0.0015")
-        self.assertEqual(tp["t"]["trigger"]["tpsl"], "tp"); self.assertTrue(tp["r"]); self.assertFalse(tp["b"]); self.assertEqual(tp["t"]["trigger"]["triggerPx"], "87900")
-        self.assertEqual(sl["t"]["trigger"]["tpsl"], "sl"); self.assertTrue(sl["t"]["trigger"]["isMarket"]); self.assertEqual(sl["t"]["trigger"]["triggerPx"], "86500")
-        self.assertIn("r", sig); self.assertIn("s", sig)
-        ex._post_action = lambda action, sig, nonce: sent.append((action, sig)) or {"status": "ok", "response": {"type": "order", "data": {"statuses": [{"error": "Post only order would have immediately matched"}]}}}
-        self.assertFalse(lb.bracket("BTC", "long", 0.0015, 87012.0, 87900.0, 86500.0)["ok"])
-        ex._post_action = lambda action, sig, nonce: sent.append((action, sig)) or {"status": "ok", "response": {"type": "default"}}
-        lb.set_leverage("BTC", 5); self.assertEqual(sent[-1][0], {"type": "updateLeverage", "asset": 0, "isCross": True, "leverage": 5})
+    def test_no_api_order_path(self):
+        """Alex, 24 Nov 2026: no exchange API for trading. Nothing in hlscalp may sign or import an order SDK."""
+        for f in os.listdir(PKG):
+            if f.endswith(".py"):
+                src = open(os.path.join(PKG, f)).read()
+                for bad in ("eth_account", "hyperliquid.exchange", "agent_private_key", "bulk_orders", "LiveBroker("):
+                    self.assertNotIn(bad, src, f"{f} still has {bad}")
+        self.assertFalse(os.path.exists(os.path.join(PKG, ".keys.json")))
+        self.assertTrue(hasattr(B, "CursorBroker"))
+    def test_live_refuses_and_points_to_x(self):
+        r = subprocess.run([sys.executable, os.path.join(PKG, "engine.py"), "--live"], capture_output=True, text=True, timeout=60)
+        self.assertIn("NOT LIVE", r.stderr + r.stdout); self.assertIn("x/run.py", r.stderr + r.stdout)
+    def test_one_settings_file(self):
+        self.assertFalse(os.path.exists(os.path.join(PKG, "settings.json")))
+        self.assertEqual(S["hyperliquid"]["risk_pct_per_stop"], 0.015); self.assertEqual(S["hyperliquid"]["max_leverage"], 3)
+        self.assertEqual(S["kraken"]["max_risk_per_trade_usd"], 25)
+    def test_kraken_25_dollar_cap(self):
+        p = calc.plan("kraken", "short", 3000, 3030, 2955, TestCalc.kr(None, 6000), S)
+        self.assertTrue(p["ok"], p); self.assertLessEqual(p["risk_usd"], 25 + 1e-9)
 
 if __name__ == "__main__": unittest.main()

@@ -1,8 +1,6 @@
-# hlscalp engine: Hyperliquid scalper on the websocket feed, orders through the API agent wallet. reborn's 7 checks are code below.
+# hlscalp engine: Hyperliquid scalper research loop on the websocket feed (dry/paper only; live orders are X's, through the cursor).
 #   python3 engine.py                 dry (default): live public feed, PaperBroker, signs NOTHING, sends no order anywhere
-#   python3 engine.py --live          real orders. Refuses to start unless: params.json exists (the backtest wrote it because the rule
-#                                     survived out-of-sample after fees), .keys.json holds an agent key, and Hyperliquid lists that
-#                                     agent as approved for the account.
+#   python3 engine.py --live          refuses: live orders are placed through the cursor by tools/supercomputer/x/run.py
 #   options: --delay 15 (seconds the WHY waits before placing; touch /tmp/hl-stop to cancel) --hours 8 --coins BTC,ETH,SOL
 # Every step goes to .claude/skills/trading-why/hlscalp-journal.jsonl.
 import argparse, datetime as dt, json, os, subprocess, sys, time
@@ -236,14 +234,7 @@ def main():
     a = ap.parse_args(); coins = a.coins.split(",")
     import broker as B, feed as F, keys as K
     if a.live:
-        if not os.path.exists(a.params): sys.exit("NOT LIVE: no params.json. The backtest found no rule that stays positive out-of-sample after fees (see backtest-report.txt).")
-        try: k = K.load()
-        except ValueError as e: sys.exit(f"NOT LIVE: {e}")
-        br = B.LiveBroker(k)
-        if not br.agent_approved(): sys.exit(f"NOT LIVE: Hyperliquid does not list agent {k['agent_address']} as approved for {k['account_address']}")
-        P = dict(rules.DEFAULT, **json.load(open(a.params))); rd = readers.HyperliquidReader(k["account_address"])
-        ok_setups = readers.settings()["hyperliquid"]["allowed_setups"]
-        if P.get("family", "bnr") not in ok_setups: sys.exit(f"NOT LIVE: the surviving rule is {P.get('rule', P.get('family'))}; settings.json hyperliquid.allowed_setups is {ok_setups} (reborn check 2). Alex adds it there if he wants it.")
+        sys.exit("NOT LIVE: hlscalp has no order path of its own any more. Real orders go through the cursor in Supercomputer X: python3 tools/supercomputer/x/run.py --live")
     else:
         P = dict(rules.DEFAULT, **json.load(open(a.params))) if os.path.exists(a.params) else dict(rules.DEFAULT)
         rd = readers.HyperliquidReader(K.MAIN); pub = B.PublicAccount(K.MAIN)

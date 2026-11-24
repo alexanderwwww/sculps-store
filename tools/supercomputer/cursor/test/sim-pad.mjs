@@ -3,7 +3,7 @@
 // typing, scroll, tab switch. Nothing real is touched.   node test/sim-pad.mjs
 import { chromium, devices } from "playwright";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
-import { build } from "esbuild";
+import { workerBundle } from "./worker-bundle.mjs";
 import http from "node:http";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -13,14 +13,14 @@ import { fileURLToPath } from "node:url";
 const HERE = dirname(fileURLToPath(import.meta.url)), DT = join(HERE, "../../../daytrader");
 const fails = []; const ok = (c, m) => { console.log(`${c ? "  ok " : "FAIL "} ${m}`); if (!c) fails.push(m); };
 const tmp = mkdtempSync(join(tmpdir(), "sim-pad-")); const sleep = (ms) => new Promise((z) => setTimeout(z, ms));
-const wb = (await build({ entryPoints: [join(DT, "src/worker.mjs")], bundle: true, write: false, format: "esm", loader: { ".html": "text" }, logLevel: "error" })).outputFiles[0].text;
+const wb = await workerBundle({ build: process.env.CU_BUILD || "857" });
 const mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: wb, compatibilityDate: "2026-09-15", durableObjects: { STORE: { className: "Store", useSQLite: true }, LINE: { className: "Line", useSQLite: true } }, kvNamespaces: ["KV"] }));
 const BASE = (await mf.ready).href.replace(/\/$/, ""), AG = BASE + "/agent";
 const srv = http.createServer((q, r) => { r.setHeader("content-type", "text/html");
   r.end(`<title>${q.url.slice(1)}</title><body style="margin:0;height:3000px"><button id=b style="position:absolute;left:300px;top:200px;width:160px;height:80px" onclick="this.dataset.n=(+this.dataset.n||0)+1;this.textContent='clicked '+this.dataset.n">BUY</button><input id=i style="position:absolute;left:300px;top:400px;width:200px;height:40px"></body>`); }).listen(0, "127.0.0.1");
 await new Promise((z) => srv.once("listening", z)); const P = `http://127.0.0.1:${srv.address().port}`;
 const ext = join(tmp, "ext");
-execFileSync("node", [join(HERE, "../build.mjs"), ext], { env: { ...process.env, CU_BUILD: "856", CU_LINE_BASE: AG }, stdio: "ignore" });
+execFileSync("node", [join(HERE, "../build.mjs"), ext], { env: { ...process.env, CU_BUILD: process.env.CU_BUILD || "857", CU_LINE_BASE: AG }, stdio: "ignore" });
 const ctx = await chromium.launchPersistentContext(join(tmp, "profile"), { channel: "chromium", viewport: { width: 1280, height: 720 }, args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`] });
 let [sw] = ctx.serviceWorkers(); if (!sw) sw = await ctx.waitForEvent("serviceworker", { timeout: 15000 });
 const other = ctx.pages()[0] || (await ctx.newPage()); await other.goto(`${P}/other`);
