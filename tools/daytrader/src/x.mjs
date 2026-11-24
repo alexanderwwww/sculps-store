@@ -15,7 +15,7 @@ import ZIP from "../x/ext.zip";
 import { xscalper } from "../../supercomputer/pine/xscalper.js";
 import { tfOf, sourceFor, aggregate } from "../../supercomputer/pine/tf.js";
 
-export const AGENT_V = 18;
+export const AGENT_V = 19;
 export const MATCHES = ["pro.kraken.com", "www.tradingview.com", "app.hyperliquid.xyz", "gmgn.ai"];
 // the GTA timer shows on these hosts; the chart signals on every page with a TradingView chart (the core also injects the
 // agent into any other page whose content script finds a TradingView charting-library frame)
@@ -25,7 +25,7 @@ function agentMain(X) {
   if (typeof window.__scxStop === "function") { try { window.__scxStop(); } catch (e) {} }
   window.__scxV = X.v; document.documentElement.dataset.scx = String(X.v);
   // whale-alert squares: off the sites' top-right buttons, to the bottom left (Alex 24 Nov: "on the left side so it doesn't bother")
-  const moveSig = () => { const h = document.getElementById("sc-signals"), w = h && h.shadowRoot && h.shadowRoot.querySelector(".wrap"); if (w && w.dataset.moved !== "1") { const T = { "www.tradingview.com": 290, "pro.kraken.com": 470, "app.hyperliquid.xyz": 470 }; w.style.top = (T[location.hostname] || 300) + "px"; w.style.right = "auto"; w.style.left = "64px"; w.style.bottom = "auto"; w.dataset.moved = "1"; } };
+  const moveSig = () => { const h = document.getElementById("sc-signals"), w = h && h.shadowRoot && h.shadowRoot.querySelector(".wrap"); if (w && w.dataset.moved !== "1") { const T = { "www.tradingview.com": 200, "pro.kraken.com": 380, "app.hyperliquid.xyz": 380 }; w.style.top = (T[location.hostname] || 300) + "px"; w.style.right = "auto"; w.style.left = "64px"; w.style.bottom = "auto"; w.dataset.moved = "1"; } };
   moveSig(); clearInterval(window.__scxSig); window.__scxSig = setInterval(moveSig, 3000);
   window.__scxStop = () => {
     try { clearInterval(window.__scTime); window.__scTime = null; const b = document.getElementById("sc-time"); if (b) b.remove(); } catch (e) {}

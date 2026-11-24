@@ -1,108 +1,91 @@
 //@version=5
-// X Scalper (Supercomputer X, 24 Nov 2026). Our own open indicator in the style Alex liked (profitprotrading's "Pro Scalper" is
-// invite-only and paid). Same public building blocks that script describes: a Kalman-filtered price, a Supertrend run on that
-// filtered price, a trend ribbon, BUY/SELL labels on each flip, and the trade drawn as a green target box and a red stop box.
-// It is a VIEW: nothing trades on it until edge-lab has tested it with fees.
-indicator("X Scalper", overlay = true, max_boxes_count = 200, max_labels_count = 200)
+// X Scalper v2 (Supercomputer X, 24 Nov 2026) for TradingView itself: same logic and look as the overlay on Kraken/Hyperliquid
+// (tools/supercomputer/pine/xscalper.js). Signals = Pro Scalper's, calibrated on its own chart (174/180 bars): a Kalman of hl2
+// (gains 0.9 / 0.005), ATR = SMA(TR, 7), bands at 2 ATR ratcheted like ta.supertrend, the close crossing -> BUY / SELL.
+// Look (Alex): only the tags and the boxes. Vibrant blue = buy, vibrant purple = sell. A trade runs from its tag to the next
+// opposite tag: the big box = entry to exit (what it made), the faint box = the 1.5 ATR stop, a dashed line entry -> exit.
+indicator("X Scalper", overlay = true, max_boxes_count = 500, max_lines_count = 500, max_labels_count = 500)
 
-// ---- inputs ----
-q      = input.float(0.05, "Kalman speed (higher = faster)", minval = 0.001, step = 0.01)
-atrLen = input.int(14, "ATR length", minval = 1)
-mult   = input.float(2.0, "Supertrend ATR multiple", minval = 0.1, step = 0.1)
-slAtr  = input.float(1.5, "Stop, in ATR", minval = 0.1, step = 0.1)
-rr     = input.float(2.0, "Target, in R", minval = 0.5, step = 0.5)
-boxLen = input.int(40, "Box length (bars)", minval = 5)
+g1     = input.float(0.9, "Kalman gain", step = 0.05)
+g2     = input.float(0.005, "Kalman velocity gain", step = 0.001)
+atrLen = input.int(7, "ATR length (SMA)", minval = 1)
+factor = input.float(2.0, "Band (ATR)", step = 0.1)
+slAtr  = input.float(1.5, "Stop box (ATR)", step = 0.1)
 
-// ---- Kalman filter on close (1-D, constant velocity off: simple random-walk model) ----
-var float k_est = na
-var float k_err = 1.0
-r_meas = ta.variance(close, 20)
-r = na(r_meas) or r_meas == 0 ? 1.0 : r_meas
-if na(k_est)
-    k_est := close
+BL = #1f6bff
+PU = #a020f0
+
+// Kalman of hl2
+var float kf = na
+var float velo = 0.0
+src = hl2
+if na(kf)
+    kf := src
 else
-    p = k_err + q * r
-    gain = p / (p + r)
-    k_est := k_est + gain * (close - k_est)
-    k_err := (1 - gain) * p
-kal = k_est
+    d = src - kf
+    velo := velo + d * g2
+    kf := kf + d * g1 + velo
 
-// ---- Supertrend on the Kalman line ----
-atr = ta.atr(atrLen)
-up0 = kal - mult * atr
-dn0 = kal + mult * atr
+atr = ta.sma(ta.tr(true), atrLen)
+
+// supertrend on the Kalman line, close crosses the band
 var float up = na
 var float dn = na
 var int dir = 1
-up := na(up) ? up0 : (kal[1] > up ? math.max(up0, up) : up0)
-dn := na(dn) ? dn0 : (kal[1] < dn ? math.min(dn0, dn) : dn0)
+up0 = kf - factor * atr
+dn0 = kf + factor * atr
+upPrev = up
+dnPrev = dn
+up := na(upPrev) ? up0 : (close[1] > upPrev ? math.max(up0, upPrev) : up0)
+dn := na(dnPrev) ? dn0 : (close[1] < dnPrev ? math.min(dn0, dnPrev) : dn0)
 prevDir = dir
-dir := kal > dn[1] ? 1 : kal < up[1] ? -1 : dir
-flipUp = dir == 1 and prevDir == -1
-flipDn = dir == -1 and prevDir == 1
+if not na(upPrev) and not na(dnPrev)
+    dir := dir == -1 ? (close > dn ? 1 : -1) : (close < up ? -1 : 1)
+flip = dir != prevDir and not na(atr)
 
-// ---- ribbon ----
-fast = ta.ema(kal, 8)
-slow = ta.ema(kal, 34)
-pf = plot(fast, "Fast", color = color.new(dir == 1 ? #2ee07a : #ff4d5e, 30), linewidth = 2)
-ps = plot(slow, "Slow", color = color.new(dir == 1 ? #2ee07a : #ff4d5e, 60), linewidth = 1)
-fill(pf, ps, color = color.new(dir == 1 ? #2ee07a : #ff4d5e, 80))
+// the open trade
+var int tBar = na
+var float tEntry = na
+var int tDir = 0
+var float tAtr = na
+var box bMove = na
+var box bStop = na
+var line lDash = na
 
-// ---- VWMA bands: dynamic overbought / oversold zones from the highest high and lowest low (as the Pro Scalper listing describes) ----
-bandLen = input.int(50, "Band length", minval = 5)
-bandMul = input.float(0.236, "Band width (share of the range)", minval = 0.01, step = 0.01)
-mid = ta.vwma(close, bandLen)
-rng = ta.highest(high, bandLen) - ta.lowest(low, bandLen)
-obTop = mid + rng * (0.5 + bandMul)
-obBot = mid + rng * 0.5
-osTop = mid - rng * 0.5
-osBot = mid - rng * (0.5 + bandMul)
-p1 = plot(obTop, "OB top", color = color.new(#ff4d5e, 70))
-p2 = plot(obBot, "OB bottom", color = color.new(#ff4d5e, 85))
-p3 = plot(osTop, "OS top", color = color.new(#2ee07a, 85))
-p4 = plot(osBot, "OS bottom", color = color.new(#2ee07a, 70))
-fill(p1, p2, color = color.new(#ff4d5e, 88))
-fill(p3, p4, color = color.new(#2ee07a, 88))
-inOB = high >= obBot
-inOS = low <= osTop
-// R = possible reversal: price leaves an extreme zone against the trend
-revDn = inOB[1] and not inOB and dir == 1
-revUp = inOS[1] and not inOS and dir == -1
-plotshape(revDn, "Reversal down", shape.labeldown, location.abovebar, color.new(#ff4d5e, 0), text = "R", textcolor = color.white, size = size.tiny)
-plotshape(revUp, "Reversal up", shape.labelup, location.belowbar, color.new(#2ee07a, 0), text = "R", textcolor = color.black, size = size.tiny)
-// TP marks (X): a long reaching the overbought zone, a short reaching the oversold zone
-plotshape(dir == 1 and inOB and not inOB[1], "TP long", shape.xcross, location.abovebar, #2ee07a, text = "TP", textcolor = #2ee07a, size = size.tiny)
-plotshape(dir == -1 and inOS and not inOS[1], "TP short", shape.xcross, location.belowbar, #ff4d5e, text = "TP", textcolor = #ff4d5e, size = size.tiny)
-// entry table: the last signal and its price
-var float lastE = na
-var string lastS = ""
-if flipUp
-    lastE := close
-    lastS := "BUY"
-if flipDn
-    lastE := close
-    lastS := "SELL"
-var table tb = table.new(position.top_right, 2, 1, bgcolor = color.new(#07080d, 10), border_width = 0)
-if barstate.islast and not na(lastE)
-    table.cell(tb, 0, 0, lastS, text_color = lastS == "BUY" ? #2ee07a : #ff4d5e, text_size = size.normal)
-    table.cell(tb, 1, 0, str.tostring(lastE, format.mintick), text_color = color.white, text_size = size.normal)
-alertcondition(revUp or revDn, "X Scalper reversal", "X Scalper R on {{ticker}} at {{close}}")
+drawTrade(int b1, int b2, float e, float x, int side, float a) =>
+    won = side == 1 ? x >= e : x <= e
+    own = side == 1 ? BL : PU
+    oth = side == 1 ? PU : BL
+    st = side == 1 ? e - slAtr * a : e + slAtr * a
+    bm = box.new(b1, math.max(e, x), b2, math.min(e, x), border_color = color.new(won ? own : oth, 40), bgcolor = color.new(won ? own : oth, 45))
+    bs = box.new(b1, math.max(e, st), b2, math.min(e, st), border_color = color.new(oth, 80), bgcolor = color.new(oth, 78))
+    ld = line.new(b1, e, b2, x, color = color.white, style = line.style_dashed, width = 1)
+    [bm, bs, ld]
 
-// ---- signals and trade boxes ----
-if flipUp
-    e = close
-    sl = e - slAtr * atr
-    tp = e + rr * (e - sl)
-    label.new(bar_index, low, "BUY", style = label.style_label_up, color = #2ee07a, textcolor = color.black, size = size.normal)
-    box.new(bar_index, tp, bar_index + boxLen, e, border_color = color.new(#2ee07a, 60), bgcolor = color.new(#2ee07a, 85))
-    box.new(bar_index, e, bar_index + boxLen, sl, border_color = color.new(#ff4d5e, 60), bgcolor = color.new(#ff4d5e, 85))
-if flipDn
-    e = close
-    sl = e + slAtr * atr
-    tp = e - rr * (sl - e)
-    label.new(bar_index, high, "SELL", style = label.style_label_down, color = #ff4d5e, textcolor = color.white, size = size.normal)
-    box.new(bar_index, e, bar_index + boxLen, tp, border_color = color.new(#2ee07a, 60), bgcolor = color.new(#2ee07a, 85))
-    box.new(bar_index, sl, bar_index + boxLen, e, border_color = color.new(#ff4d5e, 60), bgcolor = color.new(#ff4d5e, 85))
+if flip
+    if not na(tBar)
+        box.delete(bMove)
+        box.delete(bStop)
+        line.delete(lDash)
+        [_m, _s, _l] = drawTrade(tBar, bar_index, tEntry, close, tDir, tAtr)
+    tBar := bar_index
+    tEntry := close
+    tDir := dir
+    tAtr := atr
+    if dir == 1
+        label.new(bar_index, low - 0.6 * atr, "BUY", style = label.style_label_up, color = BL, textcolor = color.white, size = size.small)
+    else
+        label.new(bar_index, high + 0.6 * atr, "SELL", style = label.style_label_down, color = PU, textcolor = color.white, size = size.small)
 
-alertcondition(flipUp, "X Scalper BUY", "X Scalper BUY on {{ticker}} at {{close}}")
-alertcondition(flipDn, "X Scalper SELL", "X Scalper SELL on {{ticker}} at {{close}}")
+// the open trade, drawn to the current bar
+if barstate.islast and not na(tBar)
+    box.delete(bMove)
+    box.delete(bStop)
+    line.delete(lDash)
+    [bm, bs, ld] = drawTrade(tBar, bar_index, tEntry, close, tDir, tAtr)
+    bMove := bm
+    bStop := bs
+    lDash := ld
+
+alertcondition(flip and dir == 1, "X Scalper BUY", "X Scalper BUY on {{ticker}} at {{close}}")
+alertcondition(flip and dir == -1, "X Scalper SELL", "X Scalper SELL on {{ticker}} at {{close}}")

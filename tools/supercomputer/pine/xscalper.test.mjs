@@ -41,3 +41,66 @@ test("major never repaints: cutting the chart at any bar leaves every earlier si
     }
   }
 });
+
+test("retest: off by default; on, every signal gets a state that obeys its own rules, for all three levels", () => {
+  assert.ok(xscalper(fx).signals.every((s) => !("retest" in s)));
+  for (const bars of [fx, wave]) for (const retestLevel of ["atr", "open", "band"]) for (const major of [false, true]) {
+    const r = xscalper(bars, { retest: true, retestLevel, major });
+    assert.deepEqual(r.signals.map(({ retest, ...s }) => s), xscalper(bars, { major }).signals, "retest never moves or drops a signal");
+    r.signals.forEach((s, k) => {
+      const R = s.retest, d = s.side === "BUY" ? 1 : -1, nextI = r.signals[k + 1] ? r.signals[k + 1].i : Infinity;
+      assert.equal(R.deadlineI, s.i + 5); assert.ok(["pending", "confirmed", "failed", "none"].includes(R.state));
+      if (R.state === "confirmed") {
+        assert.ok(R.i > s.i && R.i <= R.deadlineI && R.i < nextI); assert.equal(R.price, bars[R.i].c);
+        assert.ok(d * (bars[R.i].c - bars[R.i].o) > 0, "the confirmation candle closes in the signal's direction");
+      }
+      if (R.state === "failed") assert.ok(R.i > s.i && R.i <= R.deadlineI);
+      if (R.state === "pending") assert.ok(R.deadlineI > bars.length - 1, "pending only while the window is still open");
+    });
+  }
+  // the wave produces confirmed retests and at least one other outcome
+  const r = xscalper(wave, { retest: true }), s = r.signals.find((x) => x.retest.state === "confirmed");
+  assert.ok(s, "the wave has confirmed retests");
+  const counts = {}; for (const x of r.signals) counts[x.retest.state] = (counts[x.retest.state] || 0) + 1;
+  assert.ok(Object.keys(counts).length >= 2, JSON.stringify(counts));
+});
+
+test("retest never repaints: a resolved state stays the same when more bars arrive", () => {
+  for (const bars of [fx, wave]) {
+    const full = xscalper(bars, { retest: true }).signals;
+    for (let k = 60; k <= bars.length; k += 23) {
+      for (const s of xscalper(bars.slice(0, k), { retest: true }).signals) {
+        const f = full.find((x) => x.i === s.i);
+        if (s.retest.state === "pending") assert.ok(s.retest.deadlineI > k - 1);
+        else assert.deepEqual(s.retest, f.retest, `signal ${s.i} cut at ${k}`);
+      }
+    }
+  }
+});
+
+// 5-minute candles: a slow wave with wiggles, 3 weeks
+const w5 = (() => { let p = 100; const b = []; for (let i = 0; i < 6000; i++) { const o = p; p = 100 + 8 * Math.sin(i / 90) + 1.4 * Math.sin(i / 4) + 0.5 * Math.sin(i * 1.3);
+  b.push({ t: Date.UTC(2026, 0, 5) + i * 300000, o, h: Math.max(o, p) + 0.2, l: Math.min(o, p) - 0.2, c: p, v: 100 }); } return b; })();
+test("vote: off by default; on, 5m+15m tags alternate, agree with rows[].vote, carry their strength, and never repaint", () => {
+  assert.deepEqual(xscalper(w5, { vote: false }), xscalper(w5));
+  const r = xscalper(w5, { vote: true });
+  assert.ok(r.signals.length >= 4);
+  for (let k = 1; k < r.signals.length; k++) assert.notEqual(r.signals[k].side, r.signals[k - 1].side);
+  for (const s of r.signals) {
+    assert.equal(r.rows[s.i].vote, s.side === "BUY" ? 1 : -1); assert.notEqual(r.rows[s.i - 1].vote, r.rows[s.i].vote);
+    assert.deepEqual(s.vote.tfs, [5, 15]); assert.match(s.vote.strength, /^[5-7]\/7 [5-7]\/7$/, "2/3 of 7 = at least 5 on each timeframe");
+  }
+  const maj = xscalper(w5, { vote: { rule: "majority" } }).signals;
+  assert.ok(maj.length >= r.signals.length && maj.every((s) => /^[4-7]\/7 [4-7]\/7$/.test(s.vote.strength)));
+  const v8 = xscalper(w5, { vote: { d4h: "voter" } }).signals; assert.ok(v8.every((s) => /\/8 .*\/8$/.test(s.vote.strength)));
+  for (let k = 400; k <= w5.length; k += 571) assert.deepEqual(xscalper(w5.slice(0, k), { vote: true }).signals, r.signals.filter((s) => s.i < k), `cut at ${k}`);
+  // an hourly chart votes on its own candles
+  const h1 = w5.filter((_, i) => i % 12 === 0).map((b) => ({ ...b }));
+  assert.ok(xscalper(h1, { vote: true }).signals.every((s) => s.vote.tfs.length === 1 && s.vote.tfs[0] === 60));
+});
+
+test("the function still works on its own (the worker injects xscalper.toString() into the chart page)", () => {
+  const alone = new Function(`return (${xscalper.toString()})`)();
+  for (const opt of [undefined, { major: true, retest: true }, { vote: true, retest: true }, { vote: { tfs: [5, 15, 60], d4h: "gate" } }])
+    assert.deepEqual(alone(w5, opt), xscalper(w5, opt));
+});

@@ -9,7 +9,7 @@
     const POS = { 'www.tradingview.com': 'left:64px;top:118px', 'pro.kraken.com': 'left:60px;top:300px', 'app.hyperliquid.xyz': 'left:80px;top:300px' }; // left side on every site (Alex 24 Nov)
     b.style.cssText += (POS[location.hostname] || 'left:80px;top:120px') + ';font-family:Pricedown,Impact,sans-serif;line-height:.95';
     const st = document.createElement('style');
-    st.textContent = '#sc-time,#sc-time *{font-family:Pricedown,Impact,sans-serif!important}@keyframes scPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}#sc-time .o{-webkit-text-stroke:2px #000;paint-order:stroke fill;text-shadow:3px 3px 0 #000}#sc-time .b{-webkit-text-stroke:3px #000;text-shadow:4px 4px 0 #000}';
+    st.textContent = '#sc-time,#sc-time *{font-family:Pricedown,Impact,sans-serif!important}@keyframes scPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}#sc-time .o{-webkit-text-stroke:1px #000;paint-order:stroke fill;text-shadow:2px 2px 0 #000}#sc-time .b{-webkit-text-stroke:1.5px #000;text-shadow:2px 2px 0 #000}';
     document.head.appendChild(st); }
   const M = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
   const athens = () => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Athens', weekday: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
@@ -23,11 +23,11 @@
       for (const x of S[k]) for (const o of [0, WEEK, -WEEK]) { const s = x.s + o, en = x.en + o;
         if (t >= s && t < en) cur = { ...x, left: en - t }; if (s > t && (!next || s - t < next.in)) next = { ...x, at: s, in: s - t }; }
       const nq = k === 'NASDAQ' && wd < 5 && day >= M(NQ[0]) * 60 && day < M(NQ[1]) * 60;
-      if (cur) html += `<div style="margin-bottom:10px"><div class="o b" style="font-size:72px;color:#5fd35f;animation:scPulse 1.4s infinite;transform-origin:left">${nq ? 'NASDAQ 9:45 CANDLE' : cur.name}</div>` +
-        `<div class="o" style="font-size:40px;color:#fff">${cur.f < 1 ? 'HALF SIZE · ' : ''}${hms(cur.left)} LEFT</div></div>`;
+      if (cur) html += `<div style="margin-bottom:4px"><div class="o b" style="font-size:34px;color:#5fd35f;animation:scPulse 1.4s infinite;transform-origin:left">${nq ? 'NASDAQ 9:45 CANDLE' : cur.name}</div>` +
+        `<div class="o" style="font-size:22px;color:#fff">${cur.f < 1 ? 'HALF SIZE · ' : ''}${hms(cur.left)} LEFT</div></div>`;
       else if (next) { const soon = next.in <= 900;
-        html += `<div style="margin-bottom:10px;opacity:${soon ? 1 : .92}"><div class="o" style="font-size:${soon ? 60 : 40}px;color:${soon ? '#ffd23f' : '#fff'}">${soon ? 'GET READY · ' : ''}${k} IN</div>` +
-          `<div class="o" style="font-size:${soon ? 48 : 34}px;color:${soon ? '#ffd23f' : '#c9c9c9'}">${hms(next.in)}</div></div>`; } }
+        html += `<div style="margin-bottom:4px;opacity:${soon ? 1 : .92}"><div class="o" style="font-size:${soon ? 30 : 22}px;color:${soon ? '#ffd23f' : '#fff'}">${soon ? 'GET READY · ' : ''}${k} IN</div>` +
+          `<div class="o" style="font-size:${soon ? 26 : 20}px;color:${soon ? '#ffd23f' : '#c9c9c9'}">${hms(next.in)}</div></div>`; } }
     b.innerHTML = html; };
   if (window.__scTime) clearInterval(window.__scTime); tick(); window.__scTime = setInterval(tick, 1000); return 'ok';
 })(__MK__, __NQ__)
