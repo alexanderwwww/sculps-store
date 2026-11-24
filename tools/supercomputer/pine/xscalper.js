@@ -11,11 +11,16 @@
 // Self-contained (no imports): the daytrader worker sends this function's source into the chart pages.
 // bars [{t,o,h,l,c,v?}] oldest first -> {rows:[{t,kal,atr,dir,ob:[4],os:[4]}], signals:[{i,t,side,entry}],
 //   marks:[{i,t,kind:"TP"|"REV",side:"up"|"down",price}], last:{side,entry}|null}
+// opt.major (default off, 24 Nov 2026): BUY/SELL only at the major turns. Same Kalman, but the bands sit at majorFactor (3.5)
+//   x ATR = SMA(TR, 14) instead of 2 x SMA(TR, 7). Tested on 2 years of BTC/ETH/SOL and gold, 15m-4h (scratchpad xmajor/):
+//   55% fewer signals, 97-98% of the swings >= 6 ATR still get one, but each one is on average ~4.7 ATR (~44% of the swing)
+//   after the true top/bottom, ~16 bars late. Still non-repainting: bar-close data only, a printed signal never moves.
+//   Then rows[].dir (bar colour, TP marks) follows the major trend and rows[].minorDir keeps the calibrated one.
 export function xscalper(bars, opt) {
-  const o = Object.assign({ factor: 2, stAtr: 7, g1: 0.9, g2: 0.005, atrLen: 14, cloudLen: 14, obMult: 2, osMult: 2 }, opt || {});
+  const o = Object.assign({ major: false, majorFactor: 3.5, factor: 2, stAtr: 7, g1: 0.9, g2: 0.005, atrLen: 14, cloudLen: 14, obMult: 2, osMult: 2 }, opt || {});
   const hasVol = bars.some((b) => b.v != null && +b.v > 0), vol = (b) => (hasVol ? +(b.v || 0) : 1);
   const rows = [], signals = [], marks = [];
-  let kf = null, velo = 0, atr = null, up = null, dn = null, dir = 1, prevKal = null, last = null, prevInOB = false, prevInOS = false;
+  let kf = null, velo = 0, atr = null, up = null, dn = null, dir = 1, mup = null, mdn = null, mdir = 1, prevKal = null, last = null, prevInOB = false, prevInOS = false;
   const hh = [], ll = [], trs = [], trc = [];
   for (let i = 0; i < bars.length; i++) {
     const b = bars[i], c = +b.c, h = +b.h, l = +b.l;
@@ -37,6 +42,14 @@ export function xscalper(bars, opt) {
     }
     const before = dir;
     if (upPrev !== null && dnPrev !== null && up !== null) dir = dir === -1 ? (c > dn ? 1 : -1) : (c < up ? -1 : 1); // ta.supertrend: this bar's bands
+    const mBefore = mdir;
+    if (o.major && atrC !== null) { // same ratchet, wider bands on the 14-bar ATR
+      const mupP = mup, mdnP = mdn, u0 = kal - o.majorFactor * atrC, d0 = kal + o.majorFactor * atrC;
+      mup = mupP !== null && pc !== null && pc > mupP ? Math.max(u0, mupP) : u0;
+      mdn = mdnP !== null && pc !== null && pc < mdnP ? Math.min(d0, mdnP) : d0;
+      if (mupP !== null && mdnP !== null) mdir = mdir === -1 ? (c > mdn ? 1 : -1) : (c < mup ? -1 : 1);
+    }
+    const sdir = o.major ? mdir : dir;
     // clouds: VWMA of the rolling highest high / lowest low, then ATR steps outwards
     let hiN = -Infinity, loN = Infinity; for (let j = Math.max(0, i - o.cloudLen + 1); j <= i; j++) { hiN = Math.max(hiN, +bars[j].h); loN = Math.min(loN, +bars[j].l); }
     hh.push({ x: hiN, v: vol(b) }); ll.push({ x: loN, v: vol(b) });
@@ -49,14 +62,15 @@ export function xscalper(bars, opt) {
     // TP (calibrated 5/5): a short's when the trend is down, the low reaches the outer oversold line and the bar bounces
     // (high >= previous high); a long's mirrored. Reversal: hl2 crosses back over the outer line.
     const inOB = ob !== null && h >= ob[3], inOS = os !== null && l <= os[3];
-    if (dir === -1 && inOS && i > 0 && h >= +bars[i - 1].h) marks.push({ i, t: b.t, kind: "TP", side: "down", price: l });
-    if (dir === 1 && inOB && i > 0 && l <= +bars[i - 1].l) marks.push({ i, t: b.t, kind: "TP", side: "up", price: h });
+    if (sdir === -1 && inOS && i > 0 && h >= +bars[i - 1].h) marks.push({ i, t: b.t, kind: "TP", side: "down", price: l });
+    if (sdir === 1 && inOB && i > 0 && l <= +bars[i - 1].l) marks.push({ i, t: b.t, kind: "TP", side: "up", price: h });
     const pRow = rows[rows.length - 1], ph = i > 0 ? (+bars[i - 1].h + +bars[i - 1].l) / 2 : null;
     if (os && pRow && pRow.os && ph !== null && ph <= pRow.os[3] && hl2 > os[3]) marks.push({ i, t: b.t, kind: "REV", side: "up", price: l });
     if (ob && pRow && pRow.ob && ph !== null && ph >= pRow.ob[3] && hl2 < ob[3]) marks.push({ i, t: b.t, kind: "REV", side: "down", price: h });
     prevInOB = inOB; prevInOS = inOS;
-    rows.push({ t: b.t, kal, atr, dir, ob, os });
-    if (atr !== null && before !== dir && i > o.stAtr + 1) { const side = dir === 1 ? "BUY" : "SELL"; signals.push({ i, t: b.t, side, entry: c }); last = { side, entry: c }; }
+    rows.push(o.major ? { t: b.t, kal, atr, dir: mdir, minorDir: dir, ob, os } : { t: b.t, kal, atr, dir, ob, os });
+    const flipped = o.major ? atrC !== null && mBefore !== mdir && i > o.atrLen + 1 : atr !== null && before !== dir && i > o.stAtr + 1;
+    if (flipped) { const side = sdir === 1 ? "BUY" : "SELL"; signals.push({ i, t: b.t, side, entry: c }); last = { side, entry: c }; }
     prevKal = kal;
   }
   return { rows, signals, marks, last };
