@@ -121,3 +121,9 @@ Also never touch a page that can hang (FundedNext country box) while Alex watche
 - Packing/tests must never join the real line: test builds use CU_LINE_BASE, release-launch maps the line host to nowhere
   (a 127.0.0.1 stand-in Kraken page answers as pro.kraken.com, and the newest build gets the commands).
 - Full simulation without touching anything real: `node tools/supercomputer/cursor/test/sim-bridge.mjs` (Miniflare + Chromium).
+
+## Supercomputer X: what it is (Alex, 24 Nov 2026)
+"He's basically a trader, first, mostly, and only. But we have to make it easy to do everything. Like Apple makes an app, it's a
+whole ecosystem, it has thought behind it." So: every screen, command and update serves trading first; everything else (tabs,
+pad, updates, repairs) just works with no step for Alex. One name, one look, one supervisor, one settings file, updates that land
+by themselves, nothing half-built shipped.
