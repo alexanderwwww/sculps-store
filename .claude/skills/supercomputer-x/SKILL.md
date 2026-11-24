@@ -54,3 +54,12 @@ background tabs, YouTube in front, quiet on; 41 checks).
 ## First install, 24 Nov 2026 ~05:00 Athens: what the real Chrome showed
 - 857 running ("Supercomputer X", bg host answers). Auto-update helper NOT registered yet (helper:false): Alex had not run Install auto-update.bat.
 - Old tabs kept the old agent until reloaded. `reload` with how:"replace" opened fresh Kraken/TradingView/Hyperliquid/office tabs, but the old TradingView tab was left open (closed by id afterwards) and the new TradingView tab ended up in front. To fix in the next page/core update: replace must close the old tab and must never activate the new one unless the old was the active tab AND quiet is off.
+
+## X Scalper = Pro Scalper rebuild (24 Nov 2026, calibrated)
+Logic (tools/supercomputer/pine/xscalper.js): Kalman of hl2 (gains 0.9/0.005), ATR = SMA(TR,7), bands kal ± 2·ATR ratcheted like
+ta.supertrend, close crosses the band -> BUY/SELL. Matches the official Pro Scalper chart (OANDA gold 1m, 6 Aug 2025; histdata is
+UTC-4 in August) on 174/180 bars, all flips on the same minute. TP: low reaches the outer oversold line with a bounce (short), mirror
+for long. Clouds: approximated (4 lines, 3 fills fading), formula not cracked. Look: red cloud above, green below, small solid
+BUY/SELL tags, TP crosses, target/stop boxes to the trade's exit with a dashed line; no stripes. On tradingview.com no drawings
+(30-drawing limit): Pine there. After fees it does NOT make money alone (2y: 5m/15m lose everywhere; 30m with the 4H trend filter
+roughly flat year 2 except gold). A view, not a trader.
