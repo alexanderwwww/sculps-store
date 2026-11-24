@@ -9,10 +9,14 @@ fail() { printf 'FAIL  %s\n' "$1" >&2; exit 1; }
 ok() { printf '  ok  %s\n' "$1"; }
 export CU_BUILD="${CU_BUILD:-1}"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
-( cd "$HERE" && node --test test/unit.test.mjs test/glide.test.mjs test/line.test.mjs >"$T/unit.log" 2>&1 ) || { cat "$T/unit.log"; fail "unit tests"; }
-ok "unit tests (guard refusals, parsers, contract): $(grep -E '^# pass' "$T/unit.log")"
+( cd "$HERE" && node --test test/unit.test.mjs test/glide.test.mjs test/line.test.mjs test/bridge.test.mjs >"$T/unit.log" 2>&1 ) || { cat "$T/unit.log"; fail "unit tests"; }
+ok "unit tests (guard refusals, parsers, contract, background bridge): $(grep -E '^# pass' "$T/unit.log")"
+( cd "$HERE/../../daytrader" && node --test test/line.test.mjs >"$T/line.log" 2>&1 ) || { cat "$T/line.log"; fail "agent line v7 tests"; }
+ok "agent line v7 (per-id answers, long-poll, host-less -> background): $(grep -E '^# pass' "$T/line.log")"
+( cd "$HERE" && node test/sim-bridge.mjs >"$T/sim.log" 2>&1 ) || { cat "$T/sim.log"; fail "bridge simulation"; }
+ok "simulation (local worker + Chromium + a really frozen tab): $(grep -c '^  ok' "$T/sim.log") checks"
 if [ "${REAL:-0}" = 1 ]; then ( cd "$HERE" && node test/real-probe.mjs "$HERE/proof" >"$T/real.log" 2>&1 ) || { cat "$T/real.log"; fail "real pro.kraken.com proof"; }; ok "real pro.kraken.com (signed out): $(grep -c '^  ok' "$T/real.log") checks"; fi
-node "$HERE/build.mjs" "$T/test-ext" --test >/dev/null || fail "test build"
+CU_LINE_BASE=http://127.0.0.1:9/agent node "$HERE/build.mjs" "$T/test-ext" --test >/dev/null || fail "test build"
 ( cd "$HERE" && node test/e2e.mjs "$T/test-ext" "$SHOTS" >"$T/e2e.log" 2>&1 ) || { cat "$T/e2e.log"; fail "end-to-end test"; }
 ok "end to end on the stand-in Prop page: $(grep -c '^  ok' "$T/e2e.log") checks, screenshots in $SHOTS"
 X="$T/supercomputer-autopilot"

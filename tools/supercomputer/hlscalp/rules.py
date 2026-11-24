@@ -6,6 +6,7 @@ import schedule  # tools/supercomputer/schedule.py: Alex's windows (16:30-18:30 
 MIN = 60_000
 DEFAULT = dict(
     tf=5,                 # signal candle in minutes (5m scalp; 15m tested beside it)
+    trend="1h4h",         # check 1: "1h4h" (reborn, scalps) or "4h1d" (edge-lab's proven 15m version)
     range_bars=48,        # the range = the last N closed 5m bars before the break
     min_range=0.004,      # range height at least 0.4% of price (smaller moves cannot pay the fees)
     max_range=0.03,       # and at most 3% (a 3%+ "range" is a trend, not a range)
@@ -19,24 +20,25 @@ DEFAULT = dict(
     max_hold_min=120,     # flat at market after 2 hours
 )
 
-def agg(m1, n, base=1):
+def agg(m1, n, base=1, strict=True):
     """base-minute bars -> n-minute bars aligned to the clock (open time multiple of n minutes). Incomplete groups are dropped."""
     out = []; cur = None; cnt = 0; span = n * MIN; need = n // base
     for b in m1:
         g = b[0] - b[0] % span
         if cur is None or g != cur[0]:
-            if cur is not None and cnt == need: out.append(tuple(cur))
+            if cur is not None and (cnt == need or not strict): out.append(tuple(cur))
             cur = [g, b[1], b[2], b[3], b[4], b[5]]; cnt = 1
         else:
             cur[2] = max(cur[2], b[2]); cur[3] = min(cur[3], b[3]); cur[4] = b[4]; cur[5] += b[5]; cnt += 1
-    if cur is not None and cnt == need: out.append(tuple(cur))
+    if cur is not None and (cnt == need or not strict): out.append(tuple(cur))
     return out
 
 class Trend:
-    """reborn check 1 for scalps: the 1h AND the 4h close are on the trade's side of their 20-bar average (closed bars only)."""
-    def __init__(s, h1, h4):
-        s.tf = []
-        for K, span in ((h1, 60 * MIN), (h4, 240 * MIN)):
+    """reborn check 1: two higher timeframes' last close on the trade's side of their 20-bar average (closed bars only).
+    Scalps: 1h AND 4h (reborn's wording). "4h1d" = the 4h AND daily version that edge-lab proved on 15m (mtf_trend.py)."""
+    def __init__(s, h1, h4, spans=(60, 240), names=("1h", "4h")):
+        s.tf = []; s.names = names
+        for K, span in ((h1, spans[0] * MIN), (h4, spans[1] * MIN)):
             closes = [b[4] for b in K]; ends = [b[0] + span for b in K]
             s.tf.append((ends, closes))
     def ok(s, t, side):
@@ -48,7 +50,7 @@ class Trend:
         return True
     def detail(s, t, side):
         r = []
-        for (ends, closes), name in zip(s.tf, ("1h", "4h")):
+        for (ends, closes), name in zip(s.tf, s.names):
             j = bisect.bisect_right(ends, t)
             if j < 20: r.append(f"{name} n/a"); continue
             w = closes[j - 20:j]; r.append(f"{name} {w[-1]:.6g} vs avg {sum(w) / 20:.6g}")
@@ -183,3 +185,8 @@ def size(equity, e, stop, sz_decimals, max_lev=5, size_factor=1.0):
     risk = 0.05 * equity * size_factor
     q = min(risk / abs(e - stop), 3 * equity * size_factor / e, max_lev * equity / e)
     return sz_floor(q, sz_decimals)
+
+def trend_for(base, base_min, kind):
+    """The Trend object a parameter set asks for, built from one base series (non-strict buckets: index sessions have gaps)."""
+    a, b = {"1h4h": (60, 240), "4h1d": (240, 1440)}[kind]
+    return Trend(agg(base, a, base_min, strict=False), agg(base, b, base_min, strict=False), (a, b), {"1h4h": ("1h", "4h"), "4h1d": ("4h", "1d")}[kind])

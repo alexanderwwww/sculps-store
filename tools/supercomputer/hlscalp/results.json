@@ -1,8 +1,9 @@
 {
  "hyperliquid/crypto/5m": {
-  "rule": "5m range 48 stop wide tgt 1.5R",
+  "rule": "5m r48 wide 1.5R 1h4h",
   "params": {
    "tf": 5,
+   "trend": "1h4h",
    "range_bars": 48,
    "min_range": 0.004,
    "max_range": 0.03,
@@ -110,17 +111,17 @@
    }
   },
   "by_window": {
-   "CRYPTO TIME": {
-    "n": 570,
-    "win": 0.442,
-    "avgR": -0.016,
-    "sumR": -9.0
-   },
    "CRYPTO NIGHT": {
     "n": 219,
     "win": 0.37,
     "avgR": -0.204,
     "sumR": -44.7
+   },
+   "CRYPTO TIME": {
+    "n": 570,
+    "win": 0.442,
+    "avgR": -0.016,
+    "sumR": -9.0
    }
   },
   "exits": {
@@ -130,9 +131,10 @@
   }
  },
  "hyperliquid/crypto/15m": {
-  "rule": "15m range 48 stop wide tgt 1.0R",
+  "rule": "15m r48 wide 1.0R 1h4h",
   "params": {
    "tf": 15,
+   "trend": "1h4h",
    "range_bars": 48,
    "min_range": 0.004,
    "max_range": 0.03,
@@ -240,17 +242,17 @@
    }
   },
   "by_window": {
-   "CRYPTO TIME": {
-    "n": 269,
-    "win": 0.472,
-    "avgR": -0.03,
-    "sumR": -8.2
-   },
    "CRYPTO NIGHT": {
     "n": 78,
     "win": 0.308,
     "avgR": -0.145,
     "sumR": -11.3
+   },
+   "CRYPTO TIME": {
+    "n": 269,
+    "win": 0.472,
+    "avgR": -0.03,
+    "sumR": -8.2
    }
   },
   "exits": {
@@ -271,9 +273,10 @@
   }
  },
  "kraken/crypto/5m": {
-  "rule": "5m range 48 stop wide tgt 1.5R",
+  "rule": "5m r48 wide 1.5R 1h4h",
   "params": {
    "tf": 5,
+   "trend": "1h4h",
    "range_bars": 48,
    "min_range": 0.004,
    "max_range": 0.03,
@@ -381,17 +384,17 @@
    }
   },
   "by_window": {
-   "CRYPTO TIME": {
-    "n": 570,
-    "win": 0.437,
-    "avgR": -0.028,
-    "sumR": -16.0
-   },
    "CRYPTO NIGHT": {
     "n": 219,
     "win": 0.361,
     "avgR": -0.216,
     "sumR": -47.3
+   },
+   "CRYPTO TIME": {
+    "n": 570,
+    "win": 0.437,
+    "avgR": -0.028,
+    "sumR": -16.0
    }
   },
   "exits": {
@@ -401,9 +404,10 @@
   }
  },
  "kraken/crypto/15m": {
-  "rule": "15m range 48 stop wide tgt 1.0R",
+  "rule": "15m r48 wide 1.0R 1h4h",
   "params": {
    "tf": 15,
+   "trend": "1h4h",
    "range_bars": 48,
    "min_range": 0.004,
    "max_range": 0.03,
@@ -511,17 +515,17 @@
    }
   },
   "by_window": {
-   "CRYPTO TIME": {
-    "n": 269,
-    "win": 0.468,
-    "avgR": -0.039,
-    "sumR": -10.5
-   },
    "CRYPTO NIGHT": {
     "n": 78,
     "win": 0.308,
     "avgR": -0.153,
     "sumR": -11.9
+   },
+   "CRYPTO TIME": {
+    "n": 269,
+    "win": 0.468,
+    "avgR": -0.039,
+    "sumR": -10.5
    }
   },
   "exits": {
@@ -531,9 +535,10 @@
   }
  },
  "kraken/metals/5m": {
-  "rule": "5m range 24 stop wide tgt 1.0R",
+  "rule": "5m r24 wide 1.0R 4h1d",
   "params": {
    "tf": 5,
+   "trend": "4h1d",
    "range_bars": 24,
    "min_range": 0.002,
    "max_range": 0.03,
@@ -547,101 +552,102 @@
    "max_hold_min": 120
   },
   "all": {
-   "n": 86,
-   "win": 0.372,
-   "avgR": -0.188,
-   "sumR": -16.1
+   "n": 57,
+   "win": 0.368,
+   "avgR": -0.168,
+   "sumR": -9.6
   },
   "IS": {
-   "n": 40,
-   "win": 0.275,
-   "avgR": -0.376,
-   "sumR": -15.1
+   "n": 22,
+   "win": 0.227,
+   "avgR": -0.359,
+   "sumR": -7.9
   },
   "OOS": {
-   "n": 46,
+   "n": 35,
    "win": 0.457,
-   "avgR": -0.024,
-   "sumR": -1.1
+   "avgR": -0.049,
+   "sumR": -1.7
   },
   "fills": {
-   "sig": 260,
-   "fill": 86,
-   "missed": 154,
-   "refused": 20
+   "sig": 141,
+   "fill": 57,
+   "missed": 73,
+   "refused": 11
   },
   "survives": false,
   "data": "Kraken Futures 1m charts, 2026-07-23 to 2026-11-24",
   "per_market": {
    "PF_XAUUSD": {
     "all": {
-     "n": 40,
-     "win": 0.425,
-     "avgR": -0.167,
-     "sumR": -6.7
+     "n": 23,
+     "win": 0.348,
+     "avgR": -0.26,
+     "sumR": -6.0
     },
     "halves": [
      {
-      "n": 10,
-      "win": 0.3,
-      "avgR": -0.585,
-      "sumR": -5.9
+      "n": 4,
+      "win": 0.0,
+      "avgR": -0.986,
+      "sumR": -3.9
      },
      {
-      "n": 30,
-      "win": 0.467,
-      "avgR": -0.028,
-      "sumR": -0.8
+      "n": 19,
+      "win": 0.421,
+      "avgR": -0.107,
+      "sumR": -2.0
      }
     ]
    },
    "PF_XAGUSD": {
     "all": {
-     "n": 46,
-     "win": 0.326,
-     "avgR": -0.205,
-     "sumR": -9.5
+     "n": 34,
+     "win": 0.382,
+     "avgR": -0.107,
+     "sumR": -3.6
     },
     "halves": [
      {
-      "n": 30,
-      "win": 0.267,
-      "avgR": -0.307,
-      "sumR": -9.2
+      "n": 18,
+      "win": 0.278,
+      "avgR": -0.219,
+      "sumR": -3.9
      },
      {
       "n": 16,
-      "win": 0.438,
-      "avgR": -0.016,
-      "sumR": -0.2
+      "win": 0.5,
+      "avgR": 0.02,
+      "sumR": 0.3
      }
     ]
    }
   },
   "by_window": {
-   "CRYPTO TIME": {
-    "n": 66,
-    "win": 0.424,
-    "avgR": -0.153,
-    "sumR": -10.1
-   },
    "CRYPTO NIGHT": {
-    "n": 20,
-    "win": 0.2,
-    "avgR": -0.301,
-    "sumR": -6.0
+    "n": 13,
+    "win": 0.308,
+    "avgR": -0.057,
+    "sumR": -0.7
+   },
+   "CRYPTO TIME": {
+    "n": 44,
+    "win": 0.386,
+    "avgR": -0.201,
+    "sumR": -8.9
    }
   },
   "exits": {
-   "target": 21,
-   "stop": 22,
-   "time": 43
+   "target": 16,
+   "stop": 16,
+   "time": 25
   }
  },
  "kraken/metals/15m": {
-  "rule": "15m range 48 stop tight tgt 1.0R",
+  "rule": "15m r48 tight 1.0R 1h4h",
   "params": {
    "tf": 15,
+   "trend": "1h4h",
    "range_bars": 48,
    "min_range": 0.002,
    "max_range": 0.03,
@@ -727,17 +733,17 @@
    }
   },
   "by_window": {
-   "CRYPTO TIME": {
-    "n": 33,
-    "win": 0.424,
-    "avgR": -0.416,
-    "sumR": -13.7
-   },
    "CRYPTO NIGHT": {
     "n": 4,
     "win": 0.25,
     "avgR": -0.735,
     "sumR": -2.9
+   },
+   "CRYPTO TIME": {
+    "n": 33,
+    "win": 0.424,
+    "avgR": -0.416,
+    "sumR": -13.7
    }
   },
   "exits": {
@@ -747,9 +753,10 @@
   }
  },
  "fundednext/nasdaq/5m": {
-  "rule": "5m range 24 stop tight tgt 2.0R",
+  "rule": "5m r24 tight 1.0R 1h4h",
   "params": {
    "tf": 5,
+   "trend": "1h4h",
    "range_bars": 24,
    "min_range": 0.002,
    "max_range": 0.03,
@@ -757,79 +764,80 @@
    "retest_tol": 0.0015,
    "stop_mode": "tight",
    "min_stop": 0.0005,
-   "tgt_r": 2.0,
+   "tgt_r": 1.0,
    "alo_secs": 120,
    "alo_away": 0.001,
    "max_hold_min": 120
   },
   "all": {
-   "n": 20,
-   "win": 0.45,
-   "avgR": 0.287,
-   "sumR": 5.7
+   "n": 29,
+   "win": 0.621,
+   "avgR": 0.218,
+   "sumR": 6.3
   },
   "IS": {
-   "n": 14,
-   "win": 0.357,
-   "avgR": -0.011,
-   "sumR": -0.2
+   "n": 23,
+   "win": 0.565,
+   "avgR": 0.105,
+   "sumR": 2.4
   },
   "OOS": {
    "n": 6,
-   "win": 0.667,
-   "avgR": 0.982,
-   "sumR": 5.9
+   "win": 0.833,
+   "avgR": 0.65,
+   "sumR": 3.9
   },
   "fills": {
-   "sig": 38,
-   "fill": 20,
+   "sig": 49,
+   "fill": 29,
    "missed": 0,
-   "refused": 18
+   "refused": 20
   },
   "survives": false,
   "data": "Yahoo NQ=F 5m (fills/exits on 5m bars), 2026-09-15 to 2026-11-24",
   "per_market": {
    "MNQ": {
     "all": {
-     "n": 20,
-     "win": 0.45,
-     "avgR": 0.287,
-     "sumR": 5.7
+     "n": 29,
+     "win": 0.621,
+     "avgR": 0.218,
+     "sumR": 6.3
     },
     "halves": [
      {
-      "n": 14,
-      "win": 0.357,
-      "avgR": -0.011,
-      "sumR": -0.2
+      "n": 23,
+      "win": 0.565,
+      "avgR": 0.105,
+      "sumR": 2.4
      },
      {
       "n": 6,
-      "win": 0.667,
-      "avgR": 0.982,
-      "sumR": 5.9
+      "win": 0.833,
+      "avgR": 0.65,
+      "sumR": 3.9
      }
     ]
    }
   },
   "by_window": {
    "NASDAQ TIME": {
-    "n": 20,
-    "win": 0.45,
-    "avgR": 0.287,
-    "sumR": 5.7
+    "n": 29,
+    "win": 0.621,
+    "avgR": 0.218,
+    "sumR": 6.3
    }
   },
   "exits": {
-   "target": 8,
-   "stop": 10,
-   "time": 2
+   "target": 18,
+   "stop": 11,
+   "time": 0
   }
  },
  "fundednext/nasdaq/15m": {
-  "rule": "15m range 48 stop tight tgt 2.0R",
+  "rule": "15m r48 tight 2.0R 1h4h",
   "params": {
    "tf": 15,
+   "trend": "1h4h",
    "range_bars": 48,
    "min_range": 0.002,
    "max_range": 0.03,
@@ -843,16 +851,16 @@
    "max_hold_min": 120
   },
   "all": {
-   "n": 7,
-   "win": 0.429,
-   "avgR": 0.327,
-   "sumR": 2.3
+   "n": 8,
+   "win": 0.375,
+   "avgR": 0.158,
+   "sumR": 1.3
   },
   "IS": {
-   "n": 7,
-   "win": 0.429,
-   "avgR": 0.327,
-   "sumR": 2.3
+   "n": 8,
+   "win": 0.375,
+   "avgR": 0.158,
+   "sumR": 1.3
   },
   "OOS": {
    "n": 0,
@@ -860,27 +868,27 @@
    "avgR": null
   },
   "fills": {
-   "sig": 18,
-   "fill": 7,
+   "sig": 20,
+   "fill": 8,
    "missed": 0,
-   "refused": 11
+   "refused": 12
   },
   "survives": false,
   "data": "Yahoo NQ=F 5m (fills/exits on 5m bars), 2026-09-15 to 2026-11-24",
   "per_market": {
    "MNQ": {
     "all": {
-     "n": 7,
-     "win": 0.429,
-     "avgR": 0.327,
-     "sumR": 2.3
+     "n": 8,
+     "win": 0.375,
+     "avgR": 0.158,
+     "sumR": 1.3
     },
     "halves": [
      {
-      "n": 7,
-      "win": 0.429,
-      "avgR": 0.327,
-      "sumR": 2.3
+      "n": 8,
+      "win": 0.375,
+      "avgR": 0.158,
+      "sumR": 1.3
      },
      {
       "n": 0,
@@ -892,19 +900,19 @@
   },
   "by_window": {
    "NASDAQ TIME": {
-    "n": 7,
-    "win": 0.429,
-    "avgR": 0.327,
-    "sumR": 2.3
+    "n": 8,
+    "win": 0.375,
+    "avgR": 0.158,
+    "sumR": 1.3
    }
   },
   "exits": {
    "target": 2,
-   "stop": 2,
+   "stop": 3,
    "time": 3
   }
  },
- "tested": "2026-11-24 01:27 UTC",
+ "tested": "2026-11-24 01:29 UTC",
  "costs": {
   "hyperliquid": {
    "kind": "pct",

@@ -185,7 +185,7 @@ ok(!(await K.evaluate(() => !!document.querySelector("#sc-autopilot-root"))), "n
 
 const rej = await off.evaluate(() => window.__office.link.rejected);
 ok(rej === 0, `every message the office received passed the contract's validate() (rejected ${rej})`);
-const ours = errors.filter((e) => !/favicon|404/.test(e));
+const ours = errors.filter((e) => !/favicon|404|ERR_UNSAFE_PORT/.test(e)); // ERR_UNSAFE_PORT: the test build's line points at the dead 127.0.0.1:9 on purpose
 ok(ours.length === 0, `no page errors${ours.length ? ": " + ours.join(" | ") : ""}`);
 await ctx.close(); srv.close();
 console.log(fails.length ? `${fails.length} FAILED` : "end to end: all checks passed"); process.exit(fails.length ? 1 : 0);

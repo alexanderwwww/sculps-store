@@ -95,7 +95,7 @@ def hl_1m(coin):  # Hyperliquid's own 1m candles (it serves the last 5000 only, 
 class Prep:  # per market: base bars + aggregated signal bars + trend, computed once and shared by every variant
     def __init__(s, base, base_min):
         s.base = rules.Bars(base); s.bm = base_min; s.k = {}
-        s.trend = rules.Trend(rules.agg(base, 60, base_min), rules.agg(base, 240, base_min))
+        s.trends = {k: rules.trend_for(base, base_min, k) for k in ("1h4h", "4h1d")}
     def bars(s, tf):
         if tf not in s.k: s.k[tf] = rules.Bars(rules.agg(s.base, tf, s.bm))
         return s.k[tf]
@@ -109,7 +109,7 @@ def simulate(venue, markets, P, market_window, eq):
     for s in sigs:
         if s["t"] < busy: continue
         w = rules.window(s["t"], market_window)
-        if not w["on"] or not s["pr"].trend.ok(s["t"], s["side"]): continue
+        if not w["on"] or not s["pr"].trends[P["trend"]].ok(s["t"], s["side"]): continue
         F["sig"] += 1
         pl = calc.plan(venue, s["side"], s["e"], s["stop"], s["tgt"], equity=eq, size_factor=w["size"],
                        sz_decimals=calc.KRAKEN_PREC.get(s["mkt"]) if venue == "kraken" else 5)
@@ -139,10 +139,11 @@ def grid(over):
     for tf, rbs in ((5, (24, 48)), (15, (48,))):
         for rb in rbs:
             for sm in ("wide", "tight"):
-                for tr in (1.0, 1.5, 2.0): G.append(dict(rules.DEFAULT, **over, tf=tf, range_bars=rb, stop_mode=sm, tgt_r=tr))
+                for tr in (1.0, 1.5, 2.0):
+                    for tk in ("1h4h", "4h1d"): G.append(dict(rules.DEFAULT, **over, tf=tf, range_bars=rb, stop_mode=sm, tgt_r=tr, trend=tk))
     return G
 
-def tag(P): return f"{P['tf']}m range {P['range_bars']} stop {P['stop_mode']} tgt {P['tgt_r']}R"
+def tag(P): return f"{P['tf']}m r{P['range_bars']} {P['stop_mode']} {P['tgt_r']}R {P['trend']}"
 
 def main():
     out = []; res = {}; table = []
