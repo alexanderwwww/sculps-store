@@ -394,3 +394,4 @@
 {"t": 1795526941.619, "athens": "2026-11-24 15:29:01", "job": "whales", "event": "alert", "wallet": "0xb695651daa495f59dd2725c6fe98322d8b51a92d", "src": "proven", "name": null, "coin": "NEAR", "change_usd": 484717, "now_usd": -1322909.09}
 {"t": 1795526942.356, "athens": "2026-11-24 15:29:02", "job": "whales", "event": "alert", "wallet": "0x023a3d058020fb76cca98f01b3c48c8938a22355", "src": "tier S", "name": null, "coin": "SOL", "change_usd": 273241, "now_usd": 529230.14}
 {"t": 1795526942.825, "athens": "2026-11-24 15:29:02", "job": "whales", "event": "alert", "wallet": "0x1f250df59a777d61cb8bd043c12970f3afe4f925", "src": "insider", "name": "Ninja", "coin": "BTC", "change_usd": -30211500, "now_usd": 0}
+{"t": 1795527250.309, "athens": "2026-11-24 15:34:10", "job": "whales", "event": "alert", "wallet": "0xc926ddba8b7617dbc65712f20cf8e1b58b8598d3", "src": "proven", "name": null, "coin": "ZEC", "change_usd": -257383, "now_usd": -297319.66}
