@@ -8,13 +8,14 @@
 // A new page-agent version: change the code below and bump AGENT_V. The GTA timer is tools/supercomputer/banner.js (the
 // same file pnlfeed.py injects), windows from tools/supercomputer/schedule.json (baked from schedule.py by build.mjs).
 import BANNER from "../../supercomputer/banner.js";
+import PRICEDOWN from "./pricedown.mjs";
 import SCHED from "../../supercomputer/schedule.json";
 import EXT from "../x/ext.json";
 import ZIP from "../x/ext.zip";
 import { xscalper } from "../../supercomputer/pine/xscalper.js";
 import { tfOf, sourceFor, aggregate } from "../../supercomputer/pine/tf.js";
 
-export const AGENT_V = 1;
+export const AGENT_V = 7;
 export const MATCHES = ["pro.kraken.com", "www.tradingview.com", "app.hyperliquid.xyz", "gmgn.ai"];
 // the GTA timer shows on these hosts; the chart signals on every page with a TradingView chart (the core also injects the
 // agent into any other page whose content script finds a TradingView charting-library frame)
@@ -23,6 +24,9 @@ export const MATCHES = ["pro.kraken.com", "www.tradingview.com", "app.hyperliqui
 function agentMain(X) {
   if (typeof window.__scxStop === "function") { try { window.__scxStop(); } catch (e) {} }
   window.__scxV = X.v; document.documentElement.dataset.scx = String(X.v);
+  // whale-alert squares: off the sites' top-right buttons, to the bottom left (Alex 24 Nov: "on the left side so it doesn't bother")
+  const moveSig = () => { const h = document.getElementById("sc-signals"), w = h && h.shadowRoot && h.shadowRoot.querySelector(".wrap"); if (w && w.dataset.moved !== "1") { const T = { "www.tradingview.com": 290, "pro.kraken.com": 470, "app.hyperliquid.xyz": 470 }; w.style.top = (T[location.hostname] || 300) + "px"; w.style.right = "auto"; w.style.left = "64px"; w.style.bottom = "auto"; w.dataset.moved = "1"; } };
+  moveSig(); clearInterval(window.__scxSig); window.__scxSig = setInterval(moveSig, 3000);
   window.__scxStop = () => {
     try { clearInterval(window.__scTime); window.__scTime = null; const b = document.getElementById("sc-time"); if (b) b.remove(); } catch (e) {}
     try { if (typeof window.__scxChartStop === "function") window.__scxChartStop(); } catch (e) {}
@@ -43,6 +47,9 @@ function chartMain(X, xscalper, TF) {
   if (typeof window.__scxChartStop === "function") { try { window.__scxChartStop(); } catch (e) {} }
   const cfg = window.__scxCfg || {};
   if (cfg.chart === false) return "chart off";
+  // TradingView's free plan allows 30 drawings in total; the overlay hit it and covered the chart with an upgrade pop-up
+  // (24 Nov). On tradingview.com X Scalper goes in as a real Pine indicator instead (x/pine_install.py), not as drawings.
+  if (location.hostname.endsWith("tradingview.com")) return "tradingview: pine indicator";
   const G = "#2ee07a", R = "#ff4d5e";
   // intervals each public source really has (read 24 Nov: Hyperliquid candleSnapshot answered all of these, 45m and 3h
   // were refused; GeckoTerminal ohlcv has minute 1/5/15, hour 1/4/12, day 1). Others are built from a finer one (TF.aggregate).
@@ -89,7 +96,15 @@ function chartMain(X, xscalper, TF) {
     const src = TF.sourceFor(tf, HL); if (!src) throw new Error(`no public candles for ${res()}`);
     const now = Date.now(), base = HL.find((h) => h.iv === src.iv), span = Math.min(5000, 500 * (src.per || 31)) * base.n * IVMS[base.unit];
     const j = await (await fetch("https://api.hyperliquid.xyz/info", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type: "candleSnapshot", req: { coin, interval: src.iv, startTime: now - span, endTime: now } }) })).json();
-    if (!Array.isArray(j)) throw new Error(`no public candles for ${coin}`);
+    if (!Array.isArray(j) || !j.length) { // not a Hyperliquid coin: indexes, gold, stocks through our line's Yahoo reader (Nasdaq etc.)
+      const Y = { NAS100: "NQ=F", NAS100USD: "NQ=F", US100: "NQ=F", NQ: "NQ=F", NQ1: "NQ=F", MNQ1: "NQ=F", NDX: "^NDX", SPX500: "ES=F", SPX500USD: "ES=F", US500: "ES=F", ES1: "ES=F", SPX: "^GSPC", XAUUSD: "GC=F", GOLD: "GC=F", XAU: "GC=F", XAGUSD: "SI=F", SILVER: "SI=F", XAG: "SI=F", US30: "YM=F", DJI: "^DJI", USOIL: "CL=F", WTI: "CL=F" };
+      const raw0 = sym().split(":").pop().toUpperCase(), yt = Y[raw0] || Y[coin] || raw0;
+      const YI = [["1m", "m", 1], ["5m", "m", 5], ["15m", "m", 15], ["30m", "m", 30], ["60m", "h", 1], ["1d", "d", 1], ["1wk", "w", 1], ["1mo", "M", 1]].map(([iv, unit, n]) => ({ iv, unit, n }));
+      const ys = TF.sourceFor(tf, YI); if (!ys) throw new Error(`no public candles for ${res()}`);
+      const y = await (await fetch(`https://daytrader.gardenbuddystore.workers.dev/x/candles?y=${encodeURIComponent(yt)}&i=${ys.iv}`)).json();
+      if (!Array.isArray(y) || y.length < 30) throw new Error(`no public candles for ${raw0}`);
+      st.src = `yahoo ${yt} ${ys.iv}${ys.agg ? " -> " + res() : ""}`; return ys.agg ? TF.aggregate(y, tf) : y;
+    }
     const raw = j.map((b) => ({ t: b.t, o: +b.o, h: +b.h, l: +b.l, c: +b.c, v: +b.v }));
     st.src = `hyperliquid ${src.iv}${src.agg ? " -> " + res() : ""}`; return src.agg ? TF.aggregate(raw, tf) : raw;
   }
@@ -150,15 +165,29 @@ function chartMain(X, xscalper, TF) {
 }
 export function agentCode(v, timerHosts = MATCHES) {
   const banner = String(BANNER).replace("__MK__", JSON.stringify(SCHED.MARKETS)).replace("__NQ__", JSON.stringify(SCHED.NQ));
-  return `(${agentMain.toString()})(${JSON.stringify({ v })});\n` +
-    `if (${JSON.stringify(timerHosts)}.includes(location.hostname)) {\n${banner};\n}\n` +
+  // wrangler bundles with keepNames, which puts __name(fn, "x") calls inside these functions; the page has no __name, so
+  // give it a no-op first (24 Nov: the chart part died with "__name is not defined" on the real pages).
+  return `var __name = globalThis.__name || ((f) => f);\n(${agentMain.toString()})(${JSON.stringify({ v })});\n` +
+    `if (${JSON.stringify(timerHosts)}.includes(location.hostname)) {\n(function(){ if (window.__scPD) return; try { const b = Uint8Array.from(atob("${PRICEDOWN}"), (c) => c.charCodeAt(0)); const f = new FontFace("Pricedown", b.buffer); f.load().then((x) => { document.fonts.add(x); window.__scPD = 1; }); } catch (e) {} })();\n${banner};\n}\n` +
     `(${chartMain.toString()})(${JSON.stringify({ v })}, ${xscalper.toString()}, { tfOf: ${tfOf.toString()}, sourceFor: ${sourceFor.toString()}, aggregate: ${aggregate.toString()} });\nwindow.__scxV`;
 }
 const J = (o) => new Response(JSON.stringify(o), { headers: { "content-type": "application/json", "access-control-allow-origin": "*", "cache-control": "no-store" } });
 
+async function yahooCandles(u) {
+  const y = u.searchParams.get("y") || "", i = u.searchParams.get("i") || "15m";
+  const range = { "1m": "7d", "5m": "60d", "15m": "60d", "30m": "60d", "60m": "730d", "1d": "10y", "1wk": "10y", "1mo": "max" }[i];
+  if (!range || !/^[\^A-Z0-9=.\-]{1,15}$/.test(y)) return J({ error: "bad symbol or interval" });
+  try {
+    const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(y)}?interval=${i}&range=${range}`, { headers: { "user-agent": "Mozilla/5.0" }, cf: { cacheTtl: 30 } });
+    const d = (await r.json()).chart.result[0], q = d.indicators.quote[0], out = [];
+    for (let k = 0; k < d.timestamp.length; k++) if (q.close[k] != null && q.open[k] != null) out.push({ t: d.timestamp[k] * 1000, o: q.open[k], h: q.high[k], l: q.low[k], c: q.close[k], v: q.volume[k] || 0 });
+    return J(out);
+  } catch (e) { return J({ error: String(e && e.message || e) }); }
+}
 export function xRoute(u, env = {}) {
   const v = Number(env.X_AGENT_V || AGENT_V); // X_AGENT_V: set only by the local simulation (test/sim-x.mjs) to publish v2, v3
   const matches = [...MATCHES, ...String(env.X_MATCHES || "").split(",").filter(Boolean)];
+  if (u.pathname === "/x/candles") return yahooCandles(u); // Nasdaq, S&P, gold for the chart overlay (pages cannot read Yahoo: no CORS)
   if (u.pathname === "/x/version.json") return J({ v, matches, js: `agent.js?v=${v}` });
   if (u.pathname === "/x/agent.js") return new Response(agentCode(v, matches), { headers: { "content-type": "text/javascript; charset=utf-8", "access-control-allow-origin": "*", "cache-control": "no-store" } });
   if (u.pathname === "/x/ext/version.json") return J(EXT);
