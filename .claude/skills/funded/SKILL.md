@@ -23,3 +23,8 @@ Lucid Flex 50K (about $80-105): $3,000 target, $2,000 EOD, 50% consistency, $150
 FundedNext Futures supports Tradovate, NinjaTrader and TradingView. TradingView: Tradovate app -> Settings -> Add-Ons -> TradingView
 on, log out/in; then TradingView Trading Panel -> Tradovate -> Connect -> Demo -> the Tradovate login from the FundedNext dashboard.
 A third-party guide says the add-on is paid; FundedNext's article does not say: ask support before buying.
+
+## Order preset "X Scalp" (saved 24 Nov 2026, TradingView Paper Trading, account-wide)
+- Market order, TP 300 ticks, SL 200 ticks (NAS100: 30 / 20 points). With 4 units = +$120 / -$80, R/R 1.5. The preset stores order type and exits, not quantity: set quantity once (Units 4 on NAS100 = $4/pt, same as 2 MNQ).
+- How it was made from the cloud: the TradingView tab must be in front (menus do not open in a background tab), then CDP mouse clicks on the order panel (data-qa-id=header-order-presets-menu-button → "Save order preset..."). Put Alex's previous tab back afterwards.
+- After FundedNext is paid: same preset on the Tradovate connection, MNQ, 2 contracts, TP 120 ticks / SL 80 ticks (MNQ tick 0.25 = $0.50).
