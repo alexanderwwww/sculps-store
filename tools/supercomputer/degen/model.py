@@ -18,10 +18,14 @@ import core
 from core import Book, Position, risk, xs_state, features, exit_check
 from systems import valid_dip
 S = json.load(open(os.path.join(HERE, "settings.json")))
+if "--override" in sys.argv: S.update(json.loads(sys.argv[sys.argv.index("--override") + 1]))  # e.g. '{"mc_min_usd": 5000}' 
 FEATS = ["depth", "now_off", "run", "since_peak", "fade", "buyback", "buy_share60", "net60", "n60", "buyers120", "top_wallet", "kol5m", "log_mc", "prog",
          "amm", "xs15", "xs1m", "atr15", "ret60", "ret15", "base_margin", "fib_margin", "dev_pct", "early_pct", "top10_pct", "dev_sold"]
 PLANS = [{"tp": tp, "sl": sl, "trail_arm": round(tp * 0.6, 3), "trail": round(tp * 0.35, 3), "max_hold_s": mh, "sellers_x": 2.0, "xs_sell_15s": True, "dev_sell_exit": True}
          for tp in (0.06, 0.08, 0.10, 0.12, 0.15, 0.20) for sl in (-0.05, -0.08, -0.12) for mh in (45, 90, 180)]
+# the same brackets with the instant stream exits OFF (sell burst, biggest buyer, X Scalper SELL, sellers): do they help or bleed?
+PLANS += [{"tp": tp, "sl": sl, "trail_arm": round(tp * 0.6, 3), "trail": round(tp * 0.35, 3), "max_hold_s": mh, "sellers_x": 99, "xs_sell_15s": False, "dev_sell_exit": True,
+           "burst_exit": False, "whale_exit": False, "bracket_only": True} for tp in (0.08, 0.12, 0.20) for sl in (-0.08, -0.12) for mh in (90, 180)]
 # long holds are MEASURED only (aquarius-lessons 4 and 8 say the dip wants time; Alex trades long holds himself): never chosen
 PLANS += [{"tp": tp, "sl": -0.15, "trail_arm": 9, "trail": 0.5, "max_hold_s": mh, "sellers_x": 99, "xs_sell_15s": False, "dev_sell_exit": True, "burst_exit": False, "whale_exit": False, "long": True}
           for tp in (0.3, 1.0) for mh in (600, 1800)]
@@ -141,12 +145,12 @@ if __name__ == "__main__":
         oos = None
         if best and C2: oos = res(schedule(C2, list(prob(best[2], X2) >= best[0]), slots, i), i, h2)
         rows.append({"plan": P, "all_dips_h1": base1, "all_dips_h2": base2, "model_thr": best and round(best[0], 2), "model_h1": best and best[1], "model_h2_out_of_sample": oos, "model": best and best[2]})
-    key = lambda r: -99 if r["plan"].get("long") else (r["model_h1"] or {"sol_per_day_at_size": -9})["sol_per_day_at_size"]
+    key = lambda r: -99 if r["plan"].get("long") else (r["model_h1"] or r["all_dips_h1"] or {}).get("sol_per_day_at_size", -9)
     rows.sort(key=key, reverse=True)
     print(f"{'plan (tp/sl/max hold)':24} | {'all valid dips: 1st half':30} | {'2nd half':30} | {'model 1st (fit)':30} | {'model 2nd (OUT OF SAMPLE)':30}")
     fmt = lambda r: "-" if not r or not r.get("trades") else f"{r['trades']:>3} {r['per_day']:>4}/d {100 * r['win_rate']:>3.0f}% {100 * r['net_per_trade']:+5.1f}% {r['sol_per_day_at_size']:+.3f}"
-    for r in rows[:15]:
-        P = r["plan"]; print(f"{P['tp']:.2f}/{P['sl']:.2f}/{P['max_hold_s']:>3}s thr {r['model_thr'] or '-':<4} | {fmt(r['all_dips_h1']):30} | {fmt(r['all_dips_h2']):30} | {fmt(r['model_h1']):30} | {fmt(r['model_h2_out_of_sample']):30}")
+    for r in rows[:int(os.environ.get('ROWS', 15))]:
+        P = r["plan"]; print(f"{'B ' if P.get('bracket_only') else ''}{P['tp']:.2f}/{P['sl']:.2f}/{P['max_hold_s']:>3}s thr {r['model_thr'] or '-':<4} | {fmt(r['all_dips_h1']):30} | {fmt(r['all_dips_h2']):30} | {fmt(r['model_h1']):30} | {fmt(r['model_h2_out_of_sample']):30}")
     L = lessons(C, hours); print(json.dumps(L, indent=1))
     out = {"hours": hours, "candidates": len(C), "files": files, "cost": S["cost_round_trip"], "feats": FEATS, "rows": rows, "lessons": L}
     json.dump(out, open(os.path.join(HERE, "model-report.json"), "w"), indent=0, default=float)
