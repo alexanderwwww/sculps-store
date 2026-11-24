@@ -74,3 +74,10 @@ minutes after the watcher flagged it: "don't trade rugs, there are better coins,
 "Remember you are a scalper, not a spotter on GMGN, so all coins have potential." Symbiote's call bar lowered to +30% in 10 min
 (was 1.6x), market cap from $15K, buyers > sellers, 15+ buys and $2K volume in 5 min. Gates kept: top10 ≤ 30%, dev ≤ 5%,
 snipers/insiders ≤ 10%, phishing ≤ 5%, liquidity ≥ $12K (or MC ≥ $20K on the curve), 150+ holders. Size 0.1618 SOL, TP +20%.
+
+## THE ENTRY RULE, said many times (Alex, 24 Nov 2026 ~08:45 Athens): only on a VALID price drop
+"We only enter on price drop, no risk, and again a valid price drop. I have told you many times but again you traded the meme
+differently before. Save it in your memory." Never buy a green candle, a breakout, a spike or a "mover" at its high. Buy only
+the dip that proves itself: the coin pulled back after a real move, the drop slowed (sellers fading, buyers returning), and it
+holds a level (the retest, the X Scalper band, the prior base) with a candle closing back up. No valid drop, no trade. The
+mihao demo (bought flat, no dip) and every chase before broke this.

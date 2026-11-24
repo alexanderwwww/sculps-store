@@ -95,3 +95,6 @@ unpacked extension needs Developer mode on: test with it on, the way Alex runs i
 memetrade priced a coin from its deepest-liquidity pair. On mihao that pair had no trades, so the open trade read +0.0% with
 0/0 buys/sells for minutes while the coin moved on PumpSwap. Fixed: the price comes from the pair with the most volume in the
 last hour. Rule: a live price must come from where people are trading, and a flat 0/0 read is a broken feed, not a quiet market.
+
+## 24 Nov 2026: memes bought without a dip
+Rule (meme-scalp): enter ONLY on a valid price drop. Every meme bot and every manual meme buy checks it in code before the click.
