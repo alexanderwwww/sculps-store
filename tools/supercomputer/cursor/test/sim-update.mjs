@@ -49,6 +49,9 @@ ok(hostMan.type === "stdio" && hostMan.allowed_origins[0] === `chrome-extension:
 
 const ctx = await chromium.launchPersistentContext(PROFILE, { channel: "chromium", viewport: { width: 1200, height: 700 }, args: [`--disable-extensions-except=${ALEX}`, `--load-extension=${ALEX}`] });
 let [sw] = ctx.serviceWorkers(); if (!sw) sw = await ctx.waitForEvent("serviceworker", { timeout: 15000 });
+// Alex's Chrome has Developer mode on (an unpacked extension needs it). Off, Chromium disables an unpacked extension that
+// reloads itself (seen here 24 Nov: disableReasons.unsupportedDeveloperExtension), so the simulation turns it on like his.
+{ const d = await ctx.newPage(); await d.goto("chrome://extensions"); await d.evaluate(() => new Promise((r) => chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true }, r))); await d.close(); }
 const cmd = async (c, wait = 25) => (await (await fetch(`${AG}/cmd?wait=${wait}`, { method: "POST", body: JSON.stringify({ host: "bg", ttl: 40, ...c }) })).json()).result || {};
 const T = ctx.pages()[0] || (await ctx.newPage()); await T.goto(`http://127.0.0.1:${P}/chart`);
 const Y = await ctx.newPage(); await Y.goto(`http://localhost:${P}/youtube`); await Y.bringToFront();
@@ -64,7 +67,9 @@ const before = tree(ALEX);
 // 858 published: the core finds it by itself (30 s check in the test build) and installs it
 await mf.setOptions(await worker(rel("858", z858)));
 const t0 = Date.now();
-ok(await until(async () => (await bgBuilds()).includes("858") && (await cmd({ type: "ping" }, 5)).build === "858", 90000, 1000), `858 published: the extension updated itself and runs 858 in ${Math.round((Date.now() - t0) / 1000)} s`);
+const onDisk = await until(() => JSON.parse(readFileSync(join(ALEX, "manifest.json"), "utf8")).version_name === "build 858" && Date.now(), 120000, 500);
+const running = await until(async () => (await cmd({ type: "ping" }, 10)).build === "858" && Date.now(), 120000, 1000);
+ok(!!onDisk && !!running, `858 published: the helper swapped the folder after ${Math.round((onDisk - t0) / 1000)} s, the extension runs 858 after ${Math.round((running - t0) / 1000)} s (the core checks every 30 s in the test build, 5 min in the release)`);
 const man = JSON.parse(readFileSync(join(ALEX, "manifest.json"), "utf8"));
 ok(man.version_name === "build 858" && man.key, "the folder on disk is build 858 (same key, same extension id)");
 ok(existsSync(join(HELPER, "backup-build857")) && JSON.stringify(tree(join(HELPER, "backup-build857"))) === JSON.stringify(before), "the 857 folder is kept as a backup, byte for byte");

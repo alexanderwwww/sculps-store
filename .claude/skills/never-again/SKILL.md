@@ -79,3 +79,8 @@ Alex: "you're gonna do it with a cursor, not with API. You will not have API. No
 Hyperliquid, Kraken, TradingView and FundedNext are placed through the Supercomputer extension (the cursor), never through an
 exchange API key or agent wallet. Public read-only market data (candles, prices, whale positions) is fine. Never ask him for an
 API key again.
+
+## 24 Nov 2026: an extension id is not free to change
+Adding a manifest "key" changes an unpacked extension's id once; Chrome then cannot reload the old card over the new
+files (it goes DISABLED). Say it before shipping and give the exact clicks (Remove, Load unpacked). And a self-reloading
+unpacked extension needs Developer mode on: test with it on, the way Alex runs it.

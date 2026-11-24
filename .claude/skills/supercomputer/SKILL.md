@@ -127,3 +127,27 @@ Also never touch a page that can hang (FundedNext country box) while Alex watche
 whole ecosystem, it has thought behind it." So: every screen, command and update serves trading first; everything else (tabs,
 pad, updates, repairs) just works with no step for Alex. One name, one look, one supervisor, one settings file, updates that land
 by themselves, nothing half-built shipped.
+
+## Build 857 = Supercomputer X (24 Nov 2026, built and tested, NOT deployed; full notes tools/supercomputer/cursor/PLAN.md)
+- Name "Supercomputer X" on everything he sees; logo = split X (white arm + green #2ee07a arm, black glass),
+  tools/supercomputer/design/icons-x/. One look on popup, /pad, widgets: black #07080d, panel #11131c, green #2ee07a,
+  red #ff4d5e, system font, trading status first.
+- Fixed id pdjibodkejpehohjbdhkfcglgkmldkde (manifest key, cursor/ext-key.json). Changed ONCE from 856: reloading the old
+  card over the new files leaves it DISABLED (proven in Chromium), so 857 is: Remove the old card, Load unpacked, then
+  double-click "Install auto-update.bat". After that builds install themselves.
+- Self-update: native messaging helper com.supercomputer.x.updater (PowerShell 5.1, %LOCALAPPDATA%\SupercomputerX,
+  HKCU\Software\Google\Chrome\NativeMessagingHosts). Core reads daytrader /x/ext/version.json {build, zip, sha256}
+  every 5 min; helper checks SHA-256 + manifest, backs up, swaps, re-checks, restores on any failure; then
+  chrome.runtime.reload(). Line: {type:"update"} now, {type:"update", rollback:true}. NEEDS Chrome Developer mode ON:
+  off, Chromium disables an unpacked extension that reloads itself (unsupportedDeveloperExtension).
+- Publishing a build = pack.sh writes tools/daytrader/x/ext.{zip,json}, then deploy the daytrader worker.
+- Page agent served by the worker (/x/version.json, /x/agent.js, AGENT_V in tools/daytrader/src/x.mjs): injected by CDP
+  into kraken / tradingview / hyperliquid / gmgn and any page with a TradingView charting-library frame; GTA timer +
+  X Scalper. Change it = edit x.mjs, bump AGENT_V, deploy: background trading tabs reload, the front one swaps in place.
+- X Scalper (pine/x-scalper.pine) ported once to pine/xscalper.js (+ pine/tf.js timeframes); drawn with the chart's
+  own TradingView drawing tools on every timeframe; candles = chart exportData, else Hyperliquid candleSnapshot
+  (has 1m 3m 5m 15m 30m 1h 2h 4h 8h 12h 1d 3d 1w 1M; refuses 45m/3h: aggregated) or GeckoTerminal for gmgn tokens
+  (public, CORS *, rate-limited ~30/min). Python port must match: node tools/supercomputer/pine/compare.mjs.
+  Real-site widget locations, exportData columns and shape names are TO VERIFY on the first live run.
+- /pad: picture first, full screen (sideways on an upright phone, taps still click), ~0.5 s refresh, says why there is
+  no picture. Popup: windows, P&L, line, X Scalper switch, quiet, auto-update, page agent, Phone controller.

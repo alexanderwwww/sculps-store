@@ -63,5 +63,29 @@ ok(items.includes("other") && items.includes("kraken"), `tab list on the phone: 
 await pg.locator("#tabs div", { hasText: "other" }).tap(); await sleep(2500);
 ok(await other.evaluate(() => document.visibilityState === "visible"), "the phone switched the laptop to the other tab");
 await pg.screenshot({ path: join(HERE, "../dist/shots/pad-phone-2.png") });
-await br.close(); await ctx.close(); srv.close(); await mf.dispose(); rmSync(tmp, { recursive: true, force: true });
+// 6. build 857: the picture is the main thing, refreshed about every half second, full screen with taps that still click
+await kr.bringToFront(); await kr.evaluate(() => scrollTo(0, 0)); await sleep(1500);
+const vw0 = await pg.evaluate(() => innerWidth), sw0 = await pg.$eval("#screen", (e) => e.getBoundingClientRect().width);
+ok(sw0 >= vw0 - 24, `the picture is full width: ${Math.round(sw0)} of ${vw0} px`);
+const n0 = await pg.evaluate(() => { window.__pics = 0; new MutationObserver(() => window.__pics++).observe(document.getElementById("img"), { attributes: true, attributeFilter: ["src"] }); return 1; });
+await sleep(6000); const pics = await pg.evaluate(() => window.__pics);
+ok(pics >= 9, `refresh: ${pics} pictures in 6 s (${(6 / Math.max(1, pics)).toFixed(2)} s each), shown as "${await pg.textContent("#rate")}"`);
+await pg.tap("#fullBtn"); await sleep(600);
+const fs = await pg.evaluate(() => { const r = document.getElementById("screen").getBoundingClientRect(); return { full: S.full, rot: S.rot, w: r.width, h: r.height, vw: innerWidth, vh: innerHeight }; });
+ok(fs.full && fs.rot && Math.round(fs.w) === fs.vw && Math.round(fs.h) === fs.vh, `full screen: the picture fills the phone, turned sideways (${JSON.stringify(fs)})`);
+await pg.screenshot({ path: join(HERE, "../dist/shots/pad-phone-full.png") });
+const before = await kr.textContent("#b");
+const pt = await pg.evaluate(([px, py]) => { const g = geom(), lx = g.ox + px * g.k, ly = g.oy + py * g.k; return { x: g.r.right - ly, y: g.r.top + lx }; }, [380, 240]);
+await pg.touchscreen.tap(pt.x, pt.y); await sleep(2500);
+ok((await kr.textContent("#b")) !== before && /clicked/.test(await kr.textContent("#b")), `a tap on the full-screen picture clicked BUY on the laptop: "${await kr.textContent("#b")}"`);
+await pg.tap("#exitFull"); await sleep(400);
+ok(!(await pg.evaluate(() => S.full)), "exit full screen");
+// whatever tab is in front, a full-screen YouTube too
+const yt = await ctx.newPage(); await yt.goto(`${P}/youtube`); await yt.bringToFront(); await yt.click("#b").catch(() => {}); await yt.evaluate(() => document.documentElement.requestFullscreen().catch(() => {}));
+ok(await (async () => { for (let i = 0; i < 20; i++) { if ((await pg.textContent("#tab")).includes("youtube")) return true; await sleep(300); } return false; })(), `the phone shows the tab in front: "${await pg.textContent("#tab")}" (full screen: ${await yt.evaluate(() => !!document.fullscreenElement)})`);
+// 7. no picture: Chrome closed -> the phone says why
+await ctx.close();
+ok(await (async () => { for (let i = 0; i < 80; i++) { if (!(await pg.$eval("#why", (e) => e.classList.contains("off"))) && /not connected/.test(await pg.textContent("#whyT"))) return true; await sleep(500); } return false; })(), `Chrome closed: "${await pg.textContent("#whyT")} ${await pg.textContent("#whyS")}"`);
+await pg.screenshot({ path: join(HERE, "../dist/shots/pad-phone-nolaptop.png") });
+await br.close(); srv.close(); await mf.dispose(); rmSync(tmp, { recursive: true, force: true });
 console.log(fails.length ? `\n${fails.length} FAILED` : "\nALL OK"); process.exit(fails.length ? 1 : 0);

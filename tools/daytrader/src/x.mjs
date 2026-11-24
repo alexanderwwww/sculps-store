@@ -129,7 +129,10 @@ function chartMain(X, xscalper, TF) {
       const frame = [...document.querySelectorAll('iframe[id^="tradingview_"], .chart-container, .chart-gui-wrapper, canvas')].map((e) => [e, e.getBoundingClientRect()]).filter(([, b]) => b.width > 300 && b.height > 200).sort((a, b) => b[1].width * b[1].height - a[1].width * a[1].height)[0];
       const b = frame ? frame[1] : { top: 60, right: innerWidth - 10 };
       const el = document.createElement("div"); el.id = "scx-last";
-      el.style.cssText = `position:fixed;top:${Math.round(b.top + 8)}px;left:${Math.round(b.right - 190)}px;width:120px;z-index:2147483000;pointer-events:none;font:700 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;background:rgba(7,8,13,.88);border-radius:10px;padding:7px 10px;color:#eef0ff;display:flex;gap:8px;justify-content:space-between`;
+      // below the GTA timer when the timer sits in the same corner
+      const tm = document.getElementById("sc-time"), tr = tm && tm.getBoundingClientRect();
+      const top = tr && tr.height && tr.left < b.right && tr.bottom > b.top ? tr.bottom + 8 : b.top + 8;
+      el.style.cssText = `position:fixed;top:${Math.round(top)}px;left:${Math.round(b.right - 190)}px;width:120px;z-index:2147483000;pointer-events:none;font:700 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;background:rgba(7,8,13,.88);border-radius:10px;padding:7px 10px;color:#eef0ff;display:flex;gap:8px;justify-content:space-between`;
       el.innerHTML = `<span style="color:${r.last.side === "BUY" ? G : R}">${r.last.side}</span><span>${(+r.last.entry).toPrecision(6).replace(/\.?0+$/, "")}</span>`;
       document.body.appendChild(el);
     }

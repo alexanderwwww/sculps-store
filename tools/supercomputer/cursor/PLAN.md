@@ -1,3 +1,66 @@
+# Build 857: Supercomputer X (24 Nov 2026)
+
+Status: **built and tested here, NOT deployed.** Nothing sent to the real line, Alex's browser not touched.
+
+## What is in it
+- **Name** "Supercomputer X" on everything he sees: extension name, toolbar title, widget bar, the pill on trading sites,
+  the office page title (amethystus/index.html, not deployed). Internal ids, hosts, storage keys and the folder name in
+  the zip (`supercomputer-autopilot`) are unchanged.
+- **Logo**: split X (white arm + green #2ee07a arm on black glass), the strongest of 3 at 16 px.
+  `../design/icons-x/` (icon.svg, render.mjs, candidates/), contact sheet `dist/logo-candidates.png`.
+- **Popup** (toolbar): trading first (crypto + Nasdaq windows baked from schedule.py, TradingView P&L and open trade
+  from /pnl, Kraken equity, autopilot net), then line (green/red), X Scalper switch, quiet switch, auto-update, page
+  agent version, "Phone controller" (/pad).
+- **Fixed extension id** `pdjibodkejpehohjbdhkfcglgkmldkde` from a manifest `key` (ext-key.json; key.pem kept for
+  packing). It changes ONCE from 856's folder-based id: Chrome sees a new extension, so its local storage starts empty
+  (quiet = on by default anyway, the autopilot starts STOPPED anyway; the autopilot's local profit ledger restarts at
+  $0) and an office link that carries `?ext=<old id>` needs the new id. Every later build keeps this id.
+- **Self-update** (src/bg/updater.js + updater/): a native messaging helper, installed once with
+  "Install auto-update.bat" (PowerShell 5.1; registers HKCU\Software\Google\Chrome\NativeMessagingHosts\
+  com.supercomputer.x.updater, files in %LOCALAPPDATA%\SupercomputerX). The core reads /x/ext/version.json every 5 min;
+  a different build: the helper downloads the zip, checks SHA-256, unpacks, checks the manifest (same key, build number,
+  every file the manifest needs), backs up the folder, copies, re-checks every file (any failure: the backup goes back),
+  then `chrome.runtime.reload()`. The new core reloads the trading tabs in the background (never the one in front) and
+  reports `update.lastUpdate` in ping. Line: `{type:"update"}` checks now, `{rollback:true}` puts the previous build back.
+  **Needs Chrome's Developer mode left ON** (it is on: he loaded the folder unpacked). With it off Chromium disables an
+  unpacked extension that reloads itself (seen in the simulation: `unsupportedDeveloperExtension`).
+- **Served page agent** (src/bg/agents.js + tools/daytrader/src/x.mjs): /x/version.json + /x/agent.js, injected by CDP
+  into kraken / tradingview / hyperliquid / gmgn tabs and any page whose content script finds a TradingView
+  charting-library frame. New version: background trading tabs reload, the front one is swapped in place (quiet on).
+  v1 = the GTA timer (banner.js) + X Scalper on the chart.
+- **X Scalper on every chart** (tools/supercomputer/pine/xscalper.js, tf.js): the Pine logic ported once (Kalman,
+  Supertrend on it, EMA 8/34 ribbon, VWMA OB/OS bands, BUY/SELL + target/stop boxes, R and TP marks, last-signal
+  badge), drawn with the chart's own TradingView drawing tools. Candles: the chart's exportData, else Hyperliquid
+  candleSnapshot (intervals read live: 1m..12h, 1d, 3d, 1w, 1M; 45m/3h refused) or GeckoTerminal for gmgn.ai tokens;
+  any other timeframe is aggregated from a finer one (weeks from Monday UTC, calendar months). Python port: compare with
+  `node ../pine/compare.mjs` (pending until xscalper.py exists).
+  TO VERIFY on the first live run: where Kraken / Hyperliquid / GMGN keep the widget object, exportData's columns on
+  tradingview.com, the shape names and overrides (polyline, rectangle, arrow_up/down, text), each site's symbol names,
+  the gmgn.ai URL pattern /<chain>/token/<address>. Generic canvas charts without a TradingView API are not covered.
+- **Bridge** `screen` command: picture + viewport + tab title in one answer (the phone's fast picture).
+- **Phone page** /pad (tools/daytrader/src/pad.html): the live picture first and full width, full screen (turned
+  sideways on an upright phone, taps still click), ~0.5 s refresh with the JPEG quality following the speed, trading
+  windows + P&L chips, and a plain reason when there is no picture (no internet / laptop off or Chrome closed / old
+  build / the tab gives no picture).
+
+## Tests (pack.sh runs all of them)
+unit (x.test.mjs: windows = schedule.py at 2,000 moments, Pine seeds, timeframes, agent manager, updater) ·
+sim-bridge · sim-pad · sim-x (v1→v2→v3 with no extension reload, YouTube stand-in in front, X Scalper on 8 timeframes
+from the chart and 8 from public candles, popup, chart switch) · sim-update (the real install.ps1/updater.ps1 under
+PowerShell 7 as a Chromium native host: 857→858, corrupted zip and half build refused untouched, rollback) · e2e ·
+release-launch.
+Not runnable here: reg.exe, host.bat, "Install auto-update.bat", Windows PowerShell 5.1, Chrome on Windows.
+
+## Rollout (when Alex says go)
+1. Deploy the daytrader worker (line v7 + /pad + /x): `cd tools/daytrader && npx wrangler deploy -c wrangler.toml`
+   after `--dry-run` (read the worker name), then GET /agent/ver = 7, /x/version.json, /x/ext/version.json = 857.
+2. Alex, once (the id changes once, so the old card cannot just be reloaded: proven in Chromium, reloading the 856
+   card over 857 files leaves it DISABLED and loads nothing): unzip `supercomputer-x-build-857.zip` (Replace all), at
+   chrome://extensions press Remove on the old "supercomputer autopilot" card, press "Load unpacked" and pick the
+   `supercomputer-autopilot` folder, then double-click `Install auto-update.bat` inside it. From then on every build
+   installs itself.
+3. Way back: `dist/supercomputer-autopilot-build-856.zip`; after 857 the helper's `{type:"update", rollback:true}`.
+
 # Build 856 + agent line v7: the bridge (24 Nov 2026)
 
 Status: **built and tested here, NOT deployed.** Alex was watching YouTube full screen on that Chrome. Nothing was sent to

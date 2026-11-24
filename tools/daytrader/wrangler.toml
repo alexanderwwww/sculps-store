@@ -16,6 +16,7 @@ globs = ["**/banner.js"]
 [[rules]]
 type = "Data"
 globs = ["**/*.zip"]
+fallthrough = true
 
 [[durable_objects.bindings]]
 name = "STORE"
