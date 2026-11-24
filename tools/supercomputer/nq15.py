@@ -13,6 +13,9 @@ def bars():
     return B[:-1]  # closed bars
 def tvpx():
     L = open("/tmp/tv.lock", "w"); fcntl.flock(L, fcntl.LOCK_EX)
+    try: return _tvpx()
+    finally: L.close()  # released even when a read raises (the caller's except sleeps 30 s while its traceback would keep it held)
+def _tvpx():
     s = line({"type": "read", "host": H, "selector": "body", "max": 800}, 20).get("text", "")
     # The live price is the SELL/BUY pair (bid/ask) under the symbol, NOT the legend's "C": the legend shows whatever candle the
     # mouse is over (23 Nov 06:00 UTC it read 25,200 / 26,204 while NAS100 traded 25,890, and that fake close became a 15m bar).

@@ -32,7 +32,7 @@ def plan(src_, sym):
     except Exception: upd = None
     s = 1 if side == "long" else -1
     return side, e, e - s * 1.0 * atr, e + s * 1.5 * atr, up1 == up4 == upd  # 1h, 4h AND daily all the same way
-BAD = set()
+BAD = set(); STRIKES = {}  # a symbol is dropped after 2 'no such symbol' style failures, not 1 (one slow ticket read is not proof)
 def tv_has(tv):  # ask TradingView's own symbol search before ever opening a symbol (24 Nov: SKY, ZRO, JUP showed "symbol doesn't exist")
     ex, sym = tv.split(":")
     try:
@@ -67,7 +67,9 @@ while time.time() - t0 < HRS * 3600:
             open(JOURNAL, "a").write(json.dumps({"t": int(time.time()), "mkt": name, "tv": tv, "side": side, "e": e, "stop": stop, "tgt": tgt, "trend_agree": agree, "placed": ok}) + "\n")
             print(time.strftime("%H:%M"), name, side, "@", e, "tp", round(tgt, dec), "sl", round(stop, dec), "4h agrees" if agree else "4h disagrees", "-> PLACED" if ok else "-> not placed: " + (r.stdout + r.stderr)[-160:].replace("\n", " "), flush=True)
             if ok: have.add(tv)
-            elif any(k in r.stdout + r.stderr for k in ("ticket not right", "doesn", "no TradingView price")): BAD.add(tv)  # TradingView has no such symbol: never again
+            elif any(k in r.stdout + r.stderr for k in ("ticket not right", "doesn", "no TradingView price")):  # TradingView has no such symbol: never again
+                STRIKES[tv] = STRIKES.get(tv, 0) + 1
+                if STRIKES[tv] >= 2: BAD.add(tv); print(time.strftime("%H:%M"), name, "dropped after 2 failed tickets", flush=True)
         except Exception as ex:
             print(time.strftime("%H:%M"), name, "error", ex, flush=True)
     try: home_view(open_symbols())

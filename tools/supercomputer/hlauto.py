@@ -4,7 +4,7 @@
 # side. BTC is left out on Hyperliquid (his words). On a call: switch to the Hyperliquid tab, place it through hltrade.py with the
 # TP/SL on the order, read back the fill. One open trade at a time. Risk per trade = 10% of the account at the stop.
 #   python3 hlauto.py [--hours 6] [--dry]
-import json, math, os, subprocess, sys, time, urllib.request
+import fcntl, json, math, os, subprocess, sys, time, urllib.request
 sys.path.insert(0, "/tmp/claude-0/-home-user-sculps-store/4b2cba19-2b7c-5b69-876f-e326d34c8f06/scratchpad")
 from ln import line
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -144,23 +144,30 @@ while time.time() - t0 < HRS * 3600:
             qty = math.floor(qty * 10 ** d) / 10 ** d
             if qty * e < 10: print("  too small for Hyperliquid's $10 minimum, skip", flush=True); done.add(key); continue
             cmd = [sys.executable, "hltrade.py", coin, side, f"{qty:.{d}f}", px(tgt, d), px(stop, d), "--lev", str(min(lev, 5))] + (["--dry"] if DRY else [])
-            line({"type": "front", "host": "app.hyperliquid.xyz"}, 15)  # Alex watches on the TV: show the tab that trades
-            # THE WHY BEFORE THE TRADE (Alex 24 Nov: "no explanation why you would do this move before"): the reason goes on the TV
-            # and into /tmp/hl-why-next.txt FIRST, then 60 s pass before the order, so Alex sees it and can stop it ("touch /tmp/hl-stop").
-            why = (f"{side.upper()} {coin} @ {px(e, d)}  stop {px(stop, d)}  target {px(tgt, d)}  risk ${0.05 * eq:.2f}\n"
-                   f"1 trend 4h+1d with me: yes  2 break {px(hi if side == 'long' else lo, d)} + retest held  3 not late  4 leader-first ok\n"
-                   f"5 BTC whales {net.get('BTC', 0) / 1e6:+.0f}M ok  6 size {qty * e:.0f}$ @ {min(lev, 5)}x  7 TP/SL on the order")
-            open("/tmp/hl-why-next.txt", "w").write(why); print("  WHY:", why.replace("\n", " | "), flush=True)
+            # tv.lock is held from the front through the order: TradingView paper jobs (papertrade.py) bring their tab to the
+            # front, and a point click on the Hyperliquid ticket needs its tab in front. Released on every path (finally).
+            lk = open("/tmp/tv.lock", "w"); fcntl.flock(lk, fcntl.LOCK_EX)
             try:
-                L_ = __import__("fcntl"); lk = open("/tmp/tv.lock", "w")
-                line({"type": "eval", "host": "app.hyperliquid.xyz", "js": "(()=>{let d=document.getElementById('sc-why');if(!d){d=document.createElement('div');d.id='sc-why';document.body.appendChild(d)};d.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:2147483002;background:rgba(10,10,18,.93);color:#fff;padding:22px 30px;border-radius:18px;font:700 26px Inter,sans-serif;white-space:pre;pointer-events:none;border:3px solid #ffd23f';d.textContent='NEXT TRADE IN 60 s\\n'+" + json.dumps(why) + ";setTimeout(()=>d.remove(),62000);return 1})()"}, 10)
-            except Exception: pass
-            for _ in range(60):
-                if os.path.exists("/tmp/hl-stop"): break
-                time.sleep(1)
-            if os.path.exists("/tmp/hl-stop"): print("  STOPPED by /tmp/hl-stop, not placed", flush=True); done.add(key); continue
-            r = subprocess.run(cmd, cwd=HERE, capture_output=True, text=True, timeout=180)
-            print("  ", " ".join(cmd[1:]), "->", (r.stdout.strip().splitlines() or ["?"])[-1], r.stderr.strip()[-200:], flush=True)
+                line({"type": "front", "host": "app.hyperliquid.xyz"}, 15)  # Alex watches on the TV: show the tab that trades
+                # THE WHY BEFORE THE TRADE (Alex 24 Nov: "no explanation why you would do this move before"): the reason goes on the TV
+                # and into /tmp/hl-why-next.txt FIRST, then 60 s pass before the order, so Alex sees it and can stop it ("touch /tmp/hl-stop").
+                why = (f"{side.upper()} {coin} @ {px(e, d)}  stop {px(stop, d)}  target {px(tgt, d)}  risk ${qty * abs(e - stop):.2f}\n"
+                       f"1 trend 4h+1d with me: yes  2 break {px(hi if side == 'long' else lo, d)} + retest held  3 not late  4 leader-first ok\n"
+                       f"5 BTC whales {net.get('BTC', 0) / 1e6:+.0f}M ok  6 size {qty * e:.0f}$ @ {min(lev, 5)}x  7 TP/SL on the order")
+                open("/tmp/hl-why-next.txt", "w").write(why); print("  WHY:", why.replace("\n", " | "), flush=True)
+                try:
+                    line({"type": "eval", "host": "app.hyperliquid.xyz", "js": "(()=>{let d=document.getElementById('sc-why');if(!d){d=document.createElement('div');d.id='sc-why';document.body.appendChild(d)};d.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:2147483002;background:rgba(10,10,18,.93);color:#fff;padding:22px 30px;border-radius:18px;font:700 26px Inter,sans-serif;white-space:pre;pointer-events:none;border:3px solid #ffd23f';d.textContent='NEXT TRADE IN 60 s\\n'+" + json.dumps(why) + ";setTimeout(()=>d.remove(),62000);return 1})()"}, 10)
+                except Exception: pass
+                for _ in range(60):
+                    if os.path.exists("/tmp/hl-stop"): break
+                    time.sleep(1)
+                r = None
+                if os.path.exists("/tmp/hl-stop"): print("  STOPPED by /tmp/hl-stop, not placed", flush=True); done.add(key)
+                else:
+                    r = subprocess.run(cmd, cwd=HERE, capture_output=True, text=True, timeout=180)
+                    print("  "," ".join(cmd[1:]), "->", (r.stdout.strip().splitlines() or ["?"])[-1], r.stderr.strip()[-200:], flush=True)
+            finally: lk.close()
+            if r is None: continue
             if "FILLED" in r.stdout and "NOT FILLED" not in r.stdout:  # the TV shows WHY this trade exists (Alex: "the visuals")
                 json.dump({"coin": coin, "side": side, "entry": e, "stop": stop, "target": tgt,
                            "why": f"BREAK {'ABOVE' if side == 'long' else 'BELOW'} {px(hi if side == 'long' else lo)} + RETEST HELD · TREND {'UP' if side == 'long' else 'DOWN'} · VOLUME {vol:.1f}x"}, open("/tmp/hl-trade.json", "w"))

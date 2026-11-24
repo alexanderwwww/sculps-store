@@ -28,6 +28,7 @@ line({"type": "clear"}); line({"type": "front"})  # TradingView comes to the fro
 if not button(): line({"type": "click", "text": "Trade"}); time.sleep(3)
 if not button(): line({"type": "click", "text": "Trade"}); time.sleep(3)
 want = "side-control-sell" if SIDE == "short" else "side-control-buy"
+exp = ""  # stays empty if the side button is never found (the REF check below then exits cleanly, nothing placed)
 for _ in range(8):
     e = [x for x in line({"type": "query", "selector": "[role=button]", "max": 60}).get("els", []) if x.get("testid") == want]
     if not e: time.sleep(1); continue
