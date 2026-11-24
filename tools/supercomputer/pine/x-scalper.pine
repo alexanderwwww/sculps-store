@@ -48,6 +48,46 @@ pf = plot(fast, "Fast", color = color.new(dir == 1 ? #2ee07a : #ff4d5e, 30), lin
 ps = plot(slow, "Slow", color = color.new(dir == 1 ? #2ee07a : #ff4d5e, 60), linewidth = 1)
 fill(pf, ps, color = color.new(dir == 1 ? #2ee07a : #ff4d5e, 80))
 
+// ---- VWMA bands: dynamic overbought / oversold zones from the highest high and lowest low (as the Pro Scalper listing describes) ----
+bandLen = input.int(50, "Band length", minval = 5)
+bandMul = input.float(0.236, "Band width (share of the range)", minval = 0.01, step = 0.01)
+mid = ta.vwma(close, bandLen)
+rng = ta.highest(high, bandLen) - ta.lowest(low, bandLen)
+obTop = mid + rng * (0.5 + bandMul)
+obBot = mid + rng * 0.5
+osTop = mid - rng * 0.5
+osBot = mid - rng * (0.5 + bandMul)
+p1 = plot(obTop, "OB top", color = color.new(#ff4d5e, 70))
+p2 = plot(obBot, "OB bottom", color = color.new(#ff4d5e, 85))
+p3 = plot(osTop, "OS top", color = color.new(#2ee07a, 85))
+p4 = plot(osBot, "OS bottom", color = color.new(#2ee07a, 70))
+fill(p1, p2, color = color.new(#ff4d5e, 88))
+fill(p3, p4, color = color.new(#2ee07a, 88))
+inOB = high >= obBot
+inOS = low <= osTop
+// R = possible reversal: price leaves an extreme zone against the trend
+revDn = inOB[1] and not inOB and dir == 1
+revUp = inOS[1] and not inOS and dir == -1
+plotshape(revDn, "Reversal down", shape.labeldown, location.abovebar, color.new(#ff4d5e, 0), text = "R", textcolor = color.white, size = size.tiny)
+plotshape(revUp, "Reversal up", shape.labelup, location.belowbar, color.new(#2ee07a, 0), text = "R", textcolor = color.black, size = size.tiny)
+// TP marks (X): a long reaching the overbought zone, a short reaching the oversold zone
+plotshape(dir == 1 and inOB and not inOB[1], "TP long", shape.xcross, location.abovebar, #2ee07a, text = "TP", textcolor = #2ee07a, size = size.tiny)
+plotshape(dir == -1 and inOS and not inOS[1], "TP short", shape.xcross, location.belowbar, #ff4d5e, text = "TP", textcolor = #ff4d5e, size = size.tiny)
+// entry table: the last signal and its price
+var float lastE = na
+var string lastS = ""
+if flipUp
+    lastE := close
+    lastS := "BUY"
+if flipDn
+    lastE := close
+    lastS := "SELL"
+var table tb = table.new(position.top_right, 2, 1, bgcolor = color.new(#07080d, 10), border_width = 0)
+if barstate.islast and not na(lastE)
+    table.cell(tb, 0, 0, lastS, text_color = lastS == "BUY" ? #2ee07a : #ff4d5e, text_size = size.normal)
+    table.cell(tb, 1, 0, str.tostring(lastE, format.mintick), text_color = color.white, text_size = size.normal)
+alertcondition(revUp or revDn, "X Scalper reversal", "X Scalper R on {{ticker}} at {{close}}")
+
 // ---- signals and trade boxes ----
 if flipUp
     e = close
