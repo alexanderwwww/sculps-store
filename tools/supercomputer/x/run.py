@@ -155,12 +155,22 @@ class X:
             s.enter(rule, venue, c, sig["side"], e, stop, tgt, w["size"], checks, market=mk)
         status("orb", f"16:30 bar -> {'long' if sig['side'] > 0 else 'short'}")
     def nq_bars(s):
-        u = f"{venues.yahoo()}/v8/finance/chart/NQ=F?interval=5m&range=2d"
-        r = venues._get(u)["chart"]["result"][0]; q = r["indicators"]["quote"][0]
+        # Yahoo answers 429 to this shared IP often (88 errors in 2 h on 24 Nov), so retry with backoff and switch query1/query2.
+        hosts = [venues.yahoo()] if "X_YAHOO" in os.environ else ["https://query1.finance.yahoo.com", "https://query2.finance.yahoo.com"]
+        for i in range(4):
+            try: r = venues._get(f"{hosts[i % len(hosts)]}/v8/finance/chart/NQ=F?interval=5m&range=2d")["chart"]["result"][0]; break
+            except Exception as e:
+                if getattr(e, "code", None) != 429 or i == 3: raise
+                time.sleep(2 * (i + 1))
+        q = r["indicators"]["quote"][0]
         return [(int(t) * 1000, o, h, l, c, v or 0) for t, o, h, l, c, v in zip(r["timestamp"], q["open"], q["high"], q["low"], q["close"], q["volume"]) if None not in (o, h, l, c)]
     def job_mnq(s):
         P = s.S["strategies"]["mnq_first5"]; now = core.now_ms(); rule = f"mnq_first5:{P['venue']}"; w = schedule.now(core.athens(), "NASDAQ")
-        B5 = ST.closed(s.nq_bars(), 5, now); o = s.st["open"].get(rule)
+        o = s.st["open"].get(rule)
+        if not o:  # nothing to manage: the bars are only needed in the entry window (same window as ST.mnq_first5)
+            sig, why = ST.mnq_first5([], now, P)
+            if why.startswith("not the first"): return status("mnq", why)
+        B5 = ST.closed(s.nq_bars(), 5, now)
         if o:
             if ST.at_or_after(P["flat_at"], now) or core.now_s() - o["at"] > 8 * 3600: s.exit(rule, "time", B5[-1][4], f"out at {P['flat_at']}")
             else:
