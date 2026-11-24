@@ -98,3 +98,7 @@ description: supercomputer — Alex's eyes-only trading assistant: a Chrome exte
 
 ## TradingView look (24 Nov 2026, Alex: "make my chart appear like setuprush")
 Chart overrides through TradingViewApi.activeChart().applyOverrides: background #d9d6cf, up candles #ffffff and down candles #141414 with #141414 borders and wicks, light grid. Studies: "Moving Average" 20 (createStudy rejects "Moving Average Exponential" and "EMA" here) and "Relative Strength Index" 14.
+
+## Quiet mode (24 Nov 2026, Alex: "trade in the background without changing tabs, I want to watch full screen on the TV", and "only when the mode is on we don't change tabs, otherwise we do")
+- `/tmp/quiet` exists = quiet mode. The shared line helper (scratchpad ln.py, copy in tools/supercomputer/ln_helper.py) and papertrade.py skip every `front` and `look` command, and rotator.py is stopped. Trades still go in on background tabs.
+- Remove `/tmp/quiet` and restart rotator.py to get the normal tab switching back.
