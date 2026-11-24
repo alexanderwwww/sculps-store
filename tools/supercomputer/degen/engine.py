@@ -193,16 +193,28 @@ class Engine:
         if not s.hands or now < getattr(s, "warm_next", 0): return
         import gmgn
         if not gmgn.KEEP: return
-        sl = next((x for x in s.hands.slots if x.tab is None and not x.busy), None)
-        if not sl or s.pos or s.pending: return
+        if s.pos or s.pending: return
         live = [c for c in s.book.coins.values() if now - c.last_t < 10 and s.S["mc_min_usd"] <= s.book.usd(c.mc_sol) <= s.S["mc_max_usd"]]
         if not live: return
-        c = max(live, key=lambda c: c.last_t); s.warm_next = now + 120; sl.busy = True; log(f"warming the GMGN tab on {c.sym or c.mint[:6]} (one cold load, then coins switch in the page)")
-        def run():
-            try: took = sl.warm(c.mint); log(f"  GMGN tab {sl.tab} warm in {took} s")
-            except Exception as e: log(f"  GMGN warm-up failed: {str(e)[:160]} (again in 2 min)")
-            finally: sl.busy = False
-        s._job(run)
+        c = max(live, key=lambda c: c.last_t)
+        sl = next((x for x in s.hands.slots if x.tab is None and not x.busy), None)
+        if sl:
+            s.warm_next = now + 120; sl.busy = True; log(f"warming the GMGN tab on {c.sym or c.mint[:6]} (one cold load, then coins switch in the page)")
+            def run():
+                try: took = sl.warm(c.mint); log(f"  GMGN tab {sl.tab} warm in {took} s")
+                except Exception as e: log(f"  GMGN warm-up failed: {str(e)[:160]} (again in 2 min)")
+                finally: sl.busy = False
+            s._job(run); return
+        old = [x for x in s.hands.slots if x.tab is not None and not x.busy and now - getattr(x, "fresh_t", now) > s.S.get("tab_refresh_s", 180)]
+        for x in old[:1]:  # one quiet coin switch every 3 min keeps the page's live data flowing (see gmgn.Slot.refresh)
+            x.busy = True; x.fresh_t = now
+            def run(x=x):
+                try: x.refresh(c.mint)
+                except Exception as e: log(f"  GMGN tab refresh failed: {str(e)[:120]}"); x.idle(close=True)
+                finally: x.busy = False
+            s._job(run)
+        for x in s.hands.slots:
+            if x.tab is not None and not hasattr(x, "fresh_t"): x.fresh_t = now
     def _arm(s, c):
         if s.hands and not s.S.get("arm_pages", False): s._ask_grok(c.mint); return  # 24 Nov: pre-loading coin pages lagged the laptop; the page loads at the buy
         s.armed = {m: t for m, t in s.armed.items() if s.book.now - t < 600}  # audit: armed never emptied -> arming stopped for good after 21

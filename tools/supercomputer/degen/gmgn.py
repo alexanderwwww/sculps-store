@@ -192,6 +192,10 @@ class Slot:
             v = s.cmd({"type": "eval", "js": s.READY % json.dumps(ca), "timeout": 2000}, 4).get("value")
             return tuple(json.loads(v)) if isinstance(v, str) else (False, None)
         except Exception: return (False, None)
+    def refresh(s, ca):
+        """Keep the warm tab live while no trade is on: switch it to a live coin, drawn for a moment, then not drawn again
+        (24 Nov real page: after 5.5 min untouched the switch was fine but the holder numbers took 27 s)."""
+        s.goto(ca); s.undrawn()
     def warm(s, ca):
         """Load GMGN once in the background tab (on a live coin), wait as long as a cold load takes on Alex's laptop (24-64 s
         measured), then stop drawing it. Called at the start and whenever the tab was lost, never inside a buy."""
@@ -225,14 +229,19 @@ class Slot:
         try: return float(m.group(1).replace(",", "")) * {"": 1, "K": 1e3, "M": 1e6, "B": 1e9}[m.group(2)]
         except ValueError: return None
     def read_gate(s, G):
-        for _ in range(24):  # the holder panel loads after the chart (was 8 x 1.5 s steps: up to 1.5 s lost after it was there)
+        t0 = time.time()
+        while True:  # the holder panel loads after the chart (was 8 x 1.5 s steps: up to 1.5 s lost after it was there)
             els = s.panel(); M = {k: s.metric(els, k) for k in ["Top 10", "DEV", "Holders", "Snipers", "Insiders", "Phishing"]}
-            if M["Holders"] is not None and M["Top 10"] is not None: break
-            time.sleep(0.5)
+            if M["Top 10"] is not None and (M["Holders"] is not None or time.time() - t0 > 4): break
+            if time.time() - t0 > 6:  # 24 Nov real page after a 5.5 min idle: no holder numbers for 27 s; the dip does not wait
+                s.els = els; raise Refused(f"holder numbers not shown on the page yet ({M})")
+        # 24 Nov real page: after a coin switch the holder COUNT sometimes came seconds after Top 10 / DEV (once 27 s); the scam
+        # signs (top 10, dev, insiders, snipers) are read, so an unknown count does not block (logged in the gate's metrics)
+            time.sleep(0.4)
         s.els = els
         bad = [x for x, ok in [("top 10 > %g%%" % G["top10_max"], (M["Top 10"] if M["Top 10"] is not None else 99) <= G["top10_max"]), ("dev > %g%%" % G["dev_max"], (M["DEV"] or 0) <= G["dev_max"]),
                ("insiders > %g%%" % G["insiders_max"], (M["Insiders"] or 0) <= G["insiders_max"]), ("snipers > %g%%" % G["snipers_max"], (M["Snipers"] or 0) <= G["snipers_max"]),
-               ("phishing > %g%%" % G["phishing_max"], (M["Phishing"] or 0) <= G["phishing_max"]), ("holders < %g" % G["holders_min"], (M["Holders"] or 0) >= G["holders_min"])] if not ok]
+               ("phishing > %g%%" % G["phishing_max"], (M["Phishing"] or 0) <= G["phishing_max"]), ("holders < %g" % G["holders_min"], M["Holders"] is None or M["Holders"] >= G["holders_min"])] if not ok]
         s.gate = {"metrics": M, "bad": bad}; s.gate_t = time.time()
         opts = sorted({float(t) for t in [x.get("text", "") for x in els if x["rect"][2] < 80] if re.fullmatch(r"\d+(\.\d+)?", t)})
         s.presets = opts

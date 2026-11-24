@@ -171,6 +171,11 @@ code on the real GMGN page (one background tab, no clicks, closed after). What w
 - The first line call after a quiet spell takes ~5 s (then 0.33 s): the engine pings the line every 20 s.
 - Grok answers in ~3 min; it was asked only when the pullback formed, after the dip trade was over. Now asked when the coin
   is in a live pump in range (one per 2 min), so the cached verdict exists before the dip. Never waited on.
+- **The warm tab goes stale if untouched**: after 5.5 min the coin switch was fine (2.0 s) but holder numbers took 27 s. The
+  engine switches it quietly to a live coin every 3 min (drawn ~1-4 s, then not); real page: 6 min after warm-up, switch
+  0.7 s, gate 1.2 s, his tabs 0.3 s. A holder COUNT that comes late no longer blocks (top 10 / dev / snipers / insiders are read).
+- **Not proven live (read-only rule):** the clicks themselves. The Buy/Sell click path is the one that filled 4 trades today;
+  the new one-click exit falls back to it when the Sell button's amount does not match the holding.
 **What still loses (replay rec1, 2.32 h, today's settings, 5% cost):** ~9 trades/h, 35-50% win, h1 negative in every
 variant; median -2%/trade; one +105% outlier makes the average positive. Stops at -8% land at -13% to -24% net (gaps). gut.py:
 no threshold net-positive on both halves. The cost and the gaps, not the plumbing, decide it now.
