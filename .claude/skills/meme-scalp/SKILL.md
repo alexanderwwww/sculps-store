@@ -100,6 +100,41 @@ can gap through a stop in one candle), so exits are instant and size stays small
 - **Alex's settings (latest, 24 Nov ~10:45 Athens):** smallest preset (pick 1, read live), 1 coin at a time, 0.3 SOL day floor only, NO pauses he did not ask for, no re-entry into a coin that lost today, never a coin Grok says avoid, buyers ahead in the last 60 s, expected move >= 3x the round trip, TP 12% / stop 8% / trail / 90 s.
 - **What 1.77 h of live data said (5% round trip, honest):** every entry system loses after costs on any real count (`reports/lab-24nov.txt`); the plain bracket beats the instant sell-burst exits (those cut near 0% and pay 5% each time); the calculated model looks great in-sample and is mixed out-of-sample. The final settings: 10 trades in 1.77 h, +5.3% avg but first half -6.2% / second +16.7% and one +70% outlier: NOT proven. reborn's law (both halves positive) is not met.
 - **The public scalpers (372 kolscan wallets, 181 round trips in the recording):** 47% win, median -1.7% per trip, profit from the fat right tail; they trade ~$5.7K caps on the curve, coins ~60 s old, ~1.5 SOL, ~70 s holds. Winners bought 20% under the 5-min high after a 5-min drop; losers bought near the high after a rise: the dip law holds for them too. In $20-100K they LOST (26 trips, 27% win). Cupsey (2fg5QD1e…) did not trade in the window; his address gets ~1,000 failed transactions per 2 minutes, so the public node cannot page his history.
+## Deeper chart read (24 Nov 2026, ~11:00 Athens; Alex: "read the charts more and learn deeper")
+Data: rec1.jsonl.gz, first 1.96-2.07 h (576,707 trades, 1,609 coins). Fills +4 s, exits +3 s, 5% round trip, live exits
+(TP 12 / SL 8 / trail 7.2-4.2 / 90 s / dev sell / whale dump). Gross capped at +100% (price glitches). Full output:
+`degen/reports/deeper-24nov.txt`, scripts `degen/research/`, the score `degen/gut.py` (+ `gut_model.json`).
+- **KOL trips (185 with a readable chart), winners vs losers, medians:** under the 5-min high -26% vs -15%; place in the 5-min
+  range 0.43 vs 0.74; last 15 s candle red vs green; net flow last 15 s -0.14 vs +1.79 SOL (winners bought while sellers were
+  still hitting); 60 s move -3.8% vs +7.7%; 5 min move -21% vs +23%; dip 35 s old vs 16 s; the pump before it 31 s vs 59 s;
+  volume rate on the dip vs the pump 0.44 vs 0.62 (quiet dip); low of the dip 7.7 s vs 3.0 s ago; cap $5.1K vs $7.2K.
+  The SAME for both: higher low yes, 1 earlier dip, small wick, dip sell share 0.60, coin age ~80 s.
+- **Their entries with OUR exit and latency lose:** 28% win, -6.9% avg. Their edge is their own exit (hold ~70 s, ride runners), not something we can copy at +4 s.
+- **Every dip moment (20,545, 529 coins, every 5 s >= 5% under the 5-min high after a >= 15% pump):** gross -1.5% avg at our
+  latency, -0.6% even at 0 s latency. Every quintile of every feature (depth, speed, dip vs pump volume, buyers/sellers, age,
+  bonding progress, higher low, wick, earlier dips, cap) nets -4% to -10% in both halves. Nothing separates by 5%.
+- **Exits do not rescue it:** TP8/SL8/60 s -5.5/-5.8%, live -5.9/-6.0%, TP20/SL12 -6.3/-6.2%, TP30/SL15/180 s -7.6/-7.3% (live caps, h1/h2).
+- **Candidate rules, live caps $20-100K, one position at a time, no re-entry into a loser (h1 | h2):**
+  live-like dip (8-45%, move >= 25%, buyers ahead 60 s, green 15 s) n 11, 0%, -6.0% | n 18, 33%, -7.1% ;
+  R1 KOL dip (>= 20% under, dip >= 30 s, sellers in last 15 s, quiet dip) n 7, 57%, +2.6% | n 4, 25%, -3.7% ;
+  R2 red-candle deep (20-45% under, red 15 s, 5 min down) n 5, 0%, -12.9% | n 9, 33%, +1.1% ;
+  R3 2nd+ dip, higher low, wick >= 25% n 5, 20%, -6.4% | n 6, 33%, -2.5%. All caps: R1 n 23, -4.5% | n 21, -4.6%. NONE positive on both halves.
+- **Gut score (gut.py, logistic on all features, fit h1):** AUC 0.61 fit / 0.59 unseen: a real but weak read. Live caps, trades:
+  top 30% n 19 -3.1% | n 24 -4.2% (~20/h); top 10% n 15 -3.4% | n 17 -6.9% (~15/h); top 2% n 7 -13.1% | n 12 -1.9%.
+  No threshold is net-positive on both halves. NOT wired into the engine (untested live).
+- **Gates (chain proxies, only coins seen from creation, 3-16 coins per cell: too few to change a number):** dev > 5% refused
+  worse in both halves (-7.1% vs -5.3%, -10.5% vs -4.3%); top10 > 30% refused 92% of live-cap moments; snipers > 10% refused
+  moments did better (+3.0% vs -6.8%, -4.2% vs -6.6%) on 3 and 8 coins: untested, not a basis to loosen. Phishing is not in
+  chain data; it stays a hard veto (Alex 24 Nov: "when you see scam wallets, move away"). Certain-rug flags: whale dump marks
+  50% of dip moments, dev sold 16%; vetoed moments -7.0% / -7.6% vs kept -6.6%.
+- **Flow:** the rules above fire 5-20 trades/h one at a time before the GMGN gate; the lab's valid_dip fired 12/h. The gate is
+  not what stops trading; the 5% cost is what stops profit.
+- **Conclusion:** no entry beats the 5% round trip on both halves in 2 h. No settings change is justified by this data. The one
+  lever left is the cost itself (size up only when it lowers % cost, 0% tax coins, lower priority fee), then rerun on more hours:
+  `python3 tools/supercomputer/degen/gut.py --fit /home/user/degen-rec/rec1.jsonl.gz /home/user/degen-rec/rec2.jsonl.gz`.
+- **Recording:** rec1 runs to ~11:44 UTC; rec2 starts by itself when rec1 ends (12 h): `cd tools/supercomputer/degen &&
+  python3 -u stream.py --record /home/user/degen-rec/rec2.jsonl.gz --hours 12 2>/home/user/degen-rec/rec2.log`.
+
 - **Run:** `python3 tools/supercomputer/degen/engine.py` (dry, paper on the live stream) / `--live` (GMGN through the cursor, own background tabs) / `--replay FILE`. `lab.py`, `model.py`, `kol.py` on recordings (`stream.py --record`). Tests: `test/test_degen.py`, `node test/sim.mjs` (22 checks, real line + extension + stand-in GMGN).
 
 ## Scam wallets = move away (Alex, 24 Nov 2026)
