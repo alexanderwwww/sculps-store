@@ -81,3 +81,9 @@ differently before. Save it in your memory." Never buy a green candle, a breakou
 the dip that proves itself: the coin pulled back after a real move, the drop slowed (sellers fading, buyers returning), and it
 holds a level (the retest, the X Scalper band, the prior base) with a candle closing back up. No valid drop, no trade. The
 mihao demo (bought flat, no dip) and every chase before broke this.
+
+## Why Alex built this (24 Nov 2026 ~09:00 Athens), the mission
+"You can trade even more often than Cupsey. Take a small profit and leave, go to the next, non-stop, 24/7. It pumps a little, you
+are in profit, you go to the next thing. That's why I want you. Long-term meme positions I do myself, 3 times a year, I don't
+need you for that." Study top scalpers (Cupsey) to learn how they trade, never copy their trades. The engine: valid dip in a live
+pump, small profit, out, next coin, all day and night.
