@@ -6,6 +6,8 @@
 // from the cursor's own fill / closed messages, with the contract's applyExt), and the self-update check.
 import { CONFIG } from "./config.js";
 import { envelope, validate, newLedger, applyExt } from "../../../amethystus/src/contract.js";
+import { createBridge } from "./bg/bridge.js";
+import { startLine } from "./page/line.js";
 
 const offices = new Set(); const krakens = new Set();
 let S = { state: "STOPPED", ledger: newLedger(), navigatedFor: null, navDecision: null, pending: null, open: null, update: null };
@@ -99,16 +101,10 @@ chrome.runtime.onStartup.addListener(checkUpdate); chrome.runtime.onInstalled.ad
 // DevTools protocol to the asking tab and runs it: Runtime.evaluate (any JS, past the page's CSP), Page.reload,
 // Page.captureScreenshot (the eyes), Input.dispatchMouseEvent / dispatchKeyEvent (real clicks and keys). Native page dialogs
 // ("Leave site?") are answered automatically so a tab can never freeze the line again.
-const attached = new Set();
-async function cdp(tabId, method, params) {
-  const t = { tabId };
-  if (!attached.has(tabId)) {
-    await chrome.debugger.attach(t, "1.3"); attached.add(tabId);
-    try { await chrome.debugger.sendCommand(t, "Page.enable"); } catch {}
-  }
-  return chrome.debugger.sendCommand(t, method, params || {});
-}
-chrome.debugger.onDetach.addListener((src) => attached.delete(src.tabId));
+// The bridge (src/bg/bridge.js) holds the debugger sessions, the quiet flag and every background command.
+const B = createBridge({ chrome, build: CONFIG.build });
+const cdp = (tabId, method, params) => B.cdp(tabId, method, params);
+chrome.debugger.onDetach.addListener((src) => B.detached(src.tabId));
 chrome.debugger.onEvent.addListener((src, method, params) => {
   if (method === "Page.javascriptDialogOpening") chrome.debugger.sendCommand({ tabId: src.tabId }, "Page.handleJavaScriptDialog", { accept: true }).catch(() => {});
 });
@@ -117,33 +113,32 @@ chrome.runtime.onMessage.addListener((m, sender, reply) => {
   cdp(sender.tab.id, m.method, m.params).then((r) => reply({ ok: true, result: r }), (e) => reply({ ok: false, error: String(e && e.message || e) }));
   return true;
 });
-// EYES without the debugger (Alex 2026-11-23: "can you build some yourself in the extension?"): the asking tab is brought to
-// the front and Chrome's own captureVisibleTab takes the picture, exactly what the screen shows, no debugging bar.
+// EYES that never front a tab (Alex 2026-11-24: a look knocked his full-screen YouTube off the TV): CDP captures the asking
+// tab where it is. Only {force:true} still brings it forward and photographs the screen (the build 855 way).
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
   if (!m || m.t !== "look" || !sender.tab) return;
-  (async () => {
-    await chrome.tabs.update(sender.tab.id, { active: true }); await chrome.windows.update(sender.tab.windowId, { focused: true });
-    await new Promise((z) => setTimeout(z, 500));
-    const url = await chrome.tabs.captureVisibleTab(sender.tab.windowId, { format: "jpeg", quality: m.quality || 50 });
-    return { ok: true, jpeg: url.split(",")[1] };
-  })().then(reply, (e) => reply({ ok: false, error: String(e && e.message || e) }));
+  B.ready.then(() => B.look(sender.tab, { quality: m.quality, force: !!m.force }))
+    .then((r) => reply(r.jpeg ? { ok: true, jpeg: r.jpeg, how: r.how } : { ok: false, error: r.error }), (e) => reply({ ok: false, error: String(e && e.message || e) }));
   return true;
 });
 // every open tab (title, url, which is in front), so Claude knows where everything is
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
   if (!m || m.t !== "tabs") return;
-  chrome.tabs.query({}).then((ts) => reply({ ok: true, tabs: ts.map((t) => ({ id: t.id, title: (t.title || "").slice(0, 80), url: t.url, active: t.active, window: t.windowId })) }), (e) => reply({ ok: false, error: String(e) }));
+  B.run({ type: "tabs" }).then((r) => reply(r), (e) => reply({ ok: false, error: String(e) }));
   return true;
 });
-// Bring the asking tab to the front, the way a person clicks its tab (Alex 2026-11-23: "make the cursor travel everywhere so
-// you can change the tabs when I ask and show me trades, like a human would"). Activates the tab and focuses its window.
+// Bring the asking tab to the front (Alex 2026-11-23: "change the tabs when I ask and show me trades"). QUIET (default on)
+// turns this into a no-op unless the command says force:true.
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
   if (!m || m.t !== "front" || !sender.tab) return;
-  chrome.tabs.update(sender.tab.id, { active: true })
-    .then(() => chrome.windows.update(sender.tab.windowId, { focused: true }))
-    .then(() => reply({ ok: true }), (e) => reply({ ok: false, error: String(e && e.message || e) }));
+  B.ready.then(() => B.front(sender.tab, !!m.force)).then((r) => reply({ ok: r.front, ...r }), (e) => reply({ ok: false, error: String(e && e.message || e) }));
   return true;
 });
+// THE BACKGROUND ON THE LINE (host "bg"): tabs, reload, close, open, activate, look, cdp, eval, any chrome.* call, and page
+// commands relayed to a tab by id or host. It answers when a page is frozen. The 25 s ping keeps the service worker awake;
+// the alarm brings it back if Chrome stops it anyway.
+startLine({ host: "bg", build: CONFIG.build, run: (c) => B.run(c), ...(CONFIG.lineBase ? { base: CONFIG.lineBase } : {}) });
+chrome.alarms.create("line", { periodInMinutes: 0.5 });
 chrome.runtime.onMessage.addListener((m, sender, reply) => {
   if (!m || m.t !== "mainKeys" || !sender.tab) return;
   chrome.scripting.executeScript({ target: { tabId: sender.tab.id, frameIds: [sender.frameId || 0] }, world: "MAIN", args: [m.keys, m.mods, m.hold || 80, !!m.into],

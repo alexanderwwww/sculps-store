@@ -1,0 +1,13 @@
+Binance USDT-M 1m, BTC ETH SOL, 2026-10-01 to 2026-11-22. Fees maker 0.015%, taker 0.045% + 0.02% slip.
+range 24x5m stop wide  tgt 1.0R: n 53 win 0.509 avgR -0.016 | IS -0.059 (n 34) OOS 0.06 (n 19) | ALO fills 53/56
+range 24x5m stop wide  tgt 1.5R: n 50 win 0.52 avgR 0.094 | IS 0.017 (n 32) OOS 0.231 (n 18) | ALO fills 50/52
+range 24x5m stop wide  tgt 2.0R: n 45 win 0.533 avgR 0.134 | IS 0.016 (n 28) OOS 0.328 (n 17) | ALO fills 45/47
+range 24x5m stop tight tgt 1.0R: n 71 win 0.493 avgR -0.168 | IS -0.237 (n 38) OOS -0.088 (n 33) | ALO fills 71/73
+range 24x5m stop tight tgt 1.5R: n 64 win 0.438 avgR -0.061 | IS -0.092 (n 37) OOS -0.018 (n 27) | ALO fills 64/66
+range 24x5m stop tight tgt 2.0R: n 59 win 0.424 avgR 0.041 | IS -0.039 (n 36) OOS 0.166 (n 23) | ALO fills 59/61
+range 48x5m stop wide  tgt 1.0R: n 40 win 0.5 avgR -0.041 | IS -0.207 (n 24) OOS 0.207 (n 16) | ALO fills 40/41
+range 48x5m stop wide  tgt 1.5R: n 37 win 0.486 avgR -0.033 | IS -0.241 (n 23) OOS 0.309 (n 14) | ALO fills 37/38
+range 48x5m stop wide  tgt 2.0R: n 35 win 0.486 avgR -0.042 | IS -0.243 (n 21) OOS 0.259 (n 14) | ALO fills 35/36
+range 48x5m stop tight tgt 1.0R: n 51 win 0.451 avgR -0.263 | IS -0.415 (n 27) OOS -0.093 (n 24) | ALO fills 51/52
+range 48x5m stop tight tgt 1.5R: n 47 win 0.426 avgR -0.152 | IS -0.278 (n 27) OOS 0.018 (n 20) | ALO fills 47/48
+range 48x5m stop tight tgt 2.0R: n 44 win 0.409 avgR -0.12 | IS -0.322 (n 26) OOS 0.172 (n 18) | ALO fills 44/45

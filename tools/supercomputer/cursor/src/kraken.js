@@ -46,7 +46,7 @@ async function agentRun(c) {
   if (c.type === "query") { // read-only look at the page, so a new feature is built from evidence (rule 12)
     return { url: location.pathname, els: [...document.querySelectorAll(c.selector || "canvas")].slice(0, +c.max || 30).map((e) => { const r = e.getBoundingClientRect(); return { tag: e.tagName.toLowerCase(), id: e.id || null, cls: String(e.className || "").slice(0, 120), text: (e.innerText || e.textContent || "").replace(/\s+/g, " ").trim().slice(0, 160), rect: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)], src: e.getAttribute && (e.getAttribute("src") || null), sameOrigin: e.tagName === "IFRAME" ? (() => { try { return !!e.contentDocument; } catch { return false; } })() : undefined }; }) };
   }
-  if (c.type === "look") { const r = await new Promise((res) => { try { chrome.runtime.sendMessage({ t: "look", quality: +c.quality || 50 }, (x) => res(x || { ok: false, error: chrome.runtime.lastError && chrome.runtime.lastError.message })); } catch (e) { res({ ok: false, error: String(e) }); } }); return r.ok ? { jpeg: r.jpeg } : r; }
+  if (c.type === "look") { const r = await new Promise((res) => { try { chrome.runtime.sendMessage({ t: "look", quality: +c.quality || 50, force: !!c.force }, (x) => res(x || { ok: false, error: chrome.runtime.lastError && chrome.runtime.lastError.message })); } catch (e) { res({ ok: false, error: String(e) }); } }); return r.ok ? { jpeg: r.jpeg } : r; }
   if (c.type === "cdp" || c.type === "eval" || c.type === "reload" || c.type === "shot" || c.type === "tabs") { // see background.js: hands and eyes
     const ask = (m) => new Promise((res) => { try { chrome.runtime.sendMessage(m, (x) => res(x || { ok: false, error: chrome.runtime.lastError && chrome.runtime.lastError.message })); } catch (e) { res({ ok: false, error: String(e) }); } });
     if (c.type === "tabs") return ask({ t: "tabs" });
@@ -55,7 +55,7 @@ async function agentRun(c) {
     if (c.type === "shot") { const r = await ask({ t: "cdp", method: "Page.captureScreenshot", params: { format: "jpeg", quality: +c.quality || 45, ...(c.clip ? { clip: { ...c.clip, scale: 1 } } : {}) } }); return r.ok ? { jpeg: r.result.data } : r; }
     return ask({ t: "cdp", method: c.method, params: c.params });
   }
-  if (c.type === "front") { const r = await new Promise((res) => { try { chrome.runtime.sendMessage({ t: "front" }, (x) => res(x || { ok: false })); } catch (e) { res({ ok: false, error: String(e) }); } }); return { front: !!r.ok, error: r.error }; }
+  if (c.type === "front") { const r = await new Promise((res) => { try { chrome.runtime.sendMessage({ t: "front", force: !!c.force }, (x) => res(x || { ok: false })); } catch (e) { res({ ok: false, error: String(e) }); } }); return { front: !!r.ok, error: r.error, skipped: r.skipped }; }
   if (c.type === "hover") { const ok = window.__scHover ? await window.__scHover(String(c.label || "ready · not pressed").replace(/[<>&]/g, "")) : false; return { hovered: ok, ...agentDump() }; }
   if (c.type === "on") { if (window.__scOn) window.__scOn(); return { ok: true }; }
   if (c.type === "go") { const to = new URL(String(c.url || ""), location.href); if (to.host !== location.host) return { error: "go stays on Kraken" }; setTimeout(() => location.assign(to.href), 400); return { going: to.href }; }
@@ -88,7 +88,9 @@ async function agentRun(c) {
 }
 // Whale signals (Ninja + Tier wallets) as Apple-style cards and a strip of squares; information only.
 let SIG = null; if (/\/trade\//.test(location.pathname)) { try { SIG = startSignals(); } catch {} }
-startLine({ host: "pro.kraken.com", build: CONFIG.build, run: agentRun }); // pushed, works in a background tab
+startLine({ host: "pro.kraken.com", build: CONFIG.build, run: agentRun, ...(CONFIG.lineBase ? { base: CONFIG.lineBase } : {}) }); // pushed, works in a background tab
+// the background relays page commands here by tab id (bridge.js)
+chrome.runtime.onMessage.addListener((m, _s, reply) => { if (!m || m.t !== "run" || !m.c) return; Promise.resolve().then(() => agentRun(m.c)).then(reply, (e) => reply({ error: String((e && e.message) || e) })); return true; });
 
 if (!window.__scAutopilot) {
   window.__scAutopilot = true;
