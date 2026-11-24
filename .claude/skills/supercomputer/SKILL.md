@@ -108,3 +108,16 @@ A click that finds nothing makes the extension take a picture (lookNow), and a p
 TradingView click knocked the TV out of YouTube. Every line() (ln.py, ln_helper.py, papertrade.py, whalecopy.py) now sends
 `look: false` on clicks while /tmp/quiet exists. Proven: failed click on TradingView with YouTube in front, YouTube stayed in front.
 Also never touch a page that can hang (FundedNext country box) while Alex watches: a hung tab's Chrome dialog steals the screen.
+
+## Build 856 + line v7: the bridge (24 Nov 2026, built and tested, NOT deployed; plan: tools/supercomputer/cursor/PLAN.md)
+- A command with no host goes to the extension's BACKGROUND (host `bg`), which answers when a page is frozen: `tabs` {probe},
+  `reload` {tab}, `close`, `open` {url}, `activate`/`front` {force}, `look`/`shot` {tab}, `eval` {tab, js}, `cdp` {tab, method,
+  params}, `bg` {api:"tabs.query", args}, `quiet` {on}. `tab` = id, host, url words or "active". Page commands relayed to `tab`;
+  with no tab they go to the Kraken tab, never the active (YouTube) one. A frozen page answers `hung` + the fix in 3 s.
+- Quiet is ON by default inside the extension: nothing fronts a tab unless `force:true`. Pictures are CDP on the tab id, never fronting.
+- A frozen tab is REPLACED (same address, same place, then the old one closed). Never use chrome.tabs.discard: it crashed
+  Chromium (SIGSEGV) every time. Never debugger.attach without a timeout: it never returns on a frozen page.
+- Line v7: answers kept by id 15 min; `POST /agent/cmd?wait=20` sends and waits; `GET /agent/result?id=&wait=20` long-polls.
+- Packing/tests must never join the real line: test builds use CU_LINE_BASE, release-launch maps the line host to nowhere
+  (a 127.0.0.1 stand-in Kraken page answers as pro.kraken.com, and the newest build gets the commands).
+- Full simulation without touching anything real: `node tools/supercomputer/cursor/test/sim-bridge.mjs` (Miniflare + Chromium).

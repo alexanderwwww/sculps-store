@@ -5,7 +5,10 @@ import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 const [ext, shots] = process.argv.slice(2); mkdirSync(shots, { recursive: true });
 const prof = join(shots, ".release-profile"); rmSync(prof, { recursive: true, force: true });
-const ctx = await chromium.launchPersistentContext(prof, { channel: "chromium", viewport: { width: 1440, height: 900 }, args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`] });
+const ctx = await chromium.launchPersistentContext(prof, { channel: "chromium", viewport: { width: 1440, height: 900 }, args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`,
+  // the release build would join the REAL agent line as pro.kraken.com with a newer build than Alex's, and the line gives
+  // commands to the newest build: the line host resolves to nowhere in this test browser
+  "--host-resolver-rules=MAP daytrader.gardenbuddystore.workers.dev 0.0.0.0"] });
 let [sw] = ctx.serviceWorkers(); if (!sw) sw = await ctx.waitForEvent("serviceworker", { timeout: 15000 }).catch(() => null);
 if (!sw) { console.log("FAIL  service worker did not start"); process.exit(1); }
 console.log("  ok  release service worker started");
