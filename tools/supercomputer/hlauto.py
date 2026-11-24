@@ -137,7 +137,7 @@ while time.time() - t0 < HRS * 3600:
             # Alex 23 Nov 13:36: "go 70 percent, full leverage". 70% of the account as margin at the coin's maximum leverage.
             # Safety that cannot be skipped: the stop must sit well inside the liquidation distance (about 0.93/lev for 70% margin),
             # so the stop fires first. A setup whose stop is further than 0.6/lev away is skipped.
-            if abs(e - stop) / e >= 0.6 / min(lev, 5):  # liquidation distance at the leverage actually used (5x max since 24 Nov) print(f"  stop {abs(e - stop) / e:.2%} too wide for {lev}x, liquidation would come first, skip", flush=True); done.add(key); continue
+            if abs(e - stop) / e >= 0.6 / min(lev, 5): print(f"  stop {abs(e - stop) / e:.2%} too wide for {lev}x, liquidation would come first, skip", flush=True); done.add(key); continue
             # Size (Alex 24 Nov: "don't ever trade like that"): 70% margin at max leverage cost 18% of the account on one stop.
             # Back to risk-based: a stop costs at most 5% of the account, and never more than 3x the account in notional.
             qty = min(0.05 * eq / abs(e - stop), 3 * eq / e)
