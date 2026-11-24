@@ -14,6 +14,8 @@
  "entry_latency_s": 4,
  "exit_latency_s": 3,
  "entry_system": "valid_dip",
+ "grok_veto": true,
+ "_grok_veto": "skip a coin whose cached Grok MEME verdict is avoid (file DEGEN_TMP/degen-grok-veto.json {mint: {verdict, at}}); asks are queued in degen-grok-ask.txt",
  "_entry_system": "the dip law (systems.valid_dip) is ANDed into every entry in code; entry_system adds the lab winner on top (see degen/lab.py)",
  "entry": {
   "cooldown_s": 120,

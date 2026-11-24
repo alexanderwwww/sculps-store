@@ -33,7 +33,7 @@ class Engine:
     def __init__(s, S, hands=None, journal=JOURNAL, mode="dry"):
         s.S, s.hands, s.journal, s.mode = S, hands, journal, mode
         s.book = Book(S); s.pos = {}; s.pending = {}; s.closed = []; s.refusals = {}; s.jobs = []; s.lock = threading.RLock()
-        s.day = None; s.day_pnl = 0.0; s.last_tick = 0; s.armed = {}; s.n_events = 0
+        s.day = None; s.day_pnl = 0.0; s.last_tick = 0; s.armed = {}; s.n_events = 0; s.asked = set()
         import core; core.load_kols(os.path.join(HERE, "kols.json"))  # public scalpers buying a coin is one of the features
         s.M = None
         if S["entry_system"] == "calc":  # the model brings its own exit plan, the one it was tested with
@@ -98,7 +98,23 @@ class Engine:
         if s.day_pnl <= -s.S["daily_loss_sol"]: return f"daily stop: {s.day_pnl:+.3f} SOL today"
         if len(s.pos) + len(s.pending) >= s.S["max_concurrent"]: return "all slots full"
         return None
+    def _grok(s, mint):
+        """Grok's X-side verdict (MEME <CA>: play / wait / avoid), a SLOW veto read from a cache file that a Grok worker fills
+        (grok-supercomputer skill); never on the hot path. Asks are queued for coins armed or lost on."""
+        try:
+            V = json.load(open(s.S.get("grok_veto_file", os.path.join(TMP, "degen-grok-veto.json"))))
+            v = V.get(mint)
+            if v and time.time() - v.get("at", 0) < 6 * 3600: return v.get("verdict")
+        except (OSError, ValueError): pass
+        return None
+    def _ask_grok(s, mint):
+        if mint in s.asked: return
+        s.asked.add(mint)
+        try: open(os.path.join(TMP, "degen-grok-ask.txt"), "a").write(mint + "\n")
+        except OSError: pass
     def _enter(s, c, now, sc, f):
+        if s.S.get("grok_veto", True) and s._grok(c.mint) == "avoid":
+            s.refusals["grok avoid"] = s.refusals.get("grok avoid", 0) + 1; return
         no = s._can_enter()
         if no: s.refusals[no.split(":")[0]] = s.refusals.get(no.split(":")[0], 0) + 1; return
         c.cool = now + s.S["entry"]["cooldown_s"]
@@ -128,7 +144,7 @@ class Engine:
     def _arm(s, c):
         sl = s.hands.free(None) if s.hands else None
         if not sl or len(s.armed) > 20: return
-        s.armed[c.mint] = s.book.now; sl.busy = True
+        s.armed[c.mint] = s.book.now; sl.busy = True; s._ask_grok(c.mint)
         def run():
             try: g = sl.arm(c.mint, s.S["gate"]); log(f"  armed {c.sym or c.mint[:6]} on tab {sl.tab}: {g['bad'] or 'gate clean'}")
             except Exception as e: log(f"  arm {c.mint[:6]} failed: {e}")
@@ -171,6 +187,7 @@ class Engine:
         s.day_pnl += pnl; q.state = "closed"; s.closed.append(q)
         c = s.book.coins.get(q.mint)  # a coin that just cost money is left alone longer (inspector: DXkCsX traded 7 times in 25 min)
         if c: c.cool = max(c.cool, (q.exit_t or s.book.now) + (s.S["entry"]["cooldown_loss_s"] if net < 0 else s.S["entry"]["cooldown_s"]))
+        if net < 0 and s.mode != "replay": s._ask_grok(q.mint)  # before any re-entry, Grok reads X on this coin
         rec = {"event": "trade", "at": athens(q.exit_t), "mint": q.mint, "sym": q.sym, "mode": s.mode, "entry_at": athens(q.t), "hold_s": round(q.exit_t - q.t),
                "entry_px": q.px, "exit_px": q.exit_px, "gross": round(gross, 4), "net": round(net, 4), "sol": q.size, "pnl_sol": round(pnl, 5),
                "pnl_usd": round(pnl * s.book.sol_usd, 2), "pnl_from": src, "buy_usd": bu, "sell_usd": su, "sol_usd": s.book.sol_usd, "out": q.exit_reason, "in": q.why, "day_pnl_sol": round(s.day_pnl, 5)}
