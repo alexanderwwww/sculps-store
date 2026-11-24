@@ -83,3 +83,48 @@ lives on 2 outliers, not a scalp. NOT implemented, NOT to trade live.
   waits until Grok returns "play" calls with timestamps that can be joined to a recording.
 - Helius (24 Nov): account getsculps / project "aquarius", free plan, 1M/1M credits USED (Aquarius burned them), resets 16 Dec 2026. Keys are masked on the page; the key is useless until the reset or a paid plan (~$49/mo).
 - Feed (24 Nov): Chainstack free (Google getsculps) works with 0 drops and 3x the trades of the public node, but the free 3M messages/month last ~25 min at the real load (~1,800 msg/s). 24/7 needs paid (~$15/day by Alchemy PAYG estimate). Key in /root/.solana_rpc (not in git); stream.py falls back to the public node when it is exhausted.
+
+## Cupsey, studied 24 Nov (735 of his real round trips, every one with its chart)
+Alex: "go study Cupsey, his charts for real, volume and caps, how he does it." Wallet `2fg5QD1eD7rzNNCsvnhmXFm5hqNgwTTG8p7kQ6f3rx6f` (kols.json).
+**Sources (read-only, one background tab on Alex's Chrome, closed after):** kolscan `/api/account` (daily P&L since June, last 30 days of trades);
+GMGN `/vas/api/v1/wallet_activity/sol` (history paged by a slot cursor `base64("<slot>00000000:0::")`, which jumps straight to any date);
+GMGN `token_mcap_candles` 1 s (market cap + $ volume, 10 min before his buy to 3 min after his sell), GMGN `token_trades` with from/to
+(buyers, sellers, KOL tags), GMGN `mutil_window_token_info` (creation + migration time). Our recordings do NOT cover any of his trades
+(he made 4 buys on 24 Nov, all before rec1 started). Scripts, trips and per-trip features: `tools/supercomputer/degen/research/cupsey/`.
+
+**The first fact: he is not winning now.** kolscan daily P&L: Jun +789 SOL, Jul +9, Aug +646, **Sep -201, Oct -136**, Nov almost idle
+(12 trips, mostly 1 SOL buys never sold). So I studied his winning stretch (**3-7 Aug, 583 trips, +733 SOL**) and his losing one
+(**23 Oct-24 Nov, 152 trips, -79 SOL**). Same method both times; the market stopped paying it.
+
+**His playbook (3-7 Aug, medians):**
+- **What he buys:** a pump.fun coin **26 s old** (63% under 60 s), **$6.1K market cap** (69% under $10K, 81% still on the bonding curve),
+  that already ran **+46% in the last 60 s** (65% of entries after a +20% run; only 21% after a dip). About **48 different buyers in
+  that minute**, buyers 64% of the flow, ~$6K traded, and **80% of the minute's volume in the last 15 s**: he buys INTO the first burst.
+  A GMGN-tagged KOL wallet was already in on 91%. This is the opposite of our dip rule: he buys the first leg, not the pullback.
+- **Size:** first buy **~1.2-1.3 SOL**, then **adds on strength** (median 2 adds; 90% of a winner's adds are at a HIGHER price than his first),
+  total ~2.2 SOL. Big bets (>= 3 SOL, 32% of trips) won only 39% but carried the P&L (+413 SOL).
+- **Exit:** **one sell of everything** (78%), **median hold 44 s** (winners 32 s, losers 64 s; 25% out within 15 s).
+- **Results:** **56% wins, average win +85% (median +34%), average loss -28% (median -26%)**; per trip +3.05 SOL won vs -1.05 SOL lost.
+  Without his 5 best trips still +459 SOL. Pace: ~180-210 trips a day, one every ~2.5 min, 14:00-08:00 Athens.
+- **Winners vs losers:** losers were bought later and hotter: cap $8.3K vs $4.8K, 42 s old vs 17 s, +64% in the last minute vs +36%
+  (+130% vs +56% over 5 min), 62 buyers vs 39, and he had added more (2.75 vs 1.68 SOL). Cheap, very young, first burst = his edge.
+- **In Oct the same entries lost:** age 17 s, $6.3K, +44% in 60 s, 58 buyers, but **31% wins, median -26%**, losers held 57 s.
+  Only his under-15 s flips (+5.6% median) and single-buy trips (+4.4%) stayed positive.
+
+**Can WE copy it? No.** (charts: `charts/cupsey-win-1..3-*.png`, typical Aug winners with candles, volume, his real fills)
+- **His buy IS the move.** His ~1.3 SOL lands on a ~$5K coin; in the second after his buy the cap is a median **+58% higher**
+  (his own impact plus the bots that copy him). Buying at the price right after his buy and selling right after his sell, with
+  **zero latency and zero cost, lost median -31%** on his own Aug winners' period (21% wins).
+- At our **9 s and 7% round trip: Aug mean -22.5%, median -38%, 16% wins; Oct median -30%.** At 11 s: the same.
+- Filtering his trips (age, cap, run, buyers, curve/migrated; 616 filters) chosen on the first half of Aug: 6 positive, 2 held in
+  the second half, and the best of those (migrated coins, <= +100% in 60 s, >= 60 buyers) is H1 +11.6% n27, H2 +6.4% n30 but
+  **median -20% and Oct -19%**. Fails our rule (n >= 50, positive without the best 3).
+- His trigger replayed on our recordings (fresh coin <= 30-120 s, $3-20K, +30-100% run, 20-60 buyers/60 s, hold 30-180 s, 9 s late,
+  7%; 324 filters): the best on H1 gives **-12.5% on H2**. 11 filters positive on both halves (+2 to +4%) are lotteries: **-15% to
+  -21% without their best 3**, 21-30% wins. rec2 (0.65 h): 0 filters positive on both.
+- **Why he could and we cannot:** he is first (seconds-old coins, sub-second bot), his size moves a $5K coin 10-60%, he sells into
+  the crowd he attracts, and he pays ~1% where we pay 7%. All four are structural; none is a setting.
+- **What to take from him:** (1) a scalper's money is made in the first 60 s of a coin, by the first wallets in; (2) cut fast: his
+  winners last 32 s, his losers are the trades he sat in; (3) even the best scalper's method stopped paying in Sep-Oct. Nothing here
+  is a rule to switch on. A Cupsey-style book only makes sense with a sub-second signer, a dedicated RPC and ~1% cost; at 8-11 s
+  through the browser it loses on every cut we tried.
