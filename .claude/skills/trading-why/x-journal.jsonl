@@ -29,3 +29,4 @@
 {"t": 1795489261.632, "athens": "2026-11-24 05:01:01", "job": "learn", "event": "status", "rule": "cascade:SOL:follow", "frm": null, "to": "rejected", "why": "fails a half", "n": 538, "avgR": -0.068, "first_half_R": 4.46, "second_half_R": -41.2}
 {"t": 1795489261.777, "athens": "2026-11-24 05:01:01", "job": "learn", "event": "promote", "rule": "donchian:SOL:n20", "frm": null, "to": "paper", "why": "both halves positive after fees + funding", "n": 44, "avgR": 0.129, "first_half_R": 0.01, "second_half_R": 5.67}
 {"t": 1795489261.777, "athens": "2026-11-24 05:01:01", "job": "learn", "event": "status", "rule": "whale_trend_agree", "frm": null, "to": "collecting", "why": "needs >= 60 days of whale-days.jsonl before it can be tested"}
+{"t": 1795497356.617, "athens": "2026-11-24 07:15:56", "job": "pine", "event": "failed", "error": "open the Pine Editor: no \"Pine Editor\" on the page"}
