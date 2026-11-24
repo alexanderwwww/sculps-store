@@ -139,3 +139,6 @@ Data: rec1.jsonl.gz, first 1.96-2.07 h (576,707 trades, 1,609 coins). Fills +4 s
 
 ## Scam wallets = move away (Alex, 24 Nov 2026)
 GMGN phishing > 5% (scam wallets holding the coin) is a hard veto, never a weight in the gut score. Hard vetoes: scam wallets, dev selling, biggest buyer dumping. Everything else is weighed together in one gut score (Alex: "recreate the gut feeling"), so one weak point does not block a strong setup.
+
+## GMGN in a background tab: keep it drawn (24 Nov 2026)
+Chrome does not draw (no requestAnimationFrame) a tab that is not in front, so GMGN's coin page never rendered its trade panel: only the header and the SEO text existed, and every buy failed with "page did not load". Focus emulation and lifecycle "active" did not help. A tiny CDP `Page.startScreencast` (160x120, every 60th frame) on the tab makes Chrome keep drawing it without bringing it to the front: panel parts went 7 -> 224 and the Buy tab appeared. degen/gmgn.py Slot.drawn() runs it at start and after every navigation. Reads/clicks go through bg eval (page-agent timers are throttled in hidden tabs).

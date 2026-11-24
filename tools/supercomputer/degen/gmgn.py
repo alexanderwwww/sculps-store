@@ -95,13 +95,21 @@ class Slot:
             if e: return s.click(e)
             time.sleep(1)
         raise Refused(f"no {name} tab on the page")
+    def drawn(s):
+        """Chrome does not draw a background tab, so GMGN never rendered its trade panel (24 Nov: every buy 'did not load').
+        A tiny CDP screencast makes Chrome keep drawing the tab without bringing it to the front (measured: 7 -> 224 panel parts)."""
+        try: s.cmd({"type": "cdp", "method": "Page.startScreencast", "params": {"format": "jpeg", "quality": 5, "maxWidth": 160, "maxHeight": 120, "everyNthFrame": 60}}, 10)
+        except Exception: pass
     def go(s, ca):
+        s.drawn()
         # bg eval, not the page's "go" (that waits on a page setTimeout(400): seconds in a hidden tab, measured 24 Nov)
         s.cmd({"type": "eval", "js": "location.assign(%s); 1" % json.dumps(f"{BASE}/sol/token/{ca}"), "timeout": 5000}, 10); s.ca = ca; s.gate = None
-        for _ in range(40):  # the page is back when its agent answers on the new address and the panel shows its tabs
-            time.sleep(0.5); p = s.where()
-            if ca in str(p.get("url") or ""):
-                if s.find(lambda t, r: t == "Buy" and 80 <= r[2] <= 110): return True
+        time.sleep(1); s.drawn()  # a navigation can drop the screencast: start it again on the new page
+        js = ("(()=>location.href.includes(%s)&&document.readyState==='complete'&&[...document.querySelectorAll('div,span')]"
+              ".some(e=>e.innerText&&e.innerText.trim()==='Buy'&&(w=>w>=80&&w<=110)(e.getBoundingClientRect().width)))()" % json.dumps(ca))
+        for _ in range(40):  # bg eval, not the page agent: in a hidden tab the agent's answers took minutes (24 Nov 13:09: a loaded page timed out)
+            time.sleep(0.5)
+            if s.cmd({"type": "eval", "js": js, "timeout": 5000}, 10).get("value") is True: return True
         raise Refused(f"the GMGN page for {ca[:8]} did not load")
     def metric(s, els, name):
         e = s.find(lambda t, r: t.startswith(name + " ") and r[2] < 90, els)
@@ -188,6 +196,7 @@ class Hands:
         for _ in range(n):
             if not reuse: raise Refused(f"no GMGN tab to use ({len(tabs)} tabs listed): open one GMGN tab by hand; the engine never opens tabs")
             s.slots.append(Slot(reuse.pop(0), log))
+        for sl in s.slots: sl.drawn()  # keep the hidden tab drawn (see Slot.drawn)
         for sl in s.slots:  # wait for each page's agent
             for _ in range(40):
                 if "url" in sl.where(): break
