@@ -74,3 +74,5 @@ scores zero minus fees there. Only real candles can show whether the 9:45 move e
 - The screen stays on TradingView from 16:24 until the trade is done (/tmp/screen-hold stops the tab rotation).
 
 | 2026-11-23 | NQ/ES/BTC/ETH/SOL/gold | no call | 9:45 closed far above the 4H high (NQ 26,599 vs 26,102; ES 7,212 vs 7,142). Crypto swept both sides in the rally, so there was no CRT setup on the trend day |
+
+| 2026-11-24 | NQ 5m, 60 days (examples.py) | 13 setups in 50 sessions | 6 wins, 7 losses, avg -0.01R after costs: breakeven. Chart: charts/crt10-nq-24nov.png |
