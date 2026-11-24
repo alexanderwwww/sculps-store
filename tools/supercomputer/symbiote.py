@@ -63,12 +63,29 @@ threading.Thread(target=lambda: asyncio.run(ws_loop()), daemon=True).start()
 
 # ---------- 2. the GMGN Trenches coins (same reading as trenches.py) ----------
 def line(cmd, wait=20):
-    c = http(f"{AG}/cmd", json.dumps({"host": "gmgn.ai", **cmd}))
+    c = http(f"{AG}/cmd", json.dumps({**own_tab(), **cmd}))
     for _ in range(wait * 2):
         time.sleep(0.5)
         for r in http(f"{AG}/results").get("results", []):
             if r.get("id") == c["id"]: return r
     return {}
+_tab = [None]
+def own_tab():
+    """A GMGN tab that is NOT one of the meme engine's (/tmp/degen-tabs.json): navigating the engine's tab broke its armed coin (audit 24 Nov)."""
+    try: busy = set(json.load(open("/tmp/degen-tabs.json")))
+    except (OSError, ValueError): busy = set()
+    if _tab[0] and _tab[0] not in busy: return {"tab": _tab[0]}
+    try:
+        c = http(f"{AG}/cmd", json.dumps({"type": "tabs"}))
+        for _ in range(20):
+            time.sleep(0.5)
+            for r in http(f"{AG}/results").get("results", []):
+                if r.get("id") == c["id"]:
+                    for t in r.get("tabs", []):
+                        if "gmgn.ai" in t.get("url", "") and t["id"] not in busy: _tab[0] = t["id"]; return {"tab": t["id"]}
+                    return {"host": "gmgn.ai"} if not busy else {"tab": -1}
+    except Exception: pass
+    return {"tab": -1} if busy else {"host": "gmgn.ai"}
 went = [0.0]
 def gmgn_cas():
     LOCK = "/tmp/gmgn-trade.lock"  # memetrade.py holds the GMGN tab while it trades or checks: never navigate it away

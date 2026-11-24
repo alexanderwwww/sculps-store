@@ -18,7 +18,7 @@ def log(m): print(time.strftime("%H:%M:%S"), m, flush=True)
 def cmd(c, w=25):
     r = urllib.request.urlopen(urllib.request.Request(LINE % w, json.dumps(c).encode(),
         {"content-type": "application/json", "user-agent": "x"}), timeout=w + 15)
-    j = json.load(r); return j.get("result", j)
+    j = json.load(r); return j.get("result", j) or {}  # an empty answer from the line is {} (crashed the worker once)
 
 def tab():
     for t in cmd({"type": "tabs"}, 15).get("tabs", []):
@@ -62,7 +62,10 @@ def save(mint, v, why):
 
 def main():
     done = set(open(DONE).read().split()) if os.path.exists(DONE) else set()
-    T, last_hot = tab(), 0
+    while True:
+        try: T = tab(); break
+        except Exception as e: log(f"no Grok tab yet: {e}"); time.sleep(15)
+    last_hot = 0
     log(f"grok worker: tab {T}")
     while True:
         try:
@@ -70,13 +73,15 @@ def main():
             for mint in q[:3]:
                 txt = ask(T, f"MEME {mint}")
                 v = verdict(txt) or "wait"
+                if v == "avoid" and re.search(r"NOTHING FOUND|no (x )?(posts|mentions|callers)", txt, re.I) and not re.search(r"rug|scam|bundl|dev sold|honeypot|phish|botted|drain", txt, re.I):
+                    v = "wait"  # audit 24 Nov: "nothing on X" is normal for a fresh $20-100K coin, not a reason to veto
                 save(mint, v, txt); done.add(mint); open(DONE, "a").write(mint + "\n")
                 log(f"MEME {mint[:8]}: {v}")
             if time.time() - last_hot > 900:
                 txt = ask(T, "HOT", 180); last_hot = time.time(); n = 0
                 for line in txt.splitlines():
                     c = CA.search(line)
-                    if c and re.search(r"risk:\s*high", line, re.I): save(c.group(0), "avoid", line); n += 1
+                    if c and re.search(r"rug|scam|honeypot|drain|dev (sold|dump)|bundl", line, re.I): save(c.group(0), "avoid", line); n += 1  # only named rug signs (audit: "risk high" vetoed everything)
                 log(f"HOT: {n} coins marked avoid")
         except Exception as e:
             log(f"error: {e}"); time.sleep(20)

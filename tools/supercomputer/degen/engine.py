@@ -124,14 +124,14 @@ class Engine:
         if no: s.refusals[no.split(":")[0]] = s.refusals.get(no.split(":")[0], 0) + 1; return
         c.cool = now + s.S["entry"]["cooldown_s"]
         why = {"score": sc, "mc_usd": f["mc_usd"], "ret60": f["ret60"], "buy_share60": round(f["buy_share60"], 2), "net60_sol": round(f["net60"], 2), "buyers120": f["uniq_buyers120"],
-               "from_hi5m": round(f["from_hi5m"], 3), "exp_move": f.get("exp_move"), "xs15": f["xs15"], "xs1m": f["xs1m"], "prog": c.prog, "src": c.src,
+               "from_hi5m": round(f["from_hi5m"], 3), "exp_move": f.get("exp_move"), "xs15": f.get("xs15"), "xs1m": f.get("xs1m"), "prog": c.prog, "src": c.src,
                "dev_pct": f["dev_pct"], "top10_pct": f["top10_pct"], "early_pct": f["early_pct"], "system": f.get("system"), "dip": f.get("dip"), "p_win": f.get("p_win"), "kol_buyers5m": f.get("kol_buyers5m")}
         try: open(WHY, "w").write(json.dumps({"at": athens(now), "mint": c.mint, "sym": c.sym, "why": why}, default=str) + "\n")
         except OSError: pass
         if not s.hands:  # paper
             s.pending[c.mint] = {"mint": c.mint, "sym": c.sym, "due": now + s.S["entry_latency_s"], "why": why, "t": now}; return
         sl = s.hands.free(c.mint)
-        if not sl: return
+        if not sl: s.refusals["slot busy"] = s.refusals.get("slot busy", 0) + 1; return
         sl.busy = True; s.pending[c.mint] = {"mint": c.mint, "sym": c.sym, "due": 1e18, "why": why, "t": now}
         log(f"BUY {c.sym or c.mint[:6]} score {sc} mc ${f['mc_usd']:,} (tab {sl.tab})")
         t_wall = time.time(); s._job(lambda: s._live_buy(sl, c, why, t_wall))
@@ -147,6 +147,8 @@ class Engine:
             sl.busy = False; why_no = str(e)[:200]; log(f"  NOT bought {c.sym or c.mint[:6]}: {why_no}")
             s._write({"event": "refused", "at": athens(s.book.now), "mint": c.mint, "sym": c.sym, "why": why_no, "mode": s.mode})
     def _arm(s, c):
+        s.armed = {m: t for m, t in s.armed.items() if s.book.now - t < 600}  # audit: armed never emptied -> arming stopped for good after 21
+        if s.hands and s.S.get("max_concurrent", 1) <= 1: s._ask_grok(c.mint); return  # audit: arming took the only tab, so a buy in that window was dropped
         sl = s.hands.free(None) if s.hands else None
         if not sl or len(s.armed) > 20: return
         s.armed[c.mint] = s.book.now; sl.busy = True; s._ask_grok(c.mint)
@@ -169,12 +171,14 @@ class Engine:
             s._after(q, c, fill); return
         log(f"SELL {q.sym or q.mint[:6]}: {why}")
         def run():
-            q.slot.last_sell_usd = None; ok = q.slot.sell(q.mint); q.sell_usd = q.slot.last_sell_usd
-            with s.lock:
-                q.exit_px = c.px; q.exit_t = s.book.now
-                if not ok: q.exit_reason += " / STILL HOLDING after 5 min of sell attempts"
-                s._close(q)
-            q.slot.busy = False
+            try:
+                q.slot.last_sell_usd = None; ok = q.slot.sell(q.mint); q.sell_usd = q.slot.last_sell_usd
+                with s.lock:
+                    q.exit_px = c.px; q.exit_t = s.book.now
+                    if not ok: q.exit_reason += " / STILL HOLDING after 5 min of sell attempts"
+                    s._close(q)
+            except Exception as e: log(f"  sell error {q.mint[:6]}: {e}")
+            finally: q.slot.busy = False  # audit: a failed sell left the only tab busy forever
         s._job(run)
     def _after(s, q, c, fill):
         s._waiting = getattr(s, "_waiting", []); s._waiting.append((q, c, fill))
@@ -271,7 +275,10 @@ def run_live(S, hands, mode, hours):
             k, o = q.get(timeout=0.2); o["t"] = time.time() if k == "trade" else o.get("t", time.time())
             E.on_event(k, o)
         except queue.Empty: pass
-        now = time.time(); E.book.now = max(E.book.now, now); E.tick(now); E.settle_paper(now)
+        except Exception as e: log(f"event error: {e}")  # audit: one stray error ended the live engine
+        now = time.time(); E.book.now = max(E.book.now, now)
+        try: E.tick(now); E.settle_paper(now)
+        except Exception as e: log(f"tick error: {e}")
         if now - last_st > 10:
             last_st = now; st = E.status({"stream": src.n, "queue": q.qsize()})
             if int(now) % 300 < 10: log(f"status: {st['coins']} coins, {st['in_range']} in range, open {len(st['open'])}, closed {st['closed']}, today {st['day_pnl_sol']:+.4f} SOL, stream {src.n}")

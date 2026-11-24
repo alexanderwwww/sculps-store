@@ -101,7 +101,7 @@ class Slot:
         s.presets = opts
         return s.gate
     def arm(s, ca, G):
-        if s.ca != ca: s.go(ca)
+        if s.ca != ca or ca not in str((s.where() or {}).get("url") or ""): s.go(ca)  # audit: Symbiote navigates this tab away
         if not s.gate or time.time() - s.gate_t > 120: s.read_gate(G)
         return s.gate
     def holding(s):
@@ -139,7 +139,7 @@ class Slot:
         t0 = time.time(); left = None; have = None
         while time.time() - t0 < 300:
             try:
-                if s.ca != ca: s.go(ca)
+                if s.ca != ca or ca not in str((s.where() or {}).get("url") or ""): s.go(ca)  # audit: Symbiote navigates this tab away
                 s.tabname("Sell"); els = s.panel(); have = have or s.holding(); els = s.panel()
                 with Locked("sell " + ca[:8], 2): s.click(s.find(lambda t, r: t == "100%" and r[2] < 80, els))
                 b = s.find(lambda t, r: re.match(r"Sell\b", t) and "Auto" not in t and "Buy" not in t and r[2] > 250 and r[3] <= 40)
@@ -165,6 +165,8 @@ class Hands:
                 if "url" in sl.where(): break
                 time.sleep(0.5)
         log(f"gmgn: {n} background tabs {[x.tab for x in s.slots]}")
+        try: json.dump([x.tab for x in s.slots], open("/tmp/degen-tabs.json", "w"))  # Symbiote keeps off these tabs (audit 24 Nov)
+        except OSError: pass
     def free(s, ca=None):
         for sl in s.slots:
             if not sl.busy and sl.ca == ca and ca: return sl
