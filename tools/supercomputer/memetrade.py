@@ -6,7 +6,7 @@
 #   python3 memetrade.py <CA> [--sol 0.052] [--dry]
 import os, json, re, sys, time, urllib.request
 AG = "https://daytrader.gardenbuddystore.workers.dev/agent"
-CA = sys.argv[1]; A = sys.argv[2:]; SOL = A[A.index("--sol") + 1] if "--sol" in A else "0.1"  # Alex's GMGN buy preset buttons are 0.01 / 0.1 / 0.5 / 1 (24 Nov); DRY = "--dry" in A
+CA = sys.argv[1]; A = sys.argv[2:]; SOL = A[A.index("--sol") + 1] if "--sol" in A else "0.1"; DRY = "--dry" in A  # default only; the live preset buttons decide (24 Nov); DRY = "--dry" in A
 TP, TRAIL_ARM, TRAIL, SL, MAX_MIN = 0.12, 0.07, 0.04, -0.09, 10  # Alex 24 Nov 08:15: "small profits all the time" (12% gross ≈ 7% after the ~5% round trip)  # Alex, 23 Nov 2026 04:40: "15 not enough, like 20, but if you see bad ground you leave"
 def http(u, b=None):
     return json.load(urllib.request.urlopen(urllib.request.Request(u, data=b.encode() if b else None, headers={"content-type": "application/json", "user-agent": "memetrade"}), timeout=20))
@@ -78,7 +78,14 @@ bad = [x for x, ok in [("top 10 > 30%", (M["Top 10"] or 99) <= 30), ("dev > 5%",
        ("liquidity < $12K", liq >= 12_000 or (not liq and (P.get("marketCap") or 0) >= 20_000)), ("younger than 20 min", age >= 20), ("no X or website", bool(soc))] if not ok]
 log("research:", M, f"liq ${liq:,.0f}", f"age {age:.0f} min", "socials", len(soc))
 if bad and "--force" not in A: log("REFUSED:", ", ".join(bad)); sys.exit(3)
-tab("Buy"); click(find(lambda t, r: t == SOL and r[2] < 80))
+tab("Buy")
+# Alex's buy amounts are read LIVE from his GMGN preset buttons (24 Nov: "don't hardcode, I have 4 options"): pick = which of
+# them (1-4, --pick N, default 2); --sol X forces an amount only if that button exists.
+_opts = sorted({float(t) for t in [x.get("text", "") for x in [e for e in (panel() or []) if e["rect"][2] < 80]] if re.fullmatch(r"\d+(\.\d+)?", t)})
+PICK = int(A[A.index("--pick") + 1]) if "--pick" in A else 2
+if "--sol" not in A and _opts: SOL = ("%g" % _opts[min(PICK, len(_opts)) - 1])
+log("GMGN buy options:", _opts, "-> using", SOL)
+click(find(lambda t, r: t in (SOL, ("%g" % float(SOL))) and r[2] < 80))
 import re
 def _amt(t):  # GMGN rounds the amount on the button: 0.1618 shows as "Buy 0.162 ($11.57)" (23 Nov 2026, FLY)
     m = re.fullmatch(r"Buy\s+(?:[\ue000-\uf8ff]\s*)?([\d.]+)\s*\(\$[\d.,]+\)", t); return float(m.group(1)) if m else None
