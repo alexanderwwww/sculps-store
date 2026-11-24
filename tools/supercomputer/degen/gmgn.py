@@ -100,6 +100,9 @@ class Slot:
         A tiny CDP screencast makes Chrome keep drawing the tab without bringing it to the front (measured: 7 -> 224 panel parts)."""
         try: s.cmd({"type": "cdp", "method": "Page.startScreencast", "params": {"format": "jpeg", "quality": 5, "maxWidth": 160, "maxHeight": 120, "everyNthFrame": 60}}, 10)
         except Exception: pass
+    def undrawn(s):  # stop drawing between trades: the always-on screencast lagged Alex's laptop (24 Nov 13:50)
+        try: s.cmd({"type": "cdp", "method": "Page.stopScreencast", "params": {}}, 10)
+        except Exception: pass
     def go(s, ca):
         s.drawn()
         # bg eval, not the page's "go" (that waits on a page setTimeout(400): seconds in a hidden tab, measured 24 Nov)
@@ -129,6 +132,7 @@ class Slot:
         s.presets = opts
         return s.gate
     def arm(s, ca, G):
+        s.drawn()
         if s.ca != ca or ca not in str((s.where() or {}).get("url") or ""): s.go(ca)  # audit: Symbiote navigates this tab away
         if not s.gate or time.time() - s.gate_t > 120: s.read_gate(G)
         return s.gate
@@ -139,6 +143,7 @@ class Slot:
         return float(t[:-1]) * m[t[-1]] if t[-1] in m else float(t.replace(",", "") or 0)
     def buy(s, ca, pick, G):
         """-> (tokens held, preset SOL used). Refused if the gate says no."""
+        s.drawn(); time.sleep(0.3)
         g = s.arm(ca, G)
         if g["bad"]: raise Refused("gate: " + ", ".join(g["bad"]))
         s.tabname("Buy"); els = s.panel()
@@ -161,6 +166,7 @@ class Slot:
         if have <= 0: raise Refused("bought nothing (no holding after the Buy click)")
         return have, sol, s.last_buy_usd
     def sell(s, ca):
+        s.drawn()
         """Sell 100%; a failed sell must never leave the coin held: retries for 5 minutes, reloading the page if needed."""
         t0 = time.time(); left = None; have = None
         while time.time() - t0 < 300:
@@ -196,7 +202,7 @@ class Hands:
         for _ in range(n):
             if not reuse: raise Refused(f"no GMGN tab to use ({len(tabs)} tabs listed): open one GMGN tab by hand; the engine never opens tabs")
             s.slots.append(Slot(reuse.pop(0), log))
-        for sl in s.slots: sl.drawn()  # keep the hidden tab drawn (see Slot.drawn)
+        for sl in s.slots: sl.undrawn()  # drawn only around a buy or sell (Slot.drawn)
         for sl in s.slots:  # wait for each page's agent
             for _ in range(40):
                 if "url" in sl.where(): break

@@ -144,7 +144,7 @@ class Engine:
             log(f"  bought {c.sym or c.mint[:6]}: {have:g} tokens for {sol:g} SOL at ~{c.px:.4g} (signal to holding confirmed {time.time() - t_sig:.1f} s)")
         except Exception as e:
             with s.lock: s.pending.pop(c.mint, None)
-            sl.busy = False; why_no = str(e)[:200]; log(f"  NOT bought {c.sym or c.mint[:6]}: {why_no}")
+            sl.busy = False; why_no = str(e)[:200]; log(f"  NOT bought {c.sym or c.mint[:6]}: {why_no}"); sl.undrawn()
             s._write({"event": "refused", "at": athens(s.book.now), "mint": c.mint, "sym": c.sym, "why": why_no, "mode": s.mode})
     def _arm(s, c):
         s.armed = {m: t for m, t in s.armed.items() if s.book.now - t < 600}  # audit: armed never emptied -> arming stopped for good after 21
@@ -152,7 +152,7 @@ class Engine:
         if not sl or len(s.armed) > 20: return
         s.armed[c.mint] = s.book.now; sl.busy = True; s._ask_grok(c.mint)
         def run():
-            try: g = sl.arm(c.mint, s.S["gate"]); log(f"  armed {c.sym or c.mint[:6]} on tab {sl.tab}: {g['bad'] or 'gate clean'}")
+            try: g = sl.arm(c.mint, s.S["gate"]); log(f"  armed {c.sym or c.mint[:6]} on tab {sl.tab}: {g['bad'] or 'gate clean'}"); (sl.undrawn() if not s.pos else None)
             except Exception as e: log(f"  arm {c.mint[:6]} failed: {e}")
             finally: sl.busy = False
         s._job(run)
@@ -177,7 +177,7 @@ class Engine:
                     if not ok: q.exit_reason += " / STILL HOLDING after 5 min of sell attempts"
                     s._close(q)
             except Exception as e: log(f"  sell error {q.mint[:6]}: {e}")
-            finally: q.slot.busy = False  # audit: a failed sell left the only tab busy forever
+            finally: q.slot.busy = False; q.slot.undrawn()  # audit: a failed sell left the only tab busy forever; stop drawing after the sell
         s._job(run)
     def _after(s, q, c, fill):
         s._waiting = getattr(s, "_waiting", []); s._waiting.append((q, c, fill))
