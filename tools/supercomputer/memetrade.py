@@ -1,4 +1,4 @@
-# ΑΠΟΛΛΩΝ
+# ΑΠΟΛΛΩΝ  (24 Nov: small caps from $20K market cap / $12K liquidity and 150 holders are allowed, Alex: "how we gonna make money without small caps")
 # Fast meme trade on GMGN through the cursor line (Alex, 23 Nov 2026: "memes you gotta trade them fast no bs … they are not stable
 # and u dont hold them, pump and dump"). One coin: buy 0.052 SOL, watch the price every few seconds, sell 100% on the first of:
 # +25%, a 12% drop from the best price after +10%, -15%, or 12 minutes. Every element is found again before each click (GMGN
@@ -71,8 +71,8 @@ _born = min([x.get("pairCreatedAt") for x in _all if x.get("pairCreatedAt")] or 
 age = (time.time() * 1000 - _born) / 60000
 soc = ((P.get("info") or {}).get("socials") or []) + ((P.get("info") or {}).get("websites") or [])
 bad = [x for x, ok in [("top 10 > 30%", (M["Top 10"] or 99) <= 30), ("dev > 5%", (M["DEV"] or 0) <= 5), ("insiders > 10%", (M["Insiders"] or 0) <= 10),
-       ("snipers > 10%", (M["Snipers"] or 0) <= 10), ("phishing > 5%", (M["Phishing"] or 0) <= 5), ("holders < 300", (M["Holders"] or 0) >= 300),
-       ("liquidity < $25K", liq >= 25_000 or (not liq and (P.get("marketCap") or 0) >= 30_000)), ("younger than 20 min", age >= 20), ("no X or website", bool(soc))] if not ok]
+       ("snipers > 10%", (M["Snipers"] or 0) <= 10), ("phishing > 5%", (M["Phishing"] or 0) <= 5), ("holders < 150", (M["Holders"] or 0) >= 150),
+       ("liquidity < $12K", liq >= 12_000 or (not liq and (P.get("marketCap") or 0) >= 20_000)), ("younger than 20 min", age >= 20), ("no X or website", bool(soc))] if not ok]
 log("research:", M, f"liq ${liq:,.0f}", f"age {age:.0f} min", "socials", len(soc))
 if bad and "--force" not in A: log("REFUSED:", ", ".join(bad)); sys.exit(3)
 tab("Buy"); click(find(lambda t, r: t == SOL and r[2] < 80))

@@ -3,7 +3,7 @@
  "all": {
   "max_read_age_s": 120,
   "min_net_r_at_target": 0.5,
-  "max_fee_share_of_target": 0.20,
+  "max_fee_share_of_target": 0.2,
   "taker_slippage": 0.0002,
   "why_delay_s": 60,
   "_why_delay_s": "the WHY shows on the TV (sc-why) and in /tmp/hl-why-next.txt this many seconds before the order; touch /tmp/hl-stop to cancel"
@@ -36,7 +36,7 @@
    "units_per_contract": 2,
    "point_value": 2.0,
    "tick": 0.25,
-   "commission_rt_per_contract": 1.90,
+   "commission_rt_per_contract": 1.9,
    "max_risk_per_trade_usd": 150,
    "max_contracts": 2,
    "day_stop_loss_usd": -450,
@@ -56,14 +56,38 @@
  },
  "schedule": {
   "_what": "Athens time, Mon-Fri: [start, end, name, size factor]. Council 24 Nov: the night beats the day, so the night is full size and the day half. The GTA banner reads this.",
-  "CRYPTO": [["22:00", "01:00", "CRYPTO NIGHT", 1.0], ["15:00", "19:00", "CRYPTO DAY", 0.5]],
-  "NASDAQ": [["16:30", "18:30", "NASDAQ TIME", 1.0]]
+  "CRYPTO": [
+   [
+    "22:00",
+    "01:00",
+    "CRYPTO NIGHT",
+    1.0
+   ],
+   [
+    "15:00",
+    "19:00",
+    "CRYPTO DAY",
+    0.5
+   ]
+  ],
+  "NASDAQ": [
+   [
+    "16:30",
+    "18:30",
+    "NASDAQ TIME",
+    1.0
+   ]
+  ]
  },
  "strategies": {
   "daily_trend": {
    "on": true,
    "venue": "hyperliquid",
-   "coins": ["BTC", "ETH", "SOL"],
+   "coins": [
+    "BTC",
+    "ETH",
+    "SOL"
+   ],
    "ma_days": 20,
    "atr_days": 14,
    "stop_atr": 2.0,
@@ -73,7 +97,10 @@
   },
   "orb_btc": {
    "on": true,
-   "venues": ["hyperliquid", "kraken"],
+   "venues": [
+    "hyperliquid",
+    "kraken"
+   ],
    "coin": "BTC",
    "tgt_r": 10.0,
    "min_stop": 0.0025,
@@ -109,6 +136,12 @@
   "min_backtest_trades": 30,
   "_what": "A rule goes to PAPER only if both halves of 2 years are positive after fees and funding; to LIVE only after paper_trades_to_live paper trades with a positive total; a live rule is demoted when its last demote_last_n trades sum below zero."
  },
- "live_override": [],
- "_live_override": "rule names Alex switches live by hand, skipping the paper count, e.g. [\"daily_trend:ETH\"]. Journaled."
+ "live_override": [
+  "daily_trend:ETH",
+  "daily_trend:SOL",
+  "daily_trend:BTC",
+  "orb_btc"
+ ],
+ "_live_override": "rule names Alex switches live by hand, skipping the paper count, e.g. [\"daily_trend:ETH\"]. Journaled.",
+ "_live_override_set": "Alex 24 Nov ~07:50 Athens: 'GMGN, Hyperliquid, Kraken, you can go' -> council rules live at council sizes (HL 1.5%/3x, Kraken $25, death line)."
 }

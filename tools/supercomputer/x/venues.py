@@ -99,6 +99,11 @@ class Kraken(Venue):
         super().__init__(S, press); s.host = s.acct["host"]; s.file = readers.settings(core.settings_path())["kraken"]["account_file"]
     def read_page(s):
         """The account off the pro.kraken.com page (no public account API): equity -> kraken-account.json for calc."""
+        # Kraken only streams the account while the tab looks focused (24 Nov: equity null in a background tab); tell the page
+        # it is focused and active through CDP (no tab switch), then read.
+        for m, prm in (("Emulation.setFocusEmulationEnabled", {"enabled": True}), ("Page.setWebLifecycleState", {"state": "active"})):
+            try: core.line({"type": "cdp", "tab": s.host, "method": m, "params": prm}, 15)
+            except Exception: pass
         p = core.must(core.line({"type": "page", "host": s.host}, 20), "read the Kraken page"); a = p.get("account") or {}
         if not a.get("equity"): raise CursorError("Kraken page shows no equity")
         pos = s.positions()
