@@ -148,9 +148,9 @@ class X:
             s.st.setdefault("last_orb", {})[rule] = sig["t"]; s.save()
             e, stop, tgt, mk = sig["e"], sig["stop"], sig["tgt"], c
             if venue == "kraken":  # Kraken's own price: the same distances, scaled to its mark
-                try: k = s.v("kraken").mark() / e
+                try: K = s.v("kraken"); k = K.mark(c) / e; mk = K.instrument(c)["symbol"]  # the symbol, read live off Kraken's instrument list
                 except Exception as ex: journal(rule, "refused", reason=f"no Kraken mark price ({ex})"); continue
-                e, stop, tgt, mk = e * k, stop * k, tgt * k, "PF_XBTUSD"
+                e, stop, tgt = e * k, stop * k, tgt * k
             checks = {"1 trend": sig["trend"], "2 setup": f"16:30 5m bar {'green' if sig['side'] > 0 else 'red'} {sig['bar'][1]:.6g}->{sig['bar'][4]:.6g}", "6 size": f"{w['name']} x{w['size']}"}
             s.enter(rule, venue, c, sig["side"], e, stop, tgt, w["size"], checks, market=mk)
         status("orb", f"16:30 bar -> {'long' if sig['side'] > 0 else 'short'}")

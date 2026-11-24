@@ -1,8 +1,8 @@
 # Every account X trades, behind one shape: snapshot() (the live read calc needs), positions() (what is open there now),
 # place(plan) and close(...). Orders go ONLY through the cursor (the Supercomputer extension driving the real page); reads are
 # the public APIs or the page itself. No exchange API key exists anywhere in X.
-import json, os, re, subprocess, sys, time, urllib.request
-import core
+import json, math, os, re, subprocess, sys, time, urllib.request
+import core, pagecursor
 from core import CursorError
 import readers, calc
 SC = core.SC
@@ -78,25 +78,42 @@ class HL(Venue):
         log("closed" if r.get("status") == "ok" else "close_failed", coin=coin, result=r)
         return dict(ok=r.get("status") == "ok")
 
-# ---------------- Kraken Prop: the extension's own trade command (pilot + money guard) ----------------
-POS_JS = r"""JSON.stringify((() => { const out = [];
- for (const t of document.querySelectorAll('table,[role=table],[role=grid]')) {
-  const rows = [...t.querySelectorAll('tr,[role=row]')].map(r => [...r.querySelectorAll('th,td,[role=columnheader],[role=cell],[role=gridcell]')].map(c => c.innerText.trim()));
-  if (!rows.length || !/market|symbol|contract/i.test(rows[0].join(' ')) || !/size|quantity/i.test(rows[0].join(' '))) continue;
-  const h = rows[0].map(x => x.toLowerCase()), im = h.findIndex(x => /market|symbol|contract/.test(x)), is = h.findIndex(x => /^side/.test(x)), iz = h.findIndex(x => /size|quantity/.test(x));
-  for (const r of rows.slice(1)) if (r.length > Math.max(im, iz)) out.push({ market: r[im], side: is >= 0 ? r[is] : '', size: r[iz] });
- } return out; })())"""
-CLOSE_JS = r"""(async (base) => { const T = (e) => (e.innerText || e.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim();
- const rows = [...document.querySelectorAll('tr,[role=row]')].filter(r => r.offsetParent && new RegExp('\\b' + base + '\\b', 'i').test(r.innerText));
- for (const r of rows) { const b = [...r.querySelectorAll('button,[role=button]')].find(b => /^(close|market close|close position)$/i.test(T(b)));
-  if (!b) continue; b.click(); await new Promise(z => setTimeout(z, 900));
-  const d = [...document.querySelectorAll('[role=dialog],[role=alertdialog],dialog[open]')].find(x => x.getClientRects().length);
-  if (d) { const ok = [...d.querySelectorAll('button')].find(x => /^(close|confirm|close position|market close)\b/i.test(T(x))); if (ok) ok.click(); }
-  return 'clicked'; } return 'no close button'; })(__B__)"""
+# ---------------- Kraken Prop: the SAME generic cursor as every venue (x/pagecursor.py), nothing Kraken-only ----------------
+# Alex, 24 Nov 2026: "you hardcoded Kraken and made it suck". The old road (the extension's own `trade` command, its pilot
+# and the "Supercomputer X > Net profit" bar) is retired. Here: the account is read off the page by its captions, the order
+# ticket is filled by its words (page_words in settings.json), every box is read back, the confirmation is read before it
+# is confirmed, and the result is read back off the page's own Positions / Orders tables. The market's symbol, tick, best
+# bid/ask and name aliases come from Kraken's public futures API, live; the address pattern is accounts.kraken.market_path.
 class Kraken(Venue):
     name = "kraken"
     def __init__(s, S, press):
-        super().__init__(S, press); s.host = s.acct["host"]; s.file = readers.settings(core.settings_path())["kraken"]["account_file"]
+        super().__init__(S, press); s.host = os.environ.get("X_KR_HOST") or s.acct["host"]
+        s.file = readers.settings(core.settings_path())["kraken"]["account_file"]
+        s.W = pagecursor.words(S, s.name); s.pg = pagecursor.Page(s.host); s._ins = (0, None)
+    # ---- facts from Kraken's public API ----
+    def perpetuals(s):
+        if s._ins[1] is None or time.time() - s._ins[0] > 3600:
+            ins = _get(f"{kraken_api()}/derivatives/api/v3/instruments")["instruments"]
+            s._ins = (time.time(), [i for i in ins if i.get("type") == "flexible_futures" and str(i.get("quote", "USD")).upper() == "USD" and i.get("tradeable", True) and "lastTradingTime" not in i])
+        return s._ins[1]
+    def instrument(s, coin):
+        hit = [i for i in s.perpetuals() if str(i.get("base") or "").upper() == coin.upper()]
+        if len(hit) != 1: raise CursorError(f"Kraken has {len(hit)} USD perpetuals for {coin}")
+        return hit[0]
+    def ticker(s, coin): return _get(f"{kraken_api()}/derivatives/api/v3/tickers/{s.instrument(coin)['symbol']}")["ticker"]
+    def aliases(s, coin):
+        """Every name the page may print for this market: the coin, its instrument's base, the symbol's own code (XBT)."""
+        i = s.instrument(coin); a = {coin.upper(), str(i.get("base") or "").upper()}
+        m = re.match(r"^[A-Z]+_([A-Z0-9]+?)(USD|USDT|USDC)$", i["symbol"]); a.add(m.group(1) if m else "")
+        return sorted(x for x in a if x)
+    def coin_of(s, cell):
+        toks = set(re.findall(r"[A-Z0-9]{2,12}", str(cell).upper()))
+        for i in s.perpetuals():
+            names = {str(i.get("base") or "").upper()}; m = re.match(r"^[A-Z]+_([A-Z0-9]+?)USD$", i["symbol"]); names.add(m.group(1) if m else "")
+            if toks & (names - {""}) or i["symbol"] in toks: return str(i.get("base")).upper()
+        return None
+    def mark(s, coin="BTC"): return float(s.ticker(coin)["markPrice"])
+    # ---- the page ----
     def read_page(s):
         """The account off the pro.kraken.com page (no public account API): equity -> kraken-account.json for calc."""
         # Kraken only streams the account while the tab looks focused (24 Nov: equity null in a background tab); tell the page
@@ -104,42 +121,126 @@ class Kraken(Venue):
         for m, prm in (("Emulation.setFocusEmulationEnabled", {"enabled": True}), ("Page.setWebLifecycleState", {"state": "active"})):
             try: core.line({"type": "cdp", "tab": s.host, "method": m, "params": prm}, 15)
             except Exception: pass
-        p = core.must(core.line({"type": "page", "host": s.host}, 20), "read the Kraken page"); a = p.get("account") or {}
-        if not a.get("equity"): raise CursorError("Kraken page shows no equity")
+        s.pg.ready(); a = s.pg.account(s.W)
+        if not a.get("equity"): raise CursorError("the Kraken page shows no equity")
         pos = s.positions()
-        json.dump(dict(equity=a["equity"], available=a.get("available"), balance=a.get("balance"), positions=pos, ts=time.time()), open(s.file, "w"))
+        json.dump(dict(equity=a["equity"], available=a.get("available"), balance=a.get("balance"), positions=pos, ts=time.time(), source=a.get("equity_from") or "captions"), open(s.file, "w"))
         return a["equity"]
-    def snapshot(s, sym="PF_XBTUSD"): return readers.KrakenReader(account_file=s.file).snapshot(sym)
+    def snapshot(s, sym): return readers.KrakenReader(account_file=s.file).snapshot(sym)
+    def _rows(s, kind):
+        s.pg.show_tab(s.W, kind); rows = s.pg.table(s.W, kind)
+        if rows is None: raise CursorError(f"cannot tell the Kraken {kind}: no {kind} table and no 'none' line on screen")
+        return rows
+    def _col(s, row, key):
+        k = next((h for h in row if h != "_cells" and re.search(s.W[key], h, re.I)), None)
+        return row.get(k, "") if k else ""
     def positions(s):
-        rows = json.loads(core.must(core.line({"type": "eval", "host": s.host, "js": POS_JS}, 15), "read Kraken positions").get("value") or "[]")
         out = {}
-        for r in rows:
-            m = re.search(r"(BTC|XBT|ETH|SOL|GOLD|XAU)", r["market"].upper())
-            if not m: continue
-            try: q = float(re.sub(r"[^0-9.]", "", r["size"]) or 0)
-            except ValueError: q = 0
-            out["BTC" if m.group(1) in ("BTC", "XBT") else m.group(1)] = -q if re.search(r"short|sell", r["side"] + r["size"], re.I) else q
+        for r in s._rows("positions"):
+            coin = s.coin_of(s._col(r, "col_market"))
+            q = (pagecursor.numbers(s._col(r, "col_size")) or [0])[0]
+            if not coin or not q: continue
+            out[coin] = -abs(q) if re.search(s.W["short_word"], s._col(r, "col_side") + " " + s._col(r, "col_size"), re.I) or q < 0 else abs(q)
         return out
-    def mark(s, sym="PF_XBTUSD"): return float(_get(f"{kraken_api()}/derivatives/api/v3/tickers/{sym}")["ticker"]["markPrice"])
-    def place(s, coin, side, pl, tp, sl, log):
-        before = s.positions().get(coin, 0.0)
-        cmd = {"type": "trade", "host": s.host, "market": coin, "side": "buy" if side > 0 else "sell", "usd": round(pl["notional"], 2), "stop": sl, "target": tp, "dry": not s.press}
-        r = core.must(core.line(cmd, 60), "Kraken trade")
-        if r.get("navigating"): time.sleep(6); r = core.must(core.line(cmd, 60), "Kraken trade (after the page switch)")
-        res = r.get("result") if isinstance(r.get("result"), dict) else {"note": r.get("result")}
-        if not s.press: log("dry_ticket", coin=coin, result=res); return dict(ok=False, state="dry", why="dry: Kraken form filled, not pressed")
-        if not res.get("placed"): return dict(ok=False, state="rejected", why=json.dumps(res)[:300])
-        log("placed", coin=coin, usd=cmd["usd"], tp=tp, sl=sl, order=res.get("orderId"))
-        for _ in range(30):
-            q = s.positions().get(coin, 0.0)
-            if abs(q - before) > 0: log("filled", coin=coin, position=q); return dict(ok=True, state="open", size=abs(q - before), entry=pl["entry"])
+    def _row_with(s, kind, coin, *prices):
+        als = s.aliases(coin)
+        for r in s._rows(kind):
+            cells = " ".join(r["_cells"])
+            if s.coin_of(cells) != coin.upper(): continue
+            ns = pagecursor.numbers(cells)
+            if all(any(abs(n - p) <= abs(p) * 1e-6 + 1e-9 for n in ns) for p in prices): return r, als
+        return None, als
+    def goto(s, coin):
+        p = s.pg.ready(); want = s.acct["market_path"].format(coin=coin.lower(), COIN=coin.upper())
+        if not re.search(r"/trade/[^/?#]+", p["url"]): raise CursorError(f"the Kraken tab is not on a trade page ({p['url']})")
+        path = re.sub(r"/trade/[^/?#]+", want, p["url"].split("?")[0], count=1)
+        if p["url"].split("?")[0] == path: return
+        core.must(core.line({"type": "eval", "tab": s.host, "js": f"setTimeout(() => location.assign({json.dumps(path)}), 200), 'going'"}, 15), "open the market")
+        time.sleep(2); end = time.time() + 30
+        while time.time() < end:
+            try:
+                if s.pg.ready(10)["url"].split("?")[0] == path: return
+            except CursorError: pass
             time.sleep(1)
-        return dict(ok=False, state="unconfirmed", why="no Kraken position seen 30 s after the pilot pressed", halt=True)
-    def close(s, coin, log):
-        if not s.press: log("dry_close", coin=coin); return dict(ok=False, state="dry")
-        v = core.must(core.line({"type": "eval", "host": s.host, "js": CLOSE_JS.replace("__B__", json.dumps("XBT|BTC" if coin == "BTC" else coin))}, 20), "Kraken close").get("value")
-        time.sleep(2); left = s.positions().get(coin, 0.0)
-        log("closed" if not left else "close_failed", coin=coin, page=v, left=left); return dict(ok=not left)
+        raise CursorError(f"the {coin} trade page did not load")
+    def place(s, coin, side, pl, tp, sl, log):
+        """Maker limit at the best bid/ask through the page's own ticket (TP and SL on it), re-posted up to limit_reposts
+        times on a reject, cancelled after limit_wait_s or when price runs limit_away; never chased. After the fill the TP and
+        SL must show on the page, else the position is flattened and the job halts."""
+        A = s.acct; sd = "long" if side > 0 else "short"; ins = s.instrument(coin); tick = float(ins["tickSize"])
+        dec = max(0, -int(math.floor(math.log10(tick)))) if tick < 1 else 0
+        fx = lambda x: f"{round(x / tick) * tick:.{dec}f}"
+        s.goto(coin)
+        before = s.positions().get(coin, 0.0); T = pagecursor.Ticket(s.pg, s.W)
+        for attempt in range(1, A["limit_reposts"] + 1):
+            t = s.ticker(coin); px = fx(float(t["bid"] if side > 0 else t["ask"]))
+            got = T.fill(sd, "limit", px, pl["size"], fx(tp), fx(sl), coin)
+            if not s.press: log("dry_ticket", coin=coin, px=px, ticket=got); return dict(ok=False, state="dry", why="dry: Kraken ticket filled and read back, not submitted")
+            msg = T.submit(sd, s.aliases(coin))
+            if not msg: break
+            log("reject", coin=coin, attempt=attempt, px=px, error=msg)
+            if not re.search(s.W["post_only_reject"], msg, re.I): return dict(ok=False, state="rejected", why=msg)
+        else: return dict(ok=False, state="rejected", why=f"{A['limit_reposts']} rejects, not chasing with a market order")
+        log("placed", coin=coin, px=px, size=pl["size"], tp=fx(tp), sl=fx(sl))
+        # read back: the position moved, or our limit rests on the Orders table; neither = NOT CONFIRMED (halt)
+        end = time.time() + 15; state = "none"
+        while time.time() < end:
+            if abs(s.positions().get(coin, 0.0) - before) >= pl["size"] * 0.5: state = "filled"; break
+            if s._row_with("orders", coin, float(px))[0]: state = "resting"; break
+            time.sleep(1)
+        if state == "none": return dict(ok=False, state="unconfirmed", why="NOT CONFIRMED: no position change and no resting order on the Kraken page after the confirm", halt=True)
+        if state == "resting":
+            end = time.time() + A["limit_wait_s"]
+            while True:
+                if abs(s.positions().get(coin, 0.0) - before) >= pl["size"] * 0.999: break
+                mid = (lambda t: (float(t["bid"]) + float(t["ask"])) / 2)(s.ticker(coin))
+                away = (mid > float(px) * (1 + A["limit_away"])) if side > 0 else (mid < float(px) * (1 - A["limit_away"]))
+                if away or time.time() > end:
+                    okc, why = s.cancel(coin, float(px)); q = s.positions().get(coin, 0.0)
+                    if abs(q - before) < 1e-12:
+                        log("missed", coin=coin, reason=("price ran away" if away else f"not filled in {A['limit_wait_s']} s"), cancelled=okc, detail=why)
+                        return dict(ok=False, state="missed", why="limit not filled, cancelled")
+                    break  # partly filled before the cancel: protect what we have
+                time.sleep(1.5)
+        q = s.positions().get(coin, 0.0); log("filled", coin=coin, position=q, of=pl["size"])
+        if not s.protected(coin, float(fx(tp)), float(fx(sl))):
+            log("unprotected", coin=coin, tp=fx(tp), sl=fx(sl))
+            c = s.close(coin, log, force=True); log("flattened", coin=coin, result=c)
+            return dict(ok=False, state="flattened", why="TP/SL not on the Kraken page after the fill: closed and halted", halt=True)
+        log("protected", coin=coin, tp=fx(tp), sl=fx(sl))
+        return dict(ok=True, state="open", size=abs(q - before), entry=float(px))
+    def protected(s, coin, tp, sl):
+        """The TP and the SL each show on the page: as open orders on this market at those prices, or on the position's row."""
+        if s._row_with("orders", coin, tp)[0] and s._row_with("orders", coin, sl)[0]: return True
+        return bool(s._row_with("positions", coin, tp, sl)[0])
+    def cancel(s, coin, px):
+        r, als = s._row_with("orders", coin, px)
+        if not r: return True, "not on the Orders table"
+        err = None
+        for a in als:
+            try: s.pg.click("cancel the order", match=s.W["cancel"], row=[a, px]); err = None; break
+            except CursorError as e: err = str(e)
+        time.sleep(1.0)
+        if s._row_with("orders", coin, px)[0]: return False, err or "still on the Orders table"
+        return True, "gone from the Orders table"
+    def close(s, coin, log, force=False):
+        if not s.press and not force: log("dry_close", coin=coin); return dict(ok=False, state="dry")
+        r, als = s._row_with("positions", coin)
+        if not r: left = 0.0
+        else:
+            err = None
+            for a in als:
+                try: s.pg.click("close the position", match=s.W["close"], row=[a]); err = None; break
+                except CursorError as e: err = str(e)
+            if err: log("close_failed", coin=coin, page=err); return dict(ok=False)
+            time.sleep(1.0)
+            try: s.pg.click("confirm the close", match=s.W["confirm_close"], within=s.W["dialog"])
+            except CursorError as e: log("close_confirm", coin=coin, note=str(e))
+            for _ in range(12):
+                left = s.positions().get(coin, 0.0)
+                if not left: break
+                time.sleep(1)
+        log("closed" if not left else "close_failed", coin=coin, left=left); return dict(ok=not left)
 
 # ---------------- TradingView paper (Nasdaq, sized as the funded MNQ) ----------------
 class TV(Venue):
