@@ -108,3 +108,6 @@ The meme engine opened a new background GMGN tab on every restart and never clos
 - Before ANY restart of a bot that opens tabs: list the tabs, close the ones it owns that are no longer used, then start it.
 - One tab per job. No "spare" tabs. Check the tab count after every restart (more than ~12 tabs = stop and clean up).
 - Restarting a bot is not free on his machine: batch changes, restart once.
+
+## A page the worker serves must be loaded in a real browser after every deploy (24 Nov 2026)
+The phone pad died on load ("__name is not defined": the worker bundle wraps injected functions in __name) and Alex thought his laptop was not answering. After every deploy of tools/daytrader: open /pad in Playwright, wait 20 s, zero page errors, picture arrives. Same rule for any page the worker injects code into (x.mjs had the same bug).
