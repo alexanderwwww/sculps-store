@@ -14,8 +14,10 @@ import EXT from "../x/ext.json";
 import ZIP from "../x/ext.zip";
 import { xscalper } from "../../supercomputer/pine/xscalper.js";
 import { tfOf, sourceFor, aggregate } from "../../supercomputer/pine/tf.js";
+import { genericCursor } from "../../supercomputer/cursor/src/page/generic.js";
+import { setValue } from "../../supercomputer/cursor/src/page/hands.js";
 
-export const AGENT_V = 20;
+export const AGENT_V = 21; // v21 (24 Nov): the generic cursor (window.__scxRun) on every trading tab; no autopilot bar anywhere
 export const MATCHES = ["pro.kraken.com", "www.tradingview.com", "app.hyperliquid.xyz", "gmgn.ai"];
 // the GTA timer shows on these hosts; the chart signals on every page with a TradingView chart (the core also injects the
 // agent into any other page whose content script finds a TradingView charting-library frame)
@@ -27,9 +29,15 @@ function agentMain(X) {
   // whale-alert squares: off the sites' top-right buttons, to the bottom left (Alex 24 Nov: "on the left side so it doesn't bother")
   const moveSig = () => { const h = document.getElementById("sc-signals"), w = h && h.shadowRoot && h.shadowRoot.querySelector(".wrap"); if (w && w.dataset.moved !== "1") { const T = { "www.tradingview.com": 200, "pro.kraken.com": 380, "app.hyperliquid.xyz": 380 }; w.style.top = (T[location.hostname] || 300) + "px"; w.style.right = "auto"; w.style.left = "64px"; w.style.bottom = "auto"; w.dataset.moved = "1"; } };
   moveSig(); clearInterval(window.__scxSig); window.__scxSig = setInterval(moveSig, 3000);
+  // v21 (Alex 24 Nov: "Kraken must work like every other venue"): the old Kraken-only autopilot bar, its profit card and
+  // menu (#sc-autopilot-root, "Supercomputer X ▶ Net profit … esc stops") are hidden on every site, so Kraken looks like the
+  // others. Trading goes through the generic cursor below; the extension's own Kraken pilot is no longer on the trading path.
+  const noBar = () => { const h = document.getElementById("sc-autopilot-root"), r = h && h.shadowRoot; if (!r) return; for (const q of [".bar", ".card", ".menu"]) { const x = r.querySelector(q); if (x && x.style.display !== "none") x.style.display = "none"; } };
+  noBar(); clearInterval(window.__scxBar); window.__scxBar = setInterval(noBar, 1000);
   window.__scxStop = () => {
     try { clearInterval(window.__scTime); window.__scTime = null; const b = document.getElementById("sc-time"); if (b) b.remove(); } catch (e) {}
     try { if (typeof window.__scxChartStop === "function") window.__scxChartStop(); } catch (e) {}
+    try { clearInterval(window.__scxBar); } catch (e) {}
   };
 }
 
@@ -222,6 +230,9 @@ export function agentCode(v, timerHosts = MATCHES) {
   // give it a no-op first (24 Nov: the chart part died with "__name is not defined" on the real pages).
   return `var __name = globalThis.__name || ((f) => f);\n(${agentMain.toString()})(${JSON.stringify({ v })});\n` +
     `if (${JSON.stringify(timerHosts)}.includes(location.hostname)) {\n(function(){ if (window.__scPD) return; try { const b = Uint8Array.from(atob("${PRICEDOWN}"), (c) => c.charCodeAt(0)); const f = new FontFace("Pricedown", b.buffer); f.load().then((x) => { document.fonts.add(x); window.__scPD = 1; }); } catch (e) {} })();\n${banner};\n}\n` +
+    // the generic cursor, the same on every venue (cursor/src/page/generic.js): x/pagecursor.py calls it through the
+    // extension's background (eval on the tab), so it answers in a background tab with no content script involved
+    `window.__scxRun = (c) => (${genericCursor.toString()})(c || {}, { v: ${JSON.stringify(v)}, setValue: ${setValue.toString()} }).catch((e) => ({ error: String((e && e.message) || e) }));\n` +
     `(${chartMain.toString()})(${JSON.stringify({ v })}, ${xscalper.toString()}, { tfOf: ${tfOf.toString()}, sourceFor: ${sourceFor.toString()}, aggregate: ${aggregate.toString()} });\nwindow.__scxV`;
 }
 const J = (o) => new Response(JSON.stringify(o), { headers: { "content-type": "application/json", "access-control-allow-origin": "*", "cache-control": "no-store" } });
