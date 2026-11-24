@@ -47,8 +47,7 @@ ok((await frontTitle()) === "youtube", "YouTube stand-in is the tab in front bef
 // 4. the engine: the recorded stream, the real cursor code, sim settings (3 tabs, Alex's preset #2, a tiny daily stop)
 const S = JSON.parse(readFileSync(join(DG, "settings.json"), "utf8")); S.max_concurrent = 3; S.daily_loss_sol = 0.0001; S.pick = 2; S.entry.min_move_x_cost = 1; S.entry.min_buy_share60 = 0; // the scenario tests the hands, not the selectivity (that is measured on the live recording)
 const SF = join(tmp, "settings.json"); writeFileSync(SF, JSON.stringify(S)); const JR = join(tmp, "journal.jsonl");
-// the engine never opens tabs (Alex, 24 Nov): like Alex, the sim opens the GMGN tabs by hand, in the background
-for (let i = 0; i < 3; i++) await cmd({ type: "open", url: `${BASE}/?chain=sol`, active: false });
+// the engine opens its own GMGN tab (one per slot, background) once, warm, and switches coin inside the page
 const fronts = new Set(); let watching = true;
 (async () => { while (watching) { try { fronts.add(await frontTitle()); } catch {} await sleep(400); } })(); // who is in front, all run long
 const t0 = Date.now();
@@ -85,12 +84,25 @@ ok(!orders.find((o) => o.ca === MINTS.LATE1), "LATE1 after the daily stop: never
 const rep = JSON.parse(run.out.slice(run.out.indexOf("{\n")));
 ok((rep.refusals["daily stop"] || 0) > 0, `the daily stop refused entries ${rep.refusals["daily stop"] || 0} times after the day went below -${S.daily_loss_sol} SOL`);
 ok(trades.every((r) => r.pnl_from === "GMGN Buy/Sell buttons" && r.buy_usd > 0 && r.sell_usd != null), `P&L from the amounts GMGN showed on the buttons pressed (${trades.map((r) => `$${r.buy_usd} -> $${r.sell_usd}`).join(", ")})`);
+ok(trades.every((r) => typeof r.pnl_wallet_sol === "number" && r.wallet_before > 0), `the wallet's SOL was read before the buy and after the sell on every trade (${trades.map((r) => `${r.wallet_before} -> ${r.wallet_after}: ${r.pnl_wallet_sol}`).join(", ")}); with 3 slots on one wallet the buttons stay the P&L`);
+const lb = trades.map((r) => r.lat_buy_s && r.lat_buy_s.holding), ls = trades.map((r) => r.lat_sell_s && r.lat_sell_s.to_click);
+ok(lb.every((x) => x != null && x <= 8) && ls.every((x) => x != null && x <= 4), `speed: signal to holding ${lb.join(" / ")} s (in-page coin switch + gate + clicks on the warm tab), exit decision to Sell click ${ls.join(" / ")} s`);
+ok(/GMGN tab \d+ warm in/.test(run.out), `each slot's tab was loaded once, at the start (warm-up): ${(run.out.match(/GMGN tab \d+ warm in [\d.]+ s/g) || []).join(", ")}`);
+{ // the in-page coin switch (GMGN's Next.js router, no reload) on a warm tab the engine left: the real cursor code, timed
+  const wt = JSON.parse(readFileSync(join(tmp, "degen-tabs.json"), "utf8"))[0];
+  const py = `import sys, time, json; sys.path.insert(0, ${JSON.stringify(DG)}); import gmgn\nsl = gmgn.Slot(${wt}, print); sl.ca = "x"; t = time.time(); sl.goto(${JSON.stringify(MINTS.LATE1)}); print(json.dumps({"s": round(time.time() - t, 2), "ready": sl.ready(${JSON.stringify(MINTS.LATE1)}), "routed": "routed" in sl.T}))`;
+  const out = execFileSync("python3", ["-c", py], { env: { ...process.env, AGENT_LINE: AG, DEGEN_GMGN_BASE: BASE, DEGEN_TMP: tmp } }).toString().trim().split("\n").pop();
+  const R = JSON.parse(out); const href = (await tabs()).find((t) => t.id === wt)?.url || "";
+  ok(R.routed && R.ready[0] && R.s <= 5 && href.endsWith(MINTS.LATE1), `in-page coin switch on the warm tab: ${R.s} s to the new coin's panel and holders (${R.ready[1]}), no reload, tab now on ${href.slice(-12)}`);
+}
+ok(/decision to Sell click/.test(run.out) && trades.every((r) => r.fill_px > 0 && typeof r.drift_sig_to_hold === "number"), `every buy journals the real fill (SOL / tokens) and how far the price moved from the signal (${trades.map((r) => r.drift_sig_to_hold).join(", ")})`);
+ok(refused.filter((r) => r.mint === MINTS.GATEBAD).length === 1, `GATEBAD tried once, then rested (refused ${refused.filter((r) => r.mint === MINTS.GATEBAD).length}x; it was retried every second before)`);
 ok(trades.length >= 2 && trades.length === sells.length && trades.every((r) => r.at && r.in && r.out && typeof r.pnl_sol === "number"), `one journal line per trade (${trades.length}), with the why in and the why out`);
 await sleep(1500); const pops = await front.evaluate(() => window.__popN.map((n) => n.textContent)); // read after the count-up finished
 ok(pops.length === trades.length && pops.every((t) => /[+−][\d.]+ SOL · [+−]\$[\d,.]+/.test(t)) && pops.some((t) => /PAID/.test(t)) && pops.some((t) => /STOPPED OUT/.test(t)), `GTA pop-up with SOL and $ on the tab in front for each close: ${JSON.stringify(pops.map((t) => t.slice(0, 60)))}`);
 ok([...fronts].every((t) => t === "youtube"), `YouTube stayed in front for the whole run (seen in front: ${[...fronts].join(", ")})`);
-const gm = (await tabs()).filter((t) => (t.url || "").startsWith(BASE) || t.url === "about:blank");  // 24 Nov: the engine parks its tab on about:blank between trades
-ok(gm.length === 3 && gm.every((t) => !t.active), `the engine's own ${gm.length} GMGN tabs (GMGN or parked blank) are background tabs`);
+const gm = (await tabs()).filter((t) => (t.url || "").startsWith(BASE)); const listed = JSON.parse(readFileSync(join(tmp, "degen-tabs.json"), "utf8"));
+ok(gm.length >= 1 && gm.length <= S.max_concurrent && gm.every((t) => !t.active) && gm.map((t) => t.id).sort().join() === [...listed].sort().join(), `GMGN tabs: ${gm.length} warm background tab(s), one per slot, exactly the ones the engine lists (${listed}); none left over`);
 await ctx.close(); G.srv.close(); await mf.dispose();
 if (!process.env.KEEP) rmSync(tmp, { recursive: true, force: true }); else console.log("kept", tmp);
 console.log(fails.length ? `\n${fails.length} FAILED` : "\nall checks passed"); process.exit(fails.length ? 1 : 0);

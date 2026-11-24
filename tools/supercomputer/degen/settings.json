@@ -21,6 +21,10 @@
  "entry": {
   "cooldown_s": 0,
   "cooldown_loss_s": 900,
+  "cooldown_refused_s": 60,
+  "_gmgn_tab": "24 Nov 14:40, measured read-only on Alex's laptop: a cold GMGN coin page loads in 24-64 s in a background tab (twice never in 90 s) and stalls his other tabs while it loads; a warm tab switches coin in-page in 1.3-1.8 s and, not drawn, leaves his tabs answering in 0.3 s. So ONE GMGN tab stays warm between trades (env DEGEN_TAB=per_trade restores open-and-close per trade).",
+  "cooldown_gate_s": 600,
+  "_cooldown_refused": "audit 24 Nov 14:10: a coin GMGN refused was tried again every second (4pf9 13x in 11 s), each try opening and loading GMGN in a tab on Alex's laptop. Gate refusal (holders, top 10, dev...) rests the coin 10 min; page/wallet/other refusals 1 min.",
   "min_trades60": 5,
   "min_buyers120": 4,
   "late_run5m": 0.8,

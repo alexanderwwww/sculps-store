@@ -142,3 +142,35 @@ GMGN phishing > 5% (scam wallets holding the coin) is a hard veto, never a weigh
 
 ## GMGN in a background tab: keep it drawn (24 Nov 2026)
 Chrome does not draw (no requestAnimationFrame) a tab that is not in front, so GMGN's coin page never rendered its trade panel: only the header and the SEO text existed, and every buy failed with "page did not load". Focus emulation and lifecycle "active" did not help. A tiny CDP `Page.startScreencast` (160x120, every 60th frame) on the tab makes Chrome keep drawing it without bringing it to the front: panel parts went 7 -> 224 and the Buy tab appeared. degen/gmgn.py Slot.drawn() runs it at start and after every navigation. Reads/clicks go through bg eval (page-agent timers are throttled in hidden tabs).
+
+## Audit 24 Nov 2026 14:10-14:45 Athens (Alex: "something is wrong, get someone who will solve it")
+Evidence: journal + live log + the code, the replay of rec1 (2.32 h) at today's settings, and READ-ONLY runs of the cursor
+code on the real GMGN page (one background tab, no clicks, closed after). What was wrong, with the number that proves it:
+- **The buy could not be fast.** The tab opened at each buy on Trenches (GMGN's heaviest page), slept 2 s, navigated, waited
+  40 x 10 s. Real page, measured: a cold coin page takes 24-64 s in a background tab (twice never in 90 s), and while it loads
+  Alex's other tabs stop answering (6 s): that cold load IS the laptop lag. 12:06 live: 5.5 min to "did not load".
+  Replay: entry at 4-8 s ~ -1 to -2%/trade, at 15-30 s -4.7%/trade (the dip is gone). **Fix: ONE warm GMGN tab** (loaded
+  once, not drawn between trades: his tabs answer in 0.3 s), coin switched IN the page with GMGN's own Next.js router
+  (`window.next.router.push`, 1.3-1.8 s real, gate read by 1.8-3.3 s). A cold tab is never loaded inside a buy. Load
+  ceiling 12 s per buy, 90 s for the one warm-up. `DEGEN_TAB=per_trade` brings back open-and-close.
+- **The holder gate misread the real page.** "Holders 1.78K 8.63%" was read as 9 holders (last word), so real coins were
+  refused "holders < 60"; "Snipers \ue230 23.14%" has an icon first. Now the first number after the name, with K/M.
+- **"wallet 0.1 SOL" refusals (7) were a misread**, all on coins already traded (JD9LQ3, nip): the 0.1 SOL put in was taken
+  as the wallet. The wallet is now the largest "x SOL" line; the refusal lists every line it saw.
+- **A restart forgot the day**: day P&L and "no re-entry into a loser" reset on every start (JD9LQ3 lost 11:34, restart,
+  tried again 11:53). Now rebuilt from the journal for the Athens day.
+- **A refused coin was retried every second** (4pf9 13x in 11 s, each try = a GMGN load on his laptop). Now it rests 10 min
+  after a gate refusal, 1 min after anything else; a short wallet holds buys 2 min.
+- **Exit took ~12 line round trips** before the Sell click. Now the buy leaves Sell + 100% pressed and the exit is one read +
+  one click when the button's amount equals the holding (sim: decision to click < 0.1 s); else the old path.
+- A buy whose holding showed after 10 s was a coin held with no exit: the wait is 30 s now.
+- **P&L**: the button $ are quotes (Buy $ = 0.1 x SOL price; Sell $ = tokens x price before the sell fee), so they cannot
+  show the round-trip cost. The journal now has the wallet SOL before the buy and after the sell (used as the P&L when one
+  coin at a time), the real fill (SOL / tokens), slippage vs the stream, how far price moved from signal to holding, and
+  each step's seconds. Today: 4 live trades, not 2 (JD9LQ3 -36.8%, 8RKV -3.3%, nip +9.8%, CNT5 -8.5%; -0.039 SOL).
+- The first line call after a quiet spell takes ~5 s (then 0.33 s): the engine pings the line every 20 s.
+- Grok answers in ~3 min; it was asked only when the pullback formed, after the dip trade was over. Now asked when the coin
+  is in a live pump in range (one per 2 min), so the cached verdict exists before the dip. Never waited on.
+**What still loses (replay rec1, 2.32 h, today's settings, 5% cost):** ~9 trades/h, 35-50% win, h1 negative in every
+variant; median -2%/trade; one +105% outlier makes the average positive. Stops at -8% land at -13% to -24% net (gaps). gut.py:
+no threshold net-positive on both halves. The cost and the gaps, not the plumbing, decide it now.

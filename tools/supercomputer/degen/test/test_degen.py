@@ -37,6 +37,30 @@ json.dump({M["GOOD1"]: {"verdict": "avoid", "at": __import__("time").time()}}, o
 T2, R2 = replay(); b2 = {t["mint"] for t in T2}
 ok(M["GOOD1"] not in b2 and R2["refusals"].get("grok avoid", 0) > 0 and M["GOOD2"] in b2, "Grok's cached 'avoid' vetoes GOOD1 and nothing else")
 
+# restart memory (audit 24 Nov 14:10: the day P&L and the coins lost on reset on every start): a second run on the same journal
+# (the same Athens day) starts with yesterday-run's loss and never buys the coin it lost on
+j2 = os.path.join(tmp, "j2.jsonl")
+def run_keep():
+    ov = json.dumps({"entry": {**json.load(open(os.path.join(DG, "settings.json")))["entry"], "min_move_x_cost": 1, "min_buy_share60": 0}, "max_concurrent": 3})
+    r = subprocess.run([sys.executable, os.path.join(DG, "engine.py"), "--replay", rec, "--journal", j2, "--keep-journal", "--override", ov], capture_output=True, text=True, env={**os.environ, "DEGEN_TMP": tmp})
+    return [json.loads(l) for l in open(j2)], json.loads(r.stdout[r.stdout.index("{\n"):])
+os.path.exists(j2) and os.remove(j2); os.remove(os.path.join(tmp, "degen-grok-veto.json"))
+A1, R1 = run_keep(); n1 = len([t for t in A1 if t["event"] == "trade"]); lost1 = {t["mint"] for t in A1 if t["event"] == "trade" and t["net"] < 0}
+A2, R2 = run_keep(); new = [t for t in A2[len(A1):] if t["event"] == "trade"]
+ok(lost1 and not ({t["mint"] for t in new} & lost1) and R2["refusals"].get("lost on it today", 0) > 0 and new and abs(new[0]["day_pnl_sol"] - (A1[[i for i, t in enumerate(A1) if t["event"] == "trade"][-1]]["day_pnl_sol"] + new[0]["pnl_sol"])) < 1e-4,
+   f"after a restart the day P&L carries on ({A1[[i for i, t in enumerate(A1) if t['event'] == 'trade'][-1]]['day_pnl_sol'] if n1 else None} SOL) and the coin lost on is not bought again ({R2['refusals'].get('lost on it today', 0)} refusals)")
+
+import gmgn
+sl = gmgn.Slot(None, lambda m: None)
+ok(sl.balance([{"text": "0.1 SOL", "rect": [1600, 300, 60, 20]}, {"text": "1.234 SOL", "rect": [1600, 235, 100, 20]}]) == 1.234 and sl.sol_lines == [0.1, 1.234],
+   "the wallet is the largest SOL line on the panel, not the 0.1 SOL put into a coin before (7 false 'wallet 0.1 SOL' refusals 24 Nov)")
+ok(gmgn.tokens("355.0K") == 355000 and gmgn.tokens("1.25M") == 1250000 and gmgn.tokens("12,345") == 12345 and gmgn.tokens("x") == 0, "token amounts read as GMGN prints them (K / M / commas)")
+E_ = [{"text": t, "rect": [1620, 600, 80, 20]} for t in ("Holders 1.78K 8.63%", "Top 10 31.86%", "DEV 0%", "Phishing 13.4%", "Snipers \ue230 23.14%", "Insiders 0.14% 2")]
+ok(sl.metric(E_, "Holders") == 1780 and sl.metric(E_, "Top 10") == 31.86 and sl.metric(E_, "DEV") == 0 and sl.metric(E_, "Snipers") == 23.14 and sl.metric(E_, "Insiders") == 0.14 and sl.metric(E_, "Bundlers") is None,
+   "holder stats read as the real page prints them ('Holders 1.78K 8.63%' = 1,780 holders, was read as 9)")
+b = {"text": "Sell 355.0K ($4.42)", "rect": [1400, 320, 400, 36]}
+ok(sl.sell_button([b], 355000) is b and sl.sell_button([b], 710000) is None, "the one-click exit presses Sell only when its amount is the whole holding")
+
 mint, user, creator, fee = os.urandom(32), os.urandom(32), os.urandom(32), os.urandom(32)
 b = bytes.fromhex("bddb7fd34ee661ee") + mint + struct.pack("<QQ?", 1_500_000_000, 12_345_000_000, True) + user + struct.pack("<qQQQQ", 1795500000, 40_000_000_000, 900_000_000_000_000, 10_000_000_000, 700_000_000_000_000) + fee + struct.pack("<QQ", 95, 1000) + creator
 t = ST.dec_trade(b)
