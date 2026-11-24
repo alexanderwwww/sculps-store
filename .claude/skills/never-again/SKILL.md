@@ -101,3 +101,10 @@ Rule (meme-scalp): enter ONLY on a valid price drop. Every meme bot and every ma
 
 ## Tick presets are per symbol (24 Nov 2026, Alex: "you made a money loss preset?")
 TradingView order presets store exits in TICKS. X Scalp (TP 300 / SL 200) was built on NAS100 (tick 0.1 = 30/20 pts) and Alex used it on gold (OANDA XAUUSD tick 0.001 = $0.30/$0.20, inside the $0.54 spread): every trade hit the stop instantly. Rule: ask/see which symbol he trades BEFORE making a preset, put the symbol in the preset name, and check the stop is many times the live spread. Also: do not bring a laptop tab to the front while he is watching; he must say so each time.
+
+## Never pile up tabs on Alex's laptop (24 Nov 2026, Alex: "your fault because you opened the tabs, never do this mistake again")
+The meme engine opened a new background GMGN tab on every restart and never closed the old one. After 5 restarts there were 6 GMGN tabs plus 10 others; his laptop froze and the phone pad lost the line. Rules:
+- A bot reuses its own tab (degen keeps its ids in /tmp/degen-tabs.json); it never opens a new one if its old one is alive.
+- Before ANY restart of a bot that opens tabs: list the tabs, close the ones it owns that are no longer used, then start it.
+- One tab per job. No "spare" tabs. Check the tab count after every restart (more than ~12 tabs = stop and clean up).
+- Restarting a bot is not free on his machine: batch changes, restart once.
