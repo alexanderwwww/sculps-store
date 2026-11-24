@@ -117,7 +117,7 @@ class Slot:
         s.last_balance = s.balance(els); s.log(f"  GMGN wallet balance before the buy: {s.last_balance if s.last_balance is not None else 'not shown on the page'} SOL")
         opts = sorted({float(t) for t in [x.get("text", "") for x in els if x["rect"][2] < 80] if re.fullmatch(r"\d+(\.\d+)?", t)}) or s.presets
         if not opts: raise Refused("no preset buttons on the Buy panel")
-        sol = opts[min(pick, len(opts)) - 1]; ss = "%g" % sol
+        sol = min(opts, key=lambda o: abs(o - pick)) if pick < 1 else opts[min(int(pick), len(opts)) - 1]; ss = "%g" % sol  # pick < 1 = the preset nearest that SOL
         if s.last_balance is not None and s.last_balance < sol + 0.01: raise Refused(f"wallet {s.last_balance} SOL is under the {ss} SOL preset + 0.01 reserve")
         with Locked("buy " + ca[:8], 20): s.click(s.find(lambda t, r: t in (ss, str(sol)) and r[2] < 80, els))
         def amt(t):
