@@ -67,3 +67,9 @@ is running on the same tab/app/account before acting, one job per shared resourc
 - When BTC and an alt print the same move, the trade is on the leader (BTC/ETH/SOL), never on a small coin that copies it.
 - Never buy right after a long extended candle and its first dip ("the worst possible time"). Wait for the retest that holds WITH the 4h + daily trend.
 - If the rules block every good setup all day while the market runs, that is a rules bug: report it the same day and test the fix. Sitting still isn't safety.
+
+## 24 Nov 2026: a trading-line deploy overwrote the Kerberos store
+`npx wrangler deploy` inside tools/daytrader picked up the repo root's `.wrangler/deploy/config.json` redirect and deployed the
+15 Nov Kerberos build to `kerberos` (it happened to be the same version that was live; rolled back to it in a minute, healthz and
+blackreaper.us 200). Rule: every wrangler deploy names its config explicitly (`-c wrangler.toml`) and runs `--dry-run` first;
+read the worker name in the output before the real deploy.
