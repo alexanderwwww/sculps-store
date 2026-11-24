@@ -15,7 +15,7 @@ import ZIP from "../x/ext.zip";
 import { xscalper } from "../../supercomputer/pine/xscalper.js";
 import { tfOf, sourceFor, aggregate } from "../../supercomputer/pine/tf.js";
 
-export const AGENT_V = 7;
+export const AGENT_V = 8;
 export const MATCHES = ["pro.kraken.com", "www.tradingview.com", "app.hyperliquid.xyz", "gmgn.ai"];
 // the GTA timer shows on these hosts; the chart signals on every page with a TradingView chart (the core also injects the
 // agent into any other page whose content script finds a TradingView charting-library frame)
@@ -49,8 +49,14 @@ function chartMain(X, xscalper, TF) {
   if (cfg.chart === false) return "chart off";
   // TradingView's free plan allows 30 drawings in total; the overlay hit it and covered the chart with an upgrade pop-up
   // (24 Nov). On tradingview.com X Scalper goes in as a real Pine indicator instead (x/pine_install.py), not as drawings.
-  if (location.hostname.endsWith("tradingview.com")) return "tradingview: pine indicator";
   const G = "#2ee07a", R = "#ff4d5e";
+  // Alex 24 Nov: every chart grey with black-and-white candles (white = up, black = down)
+  const LOOK = { "paneProperties.backgroundType": "solid", "paneProperties.background": "#3b3b41", "paneProperties.vertGridProperties.color": "#46464d", "paneProperties.horzGridProperties.color": "#46464d",
+    "mainSeriesProperties.candleStyle.upColor": "#ffffff", "mainSeriesProperties.candleStyle.downColor": "#000000", "mainSeriesProperties.candleStyle.borderUpColor": "#ffffff", "mainSeriesProperties.candleStyle.borderDownColor": "#000000",
+    "mainSeriesProperties.candleStyle.wickUpColor": "#e6e6e6", "mainSeriesProperties.candleStyle.wickDownColor": "#111111", "mainSeriesProperties.candleStyle.drawBorder": true,
+    "mainSeriesProperties.hollowCandleStyle.upColor": "#ffffff", "mainSeriesProperties.hollowCandleStyle.downColor": "#000000" };
+  function look(c) { const done = []; for (const t of [c, ...wins().flatMap((w) => ["TradingViewApi", "tradingViewApi", "tvWidget", "widget"].map((k) => { try { return w[k]; } catch (e) { return null; } }))]) {
+      try { if (t && typeof t.applyOverrides === "function") { t.applyOverrides(LOOK); done.push(1); } } catch (e) {} } return done.length; }
   // intervals each public source really has (read 24 Nov: Hyperliquid candleSnapshot answered all of these, 45m and 3h
   // were refused; GeckoTerminal ohlcv has minute 1/5/15, hour 1/4/12, day 1). Others are built from a finer one (TF.aggregate).
   const HL = ["1m", "3m", "5m", "15m", "30m", "1h", "2h", "4h", "8h", "12h", "1d", "3d", "1w", "1M"].map((iv) => { const m = iv.match(/^(\d+)([mhdwM])$/); return { iv, unit: m[2], n: +m[1] }; });
@@ -59,6 +65,7 @@ function chartMain(X, xscalper, TF) {
   const st = { chart: null, ids: [], key: "", timer: null, subs: [], stopped: false, src: null, err: null, drawn: 0, at: 0, tried: 0, busy: false, again: false };
   window.__scxChartState = st;
   const wins = () => { const w = [window]; for (const f of document.querySelectorAll("iframe")) { try { if (f.contentWindow && f.contentWindow.document) w.push(f.contentWindow); } catch (e) {} } return w; };
+  if (location.hostname.endsWith("tradingview.com")) { let n = 0; const t = setInterval(() => { try { const c = window.TradingViewApi && window.TradingViewApi.activeChart(); if (c && look(c)) clearInterval(t); } catch (e) {} if (++n > 30) clearInterval(t); }, 2000); return "tradingview: pine indicator"; }
   function findChart() {
     for (const w of wins()) for (const k of ["TradingViewApi", "tradingViewApi", "tvWidget", "widget", "tvChart"]) {
       try { const a = w[k]; if (a && typeof a.activeChart === "function") { const c = a.activeChart(); if (c && typeof c.createShape === "function") return c; } } catch (e) {}
@@ -127,9 +134,11 @@ function chartMain(X, xscalper, TF) {
     clear();
     const line = (k, color, width) => { const pts = []; for (let i = from; i < n; i++) { const v = r.rows[i][k]; if (v != null) pts.push({ time: sec(bars[i].t), price: v }); }
       if (pts.length > 1) return keep(st.chart.createMultipointShape(pts, { shape: "polyline", ...LOCK, overrides: { linecolor: color, linewidth: width } })); };
-    const trend = r.rows[n - 1].dir === 1 ? G : R;
+    // Alex 24 Nov: the indicator in purples (light lavender = up, deep violet = down); BUY/SELL and their boxes stay green/red
+    const PU = "#c9a7ff", PD = "#7b2cff";
+    const trend = r.rows[n - 1].dir === 1 ? PU : PD;
     await line("fast", trend, 2); await line("slow", trend, 1);
-    await line("obTop", R, 1); await line("obBot", R, 1); await line("osTop", G, 1); await line("osBot", G, 1);
+    await line("obTop", PD, 1); await line("obBot", PD, 1); await line("osTop", PU, 1); await line("osBot", PU, 1);
     const box = (t1, t2, hi, lo, color) => keep(st.chart.createMultipointShape([{ time: sec(t1), price: hi }, { time: sec(t2), price: lo }], { shape: "rectangle", ...LOCK, overrides: { color, backgroundColor: color, fillBackground: true, transparency: 82, linewidth: 1 } }));
     for (const s of r.signals.filter((x) => x.i >= from).slice(-12)) {
       const buy = s.side === "BUY", t2 = s.t + 40 * barMs;
@@ -155,7 +164,7 @@ function chartMain(X, xscalper, TF) {
   }
   const redraw = () => { st.key = ""; draw(true); };
   function attach(c) {
-    st.chart = c;
+    st.chart = c; try { st.look = look(c); } catch (e) {}
     for (const ev of ["onSymbolChanged", "onIntervalChanged"]) { try { const s = c[ev](); s.subscribe(null, redraw); st.subs.push(() => s.unsubscribe(null, redraw)); } catch (e) {} }
     draw(true);
   }
