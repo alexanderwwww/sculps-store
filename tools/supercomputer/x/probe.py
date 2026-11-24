@@ -18,7 +18,13 @@ def main():
         try: got = json.loads(r.get("value") or "null")
         except Exception: got = None
         out.append(f"{v}: " + ("NO ANSWER " + json.dumps(r)[:160] if not got else " ".join(f"{k}={'yes' if x else 'NO'}" for k, x in got.items() if k != "url") + f" (on {got.get('url')})"))
-    k = core.line({"type": "page", "host": S["accounts"]["kraken"]["host"]}, 20)
-    out.append("kraken: " + (f"equity {k['account'].get('equity')} available {k['account'].get('available')}" if k.get("account") else "NO ANSWER " + json.dumps(k)[:160]))
+    # Kraken through the generic cursor (the served page agent), like any venue: the captions it reads and the page_words it finds
+    import pagecursor
+    W = pagecursor.words(S, "kraken"); pg = pagecursor.Page(os.environ.get("X_KR_HOST") or S["accounts"]["kraken"]["host"])
+    try:
+        a = pg.account(W); ctl = [x.get("text") or "" for x in pg.raw({"type": "controls"}).get("controls", [])]
+        found = " ".join(f"{k}={'yes' if any(__import__('re').search(W[k], t, 2) for t in ctl) else 'NO'}" for k in ("long", "short", "market", "limit", "tpsl", "submit", "positions_tab", "orders_tab"))
+        out.append(f"kraken: equity {a.get('equity')} available {a.get('available')} {found}")
+    except core.CursorError as e: out.append(f"kraken: NO ANSWER {e}")
     for l in out: print(l)
     core.journal("probe", "report", lines=out); return out

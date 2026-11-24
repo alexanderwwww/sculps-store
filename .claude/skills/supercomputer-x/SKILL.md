@@ -38,12 +38,34 @@ trip, x/xscalper_meme.py): 5m n 1,289 win 10% avg -5.35%, 15m -5.24%, 30m -4.97%
 ## Files (tools/supercomputer/x)
 `settings.json` (Alex's ONE file) · `run.py` supervisor · `core.py` (paths under X_TMP, journal, status, locks, line + must:
 a timeout/hung/skip is never success, WHY) · `venues.py` (Hyperliquid via hltrade.HLPage + info API read-back, Kraken via the
-extension `trade` command + page read, TradingView via papertrade.py, FundedNext refuses) · `strategies.py` · `spy.py` (proven
+GENERIC cursor `pagecursor.py`, see below, TradingView via papertrade.py, FundedNext refuses) · `strategies.py` · `spy.py` (proven
 whales + insiders.json, $1M veto, alerts) · `learn.py` · `council.py` (weekly, trading-why/council-<date>.md) · `probe.py` ·
 `pine_install.py` · `backtest_daily.py` · `xscalper.py` · `xscalper_meme.py` · `insiders.json` (Alex adds wallets here).
 Tests: `python3 -m unittest discover -s tools/supercomputer/x/test` and the full simulation
 `xvfb-run -a node tools/supercomputer/x/test/sim.mjs` (Miniflare line + current extension build in Chromium + stand-in pages in
-background tabs, YouTube in front, quiet on; 41 checks).
+background tabs, YouTube in front, quiet on; 52 checks).
+
+## Kraken = every other venue: the generic cursor (Alex, 24 Nov 2026: "you hardcoded Kraken and made it suck")
+- Never again a Kraken-only command, widget or fixed number. The extension's old Kraken road (`trade`/`page` commands, its
+  pilot, the "Supercomputer X ▶ Net profit … esc stops" bar) is OFF the trading path; page agent v21 hides that bar everywhere.
+- The generic cursor: `cursor/src/page/generic.js` (one self-contained function), served by the daytrader worker inside the page
+  agent as `window.__scxRun` (tools/daytrader/src/x.mjs, AGENT_V 21) on every trading host, called from `x/pagecursor.py` through
+  the extension's background (`eval` on the tab): answers in a BACKGROUND tab, no content script, ships with an AGENT_V bump.
+  Commands: ping, controls, inputs, query, click (exact text / pattern `match` / `row` words / point; `pointer` for tab strips
+  that select on pointer down), fill (label / labelMatch), read, values (caption -> number, money controls), tables, clear.
+- The words of the pages are `settings.json page_words` (shared; `accounts.<x>.page_words` overrides). The market's address is
+  `accounts.kraken.market_path`; symbol, tick, best bid/ask and name aliases (XBT) come live from futures.kraken.com instruments/
+  tickers; equity from its caption, else the money button at the top outside the order form (as read on the real page 22 Nov).
+- Order: Long/Short -> Limit -> limit price at the best bid/ask -> quantity -> TP/SL (Simple) -> every box read back -> the page's
+  own "Estimated P&L" at the stop must agree with ours (25%) -> submit (must not name the other side) -> the confirmation must
+  name the market (BTC/XBT) and side, else Cancel -> read back off Positions/Orders: filled or resting, else NOT CONFIRMED + halt;
+  unfilled after limit_wait_s / ran limit_away -> its own row's Cancel; after the fill TP and SL must show (Orders rows or the
+  position row) else flattened + halt. Close: the row's Close + "Close position".
+- Proven only on the stand-in (x/test/kraken-page.jsx). TO VERIFY ON THE FIRST LIVE RUN (`x/run.py --probe` first, read-only):
+  the Orders table's columns on the signed-in page, how TP/SL show after a fill, the confirmation's words, "Positions" header
+  having "Entry". Hyperliquid still runs on hltrade.HLPage (proven live); it can move onto pagecursor.Ticket after a probe.
+- Next extension build (not needed for trading): drop kraken.js from the manifest and let anywhere.js run on pro.kraken.com, so
+  the glass cursor glides there too (the office's Kraken pilot goes with it; it never traded).
 
 ## Rules learned building it
 - A position:fixed dialog has no offsetParent: find dialogs by getClientRects() (the sim caught the close confirm never clicked).

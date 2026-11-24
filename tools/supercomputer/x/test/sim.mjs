@@ -22,7 +22,7 @@ const sleep = (ms) => new Promise((z) => setTimeout(z, ms));
 const tmp = mkdtempSync(join(tmpdir(), "sim-x-run-")); const XT = join(tmp, "xtmp"), JD = join(tmp, "journal"); mkdirSync(XT); mkdirSync(JD);
 
 // 1. the line
-const mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: await workerBundle({ build: "857" }), compatibilityDate: "2026-09-15", durableObjects: DO, port: 0, host: "127.0.0.1" }));
+const mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: await workerBundle({ build: "857" }), compatibilityDate: "2026-09-15", durableObjects: DO, port: 0, host: "127.0.0.1", bindings: { X_MATCHES: "127.0.0.1" } })); // the served page agent (v21: the generic cursor) on the stand-ins
 const AG = new URL("agent", (await mf.ready).href).href.replace(/\/$/, "");
 const cmd = async (c, wait = 20) => (await fetch(`${AG}/cmd?wait=${wait}`, { method: "POST", body: JSON.stringify(c) })).json();
 
@@ -30,7 +30,7 @@ const cmd = async (c, wait = 20) => (await fetch(`${AG}/cmd?wait=${wait}`, { met
 const X = makeExchange();
 const hl = await serve(X), tv = await serve(X), yt = await serve(X), api = await serve(X);
 const HLH = `127.0.0.1:${hl.port}`, TVH = `127.0.0.1:${tv.port}`;
-const bundle = (await build({ entryPoints: [join(CUR, "test/prop-page.jsx")], bundle: true, write: false, format: "iife", jsx: "automatic", define: { "process.env.NODE_ENV": '"production"' }, nodePaths: [join(TOOLS, "../node_modules")], minify: true })).outputFiles[0].text;
+const bundle = (await build({ entryPoints: [join(HERE, "kraken-page.jsx")], bundle: true, write: false, format: "iife", jsx: "automatic", define: { "process.env.NODE_ENV": '"production"' }, nodePaths: [join(TOOLS, "../node_modules")], minify: true })).outputFiles[0].text;
 const propHtml = readFileSync(join(CUR, "test/prop-page.html"), "utf8");
 const kr = http.createServer((q, r) => { if (q.url.startsWith("/prop-page.js")) { r.setHeader("content-type", "text/javascript"); return r.end(bundle); } r.setHeader("content-type", "text/html"); r.end(propHtml); }).listen(0, "127.0.0.1");
 await new Promise((z) => kr.once("listening", z));
@@ -53,10 +53,10 @@ const S = JSON.parse(readFileSync(join(XD, "settings.json"), "utf8"));
 const proven = join(tmp, "proven.json"), WH = "0x00000000000000000000000000000000000000a1";
 writeFileSync(proven, JSON.stringify({ wallets: [{ a: WH, name: "sim whale" }] })); writeFileSync(join(tmp, "tiers.json"), JSON.stringify({ whales: [] })); writeFileSync(join(tmp, "ins.json"), JSON.stringify({ wallets: [] }));
 const settings = (patch = {}) => { const s = JSON.parse(JSON.stringify(S)); s.whales.proven_file = proven; s.whales.tiers_file = join(tmp, "tiers.json"); s.whales.insiders_file = join(tmp, "ins.json"); s.whales.every_s = 0;
-  s.live_override = ["daily_trend:ETH", "orb_btc:kraken"]; s.accounts.hyperliquid.limit_wait_s = 20; for (const [k, v] of Object.entries(patch)) k.split(".").reduce((o, p, i, a) => (i === a.length - 1 ? (o[p] = v) : o[p]), s);
+  s.live_override = ["daily_trend:ETH", "orb_btc:kraken"]; s.accounts.hyperliquid.limit_wait_s = 20; s.accounts.kraken.limit_wait_s = 8; for (const [k, v] of Object.entries(patch)) k.split(".").reduce((o, p, i, a) => (i === a.length - 1 ? (o[p] = v) : o[p]), s);
   const f = join(tmp, `settings-${Math.random().toString(36).slice(2)}.json`); writeFileSync(f, JSON.stringify(s)); return f; };
 const ENV = { ...process.env, AGENT_LINE: AG, X_TMP: XT, X_JOURNAL_DIR: JD, X_HL_INFO: `http://127.0.0.1:${api.port}/info`, X_HL_HOST: HLH, X_TV_HOST: TVH,
-  X_KRAKEN_API: `http://127.0.0.1:${api.port}`, X_YAHOO: `http://127.0.0.1:${api.port}`, X_WHY_DELAY: "2" };
+  X_KRAKEN_API: `http://127.0.0.1:${api.port}`, X_KR_HOST: `127.0.0.1:${kr.address().port}`, X_YAHOO: `http://127.0.0.1:${api.port}`, X_WHY_DELAY: "2" };
 const journal = () => (existsSync(join(JD, "x-journal.jsonl")) ? readFileSync(join(JD, "x-journal.jsonl"), "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
 let mark = 0; const since = () => { const j = journal(); const out = j.slice(mark); return out; }; const cut = () => { mark = journal().length; };
 const scenario = (name, clock) => { const d = JSON.parse(execFileSync("python3", [join(HERE, "scenario.py"), name, clock], { maxBuffer: 1 << 28 }).toString()); X.book = d.book; X.nq = d.NQ; for (const c of ["BTC", "ETH", "SOL"]) X.bars[c] = d[c]; };
@@ -70,7 +70,8 @@ writeFileSync(join(XT, "quiet"), ""); // QUIET on for the whole run: nothing may
 
 for (let i = 0; i < 60 && !((await (await fetch(`${AG}/results`)).json()).live || {}).bg; i++) await sleep(250);
 await openTab("hl", `http://${HLH}/trade/ETH`); await openTab("tv", `http://${TVH}/chart/GBourfmU/?symbol=OANDA%3ANAS100USD`);
-await openTab("kr", `http://127.0.0.1:${kr.address().port}/prop/account/TEST123/trade/btc-usd?tab=positions&equity=5000&available=4950`);
+const KR = (q) => `http://127.0.0.1:${kr.address().port}/prop/account/TEST123/trade/btc-usd?tab=positions&still=1&${q}`;
+await openTab("kr", KR("equity=5000&available=4950"));
 for (let i = 0; i < 60; i++) { const l = (await (await fetch(`${AG}/results`)).json()).live || {}; if (l[HLH] && l[TVH] && l["pro.kraken.com"] && l.bg) break; await sleep(250); }
 const live = (await (await fetch(`${AG}/results`)).json()).live || {};
 ok(!!(live[HLH] && live[TVH] && live["pro.kraken.com"]), `stand-in tabs on the local line: ${Object.keys(live).join(", ")}`);
@@ -109,21 +110,49 @@ res = await runX("2026-11-24 22:15", "daily_trend", { env: { X_DEBUG: process.en
 ok(!!ev(J, "closed", "daily_trend:ETH")[0] && !!ev(J, "exit", "daily_trend:ETH")[0] && !X.pos.ETH, `flip -> closed on the page and journaled: ${JSON.stringify(ev(J, "exit", "daily_trend:ETH")[0] || res.out.slice(-300))}`);
 
 if (process.env.STOP_AFTER_C) { console.log(res.out.slice(-5000)); process.exit(1); }
-// ---- D. ORB 16:36: Kraken (live override) through the extension's trade command; Hyperliquid paper ----
+// ---- D. ORB 16:36: Kraken (live override) through the GENERIC cursor (served page agent), Hyperliquid paper ----
+// the Kraken tab runs the build-857 extension as on Alex's Mac (its old content script is still there) + page agent v21
+for (let i = 0; i < 60 && !(await pages.kr.evaluate(() => typeof window.__scxRun === "function")); i++) await sleep(250);
+ok(await pages.kr.evaluate(() => typeof window.__scxRun === "function" && window.__scxV === 21), "the served page agent v21 put the generic cursor on the Kraken tab (no new extension build)");
+ok(await pages.kr.evaluate(() => { const r = document.getElementById("sc-autopilot-root")?.shadowRoot; const b = r && r.querySelector(".bar"); return !b || getComputedStyle(b).display === "none"; }),
+  "the old Kraken-only bar (Supercomputer X ▶ Net profit … esc stops) is gone from the Kraken page");
 scenario("orb", "2026-11-24 16:36"); X.whales[WH] = { BTC: 3e6 }; cut();
-res = await runX("2026-11-24 16:36", "kraken_read,whales,orb"); J = since();
+res = await runX("2026-11-24 16:36", "kraken_read,whales,orb", { env: { X_DEBUG: process.env.X_DEBUG || "" } }); J = since();
 const kfile = join(XT, "kraken-account.json");
-ok(existsSync(kfile) && JSON.parse(readFileSync(kfile, "utf8")).equity > 0, `Kraken equity read off the page into kraken-account.json: ${existsSync(kfile) ? readFileSync(kfile, "utf8").slice(0, 120) : res.out.slice(-300)}`);
-const kp = ev(J, "placed", "orb_btc:kraken")[0], kf = ev(J, "filled", "orb_btc:kraken")[0];
-ok(!!kp && kp.usd > 0 && !!kf, `Kraken: pilot placed $${kp?.usd} and the position was read back off the page: ${JSON.stringify(kf || ev(J, "not_placed", "orb_btc:kraken")[0] || res.out.slice(-400))}`);
+ok(existsSync(kfile) && JSON.parse(readFileSync(kfile, "utf8")).equity === 5000 && JSON.parse(readFileSync(kfile, "utf8")).available === 4950, `Kraken account read off the page by its captions (background tab): ${existsSync(kfile) ? readFileSync(kfile, "utf8").slice(0, 160) : res.out.slice(-600)}`);
 const kw = ev(J, "why", "orb_btc:kraken")[0]; const risk = +(kw?.why?.[1] || "").match(/risk \$([\d.]+)/)?.[1];
-ok(risk > 0 && risk <= 25 * 0.5 + 1e-9, `Kraken risk $${risk} <= $25 x 0.5 (15:00-19:00 is half size)`);
+ok(!!kw && risk > 0 && risk <= 25 * 0.5 + 1e-9, `WHY first, Kraken risk $${risk} <= $25 x 0.5 (15:00-19:00 is half size): ${kw ? kw.why[0] : res.out.slice(-600)}`);
+const kp = ev(J, "placed", "orb_btc:kraken")[0], placedK = await pages.kr.evaluate(() => window.__fake.placed);
+if (!kp) console.log("DEBUG KRAKEN", res.out.slice(-5000));
+ok(!!kp && placedK.length === 1 && placedK[0].type === "limit" && placedK[0].px === 60620 && placedK[0].side === "buy" && placedK[0].tpsl && Math.abs(placedK[0].qty - kp.size) < 1e-9,
+  `the generic cursor filled the ticket by its words and confirmed it: LIMIT at the best bid 60620 with TP/SL: ${JSON.stringify(placedK[0])}`);
+ok(Math.abs(placedK[0]?.tp - +kp?.tp) < 1e-9 && Math.abs(placedK[0]?.sl - +kp?.sl) < 1e-9 && placedK[0].sl < 60620 && placedK[0].tp > 60620, `TP ${placedK[0]?.tp} and SL ${placedK[0]?.sl} on the same ticket`);
+ok(["filled", "protected", "open"].every((e) => ev(J, e, "orb_btc:kraken")[0]), `read back off the page: ${["filled", "protected", "open"].map((e) => e + ":" + !!ev(J, e, "orb_btc:kraken")[0]).join(" ")} ${JSON.stringify(ev(J, "not_placed", "orb_btc:kraken")[0] || "")}`);
+ok((await pages.kr.evaluate(() => window.__fake.positions.length)) === 1 && (await pages.kr.evaluate(() => window.__fake.openOrders.filter((o) => o.reduceOnly).length)) === 2, "the stand-in holds one BTC long with its TP and SL resting");
+ok((await hidden("kr")) === "hidden" && (await frontTitle()) === "youtube", "the whole Kraken order happened in a BACKGROUND tab; YouTube stayed in front");
 ok(!!ev(J, "paper_open", "orb_btc:hyperliquid")[0], "Hyperliquid ORB is a PAPER rule: journaled as paper, no cursor");
-ok((await frontTitle()) === "youtube", "YouTube still in front after the Kraken trade");
+// 18:30: out at the time stop through the position row's own Close and its confirmation
+cut(); res = await runX("2026-11-24 18:31", "orb"); J = since();
+ok(!!ev(J, "closed", "orb_btc:kraken")[0] && !!ev(J, "exit", "orb_btc:kraken")[0] && (await pages.kr.evaluate(() => window.__fake.positions.length)) === 0, `18:30: Kraken closed through the row's Close + confirm: ${JSON.stringify(ev(J, "exit", "orb_btc:kraken")[0] || res.out.slice(-500))}`);
+// Kraken refusals on the page itself (each a fresh page and a fresh day)
+const krRun = async (q, day, patch) => { await pages.kr.goto(KR(q)); await front.bringToFront(); await sleep(2500); rmSync(join(JD, "x-state.json"), { force: true }); scenario("orb", `${day} 16:36`); X.whales[WH] = { BTC: 3e6 }; cut();
+  const r = await runX(`${day} 16:36`, "kraken_read,whales,orb", patch ? { settings: settings(patch) } : {}); return { r, J: since(), placed: await pages.kr.evaluate(() => window.__fake.placed), fk: await pages.kr.evaluate(() => ({ events: window.__fake.events, cancels: window.__fake.cancels, pos: window.__fake.positions.length })) }; };
+let K = await krRun("equity=5000&available=4950&dialogBase=ETH", "2026-12-01");
+ok(!K.placed.length && K.fk.events.includes("confirm-cancelled") && /does not name this order/.test(ev(K.J, "not_placed", "orb_btc:kraken")[0]?.why || ""), `a confirmation naming another market is CANCELLED, nothing placed: ${ev(K.J, "not_placed", "orb_btc:kraken")[0]?.why?.slice(0, 120)}`);
+K = await krRun("equity=5000&available=4950&staleLoss=1", "2026-12-02");
+if (process.env.X_DEBUG2) console.log("STALE", JSON.stringify(K.J.filter((r) => r.job === "orb_btc:kraken").map((r) => [r.event, r.why || r.reason || r.ticket])).slice(0, 1500), K.r.out.slice(-1500));
+ok(!K.placed.length && /page estimates/.test(ev(K.J, "not_placed", "orb_btc:kraken")[0]?.why || ""), `the page's own loss at the stop disagrees with ours -> not submitted: ${ev(K.J, "not_placed", "orb_btc:kraken")[0]?.why?.slice(0, 140)}`);
+K = await krRun("equity=5000&available=4950&nofill=1", "2026-12-03");
+ok(K.placed.length === 1 && K.fk.cancels.length === 1 && K.fk.pos === 0 && ev(K.J, "missed", "orb_btc:kraken")[0], `a limit the market never trades through is cancelled by its own row's Cancel after limit_wait_s, never chased: ${JSON.stringify(ev(K.J, "missed", "orb_btc:kraken")[0]?.reason)}`);
+K = await krRun("equity=5000&available=4950", "2026-12-04", { "accounts.kraken.max_risk_per_trade_usd": 4 });
+{ const w = ev(K.J, "why", "orb_btc:kraken")[0]; const rk = +(w?.why?.[1] || "").match(/risk \$([\d.]+)/)?.[1]; ok(rk > 0 && rk <= 4 * 0.5 + 1e-9 && Math.abs(K.placed[0]?.qty * Math.abs(60620 - K.placed[0]?.sl) - rk) <= rk * 0.25 + 0.05, `the max-risk setting sizes the order typed on the page: $${rk} <= $4 x 0.5, typed ${K.placed[0]?.qty} BTC`); }
+await pages.kr.goto(KR("equity=5000&available=4950")); await sleep(1500);
+ok((await frontTitle()) === "youtube", "YouTube still in front after every Kraken scenario");
 
 // ---- E. Nasdaq first 5m bar on TradingView paper, 16:36 (09:36 NY) ----
-cut(); res = await runX("2026-11-24 16:36", "mnq"); J = since();
+scenario("orb", "2026-11-24 16:36"); cut(); res = await runX("2026-11-24 16:36", "mnq"); J = since();
 const pt = ev(J, "papertrade", "mnq_first5:tvpaper")[0];
+if (!pt) console.log("MNQ", JSON.stringify(J).slice(0, 1500), res.out.slice(-2500));
 ok(pt && pt.rc === 0 && X.tv.pos.length === 1 && Math.abs(X.tv.pos[0].units - 4) < 0.25, `TradingView paper order through papertrade.py: rc ${pt?.rc}, ${JSON.stringify(X.tv.pos)} ${pt ? "" : res.out.slice(-400)}`);
 ok(!!ev(J, "open", "mnq_first5:tvpaper")[0] && (await frontTitle()) === "youtube", "MNQ open journaled; YouTube still in front");
 cut(); res = await runX("2026-11-24 23:01", "mnq"); J = since();
@@ -139,7 +168,7 @@ scenario("orbtiny", "2026-11-26 16:36"); rmSync(join(JD, "x-state.json"), { forc
 await runX("2026-11-26 16:36", "whales,orb", { settings: settings({ "strategies.orb_btc.min_stop": 0.000001 }) }); J = since();
 { const f = ev(J, "refused", "orb_btc:hyperliquid")[0]; ok(f && f.plan?.fee_share > 0.2 && /fees eat|net R at target/.test(f.reason), `fees > 20% of the target refused (fees ${Math.round((f?.plan?.fee_share || 0) * 100)}% of it): ${f?.reason}`); }
 // death line: the Kraken page shows $4,840
-await pages.kr.goto(`http://127.0.0.1:${kr.address().port}/prop/account/TEST123/trade/btc-usd?tab=positions&equity=4840&available=4800`); await front.bringToFront(); await sleep(2500);
+await pages.kr.goto(KR("equity=4840&available=4800")); await front.bringToFront(); await sleep(2500);
 scenario("orb", "2026-11-27 16:36"); rmSync(join(JD, "x-state.json"), { force: true }); cut();
 await runX("2026-11-27 16:36", "kraken_read,whales,orb"); J = since();
 ok(/death line/.test(ev(J, "refused", "orb_btc:kraken")[0]?.reason || ""), `death line refused: ${ev(J, "refused", "orb_btc:kraken")[0]?.reason}`);

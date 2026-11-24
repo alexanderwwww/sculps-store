@@ -133,9 +133,12 @@ export function serve(X, kind) {
     if (u.pathname === "/tv/pine") { X.tv.pine = await body(q); return J({ ok: true }); }
     if (u.pathname === "/tv/add") { if (X.tv.pineError) return J({ error: "line 23: Undeclared identifier 'k_est'" }); if (!X.tv.pine) return J({ error: "Script is not saved" }); X.tv.onChart = true; return J({ ok: true }); }
     if (u.pathname === "/tv/layout") { X.tv.layoutSaved = true; return J({ ok: true }); }
-    if (u.pathname === "/derivatives/api/v3/instruments") return J({ instruments: [{ symbol: "PF_XBTUSD", tradeable: true, contractValueTradePrecision: 4, tickSize: 1, contractSize: 1, marginLevels: [{ initialMargin: 0.02 }], feeScheduleUid: "f1" }] });
+    if (u.pathname === "/derivatives/api/v3/instruments") return J({ instruments: [ // the shape read live on 24 Nov: perpetual = flexible_futures without lastTradingTime, base/quote named
+      { symbol: "PF_XBTUSD", type: "flexible_futures", base: "BTC", quote: "USD", pair: "BTC:USD", tradeable: true, contractValueTradePrecision: 4, tickSize: 1, contractSize: 1, marginLevels: [{ initialMargin: 0.02 }], feeScheduleUid: "f1" },
+      { symbol: "FF_XBTUSD_261225", type: "flexible_futures", base: "BTC", quote: "USD", tradeable: true, lastTradingTime: "2026-12-25T16:00:00Z", contractValueTradePrecision: 4, tickSize: 1, contractSize: 1, marginLevels: [{ initialMargin: 0.02 }], feeScheduleUid: "f1" },
+      { symbol: "PF_ETHUSD", type: "flexible_futures", base: "ETH", quote: "USD", pair: "ETH:USD", tradeable: true, contractValueTradePrecision: 3, tickSize: 0.1, contractSize: 1, marginLevels: [{ initialMargin: 0.02 }], feeScheduleUid: "f1" }] });
     if (u.pathname === "/derivatives/api/v3/feeschedules") return J({ feeSchedules: [{ uid: "f1", name: "Prop tier", tiers: [{ usdVolume: 0, makerFee: 0.02, takerFee: 0.05 }] }] });
-    if (u.pathname.startsWith("/derivatives/api/v3/tickers/")) return J({ ticker: { markPrice: 60620.4 } });
+    if (u.pathname.startsWith("/derivatives/api/v3/tickers/")) return J({ ticker: { symbol: u.pathname.split("/").pop(), pair: "XBT:USD", markPrice: X.kraken?.mark ?? 60620.4, bid: X.kraken?.bid ?? 60620, ask: X.kraken?.ask ?? 60621 } });
     if (u.pathname.startsWith("/v8/finance/chart/")) { const B = X.nq; return J({ chart: { result: [{ timestamp: B.map((b) => b[0] / 1000), indicators: { quote: [{ open: B.map((b) => b[1]), high: B.map((b) => b[2]), low: B.map((b) => b[3]), close: B.map((b) => b[4]), volume: B.map((b) => b[5]) }] } }] } }); }
     if (u.pathname.startsWith("/youtube")) return H(`<title>youtube</title><h1>YouTube (stand-in)</h1><video></video>`);
     r.statusCode = 404; r.end("stand-in: " + u.pathname);

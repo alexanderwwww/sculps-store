@@ -168,7 +168,7 @@
   "confirm_close": "^(close position|market close|confirm)$",
   "cancel": "^cancel$",
   "close": "^(close|market close|close position)$",
-  "estimate": "estimated p&?l:?([^\\n]{0,80})",
+  "estimate": "estimated p&?l:?\\s*([^A-Za-z]{0,80})",
   "estimate_tolerance": 0.25,
   "reject": "(insufficient (margin|funds|balance)[^\\n]*|order (could not|was rejected|rejected)[^\\n]*|post only order would have immediately matched[^\\n]*|minimum (order )?value[^\\n]*)",
   "post_only_reject": "post only|would have immediately matched",
