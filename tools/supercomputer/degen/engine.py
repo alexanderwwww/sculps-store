@@ -93,6 +93,15 @@ class Engine:
                 d = ctx.get("dip")  # a pullback is forming after a real move: get its GMGN page ready
                 if s.hands and d and d["depth"] >= 0.05 and c.mint not in s.armed: s._arm(c)
                 s.refusals["no valid dip"] = s.refusals.get("no valid dip", 0) + 1; continue
+            # Alex 24 Nov 15:40 after ANvsL4 (-15%): "you go on stupid coins, you don't go on the good volume". ANvsL4 had run 10x,
+            # was 43% off its top (a dump, not a dip), buyers only 50% and +0.07 SOL net in the last minute. So, all from settings:
+            E2 = s.S["entry"]; d = ctx.get("dip") or {}
+            why_no = ("volume too thin" if f.get("vol60", 0) < E2.get("min_vol60_sol", 5) else
+                      "buyers not ahead" if f.get("buy_share60", 0) < E2.get("min_buy_share60", 0.6) else
+                      "no money flowing in" if f.get("net60", 0) < E2.get("min_net60_sol", 0.5) else
+                      "a dump, not a dip" if d.get("depth", 0) > E2.get("dip_max_depth", 0.30) else
+                      "already ran too far" if d.get("low") and d["peak"] / d["low"] > E2.get("dip_max_run", 4.0) else None)
+            if why_no: s.refusals[why_no] = s.refusals.get(why_no, 0) + 1; continue
             if system == "calc":  # the calculated decision (degen/model.py): P(this scalp ends net positive) from every feature
                 import model as MD, numpy as np
                 fv = MD.featvec(c, now, f, ctx, s.book); pr = float(MD.prob(s.M["model"], np.array([[fv[k] for k in s.M["feats"]]], float))[0])

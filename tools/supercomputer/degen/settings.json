@@ -33,7 +33,12 @@
   "ret60_min": 0.03,
   "ret60_max": 0.25,
   "net60_sol": 2.0,
-  "min_buy_share60": 0.5
+  "min_buy_share60": 0.6,
+  "min_vol60_sol": 5,
+  "min_net60_sol": 0.5,
+  "dip_max_depth": 0.3,
+  "dip_max_run": 4.0,
+  "_volume_rules": "Alex 24 Nov 15:40: 'trade the good volume'. >= 5 SOL traded in the last 60 s, buyers >= 60% of it, >= +0.5 SOL net in, pullback <= 30% from the top (deeper = a dump), the run <= 4x from its base (ANvsL4 ran 10x then dumped 43%)."
  },
  "exit": {
   "tp": 0.15,
