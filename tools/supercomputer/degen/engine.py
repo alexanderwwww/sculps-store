@@ -148,7 +148,6 @@ class Engine:
             s._write({"event": "refused", "at": athens(s.book.now), "mint": c.mint, "sym": c.sym, "why": why_no, "mode": s.mode})
     def _arm(s, c):
         s.armed = {m: t for m, t in s.armed.items() if s.book.now - t < 600}  # audit: armed never emptied -> arming stopped for good after 21
-        if s.hands and s.S.get("max_concurrent", 1) <= 1: s._ask_grok(c.mint); return  # audit: arming took the only tab, so a buy in that window was dropped
         sl = s.hands.free(None) if s.hands else None
         if not sl or len(s.armed) > 20: return
         s.armed[c.mint] = s.book.now; sl.busy = True; s._ask_grok(c.mint)
@@ -290,12 +289,12 @@ if __name__ == "__main__":
         if os.path.exists(jr) and "--keep-journal" not in A: os.remove(jr)
         hands = None
         if "--live" in A:  # the simulation: the recorded stream, the real cursor code, on stand-in pages through a local line
-            import gmgn; hands = gmgn.Hands(S["max_concurrent"], log)
+            import gmgn; hands = gmgn.Hands(S["max_concurrent"] + S.get("spare_tabs", 0), log)  # spare tabs pre-load the coin page + gate, so a buy is clicks only (24 Nov: 61 s signal->holding lost 29%)
         E = run_replay(REPLAY, S, jr, hands, "sim" if hands else "replay")
         R = report(E); print(json.dumps(R, indent=1))
         if arg("--report"): json.dump(R, open(arg("--report"), "w"), indent=1)
         sys.exit(0)
     hands = None
     if LIVE:
-        import gmgn; hands = gmgn.Hands(S["max_concurrent"], log)
+        import gmgn; hands = gmgn.Hands(S["max_concurrent"] + S.get("spare_tabs", 0), log)  # spare tabs pre-load the coin page + gate, so a buy is clicks only (24 Nov: 61 s signal->holding lost 29%)
     run_live(S, hands, "live" if LIVE else "dry", float(arg("--hours", 0)))

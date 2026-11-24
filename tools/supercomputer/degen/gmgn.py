@@ -155,7 +155,12 @@ class Hands:
     """N slots = N background GMGN tabs, opened once at start."""
     def __init__(s, n, log):
         s.log = log; s.slots = []
+        try: mine = json.load(open("/tmp/degen-tabs.json"))  # 24 Nov: every restart opened new tabs and never closed them; 6 GMGN tabs froze Alex's laptop
+        except (OSError, ValueError): mine = []
+        alive = {t["id"] for t in (line({"type": "tabs"}, 20).get("tabs") or [])}
+        reuse = [t for t in mine if t in alive]
         for _ in range(n):
+            if reuse: s.slots.append(Slot(reuse.pop(0), log)); continue
             r = line({"type": "open", "url": f"{BASE}/?chain=sol", "active": False}, 20)
             tid = ((r.get("opened") or {}).get("id"))
             if tid is None: raise Refused(f"could not open a GMGN tab: {r}")
