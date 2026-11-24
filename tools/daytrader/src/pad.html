@@ -47,7 +47,7 @@ body.isFull #exitFull{display:block}
 .mode{display:flex;gap:6px}.mode button{flex:1;padding:7px}.mode .sel{background:#1f2433;border-color:var(--green);color:var(--green)}
 #kb{display:none;gap:7px}#kb.on{display:flex}#kb input{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 11px;user-select:text;-webkit-user-select:text}
 #tabs{position:fixed;inset:auto 10px 10px;max-height:60vh;overflow:auto;background:#0d0f17f2;border:1px solid var(--line);border-radius:18px;padding:8px;display:none;z-index:40;backdrop-filter:blur(12px)}
-#tabs.on{display:block}#tabs div{padding:12px;border-radius:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tabs div:active{background:#1a1e2c}#tabs .a{color:var(--green)}
+#tabs.on{display:block}#tabs .row{display:flex;align-items:center;gap:8px;border-radius:12px}#tabs .row:active{background:#1a1e2c}#tabs .t{flex:1;padding:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tabs .a{color:var(--green)}#tabs .x{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#1a1e2c;color:#ff4d5e;font-size:20px;line-height:1}#tabs .n{padding:8px 12px;color:#8a90a6;font-size:13px}
 #msg{position:fixed;left:50%;top:12px;transform:translateX(-50%);background:#000c;padding:6px 12px;border-radius:10px;font-size:12px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:50}
 </style></head><body>
 <header><span class="dot" id="dot"></span><b>Supercomputer X</b><span id="rate"></span></header>
@@ -202,8 +202,12 @@ $("bEsc").onclick = () => key("Escape", "Escape", 27);
 $("bBack").onclick = () => cmd({ type: "eval", js: "history.back();1" }).catch(() => msg("back failed"));
 // ---- tabs: switch what the laptop shows ----
 $("tabsBtn").onclick = async () => { const box = $("tabs"); if (box.classList.contains("on")) return box.classList.remove("on");
-  try { const t = (await cmd({ type: "tabs" })).tabs || []; box.innerHTML = ""; for (const x of t) { const d = document.createElement("div"); d.textContent = x.title || x.url; if (x.active) d.className = "a";
-      d.onclick = async () => { box.classList.remove("on"); try { await cmd({ type: "front", tab: x.id, force: true }); S.tab = null; } catch { msg("switch failed"); } }; box.appendChild(d); }
+  try { const t = (await cmd({ type: "tabs" })).tabs || []; box.innerHTML = ""; const n = document.createElement("div"); n.className = "n"; n.textContent = t.length + " tabs open · tap a name to show it · ✕ closes it"; box.appendChild(n);
+    for (const x of t) { const row = document.createElement("div"); row.className = "row"; const d = document.createElement("div"); d.className = "t" + (x.active ? " a" : ""); d.textContent = x.title || x.url;
+      d.onclick = async () => { box.classList.remove("on"); try { await cmd({ type: "front", tab: x.id, force: true }); S.tab = null; } catch { msg("switch failed"); } };
+      const c = document.createElement("button"); c.className = "x"; c.textContent = "✕"; c.setAttribute("aria-label", "Close " + (x.title || x.url));
+      c.onclick = async (e) => { e.stopPropagation(); c.disabled = true; try { await cmd({ type: "close", tab: x.id }); row.remove(); n.textContent = (box.querySelectorAll(".row").length) + " tabs open · tap a name to show it · ✕ closes it"; } catch { c.disabled = false; msg("close failed"); } };
+      row.appendChild(d); row.appendChild(c); box.appendChild(row); }
     box.classList.add("on"); } catch { msg("no answer"); } };
 layout();
 </script></body></html>
