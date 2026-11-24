@@ -1,18 +1,14 @@
-# hlscalp backtest: does a break + retest scalp with maker (ALO / post-only) entries survive each of Alex's venues' REAL costs?
-# Read-only: public data only (data.binance.vision, Hyperliquid info candleSnapshot, Kraken Futures charts, Yahoo NQ=F). No account call.
+# hlscalp backtest: which scalping rules survive each of Alex's venues' REAL costs, out-of-sample? Read-only, public data only
+# (data.binance.vision, Hyperliquid info, Kraken Futures public API + charts, Yahoo NQ=F). Never touches an account.
 #   python3 backtest.py [--months 24] [--only hyperliquid,kraken,fundednext]
-# Writes results.json, backtest-report.txt, and params.json (what the live Hyperliquid engine trades) ONLY when the Hyperliquid rule
-# chosen on the first 2/3 of the data is also positive on the last 1/3 with at least 40 trades.
-#
-# Model (conservative):
-#   costs per venue from calc.py (Hyperliquid maker 0.015% / taker 0.045%; Kraken maker 0.02% / taker 0.05%; +0.02% slip on every taker
-#   fill; MNQ $1.90 round turn + 1 tick slip on stops). Every trade must also pass calc.plan (net R at target >= 0.5, fees <= 20% of target,
-#   Hyperliquid $10 minimum, Kraken death line) at the real account size.
-#   entry: post-only limit at the retest close, resting 2 minutes; fills only if a bar trades THROUGH the price; cancelled if price runs
-#   0.10% away first. target: resting maker limit, needs a trade through it. stop: market trigger. A bar touching both = stop.
-#   checks in code (rules.py, the same code the engine runs): schedule.py windows, 1h+4h trend, break + retest, not late, leaders in
-#   order, one open trade at a time per account. Whale check 5 has no history and is applied live only.
-#   IS = first 2/3 of the time span, OOS = last 1/3. The variant is chosen on IS only; OOS is reported, never used to choose.
+# Rule families: strats.py (bnr, vwap_ema, orb_retest, orb5_dir, sweep, vwap_limit, whale_fade), ~67 variants per venue.
+# Costs: read live per venue by readers.py (Hyperliquid userFees, Kraken feeschedules + instruments); what history cannot read
+# (Kraken balance, the MNQ commission) comes from settings.json backtest_only and is printed at the top of the report.
+# Fills: post-only limit fills only when a later bar trades THROUGH it (cancelled if price runs away first); target = resting maker
+# limit; stop = market trigger + slippage; a bar touching stop and target = stop. Every trade must pass calc.plan at the real size.
+# Checks: schedule.py windows, the 1h+4h (or 4h+1d) trend, not late, leaders in order, one trade at a time per account.
+# IS = first 2/3 of the span, OOS = last 1/3. Per family the variant is chosen on IS only. Survives = IS > 0 (n >= 20) and OOS > 0
+# (n >= 15). params.json (the live engine's rule) only for a Hyperliquid survivor with 40+ OOS trades.
 import csv, io, json, os, sys, time, zipfile, urllib.request, urllib.error, datetime as dt, statistics as st
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import rules, calc, readers, strats
@@ -80,10 +76,10 @@ def yahoo_nq_5m():
         return out
     return [tuple(x) for x in cached(f"yh_NQ_5m_{day}", fetch)]
 
-def hl_1m(coin):  # Hyperliquid's own 1m candles (it serves the last 5000 only, ~3.5 days)
-    now = int(time.time() * 1000); out = {}; t = now - 5000 * MIN
+def hl_candles(coin, iv):  # Hyperliquid's own candles (it serves the last 5000 per interval: 1m ~3.5 days, 5m ~17 days)
+    now = int(time.time() * 1000); out = {}; t = now - 5000 * {"1m": 1, "5m": 5}[iv] * MIN
     while t < now:
-        c = json.loads(get("https://api.hyperliquid.xyz/info", json.dumps({"type": "candleSnapshot", "req": {"coin": coin, "interval": "1m", "startTime": t, "endTime": now}}).encode(), {"content-type": "application/json"}))
+        c = json.loads(get("https://api.hyperliquid.xyz/info", json.dumps({"type": "candleSnapshot", "req": {"coin": coin, "interval": iv, "startTime": t, "endTime": now}}).encode(), {"content-type": "application/json"}))
         if not c: break
         for x in c:
             if x["T"] < now: out[x["t"]] = (x["t"], float(x["o"]), float(x["h"]), float(x["l"]), float(x["c"]), float(x["v"]))
@@ -212,6 +208,12 @@ def main():
     # the live rule for the Hyperliquid engine: of the surviving Hyperliquid families, the best IS (never chosen by OOS)
     hls = [v for k, v in res.items() if k.startswith("hyperliquid/") and v["survives"] and v["OOS"]["n"] >= 40]  # live needs 40+ OOS trades (edge-lab)
     live = max(hls, key=lambda r: r["IS"]["avgR"]) if hls else None
+    if live:  # the same rule on Hyperliquid's OWN candles (it serves only the last 5000 5m bars, ~17 days): a venue cross-check, not a proof
+        try:
+            mk = [(c, Prep(hl_candles(c, "5m"), 5, "utc", SN[("hyperliquid", c)])) for c in ("BTC", "ETH", "SOL")]
+            T, F = simulate("hyperliquid", mk, live["params"], "CRYPTO", S); live["hl_native_17d"] = dict(stats(T), fills=F)
+            out.append(f"\nHyperliquid's own 5m candles (last ~17 days), {live['rule']}: {stats(T)} fills {F['fill']}/{F['sig']}")
+        except Exception as e: out.append(f"Hyperliquid native check failed: {e}")
     print("\n".join(out))
     json.dump(dict(res, tested=time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())), open(os.path.join(HERE, "results.json"), "w"), indent=1, default=str)
     open(os.path.join(HERE, "backtest-report.txt"), "w").write("\n".join(out) + "\n")

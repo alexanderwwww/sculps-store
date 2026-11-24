@@ -4,15 +4,15 @@
   "max_read_age_s": 120,
   "min_net_r_at_target": 0.5,
   "max_fee_share_of_target": 0.20,
-  "taker_slippage": 0.0002,
-  "alo_secs": 120,
-  "alo_away": 0.001
+  "taker_slippage": 0.0002
  },
  "hyperliquid": {
   "risk_pct_per_stop": 0.05,
   "max_notional_x_equity": 3.0,
   "max_leverage": 5,
-  "night_size_factor_from_schedule": true
+  "night_size_factor_from_schedule": true,
+  "allowed_setups": ["bnr", "orb_retest"],
+  "_allowed_setups": "reborn check 2 says break + retest. Only these families may trade real money. The one rule that survived the 24-month test (orb5_dir, the 5m opening-range direction) is NOT a retest: add \"orb5_dir\" here only if Alex says so."
  },
  "kraken": {
   "death_line_usd": 4850,

@@ -43,7 +43,8 @@ class Engine:
     def j(s, ev, **kw):
         row = dict(t=s.now, athens=athens(s.now) if s.now else None, event=ev, live=s.live, **kw)
         os.makedirs(os.path.dirname(s.jpath), exist_ok=True)
-        open(s.jpath, "a").write(json.dumps(row, default=str) + "\n"); s.out(f"{row['athens']} {ev} " + json.dumps(kw, default=str)[:300])
+        with open(s.jpath, "a") as f: f.write(json.dumps(row, default=str) + "\n")
+        s.out(f"{row['athens']} {ev} " + json.dumps(kw, default=str)[:300])
         return row
 
     # ---------------- data ----------------
@@ -120,8 +121,8 @@ class Engine:
         bad = [k for k, (ok, _) in ck.items() if not ok]
         base = dict(coin=c, side=sg["side"], e=sg["e"], stop=sg["stop"], tgt=sg["tgt"], checks={k: v[1] for k, v in ck.items()})
         if s.halted: s.j("skip", reason="engine halted", **base); return
-        if s.state != "idle": s.j("skip", reason=f"one trade at a time ({s.state})", **base); return
         if bad: s.j("skip", reason="failed " + ", ".join(bad), **base); return
+        if s.state != "idle": s.j("skip", reason=f"one trade at a time ({s.state})", **base); return
         if os.path.exists(s.stop_file): s.j("stopped", reason=f"{s.stop_file} exists", **base); return
         if s.live and s.b.open_orders(c): s.j("skip", reason="old orders still open on this coin", **base); return
         try: snap = s.rd.snapshot(c)  # the account, its fee tier and the coin's specs, read NOW
@@ -133,7 +134,7 @@ class Engine:
         ck["7 TP/SL"] = (True, "on the order (normalTpsl), read back after the fill")
         lines = [f"{sg['side'].upper()} {c} @ {sg['e']:.6g}  stop {sg['stop']:.6g}  target {sg['tgt']:.6g}  risk ${pl['risk_usd']:.2f}  fees ${pl['fees_target']:.3f}  net {pl['net_r_target']:+.2f}R",
                  *[f"{k}: yes, {v[1]}" for k, v in ck.items()], f"places in {s.delay} s unless {s.stop_file} exists"]
-        open(s.why_file, "w").write("\n".join(lines) + "\n")
+        with open(s.why_file, "w") as f: f.write("\n".join(lines) + "\n")
         s.trade = dict(coin=c, side=sg["side"], e=sg["e"], stop=sg["stop"], tgt=sg["tgt"], plan=pl, snap=snap, at=s.now + s.delay * 1000, signal_t=t,
                        checks=base["checks"], wait_min=sg["wait_min"], away=sg["away"], hold_min=sg["hold_min"], limit=s.P["family"] == "vwap_limit")
         s.state = "why"; s.retries = 0
@@ -241,6 +242,8 @@ def main():
         br = B.LiveBroker(k)
         if not br.agent_approved(): sys.exit(f"NOT LIVE: Hyperliquid does not list agent {k['agent_address']} as approved for {k['account_address']}")
         P = dict(rules.DEFAULT, **json.load(open(a.params))); rd = readers.HyperliquidReader(k["account_address"])
+        ok_setups = readers.settings()["hyperliquid"]["allowed_setups"]
+        if P.get("family", "bnr") not in ok_setups: sys.exit(f"NOT LIVE: the surviving rule is {P.get('rule', P.get('family'))}; settings.json hyperliquid.allowed_setups is {ok_setups} (reborn check 2). Alex adds it there if he wants it.")
     else:
         P = dict(rules.DEFAULT, **json.load(open(a.params))) if os.path.exists(a.params) else dict(rules.DEFAULT)
         rd = readers.HyperliquidReader(K.MAIN); pub = B.PublicAccount(K.MAIN)
@@ -248,6 +251,7 @@ def main():
     spans = {"1h4h": ("1h", "4h"), "4h1d": ("4h", "1d")}[P.get("trend", "1h4h")]
     hist = {c: F.history(c) for c in coins}; htf = {c: (F.history_tf(c, spans[0], 40), F.history_tf(c, spans[1], 60)) for c in coins}
     e = Engine(br, P, rd, coins, hist, htf, delay=a.delay, live=a.live)
+    e.now = int(time.time() * 1000)
     e.j("start", mode="LIVE" if a.live else "dry (paper, signs nothing)", params=P, equity=br.equity())
     fd = F.WsFeed(coins)
     try: e.run(fd, until_ms=int((time.time() + a.hours * 3600) * 1000))

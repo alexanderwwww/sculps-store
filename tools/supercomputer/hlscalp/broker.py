@@ -24,11 +24,6 @@ class PublicAccount:
     def __init__(s, address):
         s.address = address; s._meta = {u["name"]: u for u in info({"type": "meta"})["universe"]}
     def meta(s, coin): return s._meta[coin]
-    def equity(s):
-        c = info({"type": "clearinghouseState", "user": s.address}); sp = info({"type": "spotClearinghouseState", "user": s.address})
-        usdc = sum(float(b["total"]) for b in sp.get("balances", []) if b["coin"] == "USDC")
-        # unified account (24 Nov: perps accountValue 0, USDC sits in spot and is the margin); otherwise the perps account value
-        return usdc if usdc > 0 else float(c["marginSummary"]["accountValue"])
     def position(s, coin):
         c = info({"type": "clearinghouseState", "user": s.address})
         for p in c.get("assetPositions", []):

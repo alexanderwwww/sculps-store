@@ -91,7 +91,7 @@ def orb5_dir(K, P, ctx):
     out = []
     for day, i in _ny_open_bars(K, 5):
         b = K[i]
-        if b[4] == b[1] or i + 1 >= len(K): continue
+        if b[4] == b[1]: continue
         side = "long" if b[4] > b[1] else "short"; s = 1 if side == "long" else -1
         e = b[4]; stop = b[3] if s > 0 else b[2]
         if abs(e - stop) / e < P["min_stop"]: stop = e - s * P["min_stop"] * e
