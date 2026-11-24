@@ -203,6 +203,11 @@ $("bBack").onclick = () => cmd({ type: "eval", js: "history.back();1" }).catch((
 // ---- tabs: switch what the laptop shows ----
 $("tabsBtn").onclick = async () => { const box = $("tabs"); if (box.classList.contains("on")) return box.classList.remove("on");
   try { const t = (await cmd({ type: "tabs" })).tabs || []; box.innerHTML = ""; const n = document.createElement("div"); n.className = "n"; n.textContent = t.length + " tabs open · tap a name to show it · ✕ closes it"; box.appendChild(n);
+    const dup = (() => { const seen = new Set(), out = []; for (const x of t) { let h = ""; try { h = new URL(x.url).host; } catch {} if (x.active || /claude\.ai/.test(h)) { seen.add(h); continue; } if (seen.has(h)) out.push(x); else seen.add(h); } return out; })();
+    const all = document.createElement("button"); all.className = "x"; all.style.cssText = "width:100%;height:52px;margin:4px 0 8px;font-size:17px;color:#fff;background:#ff4d5e;border:none";
+    all.textContent = dup.length ? `Close ${dup.length} extra tab${dup.length > 1 ? "s" : ""} (same site twice)` : "No extra tabs"; all.disabled = !dup.length;
+    all.onclick = async () => { all.disabled = true; let k = 0; for (const x of dup) { all.textContent = `Closing ${++k}/${dup.length}…`; try { await cmd({ type: "close", tab: x.id }); } catch {} } box.classList.remove("on"); msg(`closed ${k} tab${k > 1 ? "s" : ""}`); };
+    box.appendChild(all);
     for (const x of t) { const row = document.createElement("div"); row.className = "row"; const d = document.createElement("div"); d.className = "t" + (x.active ? " a" : ""); d.textContent = x.title || x.url;
       d.onclick = async () => { box.classList.remove("on"); try { await cmd({ type: "front", tab: x.id, force: true }); S.tab = null; } catch { msg("switch failed"); } };
       const c = document.createElement("button"); c.className = "x"; c.textContent = "✕"; c.setAttribute("aria-label", "Close " + (x.title || x.url));
