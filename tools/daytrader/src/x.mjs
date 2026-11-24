@@ -15,7 +15,7 @@ import ZIP from "../x/ext.zip";
 import { xscalper } from "../../supercomputer/pine/xscalper.js";
 import { tfOf, sourceFor, aggregate } from "../../supercomputer/pine/tf.js";
 
-export const AGENT_V = 8;
+export const AGENT_V = 10;
 export const MATCHES = ["pro.kraken.com", "www.tradingview.com", "app.hyperliquid.xyz", "gmgn.ai"];
 // the GTA timer shows on these hosts; the chart signals on every page with a TradingView chart (the core also injects the
 // agent into any other page whose content script finds a TradingView charting-library frame)
@@ -133,21 +133,30 @@ function chartMain(X, xscalper, TF) {
     const r = xscalper(bars), n = bars.length, from = Math.max(0, n - 300), sec = (t) => Math.floor(t / 1000), barMs = bars[n - 1].t - bars[n - 2].t;
     clear();
     const line = (k, color, width) => { const pts = []; for (let i = from; i < n; i++) { const v = r.rows[i][k]; if (v != null) pts.push({ time: sec(bars[i].t), price: v }); }
-      if (pts.length > 1) return keep(st.chart.createMultipointShape(pts, { shape: "polyline", ...LOCK, overrides: { linecolor: color, linewidth: width } })); };
+      if (pts.length > 1) return keep(st.chart.createMultipointShape(pts, { shape: "polyline", ...LOCK, overrides: { linecolor: color, linewidth: width, fillBackground: false, backgroundColor: "rgba(0,0,0,0)", transparency: 100, linestyle: 0 } })); };
     // Alex 24 Nov: the indicator in purples (light lavender = up, deep violet = down); BUY/SELL and their boxes stay green/red
     const PU = "#c9a7ff", PD = "#7b2cff";
-    const trend = r.rows[n - 1].dir === 1 ? PU : PD;
-    await line("fast", trend, 2); await line("slow", trend, 1);
-    await line("obTop", PD, 1); await line("obBot", PD, 1); await line("osTop", PU, 1); await line("osBot", PU, 1);
-    const box = (t1, t2, hi, lo, color) => keep(st.chart.createMultipointShape([{ time: sec(t1), price: hi }, { time: sec(t2), price: lo }], { shape: "rectangle", ...LOCK, overrides: { color, backgroundColor: color, fillBackground: true, transparency: 82, linewidth: 1 } }));
-    for (const s of r.signals.filter((x) => x.i >= from).slice(-12)) {
-      const buy = s.side === "BUY", t2 = s.t + 40 * barMs;
-      await keep(st.chart.createShape({ time: sec(s.t), price: buy ? bars[s.i].l : bars[s.i].h }, { shape: buy ? "arrow_up" : "arrow_down", text: s.side, ...LOCK, overrides: { color: buy ? G : R } }));
+    // ONE smooth band like the reel (Alex 24 Nov: "too much going on, I want that exactly, smooth and perfect"): the space between
+    // the fast and slow lines of the smoothed price, filled soft, one piece per trend run (lavender up, violet down).
+    const runs = []; let k0 = from;
+    for (let i = from + 1; i <= n; i++) if (i === n || r.rows[i].dir !== r.rows[k0].dir) { runs.push([k0, Math.min(i, n - 1)]); k0 = i; }
+    for (const [a, b] of runs.slice(-14)) {
+      const up = r.rows[a].dir === 1, col = up ? PU : PD, pts = [];
+      for (let i = a; i <= b; i++) if (r.rows[i].fast != null) pts.push({ time: sec(bars[i].t), price: r.rows[i].fast });
+      for (let i = b; i >= a; i--) if (r.rows[i].slow != null) pts.push({ time: sec(bars[i].t), price: r.rows[i].slow });
+      if (pts.length > 3) await keep(st.chart.createMultipointShape(pts, { shape: "polyline", ...LOCK, overrides: { linecolor: col, linewidth: 1, fillBackground: true, backgroundColor: col, transparency: 72 } }));
+    }
+    const box = (t1, t2, hi, lo, color) => keep(st.chart.createMultipointShape([{ time: sec(t1), price: hi }, { time: sec(t2), price: lo }], { shape: "rectangle", ...LOCK, overrides: { color, backgroundColor: color, fillBackground: true, transparency: 86, linewidth: 0 } }));
+    for (const s of r.signals.filter((x) => x.i >= from).slice(-4)) {
+      const buy = s.side === "BUY", t2 = s.t + 30 * barMs;
+      await keep(st.chart.createShape({ time: sec(s.t), price: buy ? bars[s.i].l : bars[s.i].h }, { shape: buy ? "arrow_up" : "arrow_down", text: s.side, ...LOCK, overrides: { color: buy ? G : R, fontsize: 13, bold: true } }));
       await box(s.t, t2, Math.max(s.tp, s.entry), Math.min(s.tp, s.entry), G);
       await box(s.t, t2, Math.max(s.sl, s.entry), Math.min(s.sl, s.entry), R);
     }
-    for (const m of r.marks.filter((x) => x.i >= from).slice(-20))
-      await keep(st.chart.createShape({ time: sec(m.t), price: m.price }, { shape: "text", text: m.kind === "TP" ? "✕ TP" : "R", ...LOCK, overrides: { color: m.side === "up" ? G : R, fontsize: 12, bold: true } }));
+    for (const m of r.marks.filter((x) => x.i >= from && x.kind === "TP").slice(-4))
+      await keep(st.chart.createShape({ time: sec(m.t), price: m.price }, { shape: "text", text: "✕ TP", ...LOCK, overrides: { color: m.side === "up" ? G : R, fontsize: 12, bold: true } }));
+    st.drawn = st.ids.length; st.at = Date.now(); st.signals = r.signals.length; st.last = r.last;
+    return;
     // the last signal and its entry, top right of the chart
     if (r.last) {
       const frame = [...document.querySelectorAll('iframe[id^="tradingview_"], .chart-container, .chart-gui-wrapper, canvas')].map((e) => [e, e.getBoundingClientRect()]).filter(([, b]) => b.width > 300 && b.height > 200).sort((a, b) => b[1].width * b[1].height - a[1].width * a[1].height)[0];
