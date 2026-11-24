@@ -87,6 +87,37 @@ def xs_state(c, now):
         c.xs1m = {"dir": r["dir"][-1]}; c.xs1m_at = b1[-1][0]
     return c.xs15, c.xs1m
 
+def phase(c, now, book=None):
+    """Where the coin is in its pump-and-dump life, from the stream alone (Alex: "meme coins are pump and dump. You will not
+    buy the top"): 'dead' | 'distribution' | 'pump' | 'accumulation', and why.
+      dead         no trade for 60 s, or price under 40% of its 10-minute peak
+      distribution after the peak: the dev sold, or the biggest buyer of the last 5 min is selling (>= half of it in 60 s),
+                   or two lower 15 s swing highs while sell SOL rises (last 60 s over the 60 s before) and beats buy SOL
+      pump         a run of >= 25% from the 10-minute low to a peak inside the last 5 minutes, and not distribution
+      accumulation anything else (a range)"""
+    from systems import bars15  # local import: systems imports core
+    if now - c.last_t > 60: return "dead", "no trades for 60 s"
+    B = bars15(c, now)[-40:]
+    if len(B) < 6: return "accumulation", "young"
+    P = max(range(len(B)), key=lambda i: B[i][2]); peak = B[P][2]
+    if c.px < 0.4 * peak: return "dead", "under 40% of the peak"
+    if c.dev_sold_t and now - c.dev_sold_t < 600: return "distribution", "the dev sold"
+    R = c.recent; buys = collections.Counter(); sells60 = collections.Counter()
+    for t, b, sol, u, _ in R:
+        if b: buys[u] += sol
+        elif now - t <= 60: sells60[u] += sol
+    if buys:
+        w, v = buys.most_common(1)[0]
+        if v >= 1.0 and sells60.get(w, 0) >= 0.5 * v: return "distribution", "the biggest buyer is selling"
+    s60 = sum(r[2] for r in R if not r[1] and now - r[0] <= 60); s120 = sum(r[2] for r in R if not r[1] and 60 < now - r[0] <= 120)
+    b60 = sum(r[2] for r in R if r[1] and now - r[0] <= 60)
+    sw = [B[i][2] for i in range(max(P, 1), len(B) - 1) if B[i][2] >= B[i - 1][2] and B[i][2] >= B[i + 1][2]]
+    lower_highs = sum(1 for i in range(1, len(sw)) if sw[i] < sw[i - 1])
+    if lower_highs >= 2 and s60 > s120 and s60 > b60: return "distribution", "lower highs, sellers rising"
+    L = min(range(0, P + 1), key=lambda i: B[i][3]); low = B[L][3]
+    if low > 0 and peak / low - 1 >= 0.25 and len(B) - 1 - P <= 20: return "pump", f"+{peak / low - 1:.0%} run, peak {(len(B) - 1 - P) * 15} s ago"
+    return "accumulation", "range"
+
 def features(c, now):
     R = c.recent; f = {}
     def px_at(ago):
@@ -119,7 +150,14 @@ def features(c, now):
         f["dev_pct"] = 100 * max(0.0, c.bal.get(c.creator, 0.0)) / SUPPLY if c.creator else None
         f["early_pct"] = 100 * sum(max(0.0, c.bal.get(w, 0.0)) for w in c.early) / SUPPLY
     else: f["top10_pct"] = f["dev_pct"] = f["early_pct"] = None
+    K = KOLS.get("set") or set()  # the public scalpers (degen/kols.json) buying this coin in the last 5 minutes
+    f["kol_buyers5m"] = len({r[3] for r in R if r[1] and r[3] in K})
     return f
+KOLS = {}
+def load_kols(path):
+    import json
+    try: KOLS["set"] = set(json.load(open(path))["wallets"])
+    except Exception: KOLS["set"] = set()
 
 def risk(c, now, book, S, cool=True):
     """The hard refusals every entry system shares: range, rug signs from the stream (dev sold, dev / bundle / top-10 holdings,

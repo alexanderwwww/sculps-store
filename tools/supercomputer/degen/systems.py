@@ -10,10 +10,11 @@
 #                      at least 0.8x the sell SOL (buyers returning)
 #   4. a level held:  the dip low stayed above the lowest of the breakout level (top of the base the run left), the 61.8%
 #                      retrace of the run, and the X Scalper's 15 s band, less 2% (one of the levels holds)
+#   0. the coin is in a live PUMP (core.phase: not distribution, not dead, not a flat range)
 #   5. it turned:     the last closed 15 s candle closed green and above the one before, and price now is not under that close
 # Every function: (coin, now, ctx) -> bool, with ctx a dict cached per coin per second (closed candles, VWAP...).
 import math
-from core import _closed, xs_state
+from core import _closed, xs_state, phase
 from xs import xscalper
 
 def bars15(c, now): return _closed(c.c15, now, 15)
@@ -32,6 +33,9 @@ def dip_info(c, now, move_min=0.25, drop_min=0.08, drop_max=0.45):
     return {"peak": peak, "low": low, "dip": dip, "depth": depth, "now_off": now_off, "base_top": base_top, "fib618": fib, "P": P, "B": B}
 
 def valid_dip(c, now, ctx, move_min=0.25, drop_min=0.08, drop_max=0.45):
+    ph = ctx.get("phase")
+    if ph is None: ph = ctx["phase"] = phase(c, now)
+    if ph[0] != "pump": return False  # only inside a pump that is still alive: never in distribution, never a dead coin
     d = ctx.get("dip")
     if d is None: d = ctx["dip"] = dip_info(c, now, move_min, drop_min, drop_max) or False
     if not d: return False

@@ -16,7 +16,7 @@
  "entry_system": "valid_dip",
  "_entry_system": "the dip law (systems.valid_dip) is ANDed into every entry in code; entry_system adds the lab winner on top (see degen/lab.py)",
  "entry": {
-  "cooldown_s": 600,
+  "cooldown_s": 120,
   "min_trades60": 8,
   "min_buyers120": 6,
   "late_run5m": 0.8,

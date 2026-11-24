@@ -1,0 +1,1762 @@
+{
+"hours": 0.34518972218036653,
+"candidates": 10,
+"files": [
+"/home/user/degen-rec/rec1.jsonl.gz"
+],
+"cost": 0.05,
+"feats": [
+"depth",
+"now_off",
+"run",
+"since_peak",
+"fade",
+"buyback",
+"buy_share60",
+"net60",
+"n60",
+"buyers120",
+"top_wallet",
+"kol5m",
+"log_mc",
+"prog",
+"amm",
+"xs15",
+"xs1m",
+"atr15",
+"ret60",
+"ret15",
+"base_margin",
+"fib_margin"
+],
+"rows": [
+{
+"plan": {
+"tp": 0.06,
+"sl": -0.05,
+"trail_arm": 0.036,
+"trail": 0.021,
+"max_hold_s": 45,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0501,
+"sol_per_day_at_size": -4.875,
+"median_hold_s": 12
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.333,
+"net_per_trade": -0.0713,
+"sol_per_day_at_size": -2.976,
+"median_hold_s": 19
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.06,
+"sl": -0.05,
+"trail_arm": 0.036,
+"trail": 0.021,
+"max_hold_s": 90,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0501,
+"sol_per_day_at_size": -4.875,
+"median_hold_s": 12
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.333,
+"net_per_trade": -0.0713,
+"sol_per_day_at_size": -2.976,
+"median_hold_s": 19
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.06,
+"sl": -0.05,
+"trail_arm": 0.036,
+"trail": 0.021,
+"max_hold_s": 180,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0501,
+"sol_per_day_at_size": -4.875,
+"median_hold_s": 12
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.333,
+"net_per_trade": -0.0713,
+"sol_per_day_at_size": -2.976,
+"median_hold_s": 19
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.06,
+"sl": -0.08,
+"trail_arm": 0.036,
+"trail": 0.021,
+"max_hold_s": 45,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0568,
+"sol_per_day_at_size": -5.527,
+"median_hold_s": 15
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0914,
+"sol_per_day_at_size": -3.812,
+"median_hold_s": 25
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.06,
+"sl": -0.08,
+"trail_arm": 0.036,
+"trail": 0.021,
+"max_hold_s": 90,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0567,
+"sol_per_day_at_size": -5.523,
+"median_hold_s": 15
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0914,
+"sol_per_day_at_size": -3.812,
+"median_hold_s": 25
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.06,
+"sl": -0.08,
+"trail_arm": 0.036,
+"trail": 0.021,
+"max_hold_s": 180,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0567,
+"sol_per_day_at_size": -5.523,
+"median_hold_s": 15
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0914,
+"sol_per_day_at_size": -3.812,
+"median_hold_s": 25
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.06,
+"sl": -0.12,
+"trail_arm": 0.036,
+"trail": 0.021,
+"max_hold_s": 45,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.429,
+"net_per_trade": -0.0329,
+"sol_per_day_at_size": -3.198,
+"median_hold_s": 16
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.1004,
+"sol_per_day_at_size": -4.187,
+"median_hold_s": 27
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.06,
+"sl": -0.12,
+"trail_arm": 0.036,
+"trail": 0.021,
+"max_hold_s": 90,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.429,
+"net_per_trade": -0.0328,
+"sol_per_day_at_size": -3.194,
+"median_hold_s": 16
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0926,
+"sol_per_day_at_size": -3.865,
+"median_hold_s": 27
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.06,
+"sl": -0.12,
+"trail_arm": 0.036,
+"trail": 0.021,
+"max_hold_s": 180,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.429,
+"net_per_trade": -0.0328,
+"sol_per_day_at_size": -3.194,
+"median_hold_s": 16
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0926,
+"sol_per_day_at_size": -3.865,
+"median_hold_s": 27
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.08,
+"sl": -0.05,
+"trail_arm": 0.048,
+"trail": 0.028,
+"max_hold_s": 45,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0541,
+"sol_per_day_at_size": -5.261,
+"median_hold_s": 12
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.333,
+"net_per_trade": -0.0713,
+"sol_per_day_at_size": -2.976,
+"median_hold_s": 19
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.08,
+"sl": -0.05,
+"trail_arm": 0.048,
+"trail": 0.028,
+"max_hold_s": 90,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0541,
+"sol_per_day_at_size": -5.261,
+"median_hold_s": 12
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.333,
+"net_per_trade": -0.0713,
+"sol_per_day_at_size": -2.976,
+"median_hold_s": 19
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.08,
+"sl": -0.05,
+"trail_arm": 0.048,
+"trail": 0.028,
+"max_hold_s": 180,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0541,
+"sol_per_day_at_size": -5.261,
+"median_hold_s": 12
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.333,
+"net_per_trade": -0.0713,
+"sol_per_day_at_size": -2.976,
+"median_hold_s": 19
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.08,
+"sl": -0.08,
+"trail_arm": 0.048,
+"trail": 0.028,
+"max_hold_s": 45,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0608,
+"sol_per_day_at_size": -5.914,
+"median_hold_s": 15
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0914,
+"sol_per_day_at_size": -3.812,
+"median_hold_s": 25
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.08,
+"sl": -0.08,
+"trail_arm": 0.048,
+"trail": 0.028,
+"max_hold_s": 90,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0607,
+"sol_per_day_at_size": -5.91,
+"median_hold_s": 15
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0914,
+"sol_per_day_at_size": -3.812,
+"median_hold_s": 25
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.08,
+"sl": -0.08,
+"trail_arm": 0.048,
+"trail": 0.028,
+"max_hold_s": 180,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0607,
+"sol_per_day_at_size": -5.91,
+"median_hold_s": 15
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0914,
+"sol_per_day_at_size": -3.812,
+"median_hold_s": 25
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.08,
+"sl": -0.12,
+"trail_arm": 0.048,
+"trail": 0.028,
+"max_hold_s": 45,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.429,
+"net_per_trade": -0.0368,
+"sol_per_day_at_size": -3.584,
+"median_hold_s": 16
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.1004,
+"sol_per_day_at_size": -4.187,
+"median_hold_s": 27
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.08,
+"sl": -0.12,
+"trail_arm": 0.048,
+"trail": 0.028,
+"max_hold_s": 90,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.429,
+"net_per_trade": -0.0368,
+"sol_per_day_at_size": -3.581,
+"median_hold_s": 16
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0926,
+"sol_per_day_at_size": -3.865,
+"median_hold_s": 27
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.08,
+"sl": -0.12,
+"trail_arm": 0.048,
+"trail": 0.028,
+"max_hold_s": 180,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.429,
+"net_per_trade": -0.0368,
+"sol_per_day_at_size": -3.581,
+"median_hold_s": 16
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0926,
+"sol_per_day_at_size": -3.865,
+"median_hold_s": 27
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.1,
+"sl": -0.05,
+"trail_arm": 0.06,
+"trail": 0.035,
+"max_hold_s": 45,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0541,
+"sol_per_day_at_size": -5.261,
+"median_hold_s": 12
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.333,
+"net_per_trade": -0.0713,
+"sol_per_day_at_size": -2.976,
+"median_hold_s": 19
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.1,
+"sl": -0.05,
+"trail_arm": 0.06,
+"trail": 0.035,
+"max_hold_s": 90,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0541,
+"sol_per_day_at_size": -5.261,
+"median_hold_s": 12
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.333,
+"net_per_trade": -0.0713,
+"sol_per_day_at_size": -2.976,
+"median_hold_s": 19
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.1,
+"sl": -0.05,
+"trail_arm": 0.06,
+"trail": 0.035,
+"max_hold_s": 180,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0541,
+"sol_per_day_at_size": -5.261,
+"median_hold_s": 12
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.333,
+"net_per_trade": -0.0713,
+"sol_per_day_at_size": -2.976,
+"median_hold_s": 19
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.1,
+"sl": -0.08,
+"trail_arm": 0.06,
+"trail": 0.035,
+"max_hold_s": 45,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0608,
+"sol_per_day_at_size": -5.914,
+"median_hold_s": 15
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0914,
+"sol_per_day_at_size": -3.812,
+"median_hold_s": 25
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.1,
+"sl": -0.08,
+"trail_arm": 0.06,
+"trail": 0.035,
+"max_hold_s": 90,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0607,
+"sol_per_day_at_size": -5.91,
+"median_hold_s": 15
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0914,
+"sol_per_day_at_size": -3.812,
+"median_hold_s": 25
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.1,
+"sl": -0.08,
+"trail_arm": 0.06,
+"trail": 0.035,
+"max_hold_s": 180,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0607,
+"sol_per_day_at_size": -5.91,
+"median_hold_s": 15
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0914,
+"sol_per_day_at_size": -3.812,
+"median_hold_s": 25
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.1,
+"sl": -0.12,
+"trail_arm": 0.06,
+"trail": 0.035,
+"max_hold_s": 45,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.429,
+"net_per_trade": -0.0368,
+"sol_per_day_at_size": -3.584,
+"median_hold_s": 16
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.1004,
+"sol_per_day_at_size": -4.187,
+"median_hold_s": 27
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.1,
+"sl": -0.12,
+"trail_arm": 0.06,
+"trail": 0.035,
+"max_hold_s": 90,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.429,
+"net_per_trade": -0.0368,
+"sol_per_day_at_size": -3.581,
+"median_hold_s": 16
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0926,
+"sol_per_day_at_size": -3.865,
+"median_hold_s": 27
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.1,
+"sl": -0.12,
+"trail_arm": 0.06,
+"trail": 0.035,
+"max_hold_s": 180,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.429,
+"net_per_trade": -0.0368,
+"sol_per_day_at_size": -3.581,
+"median_hold_s": 16
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0926,
+"sol_per_day_at_size": -3.865,
+"median_hold_s": 27
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.12,
+"sl": -0.05,
+"trail_arm": 0.072,
+"trail": 0.042,
+"max_hold_s": 45,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.143,
+"net_per_trade": -0.0901,
+"sol_per_day_at_size": -8.769,
+"median_hold_s": 15
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.333,
+"net_per_trade": -0.0713,
+"sol_per_day_at_size": -2.976,
+"median_hold_s": 19
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.12,
+"sl": -0.05,
+"trail_arm": 0.072,
+"trail": 0.042,
+"max_hold_s": 90,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.143,
+"net_per_trade": -0.0901,
+"sol_per_day_at_size": -8.769,
+"median_hold_s": 15
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.333,
+"net_per_trade": -0.0713,
+"sol_per_day_at_size": -2.976,
+"median_hold_s": 19
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.12,
+"sl": -0.05,
+"trail_arm": 0.072,
+"trail": 0.042,
+"max_hold_s": 180,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.143,
+"net_per_trade": -0.0901,
+"sol_per_day_at_size": -8.769,
+"median_hold_s": 15
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.333,
+"net_per_trade": -0.0713,
+"sol_per_day_at_size": -2.976,
+"median_hold_s": 19
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.12,
+"sl": -0.08,
+"trail_arm": 0.072,
+"trail": 0.042,
+"max_hold_s": 45,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.143,
+"net_per_trade": -0.0968,
+"sol_per_day_at_size": -9.422,
+"median_hold_s": 16
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0914,
+"sol_per_day_at_size": -3.812,
+"median_hold_s": 25
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.12,
+"sl": -0.08,
+"trail_arm": 0.072,
+"trail": 0.042,
+"max_hold_s": 90,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.143,
+"net_per_trade": -0.0968,
+"sol_per_day_at_size": -9.418,
+"median_hold_s": 16
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0914,
+"sol_per_day_at_size": -3.812,
+"median_hold_s": 25
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.12,
+"sl": -0.08,
+"trail_arm": 0.072,
+"trail": 0.042,
+"max_hold_s": 180,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.143,
+"net_per_trade": -0.0968,
+"sol_per_day_at_size": -9.418,
+"median_hold_s": 16
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0914,
+"sol_per_day_at_size": -3.812,
+"median_hold_s": 25
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.12,
+"sl": -0.12,
+"trail_arm": 0.072,
+"trail": 0.042,
+"max_hold_s": 45,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0834,
+"sol_per_day_at_size": -8.12,
+"median_hold_s": 17
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.1004,
+"sol_per_day_at_size": -4.187,
+"median_hold_s": 27
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.12,
+"sl": -0.12,
+"trail_arm": 0.072,
+"trail": 0.042,
+"max_hold_s": 90,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0834,
+"sol_per_day_at_size": -8.116,
+"median_hold_s": 17
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0926,
+"sol_per_day_at_size": -3.865,
+"median_hold_s": 27
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.12,
+"sl": -0.12,
+"trail_arm": 0.072,
+"trail": 0.042,
+"max_hold_s": 180,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0834,
+"sol_per_day_at_size": -8.116,
+"median_hold_s": 17
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0926,
+"sol_per_day_at_size": -3.865,
+"median_hold_s": 27
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.15,
+"sl": -0.05,
+"trail_arm": 0.09,
+"trail": 0.052,
+"max_hold_s": 45,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.143,
+"net_per_trade": -0.0721,
+"sol_per_day_at_size": -7.016,
+"median_hold_s": 15
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.333,
+"net_per_trade": -0.0713,
+"sol_per_day_at_size": -2.976,
+"median_hold_s": 19
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.15,
+"sl": -0.05,
+"trail_arm": 0.09,
+"trail": 0.052,
+"max_hold_s": 90,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.143,
+"net_per_trade": -0.0721,
+"sol_per_day_at_size": -7.016,
+"median_hold_s": 15
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.333,
+"net_per_trade": -0.0713,
+"sol_per_day_at_size": -2.976,
+"median_hold_s": 19
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.15,
+"sl": -0.05,
+"trail_arm": 0.09,
+"trail": 0.052,
+"max_hold_s": 180,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.143,
+"net_per_trade": -0.0721,
+"sol_per_day_at_size": -7.016,
+"median_hold_s": 15
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.333,
+"net_per_trade": -0.0713,
+"sol_per_day_at_size": -2.976,
+"median_hold_s": 19
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.15,
+"sl": -0.08,
+"trail_arm": 0.09,
+"trail": 0.052,
+"max_hold_s": 45,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.143,
+"net_per_trade": -0.0788,
+"sol_per_day_at_size": -7.668,
+"median_hold_s": 16
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0914,
+"sol_per_day_at_size": -3.812,
+"median_hold_s": 25
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.15,
+"sl": -0.08,
+"trail_arm": 0.09,
+"trail": 0.052,
+"max_hold_s": 90,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.143,
+"net_per_trade": -0.0787,
+"sol_per_day_at_size": -7.664,
+"median_hold_s": 16
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0914,
+"sol_per_day_at_size": -3.812,
+"median_hold_s": 25
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.15,
+"sl": -0.08,
+"trail_arm": 0.09,
+"trail": 0.052,
+"max_hold_s": 180,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.143,
+"net_per_trade": -0.0787,
+"sol_per_day_at_size": -7.664,
+"median_hold_s": 16
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0914,
+"sol_per_day_at_size": -3.812,
+"median_hold_s": 25
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.15,
+"sl": -0.12,
+"trail_arm": 0.09,
+"trail": 0.052,
+"max_hold_s": 45,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0654,
+"sol_per_day_at_size": -6.366,
+"median_hold_s": 20
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.1004,
+"sol_per_day_at_size": -4.187,
+"median_hold_s": 27
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.15,
+"sl": -0.12,
+"trail_arm": 0.09,
+"trail": 0.052,
+"max_hold_s": 90,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0654,
+"sol_per_day_at_size": -6.363,
+"median_hold_s": 20
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0926,
+"sol_per_day_at_size": -3.865,
+"median_hold_s": 27
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.15,
+"sl": -0.12,
+"trail_arm": 0.09,
+"trail": 0.052,
+"max_hold_s": 180,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0654,
+"sol_per_day_at_size": -6.363,
+"median_hold_s": 20
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0926,
+"sol_per_day_at_size": -3.865,
+"median_hold_s": 27
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.2,
+"sl": -0.05,
+"trail_arm": 0.12,
+"trail": 0.07,
+"max_hold_s": 45,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.143,
+"net_per_trade": -0.0751,
+"sol_per_day_at_size": -7.312,
+"median_hold_s": 18
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.333,
+"net_per_trade": -0.0713,
+"sol_per_day_at_size": -2.976,
+"median_hold_s": 19
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.2,
+"sl": -0.05,
+"trail_arm": 0.12,
+"trail": 0.07,
+"max_hold_s": 90,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.143,
+"net_per_trade": -0.0751,
+"sol_per_day_at_size": -7.312,
+"median_hold_s": 18
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.333,
+"net_per_trade": -0.0713,
+"sol_per_day_at_size": -2.976,
+"median_hold_s": 19
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.2,
+"sl": -0.05,
+"trail_arm": 0.12,
+"trail": 0.07,
+"max_hold_s": 180,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.143,
+"net_per_trade": -0.0751,
+"sol_per_day_at_size": -7.312,
+"median_hold_s": 18
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.333,
+"net_per_trade": -0.0713,
+"sol_per_day_at_size": -2.976,
+"median_hold_s": 19
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.2,
+"sl": -0.08,
+"trail_arm": 0.12,
+"trail": 0.07,
+"max_hold_s": 45,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.143,
+"net_per_trade": -0.0964,
+"sol_per_day_at_size": -9.38,
+"median_hold_s": 23
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0914,
+"sol_per_day_at_size": -3.812,
+"median_hold_s": 25
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.2,
+"sl": -0.08,
+"trail_arm": 0.12,
+"trail": 0.07,
+"max_hold_s": 90,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.143,
+"net_per_trade": -0.0963,
+"sol_per_day_at_size": -9.376,
+"median_hold_s": 23
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0914,
+"sol_per_day_at_size": -3.812,
+"median_hold_s": 25
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.2,
+"sl": -0.08,
+"trail_arm": 0.12,
+"trail": 0.07,
+"max_hold_s": 180,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.143,
+"net_per_trade": -0.0963,
+"sol_per_day_at_size": -9.376,
+"median_hold_s": 23
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0914,
+"sol_per_day_at_size": -3.812,
+"median_hold_s": 25
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.2,
+"sl": -0.12,
+"trail_arm": 0.12,
+"trail": 0.07,
+"max_hold_s": 45,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0645,
+"sol_per_day_at_size": -6.281,
+"median_hold_s": 39
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.1004,
+"sol_per_day_at_size": -4.187,
+"median_hold_s": 27
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.2,
+"sl": -0.12,
+"trail_arm": 0.12,
+"trail": 0.07,
+"max_hold_s": 90,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0645,
+"sol_per_day_at_size": -6.278,
+"median_hold_s": 39
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0926,
+"sol_per_day_at_size": -3.865,
+"median_hold_s": 27
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+},
+{
+"plan": {
+"tp": 0.2,
+"sl": -0.12,
+"trail_arm": 0.12,
+"trail": 0.07,
+"max_hold_s": 180,
+"sellers_x": 2.0,
+"xs_sell_15s": true,
+"dev_sell_exit": true
+},
+"all_dips_h1": {
+"trades": 7,
+"per_day": 973,
+"win_rate": 0.286,
+"net_per_trade": -0.0645,
+"sol_per_day_at_size": -6.278,
+"median_hold_s": 39
+},
+"all_dips_h2": {
+"trades": 3,
+"per_day": 417,
+"win_rate": 0.0,
+"net_per_trade": -0.0926,
+"sol_per_day_at_size": -3.865,
+"median_hold_s": 27
+},
+"model_thr": null,
+"model_h1": null,
+"model_h2_out_of_sample": null,
+"model": null
+}
+]
+}

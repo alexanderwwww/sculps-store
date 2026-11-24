@@ -34,6 +34,10 @@ class Engine:
         s.S, s.hands, s.journal, s.mode = S, hands, journal, mode
         s.book = Book(S); s.pos = {}; s.pending = {}; s.closed = []; s.refusals = {}; s.jobs = []; s.lock = threading.RLock()
         s.day = None; s.day_pnl = 0.0; s.last_tick = 0; s.armed = {}; s.n_events = 0
+        import core; core.load_kols(os.path.join(HERE, "kols.json"))  # public scalpers buying a coin is one of the features
+        s.M = None
+        if S["entry_system"] == "calc":  # the model brings its own exit plan, the one it was tested with
+            s.M = json.load(open(os.path.join(HERE, "model.json"))); S["exit"] = {**S["exit"], **s.M["exit"]}
     # ---------- the stream ----------
     def on_event(s, kind, o):
         s.n_events += 1
@@ -78,7 +82,12 @@ class Engine:
                 d = ctx.get("dip")  # a pullback is forming after a real move: get its GMGN page ready
                 if s.hands and d and d["depth"] >= 0.05 and c.mint not in s.armed: s._arm(c)
                 s.refusals["no valid dip"] = s.refusals.get("no valid dip", 0) + 1; continue
-            if system != "valid_dip" and not fires(system, c, now, ctx): s.refusals["system said no"] = s.refusals.get("system said no", 0) + 1; continue
+            if system == "calc":  # the calculated decision (degen/model.py): P(this scalp ends net positive) from every feature
+                import model as MD, numpy as np
+                fv = MD.featvec(c, now, f, ctx, s.book); pr = float(MD.prob(s.M["model"], np.array([[fv[k] for k in s.M["feats"]]], float))[0])
+                f["p_win"] = round(pr, 3)
+                if pr < s.M["thr"]: s.refusals["model said no"] = s.refusals.get("model said no", 0) + 1; continue
+            elif system != "valid_dip" and not fires(system, c, now, ctx): s.refusals["system said no"] = s.refusals.get("system said no", 0) + 1; continue
             f["dip"] = {k: (round(v, 10) if isinstance(v, float) else v) for k, v in ctx["dip"].items() if k not in ("B", "P")}; f["system"] = system
             cands.append((sc, c, f))
         cands.sort(key=lambda x: -x[0])
@@ -95,7 +104,7 @@ class Engine:
         c.cool = now + s.S["entry"]["cooldown_s"]
         why = {"score": sc, "mc_usd": f["mc_usd"], "ret60": f["ret60"], "buy_share60": round(f["buy_share60"], 2), "net60_sol": round(f["net60"], 2), "buyers120": f["uniq_buyers120"],
                "from_hi5m": round(f["from_hi5m"], 3), "exp_move": f.get("exp_move"), "xs15": f["xs15"], "xs1m": f["xs1m"], "prog": c.prog, "src": c.src,
-               "dev_pct": f["dev_pct"], "top10_pct": f["top10_pct"], "early_pct": f["early_pct"], "system": f.get("system"), "dip": f.get("dip")}
+               "dev_pct": f["dev_pct"], "top10_pct": f["top10_pct"], "early_pct": f["early_pct"], "system": f.get("system"), "dip": f.get("dip"), "p_win": f.get("p_win"), "kol_buyers5m": f.get("kol_buyers5m")}
         try: open(WHY, "w").write(json.dumps({"at": athens(now), "mint": c.mint, "sym": c.sym, "why": why}, default=str) + "\n")
         except OSError: pass
         if not s.hands:  # paper
