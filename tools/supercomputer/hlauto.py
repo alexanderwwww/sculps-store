@@ -4,6 +4,8 @@
 # side. BTC is left out on Hyperliquid (his words). On a call: switch to the Hyperliquid tab, place it through hltrade.py with the
 # TP/SL on the order, read back the fill. One open trade at a time. Risk per trade = 10% of the account at the stop.
 #   python3 hlauto.py [--hours 6] [--dry]
+import os as _o, sys as _s  # RETIRED 24 Nov 2026 (council): Supercomputer X (tools/supercomputer/x/run.py) trades this account now;
+if _o.environ.get("X_OLD_BOT") != "1": _s.exit("retired: Supercomputer X trades this account (python3 tools/supercomputer/x/run.py). X_OLD_BOT=1 runs the old bot.")  # one bot per account
 import fcntl, json, math, os, subprocess, sys, time, urllib.request
 sys.path.insert(0, "/tmp/claude-0/-home-user-sculps-store/4b2cba19-2b7c-5b69-876f-e326d34c8f06/scratchpad")
 from ln import line

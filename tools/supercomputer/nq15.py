@@ -2,6 +2,8 @@
 # Rule: 4h range (last 16 bars, inside 1%) -> a 15m close outside it -> price comes back to that edge and a 15m candle closes back
 # on the break side = enter. Stop on the far side of the retest (half the range back inside), target one range height.
 # Bars: Yahoo NQ=F 2m (near real time); prices converted to TradingView's OANDA:NAS100USD by the live offset.
+import os as _o, sys as _s  # RETIRED 24 Nov 2026 (council): Supercomputer X (tools/supercomputer/x/run.py) trades this account now;
+if _o.environ.get("X_OLD_BOT") != "1": _s.exit("retired: Supercomputer X trades this account (python3 tools/supercomputer/x/run.py). X_OLD_BOT=1 runs the old bot.")  # one bot per account
 import json, re, subprocess, sys, time, urllib.request, fcntl
 sys.path.insert(0, "/tmp/claude-0/-home-user-sculps-store/4b2cba19-2b7c-5b69-876f-e326d34c8f06/scratchpad")
 from ln import line

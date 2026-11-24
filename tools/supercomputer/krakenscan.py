@@ -5,6 +5,8 @@
 # (15:00-19:00 or 22:00-01:00 Athens), and the proven whales (btc-whales/tiers.json, refreshed each hour) net on the same side.
 # Prints the call and exits so Claude can size it to the $4,850 death line and place it. No orders here.
 #   python3 krakenscan.py [--hours 1.9] [--any-hour]
+import os as _o, sys as _s  # RETIRED 24 Nov 2026 (council): Supercomputer X (tools/supercomputer/x/run.py) trades this account now;
+if _o.environ.get("X_OLD_BOT") != "1": _s.exit("retired: Supercomputer X trades this account (python3 tools/supercomputer/x/run.py). X_OLD_BOT=1 runs the old bot.")  # one bot per account
 import json, os, subprocess, sys, time, urllib.request, datetime as dt
 import os as _o, sys as _s; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__))); import schedule
 from zoneinfo import ZoneInfo
