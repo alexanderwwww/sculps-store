@@ -29,6 +29,23 @@ result is logged below until 20+ trades decide it.
 3. Win or stop, nothing in between, no moving the stop. One trade per day, then done.
 4. Log the result in the table below.
 
+## X trades it on Hyperliquid (Alex, 24 Nov 2026 17:00 Athens: "trade it, bro"; then "trade the move as long as it goes")
+From Wed 25 Nov, rule `crt_hl` in Supercomputer X (`tools/supercomputer/x/crthl.py`, settings `strategies.crt_hl`, live via
+`live_override`, the ONLY Hyperliquid rule: the account stays on hold for everything else via `hold_except`).
+- Market xyz:XYZ100 (HIP-3, Unified Account: the spot USDC is the margin, no transfer; real page: "Cross 20x Unified, Available to
+  Trade 43.43 USDC"). Range = Hyperliquid 4h candle 10:00-14:00 Athens; ONE side swept 14:00-16:45; the 16:30-16:45 15m candle
+  closes back inside -> long (low swept) / short (high swept). Market order at 16:46, stop 15 pts beyond the sweep on the ticket.
+- TP1: half at the range midpoint (reduce-only limit). After TP1: stop to entry, then the rest trails 0.5% (~130 pts) from the best
+  price, moved on the exchange every 0.1% gained (new stop first, read back, then the old one cancelled). Out at 22:55 Athens.
+  Before TP1 only: out at market at 18:30.
+- Size: max leverage (30x, read from meta), capped so the stop + fees lose at most 25% of the account (24 Nov numbers: 0.0353
+  XYZ100 = $930, margin $31, loss at the stop $10.84). The page needs 30x set: 0.04 at 20x asked $52.57 margin of $43.43.
+- No trade: both sides or no side swept, the candle not back inside, price past the midpoint or through the stop at 16:46, weekends,
+  US holidays and half days (`skip_days`: 26 Nov Thanksgiving, 27 Nov half day, 24/25 Dec, 1 Jan...). Late after 16:50 = no trade.
+- The tab: ONE background tab at 16:40 on /trade/xyz:XYZ100, drawn only while acting, closed when the day is done.
+- Simulation (x/test/sim.mjs, section CRT) on the REAL 23/24 Nov candles: 24 Nov = LONG 26343, stop 26070, TP1 26507 (Alex's own
+  trade); 23 Nov = swept both sides, no trade.
+
 ## Results log
 | date | market | side | R |
 |---|---|---|---|

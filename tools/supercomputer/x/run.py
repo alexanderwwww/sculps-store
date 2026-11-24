@@ -14,13 +14,14 @@ import core
 from core import CursorError, journal, status
 import marketdata as M, strategies as ST, learn, venues, spy as SPY, schedule
 import readers, calc, threading
-import whalecopy
+import whalecopy, crthl
 
 class X:
     def __init__(s, live=False, jobs=None):
         s.S = core.settings(); s.live = live; s.press = live or core.local_line()
         s.mode = "live" if live else "dry"; s.V = {}; s.spy = SPY.Spy(s.S); s.st = core.load_state(); s.jobs = jobs; s.repaired = {}
         s.wc = None; s.wc_lock = threading.Lock(); s.wc_thread = False
+        s.crt = None; s.crt_lock = threading.Lock(); s.crt_thread = False
         s.delay = float(os.environ.get("X_WHY_DELAY", s.S["all"]["why_delay_s"]))
         journal("x", "start", mode=s.mode, press=s.press, line=core.line_url(), jobs=jobs)
     def v(s, name):
@@ -148,6 +149,20 @@ class X:
             except Exception as e:
                 msg = f"{type(e).__name__}: {e}"; status("whale-copy", "ERROR " + msg[:160]); journal("x", "job_error", which="whale_copy", error=msg, trace=traceback.format_exc()[-800:])
             time.sleep(max(0.5, float(s.S["strategies"]["whale_copy"].get("poll_s", 3)) - (time.time() - t0)))
+    def job_crt_hl(s):
+        """Alex, 24 Nov 2026 17:00: "trade it, bro" (x/crthl.py): the CRT 9:45 Nasdaq candle on Hyperliquid xyz:XYZ100. Live it
+        runs in its own thread every strategies.crt_hl.poll_s seconds, so 16:46 is never late behind a ~70 s round."""
+        if learn.status_of("crt_hl") != "live": return status("crt-hl", "not live (add crt_hl to live_override)")
+        with s.crt_lock:
+            if s.crt is None: s.crt = crthl.CrtHL(s)
+            s.crt.tick()
+    def crt_loop(s):
+        while True:
+            t0 = time.time()
+            try: s.job_crt_hl()
+            except Exception as e:
+                msg = f"{type(e).__name__}: {e}"; status("crt-hl", "ERROR " + msg[:160]); journal("x", "job_error", which="crt_hl", error=msg, trace=traceback.format_exc()[-800:])
+            time.sleep(max(0.5, float(s.S["strategies"]["crt_hl"].get("poll_s", 5)) - (time.time() - t0)))
     def job_kraken_read(s):
         try: eq = s.v("kraken").read_page(); status("kraken-read", f"equity ${eq:,.2f} -> {os.path.basename(s.v('kraken').file)}")
         except CursorError as e: status("kraken-read", f"NOT READ: {e}"); s.repair("kraken", str(e))
@@ -315,7 +330,7 @@ class X:
         s.repaired[venue] = time.time(); host = s.v(venue).host
         r = core.line({"type": "reload", "tab": host}, 30); journal("x", "repair", venue=venue, host=host, error=err[:200], result=r)
 
-    JOBS = ["whale_copy", "kraken_read", "whales", "mnq", "orb", "hl_scalp", "daily_trend", "learned", "learn", "council"]  # 16:35 rules first
+    JOBS = ["crt_hl", "whale_copy", "kraken_read", "whales", "mnq", "orb", "hl_scalp", "daily_trend", "learned", "learn", "council"]  # 16:35 rules first
     def quiet_for_open(s):
         """Mon-Fri 16:33-16:41 Athens: rules with a 60 s WHY wait (+ up to limit_wait_s for the fill) start no NEW entry, so the
         serial loop is free for the 16:35-16:40 opening-range entries (orb, mnq), which run first in every round."""
@@ -324,6 +339,7 @@ class X:
     def tick(s):
         for name in s.jobs or s.JOBS:
             if name == "whale_copy" and s.wc_thread: continue  # live: its own thread polls every few seconds
+            if name == "crt_hl" and s.crt_thread: continue
             try: getattr(s, f"job_{name}")()
             except Exception as e:
                 msg = f"{type(e).__name__}: {e}"; status(name, "ERROR " + msg[:160]); journal("x", "job_error", which=name, error=msg, trace=traceback.format_exc()[-800:])
@@ -348,11 +364,14 @@ def child(a):
     x = X(live="--live" in a, jobs=jobs); n = 0; seen = watched()
     if cycles is None and "whale_copy" in (jobs or X.JOBS) and x.S["strategies"].get("whale_copy", {}).get("on"):
         x.wc_thread = True; threading.Thread(target=x.wc_loop, daemon=True).start()
+    if cycles is None and "crt_hl" in (jobs or X.JOBS) and x.S["strategies"].get("crt_hl", {}).get("on"):
+        x.crt_thread = True; threading.Thread(target=x.crt_loop, daemon=True).start()
     while cycles is None or n < cycles:
         x.tick(); n += 1
         now = watched(); ch = sorted(os.path.relpath(f, core.SC) for f in set(now) | set(seen) if now.get(f) != seen.get(f))
         if ch and cycles is None:
             x.wc_lock.acquire(timeout=180)  # never cut a whale copy off in the middle of an order
+            x.crt_lock.acquire(timeout=180)  # nor the CRT trade (its state resumes from crt-hl-state.json)
             journal("x", "reload", changed=ch); os._exit(3)  # the supervisor starts the new code at once
         if cycles is None or n < cycles: time.sleep(every)
     journal("x", "stop", rounds=n)

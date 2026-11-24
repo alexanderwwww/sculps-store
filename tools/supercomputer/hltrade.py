@@ -106,6 +106,31 @@ class HLPage:
         ro = s.js(s.RO, "read Reduce Only")
         if ro == "off" or ro == "none": raise CursorError(f"Reduce Only is {ro} on the ticket: take profit not sent")
         return s.submit()
+    def leaf(s, word, minx):
+        """Click the innermost visible element reading exactly `word` right of x=minx (the ticket column): "Pro" is three nested
+        divs on the real page (24 Nov), and "Stop Market" is also an order type in the Open Orders rows (left of the ticket)."""
+        js = ("JSON.stringify([...document.querySelectorAll('div,span,button')].filter(e=>e.children.length===0&&e.getClientRects().length&&e.innerText&&e.innerText.trim()===%s"
+              "&&e.getBoundingClientRect().x>%d).map(e=>{const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})[0]||null)") % (json.dumps(word), minx)
+        pt = json.loads(s.js(js, f"find {word}") or "null")
+        if not pt: raise CursorError(f'no "{word}" on the order ticket')
+        s.do({"type": "click", "point": [int(pt[0]), int(pt[1])], "expect": word}, word)
+    def stop_market(s, coin, side, size, trigger):
+        """A reduce-only STOP MARKET (the CRT trail's stop): Pro -> Stop Market, "Trigger Price (USDC)", Size, Reduce Only, Place
+        Order. Words read on Alex's real page 24 Nov 17:08 (read-only: the menu Scale / Stop Limit / Stop Market / Take Limit /
+        Take Market / TWAP, the "Trigger Price (USDC)" box). Returns the page's message (None = accepted); read back by the caller."""
+        s.goto(coin)
+        s.do({"type": "click", "text": "Buy / Long" if side == "long" else "Sell / Short"}, "side")
+        s.leaf("Pro", 1500); time.sleep(0.4)
+        s.leaf("Stop Market", 1500); time.sleep(0.5)
+        tags = json.loads(s.js(s.TAG, "find the ticket boxes") or "{}")
+        if not tags.get("price") or not tags.get("size"): raise CursorError("no Trigger Price/Size box on the Stop Market ticket")
+        s.do({"type": "fill", "selector": "#sc-price", "value": str(trigger)}, "trigger price")
+        s.do({"type": "fill", "selector": "#sc-size", "value": str(size)}, "stop size")
+        if "TP Price" in s.body().split("Place Order")[0][-800:]: s.do({"type": "click", "text": "Take Profit / Stop Loss"}, "tp/sl off"); time.sleep(0.4)
+        if s.js(s.RO, "read Reduce Only") != "on": s.do({"type": "click", "text": "Reduce Only"}, "reduce only"); time.sleep(0.4)
+        ro = s.js(s.RO, "read Reduce Only")
+        if ro != "on": raise CursorError(f"Reduce Only is {ro} on the Stop Market ticket: stop not sent")
+        return s.submit()
     def submit(s):
         """Place Order, then the Confirm Order card's own Buy/Sell button (never the X). Returns any message the page shows."""
         s.do({"type": "click", "text": "Place Order"}, "place"); time.sleep(1.5)
@@ -123,10 +148,10 @@ class HLPage:
     def _row_button(s, coin, word, prices=None):
         """Centre of the leaf control reading exactly `word` in a VISIBLE table row that names `coin` (only the open tab's rows
         show) and, with `prices`, shows one of those prices (so only X's own order rows are ever touched)."""
-        js = ("JSON.stringify((()=>{const P=%s;for(const r of document.querySelectorAll('tr,[role=row]')){if(!r.offsetParent||!r.innerText.split(/\\s+/).includes(%s))continue;"
+        js = ("JSON.stringify((()=>{const P=%s;for(const r of document.querySelectorAll('tr,[role=row]')){if(!r.offsetParent||!r.innerText.split(/\\s+/).some(w=>%s.includes(w)))continue;"
               "if(P){const n=(r.innerText.match(/[0-9][0-9,]*(?:\\.[0-9]+)?/g)||[]).map(x=>+x.replace(/,/g,''));if(!P.some(p=>n.some(v=>Math.abs(v-p)<=Math.abs(p)*1e-6)))continue}"
               "const b=[...r.querySelectorAll('button,[role=button],a,div,span')].find(b=>b.children.length===0&&b.innerText.trim()===%s);"
-              "if(b){const q=b.getBoundingClientRect();return [q.x+q.width/2,q.y+q.height/2]}}return null})())") % (json.dumps(prices), json.dumps(coin), json.dumps(word))
+              "if(b){const q=b.getBoundingClientRect();return [q.x+q.width/2,q.y+q.height/2]}}return null})())") % (json.dumps(prices), json.dumps(sorted({coin, coin.split(":")[-1]})), json.dumps(word))
         return json.loads(s.js(js, f"find {word} for {coin}") or "null")
     def cancel_all(s, coin, prices=None):
         """Open orders on this coin, ONLY those at `prices` when given (X's own): the Open Orders tab, the row's own Cancel.
@@ -156,11 +181,14 @@ class HLPage:
             if cb: s.do({"type": "click", "point": [int(cb[0]), int(cb[1])], "allowRow": True}, "confirm close"); time.sleep(1.0)
 
 # ---------------- read back, from Hyperliquid itself (public info API, read-only) ----------------
+def dex_of(coin):
+    """A HIP-3 market carries its dex in its name ("xyz:XYZ100"); its positions and orders are only listed with "dex": "xyz"."""
+    return {"dex": coin.split(":")[0]} if coin and ":" in coin else {}
 def position(addr, coin):
-    for p in info({"type": "clearinghouseState", "user": addr}).get("assetPositions", []):
+    for p in info({"type": "clearinghouseState", "user": addr, **dex_of(coin)}).get("assetPositions", []):
         if p["position"]["coin"] == coin: return float(p["position"]["szi"]), float(p["position"].get("entryPx") or 0)
     return 0.0, 0.0
-def open_orders(addr, coin=None): return [o for o in info({"type": "frontendOpenOrders", "user": addr}) if coin is None or o["coin"] == coin]
+def open_orders(addr, coin=None): return [o for o in info({"type": "frontendOpenOrders", "user": addr, **dex_of(coin)}) if coin is None or o["coin"] == coin]
 def protections(addr, coin, side, entry):
     close_side = "A" if side == "long" else "B"; tp = []; sl = []
     for o in open_orders(addr, coin):

@@ -53,7 +53,8 @@ const S = JSON.parse(readFileSync(join(XD, "settings.json"), "utf8"));
 const proven = join(tmp, "proven.json"), WH = "0x00000000000000000000000000000000000000a1";
 writeFileSync(proven, JSON.stringify({ wallets: [{ a: WH, name: "sim whale" }] })); writeFileSync(join(tmp, "tiers.json"), JSON.stringify({ whales: [] })); writeFileSync(join(tmp, "ins.json"), JSON.stringify({ wallets: [] }));
 const settings = (patch = {}) => { const s = JSON.parse(JSON.stringify(S)); s.whales.proven_file = proven; s.whales.tiers_file = join(tmp, "tiers.json"); s.whales.insiders_file = join(tmp, "ins.json"); s.whales.every_s = 0;
-  s.live_override = ["daily_trend:ETH", "orb_btc:kraken"]; s.accounts.hyperliquid.limit_wait_s = 20; s.accounts.kraken.limit_wait_s = 8; for (const [k, v] of Object.entries(patch)) k.split(".").reduce((o, p, i, a) => (i === a.length - 1 ? (o[p] = v) : o[p]), s);
+  s.live_override = ["daily_trend:ETH", "orb_btc:kraken"]; s.accounts.hyperliquid.limit_wait_s = 20;
+  /* the machinery sections test the Hyperliquid road itself; Alex's real file (hold + crt_hl only) is section CRT */ s.accounts.hyperliquid.hold = false; s.strategies.daily_trend.on = true; s.strategies.orb_btc.venues = ["hyperliquid", "kraken"]; s.accounts.kraken.limit_wait_s = 8; for (const [k, v] of Object.entries(patch)) k.split(".").reduce((o, p, i, a) => (i === a.length - 1 ? (o[p] = v) : o[p]), s);
   const f = join(tmp, `settings-${Math.random().toString(36).slice(2)}.json`); writeFileSync(f, JSON.stringify(s)); return f; };
 const ENV = { ...process.env, AGENT_LINE: AG, X_TMP: XT, X_JOURNAL_DIR: JD, X_HL_INFO: `http://127.0.0.1:${api.port}/info`, X_HL_HOST: HLH, X_TV_HOST: TVH,
   X_KRAKEN_API: `http://127.0.0.1:${api.port}`, X_KR_HOST: `127.0.0.1:${kr.address().port}`, X_YAHOO: `http://127.0.0.1:${api.port}`, X_WHY_DELAY: "2" };
@@ -86,6 +87,116 @@ const r0 = await pages.hl.evaluate(() => { const r = document.getElementById("pr
 for (const type of ["mousePressed", "mouseReleased"]) await cmd({ type: "cdp", tab: hlTab.id, method: "Input.dispatchMouseEvent", params: { type, x: r0[0], y: r0[1], button: "left", clickCount: 1 } });
 await sleep(600);
 const vis = await hidden("hl"); ok(X.trusted === 1 && vis === "hidden", `CDP click landed on the HIDDEN Hyperliquid tab as a trusted click (${X.trusted}, page ${vis}), YouTube in front: ${await frontTitle()}`);
+
+// ---- CRT. THE CRT 9:45 NASDAQ CANDLE ON HYPERLIQUID xyz:XYZ100 (Alex 24 Nov 17:00: "trade it, bro"; "trade the move as long as it goes").
+//      Alex's REAL settings file (Hyperliquid on hold, crt_hl the only Hyperliquid rule), the REAL xyz:XYZ100 candles of 23/24 Nov
+//      (x/test/xyz100-real.json), $43.44 Unified Account. 16:40 ONE background tab, drawn, 30x on the page -> 16:46 market LONG with the
+//      stop on the ticket -> stop read back -> TP1 half at the midpoint (reduce-only) -> TP1 fills: stop to entry, then the 0.5% trail
+//      moves the stop on the exchange (new one first, old one cancelled) -> no 18:30 exit after TP1 -> the trail stop fills -> exit from
+//      the fills, tab closed. Then: 22:55 close, 18:30 exit before TP1, no setup (23 Nov swept both sides), Thanksgiving / half day /
+//      weekend (no tab at all), an undrawn page (nothing sent), the stop missing after the fill (flattened + halted). ----
+{
+  let J; const C = "xyz:XYZ100", REAL = JSON.parse(readFileSync(join(HERE, "xyz100-real.json"), "utf8")), DAYMS = 86_400_000;
+  const shift = (days) => Object.fromEntries(["4h", "15m", "1m"].map((k) => [k, REAL[k].map((b) => [b[0] + days * DAYMS, ...b.slice(1)])]));
+  const hl3 = await serve(X), HL3 = `127.0.0.1:${hl3.port}`;
+  const CS = settings({ live_override: S.live_override, "accounts.hyperliquid.hold": S.accounts.hyperliquid.hold, "strategies.daily_trend.on": S.strategies.daily_trend.on });
+  ok(S.accounts.hyperliquid.hold === true && JSON.stringify(S.accounts.hyperliquid.hold_except) === '["crt_hl"]' && S.live_override.includes("crt_hl"), `Alex's file: Hyperliquid held, crt_hl the only exception, live: ${JSON.stringify(S.live_override)}`);
+  const runC = (clock, extra = {}) => runX(clock, "crt_hl", { settings: CS, ...extra, env: { X_HL_HOST: HL3, X_DEBUG: process.env.X_DEBUG || "", ...(extra.env || {}) } });
+  const cst = () => (existsSync(join(JD, "crt-hl-state.json")) ? JSON.parse(readFileSync(join(JD, "crt-hl-state.json"), "utf8")) : {});
+  const crtLine = () => (readFileSync(join(XT, "x-status.txt"), "utf8").split("\n").find((l) => / crt-hl: /.test(l)) || "");
+  const tabsNow = async () => (await cmd({ type: "tabs" })).result?.tabs || [];
+  const hlTabs = async () => (await tabsNow()).filter((t) => (t.url || "").includes(HL3));
+  const opened = () => X.log.filter((l) => l[0] === "order");
+  const xo = () => X.orders.filter((o) => o.coin === C && o.state === "open");
+  X.reset(); X.fills = []; X.liq = {}; X.bookDead = false; X.dropTpsl = false; const eq0 = X.equity; X.equity = 43.44; X.bars[C] = shift(0); X.book[C] = [26341, 26343];
+  const nTabs0 = (await tabsNow()).length;
+
+  // Tue 24 Nov 16:40: the ONE tab
+  cut(); let r = await runC("2026-11-24 16:40"); J = since();
+  let mine = await hlTabs(); const prep = ev(J, "prep", "crt_hl")[0];
+  if (!prep) console.log("CRT PREP DEBUG", JSON.stringify(J).slice(0, 2000), r.out.slice(-3000));
+  ok(mine.length === 1 && !mine[0].active && /\/trade\/xyz:XYZ100$/.test(mine[0].url) && ev(J, "tab_open", "crt_hl")[0]?.hl_tabs === 1 && (await tabsNow()).length === nTabs0 + 1, `16:40: ONE background tab on /trade/xyz:XYZ100 (tabs ${nTabs0} -> ${(await tabsNow()).length}): ${mine.map((t) => t.url).join(", ")}`);
+  const p3 = ctx.pages().find((p) => p.url().includes(HL3));
+  ok(!!prep && prep.page?.book >= 4 && prep.leverage === "30x" && (await p3?.evaluate(() => document.getElementById("lev").textContent)) === "30x" && !opened().length, `16:40 prep: the tab drawn until its order book showed (${prep?.page?.book} rows), XYZ100's max 30x (meta, live) set on the page, no order: ${JSON.stringify(prep && { page: prep.page, lev: prep.leverage })}`);
+  ok((await frontTitle()) === "youtube" && !(await hlTabs())[0]?.active, "16:40: YouTube stays in front");
+
+  // 16:46: the 16:30 candle closed 26307, back above the 26202 low after the 26085 sweep -> LONG at market
+  cut(); r = await runC("2026-11-24 16:46"); J = since();
+  const su = ev(J, "setup", "crt_hl")[0], cw = ev(J, "why", "crt_hl")[0], co = opened()[0], copen = ev(J, "open", "crt_hl")[0];
+  if (!copen) console.log("CRT ENTRY DEBUG", JSON.stringify(J).slice(0, 3000), r.out.slice(-4000));
+  ok(su?.side === 1 && su.L === 26202 && su.H === 26812 && su.sweep === 26085 && su.stop === 26070 && su.mid === 26507, `setup on the real candles: ${su?.base}`);
+  ok(!!cw && /^CRT 9:45 LONG XYZ100/.test(cw.why[0]) && J.indexOf(cw) < J.indexOf(copen), `WHY first: ${cw?.why.slice(0, 4).join(" | ")}`);
+  const loss = +(cw?.why.find((x) => /loss at the stop/.test(x)) || "").match(/~\$([\d.]+)/)?.[1];
+  ok(co && co[1].kind === "market" && co[1].side === "long" && +co[1].sl === 26070 && !co[1].tp && !co[1].reduce, `MARKET long with the stop 26070 on the ticket: ${JSON.stringify(co?.[1])}`);
+  const sz = +co?.[1].sz, Nn = sz * 26343;
+  ok(sz > 0 && loss <= 43.44 * 0.25 + 1e-9 && sz * (26343 - 26070) <= 43.44 * 0.25 && Nn <= 43.44 * 30 * 0.95 && Nn / 30 <= 43.44, `size ${sz} = $${Nn.toFixed(2)} at 30x (margin $${(Nn / 30).toFixed(2)} of $43.44), loss at the stop $${loss} <= 25% of $43.44`);
+  const tp1o = xo().find((o) => o.reduce && !o.trigger), slo = xo().find((o) => o.trigger);
+  ok(tp1o && tp1o.px === 26507 && tp1o.side === "A" && Math.abs(tp1o.sz - Math.floor(sz / 2 * 1e4) / 1e4) < 1e-9 && slo?.px === 26070 && !!ev(J, "protected", "crt_hl")[0], `on the exchange: stop ${slo?.px} (read back) + TP1 reduce-only ${tp1o?.sz} @ ${tp1o?.px} (half, the range midpoint)`);
+  ok(cst().trade?.entry === 26343 && copen?.lev === 30 && (await hlTabs()).length === 1 && (await frontTitle()) === "youtube", `open in X's own state; still ONE tab, in the background; YouTube in front: ${crtLine()}`);
+  // the other Hyperliquid rules stay off under Alex's file
+  const nb = opened().length; cut(); await runX("2026-11-24 22:15", "whale_copy,hl_scalp,daily_trend,learned", { settings: CS, env: { X_HL_HOST: HL3 } }); J = since();
+  const sl = readFileSync(join(XT, "x-status.txt"), "utf8");
+  ok(/hl-scalp: off/.test(sl) && /daily-trend: off/.test(sl) && /learned: off/.test(sl) && /whale-copy: not live/.test(sl) && opened().length === nb, `every other Hyperliquid rule stays off (hold): ${sl.trim().split("\n").filter((l) => /hl-scalp|daily-trend|learned|whale-copy/.test(l)).join(" | ")}`);
+  // 17:10 between entry and TP1: nothing is sent
+  X.book[C] = [26420, 26422]; cut(); const n0 = opened().length; await runC("2026-11-24 17:10"); J = since();
+  ok(opened().length === n0 && /TP1 26507/.test(crtLine()), `17:10 below TP1: nothing sent: ${crtLine()}`);
+  // 17:20 TP1 fills -> stop to entry, then the 0.5% trail from the best price moves it again (new stop on first, old one cancelled)
+  X.fill(tp1o); X.book[C] = [26509, 26511]; cut(); r = await runC("2026-11-24 17:20"); J = since();
+  const mv = ev(J, "stop_moved", "crt_hl"), stops = () => xo().filter((o) => o.trigger).map((o) => o.px);
+  if (!mv.length) console.log("CRT TP1 DEBUG", JSON.stringify(J).slice(0, 2500), r.out.slice(-3000));
+  ok(!!ev(J, "tp1", "crt_hl")[0] && mv[0]?.to === 26343 && mv.at(-1)?.to === 26377 && JSON.stringify(stops()) === "[26377]", `TP1 filled -> stop to entry 26343, then trail 0.5% under the best 26510 -> ${mv.at(-1)?.to}; ONE stop on the exchange: ${JSON.stringify(stops())}`);
+  const so = X.orders.filter((o) => o.coin === C && o.trigger && o.reduce && o.state === "open")[0];
+  ok(so && Math.abs(so.sz - X.pos[C]) < 1e-9 && so.side === "A", `the trail stop is reduce-only for the rest (${so?.sz} = position ${X.pos[C]})`);
+  // 18:40, after TP1: NO 18:30 exit; price 26800 -> the stop trails to 26666
+  X.book[C] = [26799, 26801]; cut(); r = await runC("2026-11-24 18:40"); J = since();
+  ok(!ev(J, "exit", "crt_hl").length && X.pos[C] > 0 && ev(J, "stop_moved", "crt_hl")[0]?.to === 26666 && JSON.stringify(stops()) === "[26666]", `18:40 after TP1: still open (no 18:30 exit), stop trailed to ${JSON.stringify(stops())}: ${crtLine()}`);
+  // 19:00 a pullback to 26700: the trail does not move back, nothing sent
+  X.book[C] = [26700, 26702]; cut(); const n1 = opened().length; await runC("2026-11-24 19:00"); J = since();
+  ok(opened().length === n1 && JSON.stringify(stops()) === "[26666]", `19:00 pullback: the stop stays at 26666, nothing sent`);
+  // 19:30 the trail stop fills on the exchange -> exit read back from the fills, the tab closed
+  const left = X.pos[C]; X.pos[C] = 0; so.state = "filled"; for (const o of xo()) if (o.trigger) o.state = "filled";
+  X.fills = [{ coin: C, px: "26507", sz: String(tp1o.sz), dir: "Close Long", closedPnl: (tp1o.sz * (26507 - 26343)).toFixed(4), fee: "0.05", time: Date.parse("2026-11-24T15:20:00Z") },
+    { coin: C, px: "26666", sz: String(left), dir: "Close Long", closedPnl: (left * (26666 - 26343)).toFixed(4), fee: "0.05", time: Date.parse("2026-11-24T17:29:00Z") }, { coin: C, px: "26343", sz: String(sz), dir: "Open Long", closedPnl: "0", fee: "0.42", time: Date.parse("2026-11-24T14:46:10Z") }];
+  cut(); r = await runC("2026-11-24 19:30"); J = since(); const cx = ev(J, "exit", "crt_hl")[0];
+  const want = tp1o.sz * (26507 - 26343) + left * (26666 - 26343) - 0.52;
+  ok(cx?.kind === "trail" && Math.abs(cx.usd - want) < 0.01 && cx.R > 0 && !cst().trade && /done today/.test(crtLine()), `trail stop filled -> exit from the exchange's fills: +$${cx?.usd} (${cx?.R}R): ${crtLine()}`);
+  ok((await hlTabs()).length === 0 && (await tabsNow()).length === nTabs0 && !!ev(J, "tab_close", "crt_hl")[0] && (await frontTitle()) === "youtube", `the day is done: X's tab closed (tabs back to ${(await tabsNow()).length}), YouTube in front`);
+  cut(); await runC("2026-11-24 20:00"); J = since(); ok(!J.filter((x) => x.job === "crt_hl").length && (await hlTabs()).length === 0, "one trade a day: nothing more today, no tab");
+
+  // Wed 2 Dec (same candles, +8 days): TP1, then 22:55 -> out at market through the position row
+  const day = async (d, shiftDays) => { X.reset(); X.fills = []; X.bars[C] = shift(shiftDays); X.book[C] = [26341, 26343];
+    await runC(`${d} 16:40`); cut(); const rr = await runC(`${d} 16:46`); const JJ = since(); return { rr, JJ }; };
+  let D = await day("2026-12-02", 8);
+  ok(!!ev(D.JJ, "open", "crt_hl")[0], `Wed 2 Dec: entered again (${ev(D.JJ, "open", "crt_hl")[0]?.entry})`);
+  X.fill(xo().find((o) => o.reduce && !o.trigger)); X.book[C] = [26520, 26522]; await runC("2026-12-02 17:00");
+  X.book[C] = [26600, 26602]; cut(); r = await runC("2026-12-02 22:56"); J = since(); let ex = ev(J, "exit", "crt_hl")[0];
+  ok(ex?.kind === "close" && !!X.log.find((l) => l[0] === "closed" && l[1] === C) && !X.pos[C] && !xo().length && (await hlTabs()).length === 0, `22:56: out at market through the page (22:55 US close), no X order left, tab closed: ${ex?.why}`);
+  // Thu 3 Dec: TP1 never fills -> 18:30 out at market
+  D = await day("2026-12-03", 9); X.book[C] = [26380, 26382]; cut(); r = await runC("2026-12-03 18:31"); J = since(); ex = ev(J, "exit", "crt_hl")[0];
+  ok(ex?.kind === "time" && !X.pos[C] && !xo().length && (await hlTabs()).length === 0, `18:31 before TP1: out at market: ${ex?.why}`);
+
+  // Mon 23 Nov (real candles): both sides swept -> no trade, the tab closed
+  X.reset(); X.bars[C] = shift(0); cut(); await runC("2026-11-23 16:40"); await runC("2026-11-23 16:46"); J = since();
+  ok(/swept both sides/.test(ev(J, "no_setup", "crt_hl")[0]?.reason || "") && !opened().length && (await hlTabs()).length === 0, `Mon 23 Nov: ${ev(J, "no_setup", "crt_hl")[0]?.reason}; no order, tab closed`);
+  // Thanksgiving, the half day after it, Saturday: no tab, nothing
+  for (const [d, w] of [["2026-11-26", /Thanksgiving/], ["2026-11-27", /half day/], ["2026-11-28", /weekend/]]) {
+    cut(); await runC(`${d} 16:40`); await runC(`${d} 16:46`); J = since();
+    ok(w.test(ev(J, "skip", "crt_hl")[0]?.reason || "") && !ev(J, "tab_open", "crt_hl").length && !opened().length && (await hlTabs()).length === 0, `${d}: ${ev(J, "skip", "crt_hl")[0]?.reason}: no tab, nothing sent`);
+  }
+  // Fri 4 Dec: the page stops drawing its order book -> NOTHING is sent (the 24 Nov ACE failure), then too late -> done
+  X.reset(); X.bars[C] = shift(10); X.book[C] = [26341, 26343]; await runC("2026-12-04 16:40"); X.bookDead = true; cut(); r = await runC("2026-12-04 16:46"); J = since();
+  ok(/not drawn/.test(ev(J, "not_placed", "crt_hl")[0]?.why || "") && !opened().length && !X.log.some((l) => l[0] === "lost"), `undrawn page: ${ev(J, "not_placed", "crt_hl")[0]?.why?.slice(0, 120)}`);
+  cut(); await runC("2026-12-04 16:51"); J = since(); X.bookDead = false;
+  ok(/late/.test(ev(J, "done", "crt_hl")[0]?.why || "") && (await hlTabs()).length === 0, `16:51: ${ev(J, "done", "crt_hl")[0]?.why}; tab closed`);
+  // Mon 7 Dec: the stop is not on the exchange after the fill -> flattened and HALTED
+  X.dropTpsl = true; D = await day("2026-12-07", 13); X.dropTpsl = false;
+  ok(!!ev(D.JJ, "flattened", "crt_hl")[0] || (/flattened|closed/.test(ev(D.JJ, "not_placed", "crt_hl")[0]?.why || "") && !X.pos[C] && !!cst().halted), `no stop after the fill -> flattened and halted: ${cst().halted}`);
+  cut(); await runC("2026-12-08 16:46"); J = since(); ok(!opened().slice(1).length && /HALTED/.test(crtLine()), `halted: nothing more is sent: ${crtLine()}`);
+  rmSync(join(JD, "crt-hl-state.json"), { force: true }); X.reset(); X.fills = []; X.equity = eq0;
+  for (const p of ctx.pages().filter((p) => p.url().includes(HL3))) await p.close(); hl3.srv.close();
+  ok((await frontTitle()) === "youtube", "YouTube still in front after every CRT scenario");
+  if (process.env.ONLY_CRT) { await ctx.close(); await mf.dispose(); console.log(fails.length ? `\n${fails.length} FAILED` : "\nall checks passed"); process.exit(fails.length ? 1 : 0); }
+}
 
 // ---- B. DAILY TREND, ETH, Tue 22:15 Athens (night = full size): signal -> WHY -> post-only limit on the background page -> fill -> TP/SL read back ----
 scenario("trend", "2026-11-24 22:15"); X.whales[WH] = { ETH: 5e6, BTC: 2e6 }; cut();

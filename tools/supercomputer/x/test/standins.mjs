@@ -12,6 +12,9 @@ export function makeExchange() {
     for (const c of o.children || []) c.state = X.dropTpsl ? "canceled" : "open"; X.log.push(["filled", o.coin, o.sz, o.px]); };
   X.order = (b) => { // from the stand-in page's Confirm button
     const [bid, ask] = X.book[b.coin] || [0, 0]; const buy = b.side === "long";
+    if (b.kind === "market" && !b.book) { X.log.push(["lost", b]); return { ok: true }; } // 24 Nov ACE: an undrawn page priced nothing; the order never reached the exchange
+    if (b.kind === "stop") { const o = { coin: b.coin, side: buy ? "B" : "A", px: +b.px, sz: +b.sz, left: +b.sz, oid: X.next++, state: "open", children: [], reduce: !!b.reduce, trigger: true, kind: "sl" };
+      if (!o.reduce) return { error: "stand-in: X only sends reduce-only stops" }; X.orders.push(o); X.log.push(["order", b]); return { ok: true, oid: o.oid }; }
     if (b.kind === "limit" && b.tif === "ALO" && (buy ? +b.px >= ask : +b.px <= bid)) return { error: "Post only order would have immediately matched" };
     if (+b.sz * +(b.px || ask) < 10) return { error: "Order must have minimum value of $10" };
     const o = { coin: b.coin, side: buy ? "B" : "A", px: +(b.px || (buy ? ask : bid)), sz: +b.sz, left: +b.sz, oid: X.next++, state: "open", children: [], reduce: !!b.reduce };
@@ -25,6 +28,8 @@ export function makeExchange() {
     const u = (q.user || "").toLowerCase();
     if (q.type === "candleSnapshot") { const r = q.req; return ((X.bars[r.coin] || {})[r.interval] || []).filter((b) => b[0] >= r.startTime && b[0] <= r.endTime).map((b) => ({ t: b[0], o: String(b[1]), h: String(b[2]), l: String(b[3]), c: String(b[4]), v: String(b[5]) })); }
     if (q.type === "l2Book") { const [b, a] = X.book[q.coin]; return { levels: [[{ px: String(b), sz: "1", n: 1 }], [{ px: String(a), sz: "1", n: 1 }]] }; }
+    const inDex = (coin) => (q.dex ? coin.startsWith(q.dex + ":") : !coin.includes(":")); // HIP-3: "xyz:XYZ100" is listed only with dex "xyz" (read on the real API 24 Nov)
+    if (q.type === "meta" && q.dex === "xyz") return { universe: [{ name: "xyz:XYZ100", szDecimals: 4, maxLeverage: 30 }, { name: "xyz:SP500", szDecimals: 3, maxLeverage: 50 }], collateralToken: 0 };
     if (q.type === "meta") return { universe: [{ name: "BTC", szDecimals: 5, maxLeverage: 40 }, { name: "ETH", szDecimals: 4, maxLeverage: 25 }, { name: "SOL", szDecimals: 2, maxLeverage: 20 }] };
     if (q.type === "metaAndAssetCtxs") return [{ universe: [{ name: "BTC" }, { name: "ETH" }, { name: "SOL" }] }, [{ funding: "0.00001", openInterest: "1000" }, { funding: "0.00001", openInterest: "1000" }, { funding: "0.00001", openInterest: "1000" }]];
     if (q.type === "userFees") return { userAddRate: "0.00015", userCrossRate: "0.00045" };
@@ -33,9 +38,9 @@ export function makeExchange() {
     if (q.type === "clearinghouseState") {
       if (u !== ALEX && X.wsz && X.wsz[u]) return { assetPositions: Object.entries(X.wsz[u]).filter(([, q]) => q).map(([coin, q]) => ({ position: { coin, szi: String(q), positionValue: String(Math.abs(q) * 1000) } })), marginSummary: { accountValue: "0", totalMarginUsed: "0" } }; // whale_copy's wallets: real sizes
       if (u !== ALEX) return { assetPositions: Object.entries(X.whales[u] || {}).map(([coin, v]) => ({ position: { coin, szi: String(v > 0 ? 1 : -1), positionValue: String(Math.abs(v)) } })), marginSummary: { accountValue: "0", totalMarginUsed: "0" } };
-      return { assetPositions: Object.entries(X.pos).filter(([, q]) => q).map(([coin, szi]) => ({ position: { coin, szi: String(szi), entryPx: String((X.entry || {})[coin] || 0), positionValue: "0", liquidationPx: (X.liq || {})[coin] != null ? String(X.liq[coin]) : null } })), marginSummary: { accountValue: "0", totalMarginUsed: "0" } };
+      return { assetPositions: Object.entries(X.pos).filter(([c, z]) => z && inDex(c)).map(([coin, szi]) => ({ position: { coin, szi: String(szi), entryPx: String((X.entry || {})[coin] || 0), positionValue: "0", liquidationPx: (X.liq || {})[coin] != null ? String(X.liq[coin]) : null } })), marginSummary: { accountValue: "0", totalMarginUsed: "0" } };
     }
-    if (q.type === "frontendOpenOrders") return u === ALEX ? X.orders.filter((o) => o.state === "open").map(ord) : [];
+    if (q.type === "frontendOpenOrders") return u === ALEX ? X.orders.filter((o) => o.state === "open" && inDex(o.coin)).map(ord) : [];
     if (q.type === "orderStatus") { const o = X.orders.find((x) => x.oid === +q.oid); return o ? { status: "order", order: { status: o.state, order: { origSz: String(o.sz), sz: String(o.left) } } } : { status: "unknownOid" }; }
     if (q.type === "userFillsByTime") return (X.fills || []).filter((f) => f.time >= q.startTime);
     if (q.type === "fundingHistory") return [];
@@ -53,10 +58,11 @@ body{margin:0;background:#0f1a1f;color:#eee;font:14px sans-serif;width:1920px;he
 #ticket input[type=text]{width:300px;padding:6px}button,span.t{cursor:pointer;padding:6px 10px;background:#1d2b31;border:0;color:#eee}
 #bottom{position:absolute;left:0;top:700px;width:1440px}.hide{display:none}#lev{position:absolute;left:1820px;top:44px}
 .card{position:fixed;left:700px;top:300px;width:420px;padding:20px;background:#1d2b31;z-index:50}</style></head><body>
-<div id=chart>${coin} chart (stand-in)</div><button id=lev>3x</button>
+<div id=chart>${coin} chart (stand-in)<div>Order Book</div><div>Trades</div><div>Price</div><div id=ob></div></div><button id=lev>3x</button>
 <div id=ticket><div><button id=buy>Buy / Long</button> <button id=sell>Sell / Short</button></div>
-<div><span class=t id=tm>Market</span> <span class=t id=tl>Limit</span></div><div>Available to Trade <b id=av>0</b> USDC</div>
-<div id=pbox class=hide><div>Price (USDC) <input type=text id=px></div><div>TIF <span class=t id=tif>GTC</span><div id=tifm class=hide><span class=t>GTC</span> <span class=t>IOC</span> <span class=t>ALO</span></div></div></div>
+<div><span class=t id=tm>Market</span> <span class=t id=tl>Limit</span> <div id=tpro style="display:inline-block"><div style="display:inline-block"><div style="display:inline-block">Pro</div><svg width=8 height=8></svg></div></div></div>
+<div id=prom class=hide style="margin-left:250px"><div>Scale</div><div>Stop Limit</div><div>Stop Market</div><div>Take Limit</div><div>Take Market</div><div>TWAP</div></div><div>Available to Trade <b id=av>0</b> USDC</div>
+<div id=pbox class=hide><div><span id=pxl>Price (USDC)</span> <input type=text id=px></div><div id=tifbox>TIF <span class=t id=tif>GTC</span><div id=tifm class=hide><span class=t>GTC</span> <span class=t>IOC</span> <span class=t>ALO</span></div></div></div>
 <div><div>Size <input type=text id=sz></div></div>
 <label><input type=checkbox id=tpsl> <span>Take Profit / Stop Loss</span></label> <label><input type=checkbox id=ro> <span>Reduce Only</span></label>
 <div id=tpbox class=hide><div><label for=tp>TP Price</label> <input type=text id=tp></div><div><label for=sl>SL Price</label> <input type=text id=sl></div></div>
@@ -66,7 +72,9 @@ body{margin:0;background:#0f1a1f;color:#eee;font:14px sans-serif;width:1920px;he
 <script>
 const C=${JSON.stringify(coin)};let side='long',kind='market',tif='GTC';const $=(i)=>document.getElementById(i);const E={px:$('px'),sz:$('sz'),tp:$('tp'),sl:$('sl')}; // held by reference: X tags the boxes with its own ids, as it does on the real page
 $('buy').onclick=()=>side='long';$('sell').onclick=()=>side='short';
-$('tm').onclick=()=>{kind='market';$('pbox').classList.add('hide')};$('tl').onclick=()=>{kind='limit';$('pbox').classList.remove('hide')};
+$('tm').onclick=()=>{kind='market';$('pbox').classList.add('hide')};$('tl').onclick=()=>{kind='limit';$('pxl').textContent='Price (USDC)';$('tifbox').classList.remove('hide');$('pbox').classList.remove('hide')};
+$('tpro').onclick=()=>$('prom').classList.toggle('hide');for(const m of $('prom').children)m.onclick=()=>{$('prom').classList.add('hide');if(m.textContent==='Stop Market'){kind='stop';$('pxl').textContent='Trigger Price (USDC)';$('tifbox').classList.add('hide');$('pbox').classList.remove('hide')}};
+let BOOK=null;const draw=()=>{$('ob').innerHTML=BOOK?[3,2,1,0].map(k=>'<div>'+(BOOK[1]+k).toLocaleString('en-US')+'</div><div>1.5</div>').join('')+[0,1,2,3].map(k=>'<div>'+(BOOK[0]-k).toLocaleString('en-US')+'</div><div>2.5</div>').join(''):'';requestAnimationFrame(draw)};requestAnimationFrame(draw); // drawn only on animation frames, like the real page
 $('tif').onclick=()=>$('tifm').classList.toggle('hide');for(const s of $('tifm').children)s.onclick=()=>{tif=s.textContent;$('tif').textContent=tif;$('tifm').classList.add('hide')};
 $('tpsl').onchange=()=>$('tpbox').classList.toggle('hide',!$('tpsl').checked);
 $('lev').onclick=()=>{const d=document.createElement('div');d.className='card';d.innerHTML='<div>Adjust Leverage<div><input type=text value=3></div><button>Confirm</button></div>';document.body.appendChild(d);d.querySelector('button').onclick=()=>{$('lev').textContent=d.querySelector('input').value+'x';d.remove()}};
@@ -74,11 +82,11 @@ $('probe').onclick=(e)=>fetch('/sim/probe?trusted='+e.isTrusted,{method:'POST'})
 $('place').onclick=()=>{const card=document.createElement('div');card.className='card';card.setAttribute('class','card modal');
  card.innerHTML='<div>Confirm Order</div><p>'+kind+' '+side+' '+E.sz.value+' '+C+'</p><button>×</button> <button>'+(side==='long'?'Buy / Long':'Sell / Short')+'</button>';document.body.appendChild(card);
  const bs=card.querySelectorAll('button');bs[0].onclick=()=>card.remove();
- bs[1].onclick=async()=>{card.remove();const r=await (await fetch('/sim/order',{method:'POST',body:JSON.stringify({coin:C,side,kind,tif,px:kind==='limit'?E.px.value:null,sz:E.sz.value,tp:$('tpsl').checked?E.tp.value:null,sl:$('tpsl').checked?E.sl.value:null,reduce:$('ro').checked})})).json();$('msg').textContent=r.error||'Order placed'}};
+ bs[1].onclick=async()=>{card.remove();const r=await (await fetch('/sim/order',{method:'POST',body:JSON.stringify({coin:C,side,kind,tif,px:kind!=='market'?E.px.value:null,sz:E.sz.value,tp:$('tpsl').checked?E.tp.value:null,sl:$('tpsl').checked?E.sl.value:null,reduce:$('ro').checked,book:$('ob').children.length})})).json();$('msg').textContent=r.error||'Order placed'}};
 $('tpos').onclick=()=>{$('postab').classList.remove('hide');$('ordtab').classList.add('hide')};$('tord').onclick=()=>{$('ordtab').classList.remove('hide');$('postab').classList.add('hide')};
-async function poll(){try{const s=await (await fetch('/sim/state')).json();$('av').textContent=s.equity;$('cur').textContent=s.pos[C]||0;
- $('pos').innerHTML='<tr><th>Coin</th><th>Size</th><th>Close</th></tr>'+Object.entries(s.pos).filter(([,q])=>q).map(([c,q])=>'<tr><td>'+c+'</td><td>'+q+'</td><td><span class=t data-c="'+c+'">Market</span></td></tr>').join('');
- $('ord').innerHTML='<tr><th>Coin</th><th>Type</th><th>Price</th><th></th></tr>'+s.orders.map(o=>'<tr><td>'+o.coin+'</td><td>'+o.orderType+'</td><td>'+o.limitPx+'</td><td><span class=t data-o="'+o.oid+'">Cancel</span></td></tr>').join('');
+async function poll(){try{const s=await (await fetch('/sim/state?coin='+encodeURIComponent(C))).json();BOOK=s.book;$('av').textContent=s.equity;$('cur').textContent=s.pos[C]||0;
+ $('pos').innerHTML='<tr><th>Coin</th><th>Size</th><th>Close</th></tr>'+Object.entries(s.pos).filter(([,q])=>q).map(([c,q])=>'<tr><td>'+c.split(':').pop()+'</td><td>'+q+'</td><td><span class=t data-c="'+c+'">Market</span></td></tr>').join('');
+ $('ord').innerHTML='<tr><th>Coin</th><th>Type</th><th>Price</th><th></th></tr>'+s.orders.map(o=>'<tr><td>'+o.coin.split(':').pop()+'</td><td>'+o.orderType+'</td><td>'+o.limitPx+'</td><td><span class=t data-o="'+o.oid+'">Cancel</span></td></tr>').join('');
  for(const m of $('pos').querySelectorAll('[data-c]'))m.onclick=()=>{const d=document.createElement('div');d.className='card';d.setAttribute('role','dialog');d.innerHTML='<div>Market Close '+m.dataset.c+'</div><button>Market Close</button>';document.body.appendChild(d);d.querySelector('button').onclick=async()=>{d.remove();await fetch('/sim/close?coin='+m.dataset.c,{method:'POST'})}};
  for(const m of $('ord').querySelectorAll('[data-o]'))m.onclick=()=>fetch('/sim/cancel?oid='+m.dataset.o,{method:'POST'});}catch(e){}setTimeout(poll,400)}poll();
 </script></body></html>`;
@@ -126,7 +134,7 @@ export function serve(X, kind) {
     if (u.pathname === "/sim/cancel") { const o = X.orders.find((x) => x.oid === +u.searchParams.get("oid")); if (o && o.state === "open") { o.state = "canceled"; for (const c of o.children || []) if (c.state === "waiting") c.state = "canceled"; } return J({ ok: !!o }); }
     if (u.pathname === "/sim/close") { X.close(u.searchParams.get("coin")); return J({ ok: true }); }
     if (u.pathname === "/sim/probe") { if (u.searchParams.get("trusted") === "true") X.trusted++; X.probes = (X.probes || 0) + 1; return J({ ok: true }); }
-    if (u.pathname === "/sim/state") return J({ equity: X.equity, pos: X.pos, orders: X.orders.filter((o) => o.state === "open").map((o) => ({ coin: o.coin, oid: o.oid, limitPx: String(o.px), orderType: o.trigger ? (o.kind === "tp" ? "Take Profit Market" : "Stop Market") : "Limit" })) });
+    if (u.pathname === "/sim/state") return J({ book: X.bookDead ? null : X.book[u.searchParams.get("coin")] || null, equity: X.equity, pos: X.pos, orders: X.orders.filter((o) => o.state === "open").map((o) => ({ coin: o.coin, oid: o.oid, limitPx: String(o.px), orderType: o.trigger ? (o.kind === "tp" ? "Take Profit Market" : "Stop Market") : "Limit" })) });
     if (u.pathname.startsWith("/trade/")) return H(HL_PAGE(u.pathname.split("/")[2] || "BTC"));
     if (u.pathname.startsWith("/chart/")) return H(TV_PAGE(X));
     if (u.pathname === "/tv/state") return J({ pos: X.tv.pos, onChart: X.tv.onChart });

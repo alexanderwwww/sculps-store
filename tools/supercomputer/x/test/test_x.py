@@ -143,7 +143,6 @@ class Learn(unittest.TestCase):
         T = learn.simulate(B, [(0, 1, 100.0, 99.0, 102.0, 10)], {})
         self.assertEqual(T[0][2], 0.3)
 
-if __name__ == "__main__": unittest.main()
 
 class WhaleCopyRule(unittest.TestCase):
     """Alex, 24 Nov 2026 13:05: copy the 7 whales, first mover wins, max leverage, stop 2% / 80% to liquidation, TPs +15/+50/+100% ROE."""
@@ -184,3 +183,44 @@ class WhaleCopyRule(unittest.TestCase):
         L = W.tp_legs(0.026, 5, 60000, -1, 40, [0.15, 0.5, 1.0], rules.px_round); s.assertEqual(L[0]["px"], 59775.0)
         L = W.tp_legs(0.0004, 5, 60000, 1, 40, [0.15, 0.5, 1.0], rules.px_round)  # $24: thirds under $10 fold into the next level
         s.assertTrue(all(g["sz"] * g["px"] >= 10 for g in L)); s.assertAlmostEqual(sum(g["sz"] for g in L), 0.0004)
+
+class CrtHL(unittest.TestCase):
+    """The CRT 9:45 rule on the REAL Hyperliquid xyz:XYZ100 candles of 23 and 24 Nov 2026 (x/test/xyz100-real.json)."""
+    def setUp(s):
+        import crthl, datetime as dt; s.C = crthl; s.dt = dt
+        R = json.load(open(os.path.join(HERE, "xyz100-real.json"))); s.B4, s.B15 = R["4h"], R["15m"]
+        s.P = json.load(open(os.path.join(X, "settings.json")))["strategies"]["crt_hl"]
+    def test_24_nov_is_alex_long(s):
+        sig, why = s.C.setup(s.B4, s.B15, s.dt.date(2026, 11, 24), s.P)
+        s.assertEqual(why, "ok"); s.assertEqual(sig["side"], 1)
+        s.assertEqual((sig["L"], sig["H"], sig["sweep"], sig["stop"], sig["mid"], sig["close"]), (26202.0, 26812.0, 26085.0, 26070.0, 26507.0, 26307.0))
+    def test_23_nov_swept_both_sides(s):
+        sig, why = s.C.setup(s.B4, s.B15, s.dt.date(2026, 11, 23), s.P)
+        s.assertIsNone(sig); s.assertTrue(why.startswith("swept both sides"), why)
+    def test_candle_not_posted_yet(s):
+        sig, why = s.C.setup(s.B4, [b for b in s.B15 if b[0] < 1795530600000], s.dt.date(2026, 11, 24), s.P)  # the 16:30 candle missing
+        s.assertIsNone(sig); s.assertIn("are posted", why)
+    def test_holidays_and_weekends(s):
+        d = s.dt.date
+        s.assertEqual(s.C.trading_day(d(2026, 11, 25), s.P), (True, ""))
+        s.assertIn("Thanksgiving", s.C.trading_day(d(2026, 11, 26), s.P)[1]); s.assertIn("half day", s.C.trading_day(d(2026, 11, 27), s.P)[1])
+        s.assertEqual(s.C.trading_day(d(2026, 11, 28), s.P), (False, "weekend"))
+    def test_size_43_dollars_30x_loss_cap(s):
+        pl = s.C.size_plan(43.44, 43.44, 30, 26342.0, 26070.0, 0.00045, 0.0002, 4, s.P)
+        s.assertTrue(pl["ok"], pl); s.assertLessEqual(pl["loss_usd"], 0.25 * 43.44 + 1e-9); s.assertLessEqual(pl["notional"], 43.44 * 0.95 * 30)
+        s.assertGreaterEqual(pl["half"] * 26342, 10); s.assertEqual(pl["cap"], "25% loss cap")
+        wide = s.C.size_plan(43.44, 43.44, 30, 26342.0, 25800.0, 0.00045, 0.0002, 4, s.P)  # a 542 pt stop: smaller size, same cap
+        s.assertLess(wide["size"], pl["size"]); s.assertLessEqual(wide["loss_usd"], 0.25 * 43.44 + 1e-9)
+        for st in (26070.0, 25800.0, 25200.0): # the 25% cap keeps every stop well before liquidation (cross, the whole $43 behind it)
+            q = s.C.size_plan(43.44, 43.44, 30, 26342.0, st, 0.00045, 0.0002, 4, s.P); s.assertTrue(q["ok"]); s.assertLess((26342 - st) / 26342, 0.8 * q["d_liq"])
+    def test_trail(s):
+        s.assertEqual(s.C.trail_stop(1, 26342, 26400, 0.005), 26342)  # never below entry after TP1
+        s.assertAlmostEqual(s.C.trail_stop(1, 26342, 26800, 0.005), 26666.0); s.assertAlmostEqual(s.C.trail_stop(-1, 26342, 26000, 0.005), 26130.0)
+    def test_only_hyperliquid_rule(s):
+        S = json.load(open(os.path.join(X, "settings.json"))); A = S["accounts"]["hyperliquid"]
+        s.assertTrue(A["hold"]); s.assertEqual(A["hold_except"], ["crt_hl"])
+        hl_rules = [r for r in S["live_override"] if r.split(":")[0] in ("crt_hl", "daily_trend", "hl_scalp", "whale_copy") or r.endswith(":hyperliquid")]
+        s.assertEqual(hl_rules, ["crt_hl"]); s.assertFalse(S["strategies"]["hl_scalp"]["on"]); s.assertFalse(S["strategies"]["whale_copy"]["on"]); s.assertFalse(S["strategies"]["daily_trend"]["on"])
+        s.assertEqual(S["strategies"]["orb_btc"]["venues"], ["kraken"])
+
+if __name__ == "__main__": unittest.main()

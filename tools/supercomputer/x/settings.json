@@ -22,7 +22,11 @@
    "limit_reposts": 3,
    "_limits": "council 24 Nov: 1.5% risk per stop, max 3x. Entries are maker post-only LIMIT orders through the cursor; cancelled after limit_wait_s or when price runs limit_away from the order; never chased with a market order.",
    "hold": true,
-   "_hold": "Alex 24 Nov 2026 ~14:45 Athens: 'fuck it, hold the Hyperliquid money for the Nasdaq candle.' He trades xyz:XYZ100 himself at 16:45 with the $43.44. hold=true: X refuses EVERY entry on Hyperliquid (daily_trend, hl_scalp, orb, learned, whale_copy), live or paper; Kraken and TradingView paper untouched. Set false only when Alex says."
+   "_hold": "Alex 24 Nov 2026 ~14:45 Athens: 'fuck it, hold the Hyperliquid money for the Nasdaq candle.' He trades xyz:XYZ100 himself at 16:45 with the $43.44. hold=true: X refuses EVERY entry on Hyperliquid (daily_trend, hl_scalp, orb, learned, whale_copy), live or paper; Kraken and TradingView paper untouched. Set false only when Alex says.",
+   "hold_except": [
+    "crt_hl"
+   ],
+   "_hold_except": "Alex 24 Nov 2026 17:00 Athens: 'trade it, bro' -> the CRT 9:45 Nasdaq candle (crt_hl) is the ONLY rule allowed on the held Hyperliquid account. Every other Hyperliquid rule stays refused."
   },
   "kraken": {
    "host": "pro.kraken.com",
@@ -215,6 +219,47 @@
    "_exit": "the copied whale closes, cuts by exit_reduce (50%) or more from its peak since the copy, or flips -> the rest closed at market through the page, X's leftover orders cancelled by price. Overrides reborn's 5x/5% for THIS rule only (his explicit order).",
    "_why_delay_s": "the WHY shows 5 s (not 60): copying is about speed. touch /tmp/hl-stop cancels.",
    "_off": "Alex 24 Nov 2026 ~14:45 Athens: 'fuck it, hold the Hyperliquid money for the Nasdaq candle.' He trades xyz:XYZ100 himself at 16:45 with the $43.44. whale_copy OFF and out of live_override."
+  },
+  "crt_hl": {
+   "on": true,
+   "venue": "hyperliquid",
+   "coin": "xyz:XYZ100",
+   "range_utc": "08:00",
+   "_range": "the Hyperliquid 4h candle 08:00-12:00 UTC = 10:00-14:00 Athens (Alex's rule 24 Nov 17:00; crt-945 log: the 4H range is the 10:00-14:00 Athens candle, not 09-13)",
+   "decide_ny": "09:30",
+   "_decide": "the 15m candle 09:30-09:45 New York = 16:30-16:45 Athens; New York time so a US/EU clock change never moves it off the 9:45 candle",
+   "tab_open_ny": "09:40",
+   "_tab_open": "16:40 Athens: ONE background Hyperliquid tab on /trade/xyz:XYZ100, drawn until the book shows, max leverage set (no order), then not drawn",
+   "enter_ny": "09:46",
+   "late_min": 4,
+   "_enter": "market order at 16:46 Athens; no entry after 16:50",
+   "stop_beyond_pts": 15,
+   "tp1_frac": 0.5,
+   "trail_pct": 0.005,
+   "trail_step_pct": 0.001,
+   "_trail": "after TP1: stop to entry, then 0.5% (~130 pts) behind the best price; the stop on the exchange is moved when the trail gains 0.1% (~26 pts): new stop on first, read back, then X's old stop cancelled",
+   "time_exit_ny": "11:30",
+   "_time_exit": "18:30 Athens: out at market ONLY if TP1 has not filled",
+   "close_ny": "15:55",
+   "_close": "22:55 Athens (5 min before the US close): out at market if still open",
+   "leverage": "max",
+   "max_loss_pct": 0.25,
+   "margin_use": 0.95,
+   "_size": "the account at the coin's max leverage (meta, live: XYZ100 30x), margin_use of the free margin, capped so the stop plus both fees loses at most 25% of the account. Read on the real page 24 Nov: 0.04 XYZ100 needs $52.57 margin at 20x (more than the $43.43), so the max leverage is set on the page before the order.",
+   "why_delay_s": 5,
+   "poll_s": 5,
+   "skip_days": {
+    "2026-11-26": "US market holiday (Thanksgiving)",
+    "2026-11-27": "US half day (day after Thanksgiving)",
+    "2026-12-24": "US half day (Christmas Eve)",
+    "2026-12-25": "US market holiday (Christmas)",
+    "2027-01-01": "US market holiday (New Year)",
+    "2027-01-18": "US market holiday (Martin Luther King Jr. Day)",
+    "2027-02-15": "US market holiday (Presidents' Day)"
+   },
+   "_skip_days": "NYSE holidays and half days, New York dates. Add the rest of 2027 from nyse.com before February.",
+   "_alex": "Alex 24 Nov 2026 17:00 Athens: 'trade it, bro' (the daily Nasdaq 16:45 candle, CRT 9:45, on his Hyperliquid account, xyz:XYZ100, from Wed 25 Nov). Then: 'trade the move as long as it goes' -> TP1 half at the range midpoint, then stop to entry and trail the rest 0.5% from the best price; no 18:30 exit for that rest; out at 22:55 Athens.",
+   "_what": "Range: 4h 10:00-14:00 Athens. Between 14:00 and 16:45 price sweeps ONE side (both or none = no trade). The 16:30-16:45 15m candle closes back inside: low swept -> LONG, high swept -> SHORT. Market at 16:46, stop 15 pts beyond the sweep extreme (on the ticket), TP1 half at the midpoint (reduce-only limit), then trail. Before TP1, out at 18:30. Weekdays, no US holidays/half days. Overrides reborn's 5x/5% for THIS rule only (his explicit order, as whale_copy)."
   }
  },
  "retired": {
@@ -237,7 +282,8 @@
   "_what": "A rule goes to PAPER only if both halves of 2 years are positive after fees and funding; to LIVE only after paper_trades_to_live paper trades with a positive total; a live rule is demoted when its last demote_last_n trades sum below zero."
  },
  "live_override": [
-  "orb_btc"
+  "orb_btc",
+  "crt_hl"
  ],
  "_live_override": "rule names Alex switches live by hand, skipping the paper count, e.g. [\"daily_trend:ETH\"]. Journaled.",
  "_live_override_set": "Alex 24 Nov ~07:50 Athens: 'GMGN, Hyperliquid, Kraken, you can go' -> council rules live at council sizes (HL 1.5%/3x, Kraken $25, death line).",
@@ -288,5 +334,6 @@
  },
  "_live_override_set_hl_scalp": "Alex 24 Nov 2026 10:40 Athens: 'Apply the same rules on Hyperliquid as well. You can scalp. That's what I want. But there you will do it with leverage.' -> hl_scalp live (5x max, 1.5% risk, -6% day floor, 24/7).",
  "_live_override_set_whale_copy": "Alex 24 Nov 2026 13:05 Athens: 'Copy trade all 7 of them, all at the same time. Whoever moves first, it's ok. Whatever they trade, full leverage.' -> whale_copy live (max leverage, whole margin, stop 2% or 80% to liquidation, TPs +15/+50/+100% ROE, out with the whale).",
- "_live_override_hold": "Alex 24 Nov 2026 ~14:45 Athens: 'fuck it, hold the Hyperliquid money for the Nasdaq candle.' He trades xyz:XYZ100 himself at 16:45 with the $43.44. daily_trend:*, hl_scalp and whale_copy removed from live_override."
+ "_live_override_hold": "Alex 24 Nov 2026 ~14:45 Athens: 'fuck it, hold the Hyperliquid money for the Nasdaq candle.' He trades xyz:XYZ100 himself at 16:45 with the $43.44. daily_trend:*, hl_scalp and whale_copy removed from live_override.",
+ "_live_override_set_crt_hl": "Alex 24 Nov 2026 17:00 Athens: 'trade it, bro' -> crt_hl live on Hyperliquid (xyz:XYZ100, the 16:45 Nasdaq candle), the ONLY Hyperliquid rule; then 'trade the move as long as it goes' (TP1 half at the midpoint, the rest trails 0.5%, out at 22:55)."
 }

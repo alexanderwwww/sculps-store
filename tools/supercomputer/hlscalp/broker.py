@@ -24,12 +24,12 @@ class PublicAccount:
         s.address = address; s._meta = {u["name"]: u for u in info({"type": "meta"})["universe"]}
     def meta(s, coin): return s._meta[coin]
     def position(s, coin):
-        c = info({"type": "clearinghouseState", "user": s.address})
+        c = info({"type": "clearinghouseState", "user": s.address, **({"dex": coin.split(":")[0]} if ":" in coin else {})})
         for p in c.get("assetPositions", []):
             if p["position"]["coin"] == coin: return float(p["position"]["szi"]), float(p["position"].get("entryPx") or 0)
         return 0.0, 0.0
     def open_orders(s, coin=None):
-        return [o for o in info({"type": "frontendOpenOrders", "user": s.address}) if coin is None or o["coin"] == coin]
+        return [o for o in info({"type": "frontendOpenOrders", "user": s.address, **({"dex": coin.split(":")[0]} if coin and ":" in coin else {})}) if coin is None or o["coin"] == coin]
     def protections(s, coin, side, entry):
         """reborn check 7, read back from the exchange: reduce-only trigger orders on the closing side, split into TP and SL by price."""
         close_side = "A" if side == "long" else "B"; tp = []; sl = []

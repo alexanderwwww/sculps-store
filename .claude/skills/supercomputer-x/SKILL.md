@@ -129,7 +129,23 @@ loss is ok", then three take profits "like the gold" preset. Code `x/whalecopy.p
   act on Place Order while the background tab is not rendering (no book -> no market price). NOT FIXED (Alex stopped it). Next time:
   make the tab render (and prove the click lands) before any HL order, and skip coins with a mark/oracle gap > 2% or 24h volume < $5M.
 
+## A background Hyperliquid tab is not drawn: the fix (measured on Alex's real page, 24 Nov 17:05-17:35, read-only)
+Hidden tab: visibilityState "hidden", 0 animation frames, EMPTY order book, "Slippage Est: 0%" (why the ACE market order never
+reached the exchange). CDP Page.startScreencast alone: still 0 frames. **Emulation.setFocusEmulationEnabled {enabled:true} +
+Page.setWebLifecycleState active** (bg cdp on the tab id): "visible", 28-176 frames, live book, a 300 ms timer takes 307 ms; YouTube
+stays the active tab. Off again with setFocusEmulationEnabled false. An undrawn tab KEEPS its last book in the DOM (17 stale rows),
+so "is it drawn" = visible + frames running + book near the API price (x/crthl.py RENDER), checked before every order.
+
+## crt_hl: the CRT 9:45 Nasdaq candle on xyz:XYZ100 (Alex, 24 Nov 2026 17:00: "trade it, bro")
+The only Hyperliquid rule (`accounts.hyperliquid.hold_except`). Rules, sizes and the trail: crt-945 skill. Code x/crthl.py, own thread
+(5 s) in the live worker, state trading-why/crt-hl-state.json. HIP-3 reads need "dex": "xyz" (hltrade.dex_of adds it from the
+coin's name); fills come back in userFills with coin "xyz:XYZ100". New page action: HLPage.stop_market (Pro -> Stop Market ->
+"Trigger Price (USDC)", Reduce Only), words read on the real page. TO VERIFY on the first live trade (never pressed on the real page
+yet): the Confirm Order card on a market entry from this tab, the TP1 reduce-only limit, the Stop Market move, the position row's
+Market close and how rows print the coin ("XYZ100" assumed, both names are matched).
+
 ## Hyperliquid ON HOLD (Alex, 24 Nov 2026 ~14:45 Athens: "fuck it, hold the Hyperliquid money for the Nasdaq candle")
 He trades xyz:XYZ100 himself at 16:45 with the $43.44. settings accounts.hyperliquid.hold = true: run.enter refuses every Hyperliquid
 entry; daily_trend and learned report "off: on hold"; hl_scalp and whale_copy off and out of live_override; orb_btc runs on Kraken only.
 Kraken and TradingView paper untouched. Switch back only when Alex says.
+17:00: crt_hl is the one exception (hold_except), live from Wed 25 Nov.
