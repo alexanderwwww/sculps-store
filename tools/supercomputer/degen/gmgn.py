@@ -100,6 +100,12 @@ class Slot:
         A tiny CDP screencast makes Chrome keep drawing the tab without bringing it to the front (measured: 7 -> 224 panel parts)."""
         try: s.cmd({"type": "cdp", "method": "Page.startScreencast", "params": {"format": "jpeg", "quality": 5, "maxWidth": 160, "maxHeight": 120, "everyNthFrame": 60}}, 10)
         except Exception: pass
+    def idle(s):
+        """Between trades the GMGN tab sits on a blank page: GMGN's coin page (live trades, charts, sockets) lagged Alex's laptop (24 Nov 13:50)."""
+        s.undrawn()
+        try: s.cmd({"type": "eval", "js": "location.assign('about:blank'); 1", "timeout": 5000}, 10)
+        except Exception: pass
+        s.ca = None; s.gate = None
     def undrawn(s):  # stop drawing between trades: the always-on screencast lagged Alex's laptop (24 Nov 13:50)
         try: s.cmd({"type": "cdp", "method": "Page.stopScreencast", "params": {}}, 10)
         except Exception: pass
@@ -202,11 +208,7 @@ class Hands:
         for _ in range(n):
             if not reuse: raise Refused(f"no GMGN tab to use ({len(tabs)} tabs listed): open one GMGN tab by hand; the engine never opens tabs")
             s.slots.append(Slot(reuse.pop(0), log))
-        for sl in s.slots: sl.undrawn()  # drawn only around a buy or sell (Slot.drawn)
-        for sl in s.slots:  # wait for each page's agent
-            for _ in range(40):
-                if "url" in sl.where(): break
-                time.sleep(0.5)
+        for sl in s.slots: sl.idle()  # blank between trades; the coin page loads only for a buy or sell
         log(f"gmgn: {n} background tabs {[x.tab for x in s.slots]}")
         try: json.dump([x.tab for x in s.slots], open(TABS, "w"))  # Symbiote keeps off these tabs (audit 24 Nov)
         except OSError: pass

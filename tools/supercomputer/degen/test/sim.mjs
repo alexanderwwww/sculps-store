@@ -89,8 +89,8 @@ ok(trades.length >= 2 && trades.length === sells.length && trades.every((r) => r
 await sleep(1500); const pops = await front.evaluate(() => window.__popN.map((n) => n.textContent)); // read after the count-up finished
 ok(pops.length === trades.length && pops.every((t) => /[+−][\d.]+ SOL · [+−]\$[\d,.]+/.test(t)) && pops.some((t) => /PAID/.test(t)) && pops.some((t) => /STOPPED OUT/.test(t)), `GTA pop-up with SOL and $ on the tab in front for each close: ${JSON.stringify(pops.map((t) => t.slice(0, 60)))}`);
 ok([...fronts].every((t) => t === "youtube"), `YouTube stayed in front for the whole run (seen in front: ${[...fronts].join(", ")})`);
-const gm = (await tabs()).filter((t) => (t.url || "").startsWith(BASE));
-ok(gm.length === 3 && gm.every((t) => !t.active), `the engine's own ${gm.length} GMGN tabs are background tabs`);
+const gm = (await tabs()).filter((t) => (t.url || "").startsWith(BASE) || t.url === "about:blank");  // 24 Nov: the engine parks its tab on about:blank between trades
+ok(gm.length === 3 && gm.every((t) => !t.active), `the engine's own ${gm.length} GMGN tabs (GMGN or parked blank) are background tabs`);
 await ctx.close(); G.srv.close(); await mf.dispose();
 if (!process.env.KEEP) rmSync(tmp, { recursive: true, force: true }); else console.log("kept", tmp);
 console.log(fails.length ? `\n${fails.length} FAILED` : "\nall checks passed"); process.exit(fails.length ? 1 : 0);

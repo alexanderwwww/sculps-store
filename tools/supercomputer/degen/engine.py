@@ -144,9 +144,10 @@ class Engine:
             log(f"  bought {c.sym or c.mint[:6]}: {have:g} tokens for {sol:g} SOL at ~{c.px:.4g} (signal to holding confirmed {time.time() - t_sig:.1f} s)")
         except Exception as e:
             with s.lock: s.pending.pop(c.mint, None)
-            sl.busy = False; why_no = str(e)[:200]; log(f"  NOT bought {c.sym or c.mint[:6]}: {why_no}"); sl.undrawn()
+            sl.busy = False; why_no = str(e)[:200]; log(f"  NOT bought {c.sym or c.mint[:6]}: {why_no}"); sl.idle()
             s._write({"event": "refused", "at": athens(s.book.now), "mint": c.mint, "sym": c.sym, "why": why_no, "mode": s.mode})
     def _arm(s, c):
+        if s.hands and not s.S.get("arm_pages", False): s._ask_grok(c.mint); return  # 24 Nov: pre-loading coin pages lagged the laptop; the page loads at the buy
         s.armed = {m: t for m, t in s.armed.items() if s.book.now - t < 600}  # audit: armed never emptied -> arming stopped for good after 21
         sl = s.hands.free(None) if s.hands else None
         if not sl or len(s.armed) > 20: return
@@ -177,7 +178,7 @@ class Engine:
                     if not ok: q.exit_reason += " / STILL HOLDING after 5 min of sell attempts"
                     s._close(q)
             except Exception as e: log(f"  sell error {q.mint[:6]}: {e}")
-            finally: q.slot.busy = False; q.slot.undrawn()  # audit: a failed sell left the only tab busy forever; stop drawing after the sell
+            finally: q.slot.busy = False; q.slot.idle()  # audit: a failed sell left the only tab busy forever; stop drawing after the sell
         s._job(run)
     def _after(s, q, c, fill):
         s._waiting = getattr(s, "_waiting", []); s._waiting.append((q, c, fill))
