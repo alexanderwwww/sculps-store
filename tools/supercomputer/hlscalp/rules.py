@@ -180,12 +180,6 @@ def px_round(p, sz_decimals):
 def sz_floor(q, sz_decimals):
     return math.floor(q * 10 ** sz_decimals + 1e-9) / 10 ** sz_decimals
 
-def size(equity, e, stop, sz_decimals, max_lev=5, size_factor=1.0):
-    """reborn check 6: risk <= 5% of the account at the stop, notional <= 3x the account, leverage <= 5x. Window factor (half at night)."""
-    risk = 0.05 * equity * size_factor
-    q = min(risk / abs(e - stop), 3 * equity * size_factor / e, max_lev * equity / e)
-    return sz_floor(q, sz_decimals)
-
 def trend_for(base, base_min, kind):
     """The Trend object a parameter set asks for, built from one base series (non-strict buckets: index sessions have gaps)."""
     a, b = {"1h4h": (60, 240), "4h1d": (240, 1440)}[kind]

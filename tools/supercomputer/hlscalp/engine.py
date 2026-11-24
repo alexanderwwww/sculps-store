@@ -7,7 +7,7 @@
 # Every step goes to .claude/skills/trading-why/hlscalp-journal.jsonl.
 import argparse, datetime as dt, json, os, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-import rules, calc
+import rules, calc, strats, readers
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 JOURNAL = os.path.join(ROOT, ".claude", "skills", "trading-why", "hlscalp-journal.jsonl")
 TIERS = os.path.join(ROOT, ".claude", "skills", "btc-whales")
@@ -30,9 +30,9 @@ def whales_btc_net(max_age=7200):
 def athens(t_ms): return dt.datetime.fromtimestamp(t_ms / 1000, rules.schedule.TZ).strftime("%Y-%m-%d %H:%M:%S")
 
 class Engine:
-    def __init__(s, broker, P, coins=LEADERS, hist=None, htf=None, delay=15, why_file="/tmp/hl-why-next.txt", stop_file="/tmp/hl-stop",
-                 journal=JOURNAL, whales=whales_btc_net, market="CRYPTO", live=False, out=print):
-        s.b = broker; s.P = P; s.coins = [c for c in LEADERS if c in coins]; s.delay = delay; s.why_file = why_file; s.stop_file = stop_file
+    def __init__(s, broker, P, reader, coins=LEADERS, hist=None, htf=None, delay=15, why_file="/tmp/hl-why-next.txt", stop_file="/tmp/hl-stop",
+                 journal=JOURNAL, whales=whales_btc_net, market="CRYPTO", live=False, out=print, settings=None):
+        s.b = broker; s.P = dict(P, family=P.get("family", "bnr")); P = s.P; s.rd = reader; s.S = settings or readers.settings(); s.coins = [c for c in LEADERS if c in coins]; s.delay = delay; s.why_file = why_file; s.stop_file = stop_file
         s.jpath = journal; s.whales = whales; s.market = market; s.live = live; s.out = out
         s.m1 = {c: list((hist or {}).get(c, [])) for c in s.coins}
         s.seed = {c: (htf or {}).get(c, ([], [])) for c in s.coins}  # (lower, higher) trend bars from candleSnapshot
@@ -62,7 +62,7 @@ class Engine:
         ck = {}
         ck["0 schedule"] = (w["on"], w["name"])
         ck["1 trend"] = (tr.ok(t, sg["side"]), tr.detail(t, sg["side"]))
-        ck["2 setup"] = (True, f"break {'above' if sg['side'] == 'long' else 'below'} {sg['edge']:.6g} (range {sg['lo']:.6g}-{sg['hi']:.6g}), retest held")
+        ck["2 setup"] = (True, f"{strats.tag(s.P)}: level {sg['edge']:.6g} (bar/range {sg['lo']:.6g}-{sg['hi']:.6g}) held")
         ck["3 not late"] = (not sg["late"], f"entry {sg['e']:.6g} vs edge {sg['edge']:.6g}, target {sg['tgt']:.6g}")
         ck["4 leader"] = (c in LEADERS, f"{c} is a leader; BTC > ETH > SOL on the same candle")
         if net is None: ck["5 whales"] = (False, "whale data unavailable (fail closed)")
@@ -96,9 +96,13 @@ class Engine:
             s.now = max(s.now, ev[2]); s.manage(None, None); s.flush()
 
     def scan(s, c, t):
-        k = rules.agg(s.m1[c], s.P["tf"])
+        k = s.m1[c] if s.P["tf"] == 1 else rules.agg(s.m1[c], s.P["tf"])
         if not k or k[-1][0] + s.P["tf"] * MIN != t: return
-        sg, why = rules.scan_last(k, s.P)
+        if s.P["family"] == "bnr":
+            sg, why = rules.scan_last(k, s.P)
+            if sg: sg.update(wait_min=s.P["alo_secs"] / 60, away=s.P["alo_away"], hold_min=s.P["max_hold_min"])
+        else:  # same generator as the backtest, on the recent bars; only a signal on THIS candle counts
+            sg = next((x for x in strats.FAMILIES[s.P["family"]](rules.Bars(k[-600:]), s.P, dict(anchor="utc")) if x["t"] == t), None)
         if sg: s.cands.setdefault(t, []).append((c, sg))
 
     def flush(s, force=False):
@@ -120,20 +124,25 @@ class Engine:
         if bad: s.j("skip", reason="failed " + ", ".join(bad), **base); return
         if os.path.exists(s.stop_file): s.j("stopped", reason=f"{s.stop_file} exists", **base); return
         if s.live and s.b.open_orders(c): s.j("skip", reason="old orders still open on this coin", **base); return
-        eq = s.b.equity(); d = s.b.meta(c)["szDecimals"]
-        pl = calc.plan("hyperliquid", sg["side"], sg["e"], sg["stop"], sg["tgt"], equity=eq, size_factor=w["size"], sz_decimals=d)
-        ck["6 size"] = (pl["ok"], pl["reason"] if not pl["ok"] else f"{pl['size']} {c} = ${pl['notional']:.2f} at {min(5, s.b.meta(c)['maxLeverage'])}x, risk ${pl['risk_usd']:.2f} of ${eq:.2f} ({w['name']} x{w['size']})")
+        try: snap = s.rd.snapshot(c)  # the account, its fee tier and the coin's specs, read NOW
+        except Exception as ex: s.j("skip", reason=f"failed 6 size: cannot read the account live ({ex})", **base); return
+        eq = snap["equity"]
+        pl = calc.plan("hyperliquid", sg["side"], sg["e"], sg["stop"], sg["tgt"], snap, s.S, size_factor=w["size"])
+        ck["6 size"] = (pl["ok"], pl["reason"] if not pl["ok"] else f"{pl['size']} {c} = ${pl['notional']:.2f} at {pl['leverage']:g}x, risk ${pl['risk_usd']:.2f} of ${eq:.2f} ({w['name']} x{w['size']}), fees maker {snap['maker']:.4%} taker {snap['taker']:.4%}")
         if not pl["ok"]: s.j("skip", reason="failed 6 size: " + pl["reason"], **base); return
         ck["7 TP/SL"] = (True, "on the order (normalTpsl), read back after the fill")
         lines = [f"{sg['side'].upper()} {c} @ {sg['e']:.6g}  stop {sg['stop']:.6g}  target {sg['tgt']:.6g}  risk ${pl['risk_usd']:.2f}  fees ${pl['fees_target']:.3f}  net {pl['net_r_target']:+.2f}R",
                  *[f"{k}: yes, {v[1]}" for k, v in ck.items()], f"places in {s.delay} s unless {s.stop_file} exists"]
         open(s.why_file, "w").write("\n".join(lines) + "\n")
-        s.trade = dict(coin=c, side=sg["side"], e=sg["e"], stop=sg["stop"], tgt=sg["tgt"], plan=pl, at=s.now + s.delay * 1000, signal_t=t, checks=base["checks"])
+        s.trade = dict(coin=c, side=sg["side"], e=sg["e"], stop=sg["stop"], tgt=sg["tgt"], plan=pl, snap=snap, at=s.now + s.delay * 1000, signal_t=t,
+                       checks=base["checks"], wait_min=sg["wait_min"], away=sg["away"], hold_min=sg["hold_min"], limit=s.P["family"] == "vwap_limit")
         s.state = "why"; s.retries = 0
         s.j("why", why=lines, plan=pl, **base)
 
     # ---------------- the order life cycle ----------------
     def px_now(s, c, side):
+        T = s.trade
+        if T and T.get("limit"): return T["e"]  # a resting bid/ask AT the level (vwap_limit), not at the touch
         bb = s.bbo.get(c)
         if bb: return bb[0] if side == "long" else bb[1]  # ALO at the best bid (long) / best ask (short)
         return s.m1[c][-1][4]
@@ -149,24 +158,27 @@ class Engine:
             c = T["coin"]; mid = None
             if c in s.bbo: mid = sum(s.bbo[c]) / 2
             elif s.m1[c]: mid = s.m1[c][-1][4]
-            away = mid is not None and ((mid > T["px"] * (1 + s.P["alo_away"])) if T["side"] == "long" else (mid < T["px"] * (1 - s.P["alo_away"])))
+            aw = T["away"]
+            away = aw is not None and mid is not None and ((mid > T["px"] * (1 + aw)) if T["side"] == "long" else (mid < T["px"] * (1 - aw)))
             st = s.b.status(T["oid"])
             if st["state"] == "filled": s.opened(st["filled"]); return
             if away or s.now >= T["deadline"]:
                 s.b.cancel(c, T["oid"]); st = s.b.status(T["oid"])
                 pos, _ = s.b.position(c)
                 filled = max(st["filled"], abs(pos))
-                if filled <= 0: s.j("missed", coin=c, reason="price ran 0.10% away" if away else f"not filled in {s.P['alo_secs']} s", oid=T["oid"]); s.idle(); return
+                if filled <= 0: s.j("missed", coin=c, reason=f"price ran {aw:.2%} away" if away else f"not filled in {T['wait_min']:g} min", oid=T["oid"]); s.idle(); return
                 s.opened(filled)
         elif s.state == "open" and (bar is not None and c == T["coin"] or c is None):
             s.watch_open(bar)
 
     def place(s):
-        T = s.trade; c = T["coin"]; m = s.b.meta(c); d = m["szDecimals"]
-        px = rules.px_round(s.px_now(c, T["side"]), d)
-        pl = calc.plan("hyperliquid", T["side"], px, T["stop"], T["tgt"], equity=s.b.equity(), size_factor=rules.window(s.now, s.market)["size"], sz_decimals=d)
+        T = s.trade; c = T["coin"]
+        try: snap = s.rd.snapshot(c)  # read again right before the order: nothing placed on a stale read
+        except Exception as ex: s.j("skip", coin=c, reason=f"cannot read the account live ({ex})"); s.idle(); return
+        d = snap["sz_decimals"]; px = rules.px_round(s.px_now(c, T["side"]), d)
+        pl = calc.plan("hyperliquid", T["side"], px, T["stop"], T["tgt"], snap, s.S, size_factor=rules.window(s.now, s.market)["size"])
         if not pl["ok"]: s.j("skip", coin=c, reason="at the live price: " + pl["reason"]); s.idle(); return
-        lev = min(5, int(m["maxLeverage"]))
+        T["snap"] = snap; lev = int(pl["leverage"])
         ok, r = s.b.set_leverage(c, lev)
         if not ok: s.j("rejected", coin=c, reason=f"leverage {lev}x refused: {r}"); s.idle(); return
         tp = rules.px_round(T["tgt"], d); sl = rules.px_round(T["stop"], d)
@@ -176,7 +188,7 @@ class Engine:
             s.j("reject", coin=c, error=res["error"], attempt=s.retries, px=px)
             if s.retries >= 3: s.j("rejected", coin=c, reason="3 post-only rejects, not chasing with a market order"); s.idle()
             return  # next event re-posts at the fresh best bid/ask
-        T.update(px=px, sz=pl["size"], tp=tp, sl=sl, oid=res["oid"], deadline=s.now + s.P["alo_secs"] * 1000, plan=pl)
+        T.update(px=px, sz=pl["size"], tp=tp, sl=sl, oid=res["oid"], deadline=s.now + int(T["wait_min"] * MIN), plan=pl)
         s.state = "resting"; s.j("placed", coin=c, side=T["side"], px=px, sz=pl["size"], tp=tp, sl=sl, lev=lev, oid=res["oid"])
 
     def opened(s, filled):
@@ -202,7 +214,7 @@ class Engine:
             last = bar or (s.m1[c][-1] if s.m1[c] else None)
             kind = "target" if last and ((last[2] >= T["tp"]) if T["side"] == "long" else (last[3] <= T["tp"])) else "stop"
             px = T["tp"] if kind == "target" else T["sl"]
-            r = calc.exit_r("hyperliquid", T["side"], T["entry"], T["stop"], px, kind)
+            r = calc.exit_r("hyperliquid", T["side"], T["entry"], T["stop"], px, kind, T["snap"], s.S)
             real = None
             if s.live:  # the exchange's own numbers: closed P&L and fees of the fills since the entry
                 try:
@@ -210,9 +222,9 @@ class Engine:
                     real = dict(pnl=round(sum(float(x["closedPnl"]) for x in f), 4), fees=round(sum(float(x["fee"]) for x in f), 4), fills=len(f))
                 except Exception as ex: real = dict(error=str(ex))
             s.b.cleanup(c); s.j("exit", coin=c, kind=kind, px=px, R=round(r, 3), usd=round(r * T["plan"]["risk_usd"] * T["filled"] / T["sz"], 4), exchange=real); s.idle(); return
-        if s.now - T["filled_at"] >= s.P["max_hold_min"] * MIN:
+        if s.now - T["filled_at"] >= T["hold_min"] * MIN:
             s.b.close(c); s.b.cleanup(c); last = s.m1[c][-1][4]
-            r = calc.exit_r("hyperliquid", T["side"], T["entry"], T["stop"], last, "time")
+            r = calc.exit_r("hyperliquid", T["side"], T["entry"], T["stop"], last, "time", T["snap"], s.S)
             s.j("exit", coin=c, kind="time", px=last, R=round(r, 3)); s.idle()
 
     def idle(s): s.state = "idle"; s.trade = None
@@ -228,13 +240,14 @@ def main():
         except ValueError as e: sys.exit(f"NOT LIVE: {e}")
         br = B.LiveBroker(k)
         if not br.agent_approved(): sys.exit(f"NOT LIVE: Hyperliquid does not list agent {k['agent_address']} as approved for {k['account_address']}")
-        P = dict(rules.DEFAULT, **json.load(open(a.params)))
+        P = dict(rules.DEFAULT, **json.load(open(a.params))); rd = readers.HyperliquidReader(k["account_address"])
     else:
         P = dict(rules.DEFAULT, **json.load(open(a.params))) if os.path.exists(a.params) else dict(rules.DEFAULT)
-        pub = B.PublicAccount(K.MAIN); br = B.PaperBroker(equity=pub.equity(), meta={c: pub.meta(c) for c in coins})
+        rd = readers.HyperliquidReader(K.MAIN); pub = B.PublicAccount(K.MAIN)
+        br = B.PaperBroker(equity=rd.snapshot("BTC")["equity"], meta={c: pub.meta(c) for c in coins})
     spans = {"1h4h": ("1h", "4h"), "4h1d": ("4h", "1d")}[P.get("trend", "1h4h")]
     hist = {c: F.history(c) for c in coins}; htf = {c: (F.history_tf(c, spans[0], 40), F.history_tf(c, spans[1], 60)) for c in coins}
-    e = Engine(br, P, coins, hist, htf, delay=a.delay, live=a.live)
+    e = Engine(br, P, rd, coins, hist, htf, delay=a.delay, live=a.live)
     e.j("start", mode="LIVE" if a.live else "dry (paper, signs nothing)", params=P, equity=br.equity())
     fd = F.WsFeed(coins)
     try: e.run(fd, until_ms=int((time.time() + a.hours * 3600) * 1000))
