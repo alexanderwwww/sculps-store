@@ -35,3 +35,4 @@
 {"event": "refused", "at": "2026-11-24 13:36:05", "mint": "DUhp54J54sXV4BGKfneZWUik1C1LaAkaueBGQCQ2pump", "sym": "nip", "why": "wallet 0.1 SOL is under the 0.1 SOL preset + 0.01 reserve", "mode": "live"}
 {"event": "refused", "at": "2026-11-24 13:37:16", "mint": "7tmUHshkXUCdxipjAm7j3gs8S3C3hU2bwdvppv3spump", "sym": "PEPE", "why": "gate: top 10 > 30%, snipers > 10%", "mode": "live"}
 {"event": "refused", "at": "2026-11-24 13:39:08", "mint": "DUhp54J54sXV4BGKfneZWUik1C1LaAkaueBGQCQ2pump", "sym": "nip", "why": "wallet 0.1 SOL is under the 0.1 SOL preset + 0.01 reserve", "mode": "live"}
+{"event": "refused", "at": "2026-11-24 13:40:34", "mint": "7fmD1p3jzva28EPP9bPqbDoxZGj5j398yJoE3EVypump", "sym": null, "why": "the GMGN page for 7fmD1p3j did not load", "mode": "live"}
