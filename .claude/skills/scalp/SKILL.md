@@ -81,3 +81,4 @@ lives on 2 outliers, not a scalp. NOT implemented, NOT to trade live.
 - A new rule goes live only if, chosen on one period, it is net positive after 7% on a later period with n >= 50 AND without its best 3 trades.
 - If Alex wants a forward test now: run the breakout family in **dry** mode (paper, no money) as the CLAUDE book for a day; the GROK book
   waits until Grok returns "play" calls with timestamps that can be joined to a recording.
+- Helius (24 Nov): account getsculps / project "aquarius", free plan, 1M/1M credits USED (Aquarius burned them), resets 16 Dec 2026. Keys are masked on the page; the key is useless until the reset or a paid plan (~$49/mo).
