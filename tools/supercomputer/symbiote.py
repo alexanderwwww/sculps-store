@@ -153,6 +153,7 @@ def sweep():
             liq = (p.get("liquidity") or {}).get("usd", 0); c["liq"] = liq
             tx = (p.get("txns") or {}).get("m5", {}); bu, se = tx.get("buys", 0), tx.get("sells", 0)
             vol5 = (p.get("volume") or {}).get("m5", 0); c["vol5"] = vol5
+            c["bu"], c["se"], c["pair"] = bu, se, p.get("pairAddress")
             h = c["hist"]; h.append((now, mc)); del h[:-20]  # ~20 minutes of samples
             old = [m for t, m in h if now - t >= 480]
             soc = [x.get("url") for x in ((p.get("info") or {}).get("socials") or [])] + [x.get("url") for x in ((p.get("info") or {}).get("websites") or [])]
@@ -168,6 +169,12 @@ def sweep():
                               "socials": soc, "src": c["src"], "at": round(now), "oldest_pair_at": b["oldest"]})
     with open(QUEUE, "a") as f:
         for x in flags: f.write(json.dumps(x) + "\n")
+    # the low-cap scalper's list (Alex 24 Nov: "scalp the lower caps, 20K-100K, ready to bond"): every live SOL coin in range
+    try:
+        live = [{"ca": ca, "sym": c.get("sym"), "mc": c["last"], "liq": c.get("liq", 0), "bu": c.get("bu", 0), "se": c.get("se", 0), "vol5": c.get("vol5", 0), "pair": c.get("pair"), "dex": c.get("dex")}
+                for ca, c in coins.items() if c.get("last") and 15_000 <= c["last"] <= 150_000 and c.get("solq") and not c.get("mayhem")]
+        json.dump({"at": round(now), "coins": live}, open("/tmp/symbiote-live.json.tmp", "w")); os.replace("/tmp/symbiote-live.json.tmp", "/tmp/symbiote-live.json")
+    except Exception as e: log(f"live list: {e}")
     os.utime(QUEUE, None)  # heartbeat: memeauto falls back to trenches.py when this file is older than 3 minutes
     trim_queue()
     for x in flags:

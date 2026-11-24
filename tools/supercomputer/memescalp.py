@@ -6,7 +6,7 @@
 #   python3 memescalp.py [--hours 12] [--dry]
 import json, os, subprocess, sys, time, urllib.request, urllib.error
 HERE = os.path.dirname(os.path.abspath(__file__)); A = sys.argv[1:]
-HOURS = float(A[A.index("--hours") + 1]) if "--hours" in A else 12; DRY = "--dry" in A
+HOURS = float(A[A.index("--hours") + 1]) if "--hours" in A else 12; DRY = "--dry" in A; LOW = "--low" in A
 LIQ, MC_MIN, MC_MAX, AGE_H = 100_000, 500_000, 80_000_000, 24
 def get(u):
     for k in range(4):  # GeckoTerminal free tier: ~30 calls a minute; back off on 429
@@ -28,10 +28,20 @@ traded = {}; t0 = time.time()
 log("memescalp on", "(dry)" if DRY else "LIVE")
 while time.time() - t0 < HOURS * 3600:
     if os.path.exists("/tmp/gmgn-trade.lock"): time.sleep(20); continue
-    try: pools = get("https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?page=1")["data"]
-    except Exception as e: log("trending", e); time.sleep(30); continue
-    picks = []
-    for p in pools:
+    if LOW:  # Alex 24 Nov: "be a scalper, go on the lower caps: 20K, 30K, 50K, 100K, ready to bond"
+        try:
+            L = json.load(open("/tmp/symbiote-live.json"))
+            if time.time() - L["at"] > 180: log("symbiote list stale"); time.sleep(30); continue
+            # degen scalper: coins people are trading right now, buyers ahead, real 5m volume, best first
+            picks = [(c["sym"], c["pair"], c["ca"], c["liq"], c["mc"]) for c in L["coins"] if 20_000 <= c["mc"] <= 100_000 and c["bu"] > c["se"] and c["vol5"] >= 1_500 and c["pair"]]
+            picks = sorted(picks, key=lambda x: -next(c["vol5"] for c in L["coins"] if c["ca"] == x[2]))[:8]
+        except Exception as e: log("symbiote list", e); time.sleep(30); continue
+        log("low caps:", ", ".join(f"{n} ${m/1e3:.0f}K" for n, _, _, _, m in picks) or "none in $20-100K")
+    else:
+      try: pools = get("https://api.geckoterminal.com/api/v2/networks/solana/trending_pools?page=1")["data"]
+      except Exception as e: log("trending", e); time.sleep(30); continue
+      picks = []
+      for p in pools:
         a = p["attributes"]; q = p["relationships"]["quote_token"]["data"]["id"].split("_")[1]
         if q != "So11111111111111111111111111111111111111112": continue  # SOL-quoted only (GMGN buys with SOL)
         liq = float(a.get("reserve_in_usd") or 0); mc = float(a.get("market_cap_usd") or a.get("fdv_usd") or 0)
@@ -40,6 +50,7 @@ while time.time() - t0 < HOURS * 3600:
     for name, pool, ca, liq, mc in picks:
         if time.time() - traded.get(ca, 0) < 1800: continue  # one scalp per coin per 30 min
         try:
+            if pool is None: pool = get(f"https://api.geckoterminal.com/api/v2/networks/solana/tokens/{ca}/pools?page=1")["data"][0]["attributes"]["address"]; time.sleep(2.5)
             m1 = xs(ohlcv(pool, "minute", 1)); time.sleep(2.5)
             if not (m1.get("sig") and m1["sig"]["side"] == "BUY" and (time.time() * 1000 - m1["sig"]["t"]) <= 3 * 60_000): continue
             m5 = xs(ohlcv(pool, "minute", 5)); time.sleep(2.5)
@@ -50,7 +61,7 @@ while time.time() - t0 < HOURS * 3600:
         if m5["dir"] != 1: log(name, "1m BUY but the 5m trend is down: skip"); continue
         log(f"X SCALPER BUY {name} mc ${mc:,.0f} liq ${liq:,.0f} (1m flip at {s['entry']}, 5m up)")
         traded[ca] = time.time()
-        args = [sys.executable, os.path.join(HERE, "memetrade.py"), ca, "--big", "--tp", "0.05", "--sl", "-0.035", "--trail-arm", "0.03", "--trail", "0.02", "--max-min", "15"] + (["--dry"] if DRY else [])
+        args = [sys.executable, os.path.join(HERE, "memetrade.py"), ca] + (["--low", "--tp", "0.12", "--sl", "-0.08", "--trail-arm", "0.06", "--trail", "0.04", "--max-min", "10"] if LOW else ["--big", "--tp", "0.05", "--sl", "-0.035", "--trail-arm", "0.03", "--trail", "0.02", "--max-min", "15"]) + (["--dry"] if DRY else [])
         open("/tmp/gmgn-trade.lock", "w").close()
         try: r = subprocess.run(args, capture_output=True, text=True, timeout=1500); out = (r.stdout + r.stderr).strip().splitlines()
         except subprocess.TimeoutExpired: out = ["timed out"]
