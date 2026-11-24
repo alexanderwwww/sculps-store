@@ -214,3 +214,4 @@
 {"t": 1795513538.556, "athens": "2026-11-24 11:45:38", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "ETH", "change_usd": -433683, "now_usd": -6604022.56}
 {"t": 1795514168.232, "athens": "2026-11-24 11:56:08", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "BTC", "change_usd": 591755, "now_usd": -600935.81}
 {"t": 1795514539.527, "athens": "2026-11-24 12:02:19", "job": "whales", "event": "alert", "wallet": "0x7fdafde5cfb5465924316eced2d3715494c517d1", "src": "proven", "name": "BobbyBigSize", "coin": "HYPE", "change_usd": 284122, "now_usd": -5455732.68}
+{"t": 1795514860.257, "athens": "2026-11-24 12:07:40", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "HYPE", "change_usd": -511071, "now_usd": -7615730.03}
