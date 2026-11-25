@@ -37,3 +37,4 @@ A third-party guide says the add-on is paid; FundedNext's article does not say: 
 - Alex's Mac is an Intel Mac. To run NinjaTrader he needs Windows (Boot Camp or Parallels), or he uses a Mac-native Rithmic platform (Bookmap lists Rithmic for macOS) or the R|Trader Pro web app. Confirm with Bulenox support before relying on either.
 - R|Trader Pro login: System "Bulenox" (Alex sees it in the list; pick it first), else "Rithmic Paper Trading"; Gateway Europe. Use the Rithmic User ID from the Member's Area.
 - Still to read from Bulenox's own rules page before the first trade: drawdown type and size, daily loss, contract limit, consistency rule.
+- TradingView: no native Bulenox connection (Rithmic only). Chart on TradingView, trade in R|Trader Pro. Bridges cost ~$100/month via Bulenox. Ask Helpdesk if a Tradovate account is possible (that one links to TradingView).
