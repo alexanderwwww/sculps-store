@@ -423,6 +423,18 @@ def s_crowd_dip(c, t, U, bar):
     if v >= 0.5 * mc and g >= 10:
         return f"{dd:.0%} under the 5-min high, {v:.0f} SOL in 5 min on a {mc:.0f} SOL cap, +{g} holders in 60 s", {"tp": 0.15, "hold": 1800}
 system("crowd_dip_half", "crowd dip, half out at +30%, the rest trails 25% under its peak (never under the entry), stop -25%, up to 3 h")(_half(s_crowd_dip))
+# Big-loser study 25 Nov (research/biglosers-25nov.md): crowd_dip's -30%+ losers were mostly coins whose 5-min volume was only
+# 0.5-1.4x the cap (11 of 14). Picked on 24 Nov + 25 Nov night (n22, 82%, +0.67 SOL), tested on 25 Nov 08:38-13:04 UTC:
+# n28, 79% win, +1.59 SOL at 0.5 SOL / 6% (+1.31 without its best trade); ungated there n55, 67%, -0.08. Neighbours 1.2-1.8x hold.
+@system("crowd_dip_safe", "crowd dip with the volume gate (biglosers 25 Nov): crowd_dip, but 5-min volume >= 1.4x the cap; TP +15%, no stop, out at 30 min")
+def s_crowd_dip_safe(c, t, U, bar):
+    # a GATE on crowd_dip's own first signal (as tested): when that signal fails the volume test the coin is skipped for good,
+    # never re-entered later at a weaker moment (firing on the first moment all four conditions hold gave 41 trades, 73%, +0.67 SOL)
+    if c.__dict__.get("_cds_dead"): return None
+    r = s_crowd_dip(c, t, U, bar)
+    if not r: return None
+    if c.w(t, 300)["vol"] >= 1.4 * c.px * ST.supply(c.mayhem): return r
+    c._cds_dead = True; return None
 
 # Smart-wallet study 25 Nov (research/smartwallets-25nov.md). The list is built from the chain itself (smartwallets.json, 552 wallets,
 # trained only on data before 25 Nov 11:39 Athens): wallets whose first buy, followed 9 s late at 6% cost, made money. The rule:
