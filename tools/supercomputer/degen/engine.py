@@ -198,6 +198,14 @@ class Engine:
                     k = [b for b in c.c15 if b[0] + 15 <= now and b[0] >= (th[0] if (th := max((r for r in R if now - r[0] <= 300), key=lambda r: r[4], default=None)) else now) - 15]
                     if len(k) < 6 or not (min(b[3] for b in k[-4:]) > min(b[3] for b in k[:-4])):
                         s.refusals["td: no higher low"] = s.refusals.get("td: no higher low", 0) + 1; continue
+                # 25 Nov 10:10, R4 from the winning-wallet study (research/winners-25nov.md): winners buy the FIRST pullback, 18-29 s
+                # after the high, while 30+ wallets are buying. td_hi_age_max: the 5-min high is at most this many s old;
+                # td_buyers60: at least this many different buyers in the last 60 s.
+                if E3.get("td_hi_age_max") or E3.get("td_buyers60"):
+                    th2 = max((r for r in R if now - r[0] <= 300), key=lambda r: r[4], default=None)
+                    nb = len({r[3] for r in R if r[1] and now - r[0] <= 60})
+                    if (E3.get("td_hi_age_max") and (not th2 or now - th2[0] > E3["td_hi_age_max"])) or nb < E3.get("td_buyers60", 0):
+                        s.refusals["td: not a fresh crowded pullback"] = s.refusals.get("td: not a fresh crowded pullback", 0) + 1; continue
                 if E3.get("td_green"):
                     k = [b for b in c.c15 if b[0] + 15 <= now][-2:]
                     if len(k) < 2 or not (k[1][4] > k[1][1] and k[1][4] > k[0][2]):

@@ -47,15 +47,18 @@
   "_tourney_dip": "Alex 25 Nov 05:30 ordered dip buys live at 0.1 SOL after the 1,000-coin tournament (dip 43 trades +0.72 SOL). launch_mc_sol 28 = pump.fun's starting curve (30 SOL virtual / 1.073B tokens). Back to the old law: filters \"full\".",
   "td_rug_gate": true,
   "_td_fix_25nov": "07:45 replay of the 1,000 tournament coins at 8 s / 7%: as was -10.3%/trade (68); + stream rug gate -7.7% (59); + one trade per coin per 10 min -7.1% (52). Both kept. Still losing.",
-  "td_green": true,
-  "_td_green": "25 Nov 08:15: chart pictures of the worst/best replay trades: losers bought in falling red 15 s candles, winners in green lifts. Last closed 15 s candle green and above the prior high: replay -7.1% -> -6.0%/trade (43 trades, h1 -10%, h2 -2%), read on the same coins it was found on."
+  "td_green": false,
+  "_td_green": "25 Nov 08:15: chart pictures of the worst/best replay trades: losers bought in falling red 15 s candles, winners in green lifts. Last closed 15 s candle green and above the prior high: replay -7.1% -> -6.0%/trade (43 trades, h1 -10%, h2 -2%), read on the same coins it was found on.",
+  "td_hi_age_max": 30,
+  "td_buyers60": 20,
+  "_r4": "25 Nov 10:20, R4 from the winning-wallet study: the 5-min high <= 30 s old and 20+ buyers in 60 s; exits TP +60% / SL -25% / 120 s. Engine replay at 8 s / 7%: 25 Nov 28 trades -4.3% (h1 -6.7, h2 -1.8), 24 Nov rec1 11 trades +1.9% (h1 -3.6, h2 +6.4). Was -6.0/-7.3 with the old dip. td_green off (with it: -2.7% / -0.6%)."
  },
  "exit": {
-  "tp": 0.15,
-  "sl": -0.08,
+  "tp": 0.6,
+  "sl": -0.25,
   "trail_arm": 99,
   "trail": 0.04,
-  "max_hold_s": 90,
+  "max_hold_s": 120,
   "sellers_x": 99,
   "xs_sell_15s": false,
   "dev_sell_exit": true,
@@ -142,5 +145,10 @@
  ],
  "_pick": "Alex 25 Nov 05:40: 'go with 0.01 size so you can do a real trade'. GMGN has no 0.01 chip: gmgn.type_amount types it in the Amount box.",
  "arm_pages": true,
- "_arm_pages": "25 Nov 08:40 Alex 'enter super fast': a forming pullback switches the ONE warm GMGN tab to the coin and reads its gate before the signal (in-page switch, no load). Was off since 24 Nov (cold loads lagged the laptop)."
+ "_arm_pages": "25 Nov 08:40 Alex 'enter super fast': a forming pullback switches the ONE warm GMGN tab to the coin and reads its gate before the signal (in-page switch, no load). Was off since 24 Nov (cold loads lagged the laptop).",
+ "_exit_before_r4": {
+  "tp": 0.15,
+  "sl": -0.08,
+  "max_hold_s": 90
+ }
 }
