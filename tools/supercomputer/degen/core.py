@@ -178,8 +178,17 @@ def risk(c, now, book, S, cool=True):
     f = features(c, now); f["mc_usd"] = round(mc)
     # Desk 25 Nov (Alex: "you lose a tiny scalp ... as long as it's not a rug"): entry.filters "rug_only" keeps ONLY the rug
     # refusal the stream can see (the dev selling); every flow/quiet/cost/dip/volume filter is skipped. Default "full".
-    if E.get("filters") in ("rug_only", "tourney_dip"):  # tourney_dip: the tournament tested the dip with no flow filters
+    if E.get("filters") == "rug_only":
         return (f"dev sold {c.dev_sold:.2f} SOL" if c.dev_sold > K["dev_sell_sol_max"] else None), f
+    if E.get("filters") == "tourney_dip":  # no flow filters (as tested); 25 Nov 07:40, night paper: two exits filled -39% / -45% after a
+        # rug inside the 8 s exit: the stream's rug signs (dev sold or holding, bundles, top 10, one wallet buying) now refuse too
+        if c.dev_sold > K["dev_sell_sol_max"]: return f"dev sold {c.dev_sold:.2f} SOL", f
+        if E.get("td_rug_gate", True):
+            if f["dev_pct"] is not None and f["dev_pct"] > K["max_dev_pct"]: return f"dev holds {f['dev_pct']:.1f}%", f
+            if f["early_pct"] is not None and f["early_pct"] > K["max_early_pct"]: return f"bundle/snipers hold {f['early_pct']:.1f}%", f
+            if f["top10_pct"] is not None and f["top10_pct"] > K["max_top10_pct"]: return f"top 10 hold {f['top10_pct']:.1f}%", f
+            if f["top_wallet_share120"] > K["max_wallet_share"] and f["uniq_buyers120"] < 20: return f"one wallet is {f['top_wallet_share120']:.0%} of the buying", f
+        return None, f
     # Alex, 24 Nov: "get 10% and go" — a coin is NOT refused only because it may rug later. The rug signs (dev holding, bundles,
     # top-10, one wallet doing the buying) are features for the calculated decision and triggers for the instant exit; only a
     # dump happening NOW (core.phase "distribution") blocks an entry. risk.hard_rug_refusals true brings the old refusals back.

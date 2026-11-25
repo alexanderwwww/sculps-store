@@ -185,8 +185,8 @@
     }
    ],
    "paper": {
-    "n": 0,
-    "sumR": 0
+    "n": 1,
+    "sumR": -1.203
    }
   },
   "mnq_first5:tvpaper": {
@@ -222,7 +222,7 @@
    "tested": {
     "n": 10
    },
-   "tested_at": "2026-11-24 07:31",
+   "tested_at": "2026-11-25 07:31",
    "status": "rejected",
    "history": [
     {
@@ -249,14 +249,14 @@
     "avgR": 0.047,
     "win": 0.5,
     "first_half_R": -6.58,
-    "second_half_R": 13.8,
+    "second_half_R": 13.81,
     "partial_fills": 24,
     "verdict": "fails a half"
    },
    "tested": {
     "n": 50
    },
-   "tested_at": "2026-11-24 07:31",
+   "tested_at": "2026-11-25 07:31",
    "status": "rejected",
    "history": [
     {
@@ -292,7 +292,7 @@
     "n": 20,
     "funding_cap": 0.3
    },
-   "tested_at": "2026-11-24 07:31",
+   "tested_at": "2026-11-25 07:31",
    "status": "rejected",
    "history": [
     {
@@ -363,7 +363,7 @@
     "cap": 0.6,
     "hold": 24
    },
-   "tested_at": "2026-11-24 07:31",
+   "tested_at": "2026-11-25 07:31",
    "status": "rejected",
    "history": [
     {
@@ -388,11 +388,11 @@
    },
    "source": "liquidation clusters (cascade candles); .claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
    "backtest": {
-    "n": 785,
-    "avgR": -0.621,
+    "n": 787,
+    "avgR": -0.62,
     "win": 0.21,
-    "first_half_R": -243.73,
-    "second_half_R": -244.0,
+    "first_half_R": -244.84,
+    "second_half_R": -243.14,
     "partial_fills": 0,
     "verdict": "fails a half"
    },
@@ -401,7 +401,7 @@
     "v": 4,
     "dir": -1
    },
-   "tested_at": "2026-11-24 07:31",
+   "tested_at": "2026-11-25 07:31",
    "status": "rejected",
    "history": [
     {
@@ -426,11 +426,11 @@
    },
    "source": "liquidation clusters (cascade candles); .claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
    "backtest": {
-    "n": 748,
-    "avgR": -0.034,
+    "n": 750,
+    "avgR": -0.035,
     "win": 0.45,
-    "first_half_R": 20.98,
-    "second_half_R": -46.27,
+    "first_half_R": 22.37,
+    "second_half_R": -48.73,
     "partial_fills": 60,
     "verdict": "fails a half"
    },
@@ -439,7 +439,7 @@
     "v": 4,
     "dir": 1
    },
-   "tested_at": "2026-11-24 07:31",
+   "tested_at": "2026-11-25 07:31",
    "status": "rejected",
    "history": [
     {
@@ -501,17 +501,17 @@
    "source": "core variant; .claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
    "backtest": {
     "n": 162,
-    "avgR": 0.0,
+    "avgR": 0.001,
     "win": 0.44,
     "first_half_R": -5.56,
-    "second_half_R": 5.6,
+    "second_half_R": 5.66,
     "partial_fills": 15,
     "verdict": "fails a half"
    },
    "tested": {
     "n": 10
    },
-   "tested_at": "2026-11-24 07:31",
+   "tested_at": "2026-11-25 07:31",
    "status": "rejected",
    "history": [
     {
@@ -625,7 +625,7 @@
     "cap": 0.3,
     "hold": 24
    },
-   "tested_at": "2026-11-24 07:31",
+   "tested_at": "2026-11-25 07:31",
    "status": "rejected",
    "history": [
     {
@@ -656,7 +656,7 @@
     "cap": 0.6,
     "hold": 24
    },
-   "tested_at": "2026-11-24 07:31",
+   "tested_at": "2026-11-25 07:31",
    "status": "rejected",
    "history": [
     {
@@ -681,11 +681,11 @@
    },
    "source": "liquidation clusters (cascade candles); .claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
    "backtest": {
-    "n": 878,
-    "avgR": -0.524,
+    "n": 881,
+    "avgR": -0.525,
     "win": 0.24,
-    "first_half_R": -250.98,
-    "second_half_R": -209.36,
+    "first_half_R": -250.2,
+    "second_half_R": -212.37,
     "partial_fills": 0,
     "verdict": "fails a half"
    },
@@ -694,7 +694,7 @@
     "v": 4,
     "dir": -1
    },
-   "tested_at": "2026-11-24 07:31",
+   "tested_at": "2026-11-25 07:31",
    "status": "rejected",
    "history": [
     {
@@ -719,11 +719,11 @@
    },
    "source": "liquidation clusters (cascade candles); .claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
    "backtest": {
-    "n": 841,
-    "avgR": -0.068,
+    "n": 843,
+    "avgR": -0.07,
     "win": 0.42,
-    "first_half_R": -23.37,
-    "second_half_R": -34.03,
+    "first_half_R": -24.46,
+    "second_half_R": -34.37,
     "partial_fills": 44,
     "verdict": "fails a half"
    },
@@ -732,7 +732,7 @@
     "v": 4,
     "dir": 1
    },
-   "tested_at": "2026-11-24 07:31",
+   "tested_at": "2026-11-25 07:31",
    "status": "rejected",
    "history": [
     {
@@ -831,18 +831,18 @@
    },
    "source": "core variant; .claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
    "backtest": {
-    "n": 153,
-    "avgR": 0.036,
+    "n": 154,
+    "avgR": 0.034,
     "win": 0.5,
-    "first_half_R": -0.24,
-    "second_half_R": 5.69,
+    "first_half_R": -0.49,
+    "second_half_R": 5.76,
     "partial_fills": 14,
     "verdict": "fails a half"
    },
    "tested": {
     "n": 50
    },
-   "tested_at": "2026-11-24 07:31",
+   "tested_at": "2026-11-25 07:31",
    "status": "rejected",
    "history": [
     {
@@ -918,7 +918,7 @@
     "cap": 0.3,
     "hold": 24
    },
-   "tested_at": "2026-11-24 07:31",
+   "tested_at": "2026-11-25 07:31",
    "status": "rejected",
    "history": [
     {
@@ -949,7 +949,7 @@
     "cap": 0.6,
     "hold": 24
    },
-   "tested_at": "2026-11-24 07:31",
+   "tested_at": "2026-11-25 07:31",
    "status": "rejected",
    "history": [
     {
@@ -974,11 +974,11 @@
    },
    "source": "liquidation clusters (cascade candles); .claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
    "backtest": {
-    "n": 558,
-    "avgR": -0.534,
+    "n": 560,
+    "avgR": -0.535,
     "win": 0.23,
-    "first_half_R": -162.28,
-    "second_half_R": -135.46,
+    "first_half_R": -160.81,
+    "second_half_R": -139.05,
     "partial_fills": 0,
     "verdict": "fails a half"
    },
@@ -987,7 +987,7 @@
     "v": 4,
     "dir": -1
    },
-   "tested_at": "2026-11-24 07:31",
+   "tested_at": "2026-11-25 07:31",
    "status": "rejected",
    "history": [
     {
@@ -1012,11 +1012,11 @@
    },
    "source": "liquidation clusters (cascade candles); .claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
    "backtest": {
-    "n": 538,
-    "avgR": -0.068,
+    "n": 540,
+    "avgR": -0.067,
     "win": 0.43,
-    "first_half_R": 4.46,
-    "second_half_R": -41.2,
+    "first_half_R": 5.9,
+    "second_half_R": -42.2,
     "partial_fills": 33,
     "verdict": "fails a half"
    },
@@ -1025,7 +1025,7 @@
     "v": 4,
     "dir": 1
    },
-   "tested_at": "2026-11-24 07:31",
+   "tested_at": "2026-11-25 07:31",
    "status": "rejected",
    "history": [
     {
@@ -1095,7 +1095,7 @@
    ]
   }
  },
- "updated": "2026-11-24 07:31",
+ "updated": "2026-11-25 07:31",
  "last_collect": {
   "notes": {
    "trend_ma": [
@@ -1122,33 +1122,33 @@
    "donchian": [
     ".claude/skills/edge-lab/SKILL.md",
     ".claude/skills/trading-lab/SKILL.md",
-    ".claude/skills/trading-lab/reels/orb-retest-1to3.md",
-    "tools/supercomputer/library/agiprolabs_claude-trading-skills/skills/custom-indicators/references/signal_interpretation.md",
-    "tools/supercomputer/library/agiprolabs_claude-trading-skills/skills/feature-engineering/references/feature_catalog.md"
+    ".claude/skills/trading-lab/reels/DgI6OW-S4oR.md",
+    ".claude/skills/trading-lab/reels/INDEX.md",
+    ".claude/skills/trading-lab/reels/orb-retest-1to3.md"
    ]
   },
   "market": {
    "ctx": {
     "BTC": {
-     "funding": 9.4066e-06,
-     "oi": 36874.62336,
-     "premium": -0.0003622294
+     "funding": -9.2832e-06,
+     "oi": 35387.17798,
+     "premium": -0.0006601666
     },
     "ETH": {
-     "funding": -3.632e-06,
-     "oi": 598993.1406000003,
-     "premium": -0.0005792895
+     "funding": 6.657e-06,
+     "oi": 621154.2440000002,
+     "premium": -0.0004227308
     },
     "SOL": {
-     "funding": 1.25e-05,
-     "oi": 4166813.960000001,
-     "premium": -0.0002786291
+     "funding": 9.3425e-06,
+     "oi": 4124773.940000001,
+     "premium": -0.0005201135
     }
    },
    "whales": {
-    "fills": 499,
-    "maker": 223,
-    "with_trend": 499,
+    "fills": 157,
+    "maker": 71,
+    "with_trend": 138,
     "wallets": 12
    }
   }

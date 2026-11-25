@@ -19,7 +19,7 @@
  "_grok_veto": "skip a coin whose cached Grok MEME verdict is avoid (file DEGEN_TMP/degen-grok-veto.json {mint: {verdict, at}}); asks are queued in degen-grok-ask.txt",
  "_entry_system": "the dip law (systems.valid_dip) is ANDed into every entry in code; entry_system adds the lab winner on top (see degen/lab.py)",
  "entry": {
-  "cooldown_s": 0,
+  "cooldown_s": 600,
   "cooldown_loss_s": 900,
   "cooldown_refused_s": 60,
   "_gmgn_tab": "24 Nov 14:40, measured read-only on Alex's laptop: a cold GMGN coin page loads in 24-64 s in a background tab (twice never in 90 s) and stalls his other tabs while it loads; a warm tab switches coin in-page in 1.3-1.8 s and, not drawn, leaves his tabs answering in 0.3 s. So ONE GMGN tab stays warm between trades (env DEGEN_TAB=per_trade restores open-and-close per trade).",
@@ -44,7 +44,9 @@
   "filters": "tourney_dip",
   "_filters": "Desk 25 Nov: \"rug_only\" takes every in-range signal with only the dev-sold rug veto (core.risk). Tested against \"full\" at 7%/9 s: rug_only rec1 n52 -7.2%/trade (both halves -7%), rec2 n57 -5.9%; the 15 coins live refused on 24 Nov would have paid median -16% at 2 min. The rejected coins lose, so default stays \"full\".",
   "launch_mc_sol": 28,
-  "_tourney_dip": "Alex 25 Nov 05:30 ordered dip buys live at 0.1 SOL after the 1,000-coin tournament (dip 43 trades +0.72 SOL). launch_mc_sol 28 = pump.fun's starting curve (30 SOL virtual / 1.073B tokens). Back to the old law: filters \"full\"."
+  "_tourney_dip": "Alex 25 Nov 05:30 ordered dip buys live at 0.1 SOL after the 1,000-coin tournament (dip 43 trades +0.72 SOL). launch_mc_sol 28 = pump.fun's starting curve (30 SOL virtual / 1.073B tokens). Back to the old law: filters \"full\".",
+  "td_rug_gate": true,
+  "_td_fix_25nov": "07:45 replay of the 1,000 tournament coins at 8 s / 7%: as was -10.3%/trade (68); + stream rug gate -7.7% (59); + one trade per coin per 10 min -7.1% (52). Both kept. Still losing."
  },
  "exit": {
   "tp": 0.15,

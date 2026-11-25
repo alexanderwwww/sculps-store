@@ -23,6 +23,6 @@ fi
 start snipe "snipe.py$" "python3 -u snipe.py" /tmp/snipe.log
 # 25 Nov: a container restart at ~06:05 Athens took the night paper trader, Supercomputer X (the 16:46 Nasdaq trade) and Grok down
 # for 20 min. They come back here too. The night engine is PAPER (--night, no --live); x/run.py --live is Alex's Hyperliquid bot.
-start night "engine.py --night" "python3 -u engine.py --night --show" /tmp/degen-night.log
+start night "engine.py --night" "env DEGEN_RPC_FILE=/root/.solana_rpc.helius python3 -u engine.py --night --show" /tmp/degen-night.log
 cd "$D/.." && start x-run "x/run.py --live" "python3 -u x/run.py --live" /tmp/x-run.log
 start grok "grokworker.py" "python3 -u grokworker.py" /tmp/grokworker.log
