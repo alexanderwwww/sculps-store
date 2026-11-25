@@ -385,6 +385,36 @@ def s_crowd_dip(c, t, U, bar):
         return f"{dd:.0%} under the 5-min high, {v:.0f} SOL in 5 min on a {mc:.0f} SOL cap, +{g} holders in 60 s", {"tp": 0.15, "hold": 1800}
 system("crowd_dip_half", "crowd dip, half out at +30%, the rest trails 25% under its peak (never under the entry), stop -25%, up to 3 h")(_half(s_crowd_dip))
 
+# Smart-wallet study 25 Nov (research/smartwallets-25nov.md). The list is built from the chain itself (smartwallets.json, 552 wallets,
+# trained only on data before 25 Nov 11:39 Athens): wallets whose first buy, followed 9 s late at 6% cost, made money. The rule:
+# 2+ of them make their FIRST buy on the coin within 60 s, the coin is >= 120 s old and >= 60 SOL cap at that moment; then wait for
+# the first print 10% under the highest print since (inside 180 s) and buy that pullback. TP +15%, stop -50%, 10 min.
+# Out of sample (25 Nov 11:39-12:40): 29 trades, 76% win, +8.4% net each at 6%; this file replayed on tournament 2's first feed:
+# 25 trades, 68% win, +2.71 SOL at 0.5 SOL. BOTH carry one +5x gap (CFJ2xJ, a 57 SOL buy inside the exit delay); without it -1.8%
+# per trade at 6%, +1.2% at 3%. FRAGILE: its neighbours (age 60, pullback 20%, 3 wallets, other lists) lose on the same data, and
+# the strict pick on earlier data lost. A forward paper test, nothing more.
+try: SMART = set(json.load(open(os.path.join(HERE, "smartwallets.json")))["wallets"])
+except (OSError, ValueError, KeyError): SMART = set()
+@system("smart_pb", "smart wallets (smartwallets.json): 2+ first buys in 60 s, coin >= 120 s and >= 60 SOL cap, buy the first 10% pullback inside 180 s; TP +15%, SL -50%, 10 min")
+def s_smart_pb(c, t, U, bar):
+    st = c.__dict__.setdefault("_smart", {"n": 0, "first": {}, "ts": None, "mx": 0.0, "dead": False})
+    if st["dead"] or not SMART: return None
+    new = c.n - st["n"]; st["n"] = c.n
+    rows = list(c.tr)[-new:] if 0 < new <= len(c.tr) else (list(c.tr) if new > 0 else [])  # first call: the whole tape since birth (300 s)
+    for tt, buy, sol, px, user in rows:
+        if buy and user in SMART and user not in st["first"]: st["first"][user] = tt
+        if st["ts"] is None:
+            if tt - c.born >= 120 and sum(1 for v in st["first"].values() if tt - 60 <= v <= tt) >= 2:
+                if px * 1e9 < 60: st["dead"] = True; return None
+                st["ts"], st["mx"] = tt, px
+        else:
+            if tt > st["ts"] + 180: st["dead"] = True; return None
+            st["mx"] = max(st["mx"], px)
+            if px <= 0.9 * st["mx"]:
+                st["dead"] = True
+                return f"{sum(1 for v in st['first'].values() if v <= st['ts'])} smart wallets, pullback {px / st['mx'] - 1:.0%} {tt - st['ts']:.0f} s after", {"tp": 0.15, "sl": -0.50, "hold": 600}
+    return None
+
 KOLN = {}
 TAPE = None
 

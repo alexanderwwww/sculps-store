@@ -1,12 +1,17 @@
 # Smart-wallet study: score every variant (+ filters) on fold 1 (selection) and fold 2 (confirmation).
 #   python3 sw_eval.py DIR
-import sys, pickle, numpy as np, pandas as pd
+import sys, os, pickle, numpy as np, pandas as pd
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 D = sys.argv[1]
-out = pickle.load(open(f"{D}/rows.pkl", "rb"))
+if os.path.exists(f"{D}/rows.pkl"): out = pickle.load(open(f"{D}/rows.pkl", "rb"))
+else:  # disk was near full on 25 Nov: run the grid in memory instead of writing a 0.5 GB pickle
+    sys.argv = [sys.argv[0], "grid", D]; import sw_run; out = sw_run.grid(save=False)
 COLS = ["list", "smin", "k", "win", "age", "entry", "tp", "sl", "hold", "wx", "mint", "te", "g", "capped", "mc", "b60", "top10", "dd5", "may"]
 F = []
 for (fold, f), (R, t0, t1) in out.items():
-    df = pd.DataFrame(R, columns=COLS); df["fold"] = fold; df["file"] = f; df["half"] = np.where(df.te < (t0 + t1) / 2, 1, 2); F.append(df)
+    df = pd.DataFrame(R, columns=COLS); df["fold"] = fold; df["file"] = f"{fold}{f}"; df["half"] = np.where(df.te < (t0 + t1) / 2, 1, 2)
+    if (fold, f) == ("f2", "r3"): df["file"] = np.where(df.half == 1, "f2r3a", "f2r3b")  # r3 halves: a = selection, b = same time as fold 3
+    F.append(df)
 df = pd.concat(F, ignore_index=True)
 df["n6"] = df.g - 0.06; df["n3"] = df.g - 0.03; df["p6"] = (df.n6 > 0).astype(float); df["p3"] = (df.n3 > 0).astype(float)
 FILT = {
