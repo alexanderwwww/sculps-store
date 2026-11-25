@@ -40,7 +40,9 @@
   "dip_max_run": 4.0,
   "_volume_rules": "Alex 24 Nov 15:40: 'trade the good volume'. >= 5 SOL traded in the last 60 s, buyers >= 60% of it, >= +0.5 SOL net in, pullback <= 30% from the top (deeper = a dump), the run <= 4x from its base (ANvsL4 ran 10x then dumped 43%).",
   "max_chase": 0.03,
-  "_max_chase": "24 Nov: cancel the buy if the price ran more than 3% between the signal and the Buy click (7Kn92x +8.4%, ANvsL4 +3.6%: both bought the spike and stopped out)."
+  "_max_chase": "24 Nov: cancel the buy if the price ran more than 3% between the signal and the Buy click (7Kn92x +8.4%, ANvsL4 +3.6%: both bought the spike and stopped out).",
+  "filters": "full",
+  "_filters": "Desk 25 Nov: \"rug_only\" takes every in-range signal with only the dev-sold rug veto (core.risk). Tested against \"full\" at 7%/9 s: rug_only rec1 n52 -7.2%/trade (both halves -7%), rec2 n57 -5.9%; the 15 coins live refused on 24 Nov would have paid median -16% at 2 min. The rejected coins lose, so default stays \"full\"."
  },
  "exit": {
   "tp": 0.15,
@@ -74,5 +76,11 @@
  "gap_hold_s": 0,
  "_alex_24nov_1125": "Alex: 'GMGN go trade, you will scalp'. Looser flow/quiet filters so it trades; size the preset nearest 0.1 SOL ('size 0.1 or 0.12 is ok'). pick < 1 = target SOL.",
  "_phishing": "Alex 24 Nov ~11:30: 'if I can go on GMGN and trade, you can too' -> GMGN phishing % no longer blocks a buy (dev selling and the biggest buyer dumping still exit).",
- "_alex_exits_24nov_1147": "Alex: 'your whole mission every minute is a winning trade, 10%, 15%'. TP +15%; from +10% a 4% trail locks the win."
+ "_alex_exits_24nov_1147": "Alex: 'your whole mission every minute is a winning trade, 10%, 15%'. TP +15%; from +10% a 4% trail locks the win.",
+ "grok": {
+  "fresh_every_s": 300,
+  "hot_every_s": 900,
+  "meme_per_loop": 3,
+  "_": "grokworker.py (desk 25 Nov): FRESH every 5 min = Grok's active picks of fresh coins with 3+ real X posters; plays go to DEGEN_TMP/degen-grok-play.json with a timestamp for the GROK book forward test. The engine does not trade them until a replay passes proof.py."
+ }
 }

@@ -128,3 +128,30 @@ GMGN `token_mcap_candles` 1 s (market cap + $ volume, 10 min before his buy to 3
   winners last 32 s, his losers are the trades he sat in; (3) even the best scalper's method stopped paying in Sep-Oct. Nothing here
   is a rule to switch on. A Cupsey-style book only makes sense with a sub-second signer, a dedicated RPC and ~1% cost; at 8-11 s
   through the browser it loses on every cut we tried.
+
+## Desk, 24-25 Nov (Alex: "ask Grok, find the scalp, get a team of traders to judge you"). Four roles, in turn.
+Harness: scratchpad desk/fam.py (rec1 2.32 h split H1/H2 + rec2 0.65 h holdout), engine replays at 7% / 9 s in, 9 s out.
+**SCOUT (Grok).** The 60 "wait" were not Grok: grok.com keeps only ~9 bubbles in the page, the old reader waited for the bubble
+count to grow, timed out after 150 s and saved the empty answer as "wait" (63/63 waits had no text). Fixed in grokworker.py:
+it finds OUR question in the page and reads the bubble after it; an empty read is never a verdict. Grok got BRIEF V2 (scanner
+bots count 0, "no X" is never avoid, play = 3+ real posters or a 10K+ account in the last 15 min) and a new command FRESH
+(every 5 min, settings "grok"). His plays are time-stamped into DEGEN_TMP/degen-grok-play.json for the GROK book; the engine
+does not trade them. First run: FRESH NONE, HOT 1 play ($HOPE). His 24 HOT calls of 24-25 Nov, bought 9 s after the call on
+GeckoTerminal 1-min bars at 7%: 5 min median -7%, 15 min -12% (n 20), the "rising" ones no better. HOT = paid callers = exit liquidity.
+**TRADER.** New families, chosen on H1, at 7%/9 s: sustained volume (3-5 full minutes each >= 5-40 SOL, buyers >= 50-60%, at the
+high) and the second leg (>= 1.5-3x first leg, 15-35% pullback that held, back at the high on volume), caps $5K-$1M, 36 exits:
+7,344 cells, 79 positive on H1, **1 positive on H2, 0 pass the rule** (n >= 50, both halves, positive without the best 3). The
+H1 winners average -8% (sustained) and -12% (second leg) on H2. At 4% cost: 0 pass. At 4% and 3 s: 0 pass. No opportunity found.
+**Alex's counterfactual ("the judge rejects tiny scalps").** entry.filters "rug_only" (setting, default "full") takes every
+in-range signal with only the dev-sold veto: rec1 n52 -7.2%/trade (H1 -7.3%, H2 -7.0%, gross -0.1%: coins go quiet, the 90 s
+exit sells flat and pays the 7%), rec2 n57 -5.9%. The 15 coins GMGN's gate/page refused live on 24 Nov would have paid median
+-16% at 2 min (gate-refused 10: median -13%). The rejected coins lose; the filters are not the bug, the cost is.
+**RISK JUDGE.** Verdict: nothing goes live. Every H1 "winner" here was a few outliers (best cell H1 +24.7% with median -14.6%,
+-8.5% without its best 3). Stops slip: the bracket fills 9 s late, live "-8%" exits printed -9 to -29%; model stops at -15/-25%.
+Grok's HOT sample is 20 coins = anecdote. Size if anything ever passes: 0.1 SOL, one at a time, day floor -0.3 SOL, stays.
+**ENGINEER (where the 7% goes, read from GMGN's own saved settings on Alex's tab, read-only).** Buy preset 1: priority 0.0003 SOL
++ **Jito tip 0.003 SOL (anti-MEV on)** = 0.0033 SOL = **3.3% of a 0.1 SOL buy on its own**. Sell preset 1: priority and tip on
+auto. GMGN fee 1% a side = 2%. The rest (~1-2%) is the pool fee and slippage. Alex can lower in GMGN, Buy and Sell preset 1:
+tip 0.003 -> 0.0005 (or anti-MEV off, tip 0), priority 0.0003 -> 0.0001, sell tip/priority from auto to the same fixed small
+numbers. That takes ~2.5-3% off (7% -> ~4-4.5%). Fixed SOL fees shrink with size (0.0033 SOL is 0.7% of 0.5 SOL) but size is risk.
+Even at 4% nothing tested passes: cost is needed but not enough; speed (sub-second signer) and a clean feed stay the real levers.

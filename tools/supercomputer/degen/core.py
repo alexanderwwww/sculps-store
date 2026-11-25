@@ -176,6 +176,10 @@ def risk(c, now, book, S, cool=True):
     if now - c.last_t > 30: return "quiet", None
     if now < book.gap_until: return "stream gap (30 s after a hole)", None
     f = features(c, now); f["mc_usd"] = round(mc)
+    # Desk 25 Nov (Alex: "you lose a tiny scalp ... as long as it's not a rug"): entry.filters "rug_only" keeps ONLY the rug
+    # refusal the stream can see (the dev selling); every flow/quiet/cost/dip/volume filter is skipped. Default "full".
+    if E.get("filters") == "rug_only":
+        return (f"dev sold {c.dev_sold:.2f} SOL" if c.dev_sold > K["dev_sell_sol_max"] else None), f
     # Alex, 24 Nov: "get 10% and go" — a coin is NOT refused only because it may rug later. The rug signs (dev holding, bundles,
     # top-10, one wallet doing the buying) are features for the calculated decision and triggers for the instant exit; only a
     # dump happening NOW (core.phase "distribution") blocks an entry. risk.hard_rug_refusals true brings the old refusals back.
