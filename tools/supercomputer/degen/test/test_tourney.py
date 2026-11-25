@@ -61,5 +61,10 @@ if not (c4.ended and ("x", "H") in X4.done_keys and X4.n_blind == 1 and all(r["m
     fail.append(f"held trade not closed at the next print off the board: {c4.ended!r} {X4.n_blind}")
 for x in st["leaderboard"]: print(f"{x['system']:<12} {x['trades']:>4} trades  win {x['win_pct']}%  net {x['net_sol']:+.4f} SOL  mean {x['mean_net']}")
 print("ends:", {w: sum(1 for c in X.coins.values() if (c.ended or "").startswith(w)) for w in ("rug", "stall", "time")})
+# round 10: a dev who sold everything is left on +0.01 tokens by the feed's 2-decimal rounding (D5q1tdd.. in tourney2-feed)
+c5 = TY.Coin("D", 0.0, "dev", 0); c5.dev_bought = 39074132.04; c5.bal["dev"] = 0.009999997913837433
+if TY.dump_flag(c5) != "dev sold out": fail.append(f"a dev left on 0.01 tokens after selling all was read as holding ({TY.dump_flag(c5)})")
+c5.bal["dev"] = 5e6
+if TY.dump_flag(c5) is not None: fail.append("a dev still holding 5M tokens was flagged")
 if fail: print("FAIL:", *fail, sep="\n  "); sys.exit(1)
 print(f"test_tourney: {len(rows)} trades on 300 coins, {len(fired)} systems fired, restart added 0 rows")

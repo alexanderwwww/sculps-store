@@ -85,6 +85,8 @@ ok(cs.pool_mint[ST.b58(pool2)] == ST.b58(user) and got[-1][1]["ok"] is True, "a 
 # (wide book 3vL8VT, G9UUj2). It now waits for a print after the restart; with none in 10 min it closes at the old price, "blind".
 import time as _t
 t4 = tempfile.mkdtemp(); os.environ["DEGEN_TMP"] = t4
+# round 10: these "dry" closes were learned into the REAL memory.jsonl (6 fake rows from 3 runs, read by the loose book's gate)
+os.environ["DEGEN_MEMORY"] = os.path.join(t4, "memory.jsonl")
 import engine as EN
 def restored(print_px):
     S4 = json.load(open(os.path.join(DG, "settings.json"))); m = "RESTORED" + "r" * 36; J = os.path.join(t4, "j4.jsonl")
@@ -98,8 +100,12 @@ def restored(print_px):
         E.settle_paper(due + 40)
     else: E.settle_paper(due + 601)
     rows = [json.loads(l) for l in open(J)] if os.path.exists(J) else []
+    restored.E = E
     return early, rows
-e1, r1 = restored(2e-7); e2, r2 = restored(None)
+mem_n = lambda: len(open(os.environ["DEGEN_MEMORY"]).read().splitlines()) if os.path.exists(os.environ["DEGEN_MEMORY"]) else 0
+e1, r1 = restored(2e-7); m1 = mem_n(); e2, r2 = restored(None); E2 = restored.E
+ok(m1 == 1 and mem_n() == 1 and E2.day_pnl == 0 and not E2.lost_today,
+   f"a blind close stays off the day P&L, the coins-lost list and the memory (memory rows {m1} -> {mem_n()}, day {E2.day_pnl}, lost {E2.lost_today})")
 ok(e1 == "closing" and len(r1) == 1 and abs(r1[0]["gross"] - 1.0) < 1e-6 and not r1[0].get("blind"),
    f"a restored paper position waits past 30 s for a print after the restart and fills at it ({e1}, {[(r['gross'], r.get('blind')) for r in r1]})")
 ok(e2 == "closing" and len(r2) == 1 and r2[0].get("blind") is True and abs(r2[0]["gross"]) < 1e-6,

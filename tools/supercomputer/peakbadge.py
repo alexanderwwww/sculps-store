@@ -20,15 +20,29 @@ return 'badge on'})()"""
 # inspector round 9: the badge lives in the page, so a YouTube reload (or a new tab) wiped it and nothing put it back.
 # --watch checks the active tab every 15 s (a read) and injects only when the badge or its clock is gone (up.sh runs it).
 CHECK = "(()=>document.getElementById('__peakBadge')&&window.__peakT?'on':'off')()"
+# inspector round 10: the watcher evaluated on "active", whatever that tab was: every tab Alex switched to (GMGN, claude.ai,
+# TradingView, mail) got the DevTools debugger attached and the 46 px badge injected on its left side. Alex asked for it on
+# YouTube. The tab list (a read of URLs, no attach) picks the active YouTube tab(s); only those are read and injected, by tab id,
+# so a switch between the list and the eval cannot land it on another tab. Nothing is fronted or clicked.
+def yt_active():
+    from urllib.parse import urlparse
+    T = (gtapop.cmd({"type": "tabs"}, 10).get("result") or {}).get("tabs") or []
+    yt = lambda h: h == "youtube.com" or h.endswith(".youtube.com")
+    return [t["id"] for t in T if t.get("active") and not t.get("discarded") and yt(urlparse(t.get("url") or "").hostname or "")]
 def watch(every=15):
     import time
+    err = None
     while True:
         try:
-            v = (gtapop.cmd({"type": "eval", "tab": "active", "js": CHECK}, 10).get("result") or {}).get("value")
-            if v == "off":
-                r = gtapop.cmd({"type": "eval", "tab": "active", "js": JS}, 10)
-                print(time.strftime("%H:%M:%S"), "badge re-added:", (r.get("result") or {}).get("value", r), flush=True)
-        except Exception as e: print(time.strftime("%H:%M:%S"), "badge check failed:", str(e)[:120], flush=True)
+            for tid in yt_active():
+                v = (gtapop.cmd({"type": "eval", "tab": tid, "js": CHECK}, 10).get("result") or {}).get("value")
+                if v == "off":
+                    r = gtapop.cmd({"type": "eval", "tab": tid, "js": JS}, 10)
+                    print(time.strftime("%H:%M:%S"), "badge re-added:", (r.get("result") or {}).get("value", r), flush=True)
+            err = None
+        except Exception as e:
+            if str(e)[:60] != err: print(time.strftime("%H:%M:%S"), "badge check failed:", str(e)[:120], flush=True)  # once per new error
+            err = str(e)[:60]
         time.sleep(every)
 if __name__ == "__main__":
     if "--watch" in sys.argv: watch()

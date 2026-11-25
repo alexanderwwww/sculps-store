@@ -471,7 +471,10 @@ def _smart_core(c, key):
 # the dev launched an earlier coin in this run. The only entry filter of 14 tested that held on both halves: smart_pb 80% -> 85%
 # (24 Nov + 25 Nov night, n27) and 58% -> 65% (25 Nov 08:38-11:47, n43). FRAGILE: without its one +5x trade the late half is -5%.
 def dump_flag(c):
-    if c.dev_bought > 0 and c.bal.get(c.creator, 0.0) <= 0: return "dev sold out"
+    # inspector round 10: token amounts are 2-decimal rounded in the feed and summed as floats, so a dev who sold everything is
+    # often left on +0.01 or +1e-9 (260 of 1,983 sold-out devs in tourney2-feed): "<= 0" read them as still holding. Same line as a
+    # holder (> 1 token of a 1e9 supply).
+    if c.dev_bought > 0 and c.bal.get(c.creator, 0.0) <= 1: return "dev sold out"
     if c.dev_prev >= 1: return "serial dev"
     return None
 if DUMPGATE:

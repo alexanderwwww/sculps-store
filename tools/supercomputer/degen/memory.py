@@ -32,7 +32,7 @@ def trades(paths):
             for l in open(p):
                 try: r = json.loads(l)
                 except ValueError: continue
-                if r.get("event") == "trade" and isinstance(r.get("in"), dict) and r.get("net") is not None: yield r
+                if r.get("event") == "trade" and isinstance(r.get("in"), dict) and r.get("net") is not None and not r.get("blind"): yield r  # round 10: a blind close is no outcome
         except OSError: pass
 
 class Memory:

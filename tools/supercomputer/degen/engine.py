@@ -324,7 +324,7 @@ class Engine:
                 for l in fh:
                     try: r = json.loads(l)
                     except ValueError: continue
-                    if r.get("event") == "trade" and r.get("mode") == s.mode and str(r.get("at", "")).startswith(d):
+                    if r.get("event") == "trade" and r.get("mode") == s.mode and str(r.get("at", "")).startswith(d) and not r.get("blind"):
                         pnl += r.get("pnl_sol") or 0.0
                         if (r.get("net") or 0) < 0: lost.add(r.get("mint"))
         except OSError: pass
@@ -602,19 +602,27 @@ class Engine:
         # button $ are quotes (the Sell $ is tokens x price before the sell's own fee). Used when it agrees with the buttons within
         # 30% of the size (another trade on the same wallet in between would not)
         if pnl_w is not None and s.S["max_concurrent"] == 1 and abs(pnl_w - pnl) <= 0.3 * q.size: pnl = pnl_w; net = pnl_w / q.size; src = "GMGN wallet SOL before/after"
-        s.day_pnl += pnl; q.state = "closed"; s.closed.append(q)
+        # inspector round 10: a blind close (restored paper position, no print since the restart) is priced at the pre-restart
+        # price, so its result is unknown. It was still added to the day P&L, the toast's total, the coins-lost list and the muscle
+        # memory (memory.jsonl, which the loose book's gate reads). Like the tournament's blind rows: journaled, nothing else.
+        blind = getattr(q, "blind", False)
+        if not blind: s.day_pnl += pnl
+        q.state = "closed"; s.closed.append(q)
         c = s.book.coins.get(q.mint)  # a coin that just cost money is left alone longer (inspector: DXkCsX traded 7 times in 25 min)
         if c: c.cool = max(c.cool, (q.exit_t or s.book.now) + (s.S["entry"]["cooldown_loss_s"] if net < 0 else s.S["entry"]["cooldown_s"]))
-        if net < 0: s.lost_today.add(q.mint)
-        if net < 0 and s.mode != "replay": s._ask_grok(q.mint)  # before any re-entry, Grok reads X on this coin
+        if net < 0 and not blind: s.lost_today.add(q.mint)
+        if net < 0 and s.mode != "replay" and not blind: s._ask_grok(q.mint)  # before any re-entry, Grok reads X on this coin
         rec = {"event": "trade", "at": athens(q.exit_t), "mint": q.mint, "sym": q.sym, "mode": s.mode, "entry_at": athens(q.t), "hold_s": round(q.exit_t - q.t),
                "entry_px": q.px, "exit_px": q.exit_px, "gross": round(gross, 4), "net": round(net, 4), "sol": q.size, "pnl_sol": round(pnl, 5),
                "pnl_usd": round(pnl * s.book.sol_usd, 2), "pnl_from": src, "buy_usd": bu, "sell_usd": su, "sol_usd": s.book.sol_usd, "out": q.exit_reason, "in": q.why, "day_pnl_sol": round(s.day_pnl, 5),
                "lat_buy_s": getattr(q, "lat", None), "lat_sell_s": getattr(q, "lat_sell", None), "drift_sig_to_hold": getattr(q, "drift", None), "fill_px": getattr(q, "fill_px", None),
                "slip_in": getattr(q, "slip_in", None), "wallet_before": wb, "wallet_after": wa, "pnl_wallet_sol": pnl_w}
-        if getattr(q, "blind", False): rec["blind"] = True; q.exit_reason += " (blind: no print since the restart)"; rec["out"] = q.exit_reason
+        if blind: rec["blind"] = True; q.exit_reason += " (blind: no print since the restart)"; rec["out"] = q.exit_reason
         s._write(rec)
-        s._learn(rec)  # muscle memory (degen/memory.py): every close is remembered
+        if blind:
+            if s.mode != "replay": log(f"CLOSED {q.sym or q.mint[:6]} {q.exit_reason}: off the day P&L, the toasts and the memory")
+            return
+        s._learn(rec)  # muscle memory (degen/memory.py): every real close is remembered
         # review 25 Nov: the toast is an HTTP call to the agent line (up to 35 s) and ran inline: in paper it stalled the stream loop
         # and every other open position's exit; live it ran under s.lock from the sell thread. A background job now.
         if s.hands or (s.mode == "dry" and "--show" in A): s._job(lambda r=rec: s._popup(r))  # Alex 25 Nov: paper trades on his screen too
