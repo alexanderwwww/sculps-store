@@ -25,9 +25,9 @@ M = json.loads(subprocess.run([sys.executable, os.path.join(HERE, "scenario.py")
 def replay(env_extra=None):
     j = os.path.join(tmp, "j.jsonl")
     if os.path.exists(j): os.remove(j)
-    ov = json.dumps({"entry": {**json.load(open(os.path.join(DG, "settings.json")))["entry"], "min_move_x_cost": 1, "min_buy_share60": 0}, "max_concurrent": 3})  # mechanics, not selectivity
+    ov = json.dumps({"entry": {**json.load(open(os.path.join(DG, "settings.json")))["entry"], "min_move_x_cost": 1, "min_buy_share60": 0, "filters": "full"}, "max_concurrent": 3})  # mechanics, not selectivity
     r = subprocess.run([sys.executable, os.path.join(DG, "engine.py"), "--replay", rec, "--journal", j, "--override", ov], capture_output=True, text=True, env={**os.environ, "DEGEN_TMP": tmp, **(env_extra or {})})
-    T = [json.loads(l) for l in open(j)] if os.path.exists(j) else []
+    T = [r for r in (json.loads(l) for l in open(j)) if r.get("event") == "trade"] if os.path.exists(j) else []  # paper writes "refused" rows too (max_chase)
     return T, json.loads(r.stdout[r.stdout.index("{\n"):])
 T, R = replay(); bought = {t["mint"] for t in T}
 ok(M["GOOD1"] in bought and M["GOOD2"] in bought, "paper replay: the valid dips of GOOD1 and GOOD2 are bought")
@@ -41,7 +41,7 @@ ok(M["GOOD1"] not in b2 and R2["refusals"].get("grok avoid", 0) > 0 and M["GOOD2
 # (the same Athens day) starts with yesterday-run's loss and never buys the coin it lost on
 j2 = os.path.join(tmp, "j2.jsonl")
 def run_keep():
-    ov = json.dumps({"entry": {**json.load(open(os.path.join(DG, "settings.json")))["entry"], "min_move_x_cost": 1, "min_buy_share60": 0}, "max_concurrent": 3})
+    ov = json.dumps({"entry": {**json.load(open(os.path.join(DG, "settings.json")))["entry"], "min_move_x_cost": 1, "min_buy_share60": 0, "filters": "full"}, "max_concurrent": 3})
     r = subprocess.run([sys.executable, os.path.join(DG, "engine.py"), "--replay", rec, "--journal", j2, "--keep-journal", "--override", ov], capture_output=True, text=True, env={**os.environ, "DEGEN_TMP": tmp})
     return [json.loads(l) for l in open(j2)], json.loads(r.stdout[r.stdout.index("{\n"):])
 os.path.exists(j2) and os.remove(j2); os.remove(os.path.join(tmp, "degen-grok-veto.json"))

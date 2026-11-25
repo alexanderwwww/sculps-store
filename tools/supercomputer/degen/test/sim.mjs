@@ -72,7 +72,7 @@ ok(!!buys.find((o) => o.ca === MINTS.GOOD1) && !!buys.find((o) => o.ca === MINTS
 ok(trades.every((r) => r.in && r.in.dip && r.in.dip.depth >= 0.08 && r.in.dip.now_off > 0), `the law: every buy was on a valid dip under its peak (${trades.map((r) => r.in && r.in.dip && (100 * r.in.dip.now_off).toFixed(0) + "% under the peak").join(", ")})`);
 ok(buys.length > 0 && buys.every((o) => Math.abs(o.sol - 0.01) < 1e-9), `every buy is 0.01 SOL, typed in the Amount box (${buys.map((o) => o.sol).join(", ")})`);
 ok(!orders.find((o) => o.ca === MINTS.SPIKE), "SPIKE (a green run that never pulls back): never bought");
-ok(by("GOOD1") && /take profit/.test(by("GOOD1").out) && by("GOOD1").net > 0, `GOOD1 sold on the stream in real time: ${by("GOOD1") && by("GOOD1").out}`);
+ok(by("GOOD1") && /take profit|X Scalper TP/.test(by("GOOD1").out) && by("GOOD1").net > 0, `GOOD1 sold on the stream in real time: ${by("GOOD1") && by("GOOD1").out}`);
 ok(by("GOOD2") && /stop|sellers|X Scalper|trail|sell burst|biggest buyer/.test(by("GOOD2").out) && by("GOOD2").net < 0, `GOOD2 cut on the dump: ${by("GOOD2") && by("GOOD2").out}`);
 ok(sells.filter((o) => o.ca === MINTS.GOOD1 || o.ca === MINTS.GOOD2).length >= 2 && sells.every((o) => o.pct === 100) && sells.every((o) => o.held === 0) && buys.length === sells.length, "every close pressed Sell 100% and left nothing held");
 const g1 = by("GOOD1"), g2 = by("GOOD2");

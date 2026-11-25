@@ -26,6 +26,10 @@ S = json.load(open(arg("--settings", os.path.join(HERE, "settings.json"))))
 JOURNAL = arg("--journal", os.environ.get("DEGEN_JOURNAL", os.path.join(HERE, "..", "..", "..", ".claude", "skills", "trading-why", "degen-journal.jsonl")))
 TMP = os.environ.get("DEGEN_TMP", "/tmp")
 STOP, WHY, STATUS = os.path.join(TMP, "degen-stop"), os.path.join(TMP, "degen-why-next.txt"), os.path.join(TMP, "degen-status.json")
+# 25 Nov bug hunt: the paper variants run with DEGEN_TMP=/tmp/pv-<name>, so they read a veto file grokworker never writes
+# (/tmp/pv-*/degen-grok-veto.json did not exist) and queued asks nobody read: they traded with no Grok veto at all.
+GROK_DIR = os.environ.get("DEGEN_GROK_DIR", TMP)
+OPEN = os.path.join(TMP, "degen-open.json")  # this book's open positions, so a container restart does not lose them
 ATHENS = dt.timezone(dt.timedelta(hours=2))  # Europe/Athens in November (EET, no summer time until 29 Mar 2027)
 def athens(t): return dt.datetime.fromtimestamp(t, ATHENS).strftime("%Y-%m-%d %H:%M:%S")
 def log(m): print(time.strftime("%H:%M:%S"), m, flush=True)
@@ -257,6 +261,33 @@ class Engine:
             cands.append((sc, c, f))
         cands.sort(key=lambda x: -x[0])
         for sc, c, f in cands: s._enter(c, now, sc, f)
+    def _save_open(s):
+        """The open paper/live positions on disk (DEGEN_TMP/degen-open.json): 25 Nov bug hunt, the container restarts about
+        hourly and every restart dropped what was open (night book Rockstar at 05:37; wide book 3 positions at 07:59 and 3 at
+        08:33 UTC): never closed, never journaled, never in the day P&L. Live, that is tokens held with nothing selling them."""
+        if s.mode not in ("dry", "live"): return
+        L = [{"mint": q.mint, "sym": q.sym, "t": q.t, "px": q.px, "size": q.size, "why": q.why, "best": q.best, "state": q.state,
+              "last_px": (s.book.coins[q.mint].px if q.mint in s.book.coins else q.px), "mc_sol": (s.book.coins[q.mint].mc_sol if q.mint in s.book.coins else None)}
+             for q in list(s.pos.values()) if q.state != "closed"]
+        try: json.dump(L, open(OPEN + ".tmp", "w"), default=str); os.replace(OPEN + ".tmp", OPEN)
+        except OSError: pass
+    def restore_open(s, now):
+        """At start: the positions the last run left open. Paper: back in the book, exits run on the next trades (the honest
+        result: still holding, so the price after the restart is the price we get). Live: logged and journaled as held tokens."""
+        try: L = json.load(open(OPEN))
+        except (OSError, ValueError): return
+        for o in L:
+            if s.mode == "live":
+                log(f"STILL HOLDING from before the restart: {o.get('sym') or o['mint'][:6]} ({o['mint']}), entry {o['px']:.4g}: no exit watches it")
+                s._write({"event": "orphan", "at": athens(now), "mint": o["mint"], "sym": o.get("sym"), "entry_at": athens(o["t"]), "mode": s.mode}); continue
+            q = Position(o["mint"], o.get("sym"), o["t"], o["px"], o.get("size", s.S["size_sol"]), o.get("why") or {}); q.best = o.get("best", o["px"]); q.state = "open"; q.restored = True
+            c = s.book.coins.get(q.mint)
+            if c is None:  # a stub until the coin trades again (it may be under track_from_usd now), so the time exit still runs
+                from core import Coin
+                c = s.book.coins[q.mint] = Coin(q.mint, now); c.sym = q.sym; c.px = o.get("last_px") or q.px; c.mc_sol = o.get("mc_sol") or 0.0
+            s.pos[q.mint] = q
+            log(f"restored open paper position {q.sym or q.mint[:6]} from before the restart (entry {athens(q.t)})")
+        if s.mode == "live": s._save_open()
     def _day_from_journal(s, d):
         """The day's P&L and the coins lost on, from this mode's journal lines of Athens day d: they survive a restart."""
         pnl, lost = 0.0, set()
@@ -308,7 +339,7 @@ class Engine:
         try: return s._mem().recall(s.MM.vec(why))
         except Exception as e: log(f"memory recall: {e}"); return None
     def _learn(s, rec):
-        try: s._mem().learn(s.MM.vec(rec["in"]), rec["net"], s.MM.MEM if s.mode != "replay" else None)
+        try: s._mem().learn(s.MM.vec(rec["in"]), rec["net"], s.MM.MEM if s.mode in ("dry", "live") else None)
         except Exception as e: log(f"memory learn: {e}")
     def _can_enter(s):
         if os.path.exists(STOP): return "kill switch /tmp/degen-stop"
@@ -324,7 +355,7 @@ class Engine:
         """Grok's X-side verdict (MEME <CA>: play / wait / avoid), a SLOW veto read from a cache file that a Grok worker fills
         (grok-supercomputer skill); never on the hot path. Asks are queued for coins armed or lost on."""
         try:
-            V = json.load(open(s.S.get("grok_veto_file", os.path.join(TMP, "degen-grok-veto.json"))))
+            V = json.load(open(s.S.get("grok_veto_file", os.path.join(GROK_DIR, "degen-grok-veto.json"))))
             v = V.get(mint)
             if v and time.time() - v.get("at", 0) < 6 * 3600: return v.get("verdict")
         except (OSError, ValueError): pass
@@ -332,7 +363,7 @@ class Engine:
     def _ask_grok(s, mint):
         if mint in s.asked: return
         s.asked.add(mint)
-        try: open(os.path.join(TMP, "degen-grok-ask.txt"), "a").write(mint + "\n")
+        try: open(os.path.join(GROK_DIR, "degen-grok-ask.txt"), "a").write(mint + "\n")
         except OSError: pass
     def _enter(s, c, now, sc, f):
         if c.mint in s.lost_today: s.refusals["lost on it today"] = s.refusals.get("lost on it today", 0) + 1; return  # Alex: no re-entry into a loser
@@ -344,7 +375,7 @@ class Engine:
         why = {"score": sc, "mc_usd": f["mc_usd"], "ret60": f["ret60"], "buy_share60": round(f["buy_share60"], 2), "net60_sol": round(f["net60"], 2), "buyers120": f["uniq_buyers120"],
                "from_hi5m": round(f["from_hi5m"], 3), "exp_move": f.get("exp_move"), "xs15": f.get("xs15"), "xs1m": f.get("xs1m"), "prog": c.prog, "src": c.src,
                "dev_pct": f["dev_pct"], "top10_pct": f["top10_pct"], "early_pct": f["early_pct"], "system": f.get("system"), "dip": f.get("dip"), "p_win": f.get("p_win"), "kol_buyers5m": f.get("kol_buyers5m"),
-               "px_sig": c.px, "nx": f.get("nx")}
+               "px_sig": c.px, "nx": f.get("nx"), "top10_chain": f.get("top10_chain")}
         mr = s._recall(why)  # muscle memory: how did the most similar past entries end? (logged; gates only with memory_gate)
         if mr:
             why["memory"] = {"exp_net": round(mr[0], 4), "win": round(mr[1], 2), "k": mr[2]}
@@ -368,7 +399,7 @@ class Engine:
             chase = lambda: (f"price ran {c.px / px0 - 1:+.1%} since the signal (max {mx:.0%}): not chasing" if px0 and c.px / px0 - 1 > mx else None)
             have, sol, busd = sl.buy(c.mint, s.S["pick"], G, check=chase)
             with s.lock:
-                s.pending.pop(c.mint, None); p = Position(c.mint, c.sym, s.book.now, c.px, sol, why); p.tokens = have; p.slot = sl; p.state = "open"; p.buy_usd = busd; s.pos[c.mint] = p
+                s.pending.pop(c.mint, None); p = Position(c.mint, c.sym, s.book.now, c.px, sol, why); p.tokens = have; p.slot = sl; p.state = "open"; p.buy_usd = busd; s.pos[c.mint] = p; s._save_open()
                 # where the seconds went (s from the signal) and what the wait cost: the stream price at the signal vs now, and
                 # the real fill (SOL paid / tokens held: GMGN fee, slippage and the wait, all in) vs the stream price now
                 p.lat = {k: round(v - t_sig, 1) for k, v in sl.T.items()}; p.bal_before = sl.last_balance
@@ -431,7 +462,15 @@ class Engine:
     def _paper_fill(s, p, c, now):
         s.pending.pop(p["mint"], None)
         if not c or not c.px: return
-        q = Position(p["mint"], p["sym"], now, c.px, s.S["size_sol"], p["why"]); q.state = "open"; s.pos[p["mint"]] = q
+        # 25 Nov bug hunt: live refuses the click when the price ran more than max_chase since the signal (_live_buy); paper filled
+        # anyway, so 13 of 62 main-book paper trades (7/31 loose, 13/47 wide) were buys the live engine would never have made.
+        px0, mx = (p.get("why") or {}).get("px_sig"), s.S["entry"].get("max_chase", 0.03)
+        if px0 and c.px / px0 - 1 > mx:
+            k = "paper: price ran past max_chase"; s.refusals[k] = s.refusals.get(k, 0) + 1
+            c.cool = max(c.cool, now + s.S["entry"].get("cooldown_refused_s", 60))
+            s._write({"event": "refused", "at": athens(now), "mint": c.mint, "sym": c.sym, "why": f"price ran {c.px / px0 - 1:+.1%} since the signal (max {mx:.0%}): not chasing", "mode": s.mode})
+            return
+        q = Position(p["mint"], p["sym"], now, c.px, s.S["size_sol"], p["why"]); q.state = "open"; s.pos[p["mint"]] = q; s._save_open()
     # ---------- exits ----------
     def _exit(s, q, c, now, why):
         q.state = "closing"; q.exit_reason = why
@@ -449,7 +488,11 @@ class Engine:
                 log(f"  sold {q.sym or q.mint[:6]}: decision to Sell click {q.lat_sell['to_click']} s, to sold {q.lat_sell['to_sold']} s")
                 q.bal_after = q.slot.wallet_after(getattr(q, "bal_before", None)) if ok and getattr(q, "bal_before", None) is not None else None
                 with s.lock:
-                    if not ok: q.exit_reason += " / STILL HOLDING after 5 min of sell attempts"
+                    if not ok:  # 25 Nov bug hunt: this booked a close at the stream price and dropped the position while the
+                        # tokens were still in the wallet with no exit watching them. Now it stays open and the exit fires again.
+                        log(f"  STILL HOLDING {q.sym or q.mint[:6]} after 5 min of sell attempts: the exit tries again")
+                        s._write({"event": "sell_failed", "at": athens(s.book.now), "mint": q.mint, "sym": q.sym, "why": q.exit_reason, "mode": s.mode})
+                        q.state = "open"; q.exit_reason = None; q.exit_px = None; q.exit_t = None; return
                     s._close(q)
             except Exception as e: log(f"  sell error {q.mint[:6]}: {e}")
             finally: q.slot.busy = False; q.slot.idle()  # audit: a failed sell left the only tab busy forever; stop drawing after the sell
@@ -462,7 +505,8 @@ class Engine:
             q, c, fill = item
             if now >= q.exit_due and (c.last_t >= q.exit_due or now >= q.exit_due + 30): fill(); w.remove(item)
     def _close(s, q):
-        s.pos.pop(q.mint, None)
+        s.pos.pop(q.mint, None); s._save_open()
+        if getattr(q, "restored", False): q.exit_reason += " (held across a restart)"
         gross = q.exit_px / q.px - 1; net = gross - s.S["cost_round_trip"]; pnl = q.size * net; src = "stream prices - cost"
         bu, su = getattr(q, "buy_usd", None), getattr(q, "sell_usd", None)
         if bu and su is not None and s.book.sol_usd:  # live: the dollars GMGN showed on the Buy and the Sell actually pressed
@@ -513,6 +557,7 @@ class Engine:
         st = {"at": athens(time.time()), "mode": s.mode, "coins": len(s.book.coins), "in_range": sum(1 for c in s.book.coins.values() if s.S["mc_min_usd"] <= s.book.usd(c.mc_sol) <= s.S["mc_max_usd"]),
               "open": [{"sym": q.sym, "mint": q.mint, "entry": q.px, "now": (s.book.coins.get(q.mint).px if s.book.coins.get(q.mint) else None), "state": q.state} for q in s.pos.values()],
               "closed": len(s.closed), "day_pnl_sol": round(s.day_pnl, 5), "refusals": s.refusals, "sol_usd": s.book.sol_usd, **(extra or {})}
+        if s.pos: s._save_open()
         try: json.dump(st, open(STATUS + ".tmp", "w"), default=str); os.replace(STATUS + ".tmp", STATUS)
         except OSError: pass
         return st
@@ -550,6 +595,7 @@ def run_live(S, hands, mode, hours):
     src = ST.PumpPortalStream(emit, S["pumpportal_key"], log) if S.get("source") == "pumpportal" and S.get("pumpportal_key") else ST.ChainStream(emit, log)
     threading.Thread(target=lambda: asyncio.run(src.run(lambda: hours and time.time() - t0 > hours * 3600)), daemon=True).start()
     E = Engine(S, hands, JOURNAL, mode); last_sol = 0; last_st = 0; last_ping = 0
+    E.restore_open(time.time())
     def ping():  # measured 24 Nov: the first line call after a quiet spell took 4.7 s, the next ones 0.33 s; keep it warm
         try: import gmgn; gmgn.line({"type": "ping"}, 8)
         except Exception: pass
