@@ -32,6 +32,7 @@ JOURNAL = arg("--journal", os.path.join(SN.ROOT, ".claude", "skills", "trading-w
 STATUS = arg("--status-file", "/tmp/tourney-status.json")
 START = float(arg("--start", 1795566720))  # 2026-11-25 00:32:00 UTC = 02:32 Athens
 N_COINS = int(arg("--coins", 1000))
+MIN_AGE = float(arg("--min-age", 60))
 SIZE, COST, LAG_IN, LAG_OUT = float(arg("--size", 0.1)), float(arg("--cost", 0.07)), 9.0, 9.0  # Alex 25 Nov 12:30: every trade 0.5 SOL
 CAP_S, STALL_S, RUG_FRAC = 3 * 3600, 900, 0.10
 def log(m): print(time.strftime("%H:%M:%S"), m, flush=True)
@@ -395,6 +396,10 @@ class Tourney:
         for name, (fn, _) in SYSTEMS.items():
             key = (name, c.mint)
             if key in s.open or key in s.done_keys: continue
+            # Alex 25 Nov 12:55 "you lose too much, fix it": in tournament 2, coins under 30 s old gave 150 of 322 trades, -10.2 SOL
+            # of the loss and 53 of the 84 losses over 30%; on 25 Nov morning (tournament 1) coins under 60 s: 160 trades, -17% each.
+            # No system enters a coin younger than --min-age (60 s).
+            if t - c.born < MIN_AGE: continue
             try: r = fn(c, t, s.U, bar == "bar")
             except Exception: r = None
             if r: s.open[key] = Trade(name, c, t, r[0], r[1])
