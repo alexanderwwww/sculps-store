@@ -221,7 +221,7 @@
    "_off": "Alex 24 Nov 2026 ~14:45 Athens: 'fuck it, hold the Hyperliquid money for the Nasdaq candle.' He trades xyz:XYZ100 himself at 16:45 with the $43.44. whale_copy OFF and out of live_override."
   },
   "crt_hl": {
-   "on": true,
+   "on": false,
    "venue": "hyperliquid",
    "coin": "xyz:XYZ100",
    "range_utc": "08:00",
@@ -282,8 +282,7 @@
   "_what": "A rule goes to PAPER only if both halves of 2 years are positive after fees and funding; to LIVE only after paper_trades_to_live paper trades with a positive total; a live rule is demoted when its last demote_last_n trades sum below zero."
  },
  "live_override": [
-  "orb_btc",
-  "crt_hl"
+  "orb_btc"
  ],
  "_live_override": "rule names Alex switches live by hand, skipping the paper count, e.g. [\"daily_trend:ETH\"]. Journaled.",
  "_live_override_set": "Alex 24 Nov ~07:50 Athens: 'GMGN, Hyperliquid, Kraken, you can go' -> council rules live at council sizes (HL 1.5%/3x, Kraken $25, death line).",
@@ -335,5 +334,6 @@
  "_live_override_set_hl_scalp": "Alex 24 Nov 2026 10:40 Athens: 'Apply the same rules on Hyperliquid as well. You can scalp. That's what I want. But there you will do it with leverage.' -> hl_scalp live (5x max, 1.5% risk, -6% day floor, 24/7).",
  "_live_override_set_whale_copy": "Alex 24 Nov 2026 13:05 Athens: 'Copy trade all 7 of them, all at the same time. Whoever moves first, it's ok. Whatever they trade, full leverage.' -> whale_copy live (max leverage, whole margin, stop 2% or 80% to liquidation, TPs +15/+50/+100% ROE, out with the whale).",
  "_live_override_hold": "Alex 24 Nov 2026 ~14:45 Athens: 'fuck it, hold the Hyperliquid money for the Nasdaq candle.' He trades xyz:XYZ100 himself at 16:45 with the $43.44. daily_trend:*, hl_scalp and whale_copy removed from live_override.",
- "_live_override_set_crt_hl": "Alex 24 Nov 2026 17:00 Athens: 'trade it, bro' -> crt_hl live on Hyperliquid (xyz:XYZ100, the 16:45 Nasdaq candle), the ONLY Hyperliquid rule; then 'trade the move as long as it goes' (TP1 half at the midpoint, the rest trails 0.5%, out at 22:55)."
+ "_live_override_set_crt_hl": "Alex 24 Nov 2026 17:00 Athens: 'trade it, bro' -> crt_hl live on Hyperliquid (xyz:XYZ100, the 16:45 Nasdaq candle), the ONLY Hyperliquid rule; then 'trade the move as long as it goes' (TP1 half at the midpoint, the rest trails 0.5%, out at 22:55).",
+ "_live_override_off_crt_hl": "Alex 25 Nov 2026 12:15 Athens: 'on Hyperliquid I will tell you how to position. You will not trade it automatically because you will make a mistake.' -> crt_hl off and out of live_override. The 16:37 call still tells him the setup; he gives the order."
 }
