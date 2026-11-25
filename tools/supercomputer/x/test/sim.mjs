@@ -99,7 +99,8 @@ const vis = await hidden("hl"); ok(X.trusted === 1 && vis === "hidden", `CDP cli
   let J; const C = "xyz:XYZ100", REAL = JSON.parse(readFileSync(join(HERE, "xyz100-real.json"), "utf8")), DAYMS = 86_400_000;
   const shift = (days) => Object.fromEntries(["4h", "15m", "1m"].map((k) => [k, REAL[k].map((b) => [b[0] + days * DAYMS, ...b.slice(1)])]));
   const hl3 = await serve(X), HL3 = `127.0.0.1:${hl3.port}`;
-  const CS = settings({ live_override: S.live_override, "accounts.hyperliquid.hold": S.accounts.hyperliquid.hold, "strategies.daily_trend.on": S.strategies.daily_trend.on });
+  // this section proves the 16:46 market entry ("immediate"); Alex's file runs "retest" (25 Nov), proven in section CRT-R below
+  const CS = settings({ live_override: S.live_override, "accounts.hyperliquid.hold": S.accounts.hyperliquid.hold, "strategies.daily_trend.on": S.strategies.daily_trend.on, "strategies.crt_hl.entry_mode": "immediate" });
   ok(S.accounts.hyperliquid.hold === true && JSON.stringify(S.accounts.hyperliquid.hold_except) === '["crt_hl"]' && S.live_override.includes("crt_hl"), `Alex's file: Hyperliquid held, crt_hl the only exception, live: ${JSON.stringify(S.live_override)}`);
   const runC = (clock, extra = {}) => runX(clock, "crt_hl", { settings: CS, ...extra, env: { X_HL_HOST: HL3, X_DEBUG: process.env.X_DEBUG || "", ...(extra.env || {}) } });
   const cst = () => (existsSync(join(JD, "crt-hl-state.json")) ? JSON.parse(readFileSync(join(JD, "crt-hl-state.json"), "utf8")) : {});
@@ -192,6 +193,46 @@ const vis = await hidden("hl"); ok(X.trusted === 1 && vis === "hidden", `CDP cli
   X.dropTpsl = true; D = await day("2026-12-07", 13); X.dropTpsl = false;
   ok(!!ev(D.JJ, "flattened", "crt_hl")[0] || (/flattened|closed/.test(ev(D.JJ, "not_placed", "crt_hl")[0]?.why || "") && !X.pos[C] && !!cst().halted), `no stop after the fill -> flattened and halted: ${cst().halted}`);
   cut(); await runC("2026-12-08 16:46"); J = since(); ok(!opened().slice(1).length && /HALTED/.test(crtLine()), `halted: nothing more is sent: ${crtLine()}`);
+  rmSync(join(JD, "crt-hl-state.json"), { force: true }); X.reset(); X.fills = []; X.liq = {};
+
+  // ---- CRT-R. RETEST ENTRY (Alex 25 Nov 16:00: "do it when the candle does the retest ... don't enter right away on the 9:45 candle,
+  //      wait to see where it drives"). Alex's file as it is (entry_mode retest), the real 24 Nov candles on Tue 8 Dec (+14 days):
+  //      16:46 setup -> NO order; the 16:45-17:00 candle closes 26393 above the 9:45 close 26307 -> confirmed; 17:01 book above -> no
+  //      order; 17:05 book back at 26307 -> WHY, MARKET long, stop 26070 on the ticket, TP1 26507. Then: the next candle closes
+  //      against (no confirmation) and no retest by 18:00 -> done, no order. ----
+  {
+    ok(S.strategies.crt_hl.entry_mode === "retest" && S.strategies.crt_hl.retest_until_ny === "11:00" && S.strategies.crt_hl.retest_tol === 0.0005, `Alex's file: entry_mode ${S.strategies.crt_hl.entry_mode}, until ${S.strategies.crt_hl.retest_until_ny} NY, tol ${S.strategies.crt_hl.retest_tol}`);
+    const RS = settings({ live_override: S.live_override, "accounts.hyperliquid.hold": S.accounts.hyperliquid.hold, "strategies.daily_trend.on": S.strategies.daily_trend.on });
+    const runR = (clock) => runX(clock, "crt_hl", { settings: RS, env: { X_HL_HOST: HL3, X_DEBUG: process.env.X_DEBUG || "" } });
+    const crtEv = (rows) => rows.filter((x) => x.job === "crt_hl").map((x) => x.event).join(",");
+    X.equity = 43.44; X.bars[C] = shift(14); X.book[C] = [26341, 26343];
+    cut(); await runR("2026-12-08 16:40"); J = since();
+    ok(!!ev(J, "prep", "crt_hl")[0] && (await hlTabs()).length === 1 && !opened().length, `retest Tue 8 Dec 16:40: prep, ONE tab, no order`);
+    cut(); r = await runR("2026-12-08 16:46"); J = since();
+    ok(ev(J, "setup", "crt_hl")[0]?.close === 26307 && !ev(J, "why", "crt_hl").length && !opened().length && /waits for the 16:45 candle/.test(crtLine()), `16:46 setup, NO order (waits for the next candle): ${crtLine()}`);
+    X.book[C] = [26390, 26392]; cut(); r = await runR("2026-12-08 17:01"); J = since();
+    ok(ev(J, "confirmed", "crt_hl")[0]?.c1 === 26393 && !opened().length && !cst().trade && /waits for the retest of 26307/.test(crtLine()), `17:01 the 16:45 candle closed 26393 > 26307 -> confirmed; book 26392 above: no order: ${crtLine()}`);
+    X.book[C] = [26305, 26307]; cut(); r = await runR("2026-12-08 17:05"); J = since();
+    const rw = ev(J, "why", "crt_hl")[0], ro = opened()[0], rop = ev(J, "open", "crt_hl")[0];
+    if (!rop) console.log("CRT-R ENTRY DEBUG", JSON.stringify(J).slice(0, 3000), r.out.slice(-4000));
+    ok(!!ev(J, "retest", "crt_hl")[0] && !!rw && /^CRT 9:45 LONG XYZ100/.test(rw.why[0]) && J.indexOf(rw) < J.indexOf(rop), `17:05 retest of 26307 -> WHY first: ${rw?.why.slice(0, 2).join(" | ")}`);
+    const rsz = +ro?.[1].sz, rl = +(rw?.why.find((x) => /loss at the stop/.test(x)) || "").match(/~\$([\d.]+)/)?.[1];
+    ok(ro && ro[1].kind === "market" && ro[1].side === "long" && +ro[1].sl === 26070 && !ro[1].reduce, `MARKET long with the stop 26070 on the ticket: ${JSON.stringify(ro?.[1])}`);
+    ok(rsz > 0 && rl <= 43.44 * 0.25 + 1e-9 && rsz * (26307 - 26070) <= 43.44 * 0.25 && rsz * 26307 / 30 <= 43.44, `size ${rsz} = $${(rsz * 26307).toFixed(2)} at 30x, loss at the stop $${rl} <= 25% of $43.44`);
+    const rtp = xo().find((o) => o.reduce && !o.trigger), rsl = xo().find((o) => o.trigger);
+    ok(rtp?.px === 26507 && rsl?.px === 26070 && cst().trade?.entry === 26307 && (await frontTitle()) === "youtube", `on the exchange: stop ${rsl?.px}, TP1 ${rtp?.sz} @ ${rtp?.px}; entry ${cst().trade?.entry}; YouTube in front`);
+    // close the 8 Dec trade out of the way (state only), then the two no-trade days
+    rmSync(join(JD, "crt-hl-state.json"), { force: true }); X.reset(); X.fills = [];
+    for (const p of ctx.pages().filter((p) => p.url().includes(HL3))) await p.close();
+    // Wed 9 Dec: the 16:45 candle closes 26250, back below the 26307 close -> no confirmation, done, no order
+    const nc = shift(15); const c1 = nc["15m"].find((b) => b[0] === Date.parse("2026-12-09T14:45:00Z")); c1[4] = 26250; c1[3] = 26240; X.bars[C] = nc; X.book[C] = [26249, 26251];
+    cut(); await runR("2026-12-09 16:40"); await runR("2026-12-09 16:46"); await runR("2026-12-09 17:01"); await runR("2026-12-09 17:05"); J = since();
+    ok(/no confirmation/.test(ev(J, "done", "crt_hl")[0]?.why || "") && !!ev(J, "no_confirm", "crt_hl")[0] && !opened().length && (await hlTabs()).length === 0, `Wed 9 Dec: ${ev(J, "done", "crt_hl")[0]?.why}; no order, tab closed [${crtEv(J)}]`);
+    // Thu 10 Dec: confirmed, but price never comes back to 26307 -> 18:01 done, no order
+    rmSync(join(JD, "crt-hl-state.json"), { force: true }); X.bars[C] = shift(16); X.book[C] = [26341, 26343];
+    cut(); await runR("2026-12-10 16:40"); await runR("2026-12-10 16:46"); X.book[C] = [26420, 26422]; await runR("2026-12-10 17:01"); await runR("2026-12-10 17:45"); await runR("2026-12-10 18:01"); J = since();
+    ok(!!ev(J, "confirmed", "crt_hl")[0] && /late: no retest by 18:00/.test(ev(J, "done", "crt_hl")[0]?.why || "") && !opened().length && (await hlTabs()).length === 0, `Thu 10 Dec: ${ev(J, "done", "crt_hl")[0]?.why}; no order, tab closed [${crtEv(J)}]`);
+  }
   rmSync(join(JD, "crt-hl-state.json"), { force: true }); X.reset(); X.fills = []; X.equity = eq0;
   for (const p of ctx.pages().filter((p) => p.url().includes(HL3))) await p.close(); hl3.srv.close();
   ok((await frontTitle()) === "youtube", "YouTube still in front after every CRT scenario");
