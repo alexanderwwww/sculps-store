@@ -50,6 +50,15 @@ def record():
             if a[0] == "C": enrolled.add(a[2])
     except OSError: pass
     st = {"node": ST.RPC_NAME, "helius_bytes": 0, "helius_credits": 0.0, "pump_on": "helius", "gaps_s": 0.0, "last_ev": time.time(), "lines": 0, "trades_all": 0}
+    try:  # the cap covers the whole test, not one process: carry the credits already spent across restarts
+        done_c = done_b = last_c = last_b = 0.0  # each recorder run counted from its own start before this fix: sum each run's last value
+        for l in open(FEED):
+            if l.startswith('["H"'):
+                h = json.loads(l)[2]; c, b = h.get("helius_credits", 0.0), h.get("helius_bytes", 0)
+                if c < last_c: done_c += last_c; done_b += last_b
+                last_c, last_b = c, b
+        st["helius_credits"], st["helius_bytes"] = done_c + last_c, int(done_b + last_b)
+    except (OSError, ValueError): pass
     lock = threading.Lock()
     def w(a):
         with lock: f.write(json.dumps(a, separators=(",", ":")) + "\n"); st["lines"] += 1
