@@ -23,7 +23,7 @@ fi
 start snipe "snipe.py$" "python3 -u snipe.py" /tmp/snipe.log
 # 25 Nov: a container restart at ~06:05 Athens took the night paper trader, Supercomputer X (the 16:46 Nasdaq trade) and Grok down
 # for 20 min. They come back here too. The night engine is PAPER (--night, no --live); x/run.py --live is Alex's Hyperliquid bot.
-start night "engine.py --night" "env DEGEN_RPC_FILE=/root/.solana_rpc.helius python3 -u engine.py --night --show" /tmp/degen-night.log
+start night "engine.py --night --show" "env DEGEN_RPC_FILE=/root/.solana_rpc.helius python3 -u engine.py --night --show" /tmp/degen-night.log
 cd "$D/.." && start x-run "x/run.py --live" "python3 -u x/run.py --live" /tmp/x-run.log
 start grok "grokworker.py" "python3 -u grokworker.py" /tmp/grokworker.log
 # 25 Nov 10:00: paper variants side by side (settings paper_variants), own status/journal, no pop-ups; they all feed memory.jsonl
@@ -31,6 +31,13 @@ cd "$D"; for V in loose wide; do mkdir -p /tmp/pv-$V; DEGEN_TMP=/tmp/pv-$V DEGEN
 # 25 Nov 11:00: more days of data for the 70% research (only 2 days recorded so far). A new 3-hour file each time it ends.
 cd "$D"; start rec "stream.py --record" "env DEGEN_RPC_FILE=/root/.solana_rpc.helius python3 -u stream.py --record /home/user/degen-rec/rec-$(date -u +%m%d-%H%M).jsonl.gz --hours 3" /tmp/rec.log
 # 25 Nov 11:50 (Alex: "test all next 1000 with the rules you learned, paper"): tournament 2, from tourney2-start.txt, all systems incl. r4 / older_dip
+# Alex 25 Nov 12:10: "trade 1,000 coins and test systems, don't stop if you don't find something": when a 1,000-coin run
+# finishes, its board is kept (tourney2-final-<start>.json) and the next 1,000 start at once.
+if [ -e /tmp/tourney2-status-final.json ]; then
+  cp /tmp/tourney2-status-final.json /home/user/degen-rec/tourney2-final-$(cat /home/user/degen-rec/tourney2-start.txt).json
+  pkill -f "tourney.py --record --start"; rm -f /tmp/tourney2-status-final.json /tmp/tourney2-status.json; date +%s > /home/user/degen-rec/tourney2-start.txt
+  mv /home/user/degen-rec/tourney2-feed.jsonl /home/user/degen-rec/tourney2-feed-$(date -u +%m%d-%H%M).jsonl 2>/dev/null
+fi
 cd "$D"; T2=$(cat /home/user/degen-rec/tourney2-start.txt 2>/dev/null)
 if [ -n "$T2" ] && [ ! -e /tmp/tourney2-status-final.json ]; then
   start tourney2-record "tourney.py --record --start" "python3 -u tourney.py --record --start $T2 --feed /home/user/degen-rec/tourney2-feed.jsonl" /tmp/tourney2-record.log

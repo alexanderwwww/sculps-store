@@ -385,7 +385,15 @@ class Engine:
         except OSError: pass
         if not s.hands:  # paper
             s.pending[c.mint] = {"mint": c.mint, "sym": c.sym, "due": now + s.S["entry_latency_s"], "why": why, "t": now}
-            if s.mode == "dry": log(f"PAPER BUY {c.sym or c.mint[:6]} mc ${f['mc_usd']:,} {f.get('dip')}")
+            if s.mode == "dry":
+                log(f"PAPER BUY {c.sym or c.mint[:6]} mc ${f['mc_usd']:,} {f.get('dip')}")
+                if "--show" in A:  # Alex 25 Nov 12:10: "I don't see any notifications": every paper buy pops too, not only the close
+                    def popbuy(n=c.sym or c.mint[:6], sz=s.S["pick"], mc=f["mc_usd"]):
+                        try:
+                            import gtapop, gmgn; gtapop.AG = gmgn.AG
+                            gtapop.pop(f"BUY {n}", "#4da3ff", f"PAPER · {sz:g} SOL · MC ${mc:,}")
+                        except Exception as e: log(f"popup buy: {e}")
+                    s._job(popbuy)
             return
         sl = s.hands.free(c.mint)
         if not sl: s.refusals["slot busy"] = s.refusals.get("slot busy", 0) + 1; return
