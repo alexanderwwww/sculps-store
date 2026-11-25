@@ -316,10 +316,17 @@ class Engine:
         except (OSError, ValueError): C = {}
         try:
             import stream as STR
-            for k in range(2):
-                try: v = STR.http_json(STR.RPC_HTTP, {"jsonrpc": "2.0", "id": 1, "method": "getTokenLargestAccounts", "params": [mint]})["result"]["value"]; break
+            # 25 Nov 12:25: three books still hit 429 (66 refusals in 4 min). All books now share one pace: one holder read per
+            # 0.4 s across processes (a timestamp file), and a 429 is retried 3 times with a growing wait.
+            PACE = "/tmp/degen-holders-pace"
+            for k in range(4):
+                try:
+                    w = 0.4 - (time.time() - os.path.getmtime(PACE)) if os.path.exists(PACE) else 0
+                    if w > 0: time.sleep(w)
+                    open(PACE, "w").close()
+                    v = STR.http_json(STR.RPC_HTTP, {"jsonrpc": "2.0", "id": 1, "method": "getTokenLargestAccounts", "params": [mint]})["result"]["value"]; break
                 except Exception as e:
-                    if k == 0 and "429" in str(e): time.sleep(0.7); continue
+                    if k < 3 and "429" in str(e): time.sleep(0.6 * (k + 1)); continue
                     raise
             a = sorted((x.get("uiAmount") or 0 for x in v), reverse=True)
             h = round(sum(a[1:11]) / max(1e9, sum(a)), 4)  # pump.fun supply is 1e9 tokens (stream.SUPPLY); a non-pump mint can be larger
