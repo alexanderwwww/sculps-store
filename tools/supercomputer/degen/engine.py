@@ -96,6 +96,16 @@ class Engine:
                 hi5 = max([r[4] for r in R if now - r[0] <= 300] or [c.px]); dd = c.px / hi5 - 1 if hi5 else 0
                 if not (c.born and now - c.born >= 60 and c.mc_sol >= 1.5 * s.S["entry"].get("launch_mc_sol", 28) and -0.30 <= dd <= -0.15 and bs > ss and bs + ss >= 2):
                     s.refusals["no tested dip"] = s.refusals.get("no tested dip", 0) + 1; continue
+                # Alex 25 Nov 05:50: "you have to watch the coin a bit to enter the dip, not just enter wild dip". Watched: since the
+                # 5-min high, no new low for dip_confirm_s, price back dip_bounce above that low, buyers ahead in the last 10 s.
+                cs = s.S["entry"].get("dip_confirm_s", 0)
+                if cs:
+                    th = max((r for r in R if now - r[0] <= 300), key=lambda r: r[4], default=None)
+                    after = [r for r in R if th and r[0] >= th[0]]
+                    lo = min((r[4] for r in after), default=c.px); old = [r[4] for r in after if now - r[0] > cs]
+                    b10 = sum(r[2] for r in R if r[1] and now - r[0] <= 10); s10 = sum(r[2] for r in R if not r[1] and now - r[0] <= 10)
+                    if not (old and min(old) <= lo and c.px >= lo * (1 + s.S["entry"].get("dip_bounce", 0.02)) and b10 > s10):
+                        s.refusals["dip not settled yet"] = s.refusals.get("dip not settled yet", 0) + 1; continue
                 f["dip"] = {"from_5m_high": round(dd, 3), "net60": round(bs - ss, 2), "vol60": round(bs + ss, 2)}; f["system"] = "tourney_dip"
                 cands.append((sc, c, f)); continue
             # THE LAW (Alex, 24 Nov: "only on a VALID price drop"): no valid dip, no trade, whatever the system says
