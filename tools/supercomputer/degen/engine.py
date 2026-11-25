@@ -113,6 +113,12 @@ class Engine:
                 # 25 Nov 08:10, the chart pictures of the 4 worst and 4 best replay trades: every loser was bought inside a run of red
                 # 15 s candles (a falling knife), every winner while green candles were lifting it. td_green: the last CLOSED 15 s
                 # candle is green and closes above the high of the one before it.
+                # 25 Nov 09:00, the -$7 paper rug (5oCbWP): top 07:44, lower highs, red volume growing for 5 min, and the bot bought the
+                # bounce two seconds before it went to zero. An experienced trader never buys into distribution: core.phase reads it.
+                if E3.get("td_phase"):
+                    ph = phase(c, now)
+                    if ph[0] in ("distribution", "dead"):
+                        s.refusals["td: " + ph[0]] = s.refusals.get("td: " + ph[0], 0) + 1; continue
                 if E3.get("td_green"):
                     k = [b for b in c.c15 if b[0] + 15 <= now][-2:]
                     if len(k) < 2 or not (k[1][4] > k[1][1] and k[1][4] > k[0][2]):
@@ -125,6 +131,14 @@ class Engine:
                     b10 = sum(r[2] for r in R if r[1] and now - r[0] <= 10); s10 = sum(r[2] for r in R if not r[1] and now - r[0] <= 10)
                     if not (old and min(old) <= lo and c.px >= lo * (1 + s.S["entry"].get("dip_bounce", 0.02)) and b10 > s10):
                         s.refusals["dip not settled yet"] = s.refusals.get("dip not settled yet", 0) + 1; continue
+                # 25 Nov 08:50 (Alex: "when you get rugged, see why"): 5oCbWP filled -103% (stop at -28%, then to zero inside the 8 s
+                # exit). Its holders were unknown: the stream sees holdings only for coins watched from birth (dev/top10 None on 7 of 8
+                # night trades). So the chain is asked: the 20 largest accounts, the biggest (curve / pool) left out; the other top 10
+                # holding more than td_top10_max of the supply is a rug setup -> refused. Cached 5 min a coin.
+                h = s._holders(c.mint, now)
+                if h is not None and h > E3.get("td_top10_max", 0.30):
+                    s.refusals["td: top 10 wallets hold %d%%+" % int(E3.get("td_top10_max", 0.30) * 100)] = s.refusals.get("td: top 10 wallets hold %d%%+" % int(E3.get("td_top10_max", 0.30) * 100), 0) + 1; continue
+                f["top10_chain"] = h
                 f["dip"] = {"from_5m_high": round(dd, 3), "net60": round(bs - ss, 2), "vol60": round(bs + ss, 2)}; f["system"] = "tourney_dip"
                 cands.append((sc, c, f)); continue
             # THE LAW (Alex, 24 Nov: "only on a VALID price drop"): no valid dip, no trade, whatever the system says
@@ -167,6 +181,18 @@ class Engine:
         except OSError: pass
         return pnl, lost
     # ---------- entries ----------
+    def _holders(s, mint, now):
+        """Share of the supply held by the 10 largest accounts after the biggest one (the curve or the pool), from the RPC."""
+        if s.mode == "replay": return None  # today's holders say nothing about a recorded moment
+        H = s.__dict__.setdefault("hold_cache", {})
+        if mint in H and now - H[mint][0] < 300: return H[mint][1]
+        try:
+            import stream as STR
+            v = STR.http_json(STR.RPC_HTTP, {"jsonrpc": "2.0", "id": 1, "method": "getTokenLargestAccounts", "params": [mint]})["result"]["value"]
+            a = sorted((x.get("uiAmount") or 0 for x in v), reverse=True)
+            h = round(sum(a[1:11]) / max(1e9, sum(a)), 4)  # pump.fun supply is 1e9 tokens (stream.SUPPLY); a non-pump mint can be larger
+        except Exception as e: log(f"holders {mint[:6]}: {e}"); h = None
+        H[mint] = (now, h); return h
     def _can_enter(s):
         if os.path.exists(STOP): return "kill switch /tmp/degen-stop"
         if s.book.now < getattr(s, "wallet_hold", 0): return "wallet short: re-checked every 2 min"
