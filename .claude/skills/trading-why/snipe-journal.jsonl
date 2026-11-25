@@ -110,3 +110,4 @@
 {"event": "skip", "at": "2026-11-25 05:31:05", "mint": "4UeW3PPk3Nv4XqhEfWutTgfcyHmYPURfMg75Y21Tpump", "why": "age 6 min", "candidate": "tape: fresh and alive"}
 {"event": "signal", "src": "tape", "at": "2026-11-25 05:31:35", "mint": "HyXjbs37EKU1QPKm2MnSQ3YaxNCugdh2W8bktSfYpump", "why": "tape: fresh and alive", "mc_usd": 60935, "venue": "amm", "age_s": null, "vol60s_sol": 147.16, "buyers60s": 177, "vol15_sol": 825.27, "buyers15": 299, "sellers15": 79, "kols15": 0, "dev_sold": 0.0}
 {"event": "skip", "at": "2026-11-25 05:31:35", "mint": "HyXjbs37EKU1QPKm2MnSQ3YaxNCugdh2W8bktSfYpump", "why": "age 6 min", "candidate": "tape: fresh and alive"}
+{"event": "signal", "src": "grok", "at": "2026-11-25 05:32:27", "mint": "6LuwyvmTMyJiQRZQPneZCfr2gehSSAvQbMWgXCjopump", "why": "grok HOT play", "mc_usd": null, "venue": null, "age_s": null, "vol60s_sol": 0, "buyers60s": 0, "vol15_sol": 0, "buyers15": 0, "sellers15": 0, "kols15": 0, "dev_sold": 0.0}
