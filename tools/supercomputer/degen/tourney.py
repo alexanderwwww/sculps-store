@@ -47,12 +47,15 @@ def record():
     meter = SN.Meter(1e12, os.path.join(DATA, "helius-credits.json"))
     f = open(FEED, "a", buffering=1)
     enrolled, t_rec, seen_play0 = set(), time.time(), set()
+    pools0, mayhem0 = {}, set()
     try:
         for l in open(FEED):
             try: a = json.loads(l)
             except ValueError: continue
             if a[0] == "C": enrolled.add(a[2])
             elif a[0] == "P": seen_play0.add(a[2])
+            elif a[0] == "M": pools0[a[3]] = a[2]
+            elif a[0] == "T" and a[12]: mayhem0.add(a[2])
     except OSError: pass
     # inspector 25 Nov: "the first 15 min: every trade" and the safety backfill were meant for the very first start (coins born
     # before the recorder). They ran after EVERY restart (about hourly): 24,686 of tourney2-feed's 157k trade lines (5 of 34 MB)
@@ -84,6 +87,10 @@ def record():
         elif kind == "complete" and o["mint"] in enrolled: w(ST.pack("complete", o))
         elif kind == "migrated" and o["mint"] in enrolled: w(["M", round(o["t"], 3), o["mint"], o["pool"]])
     cs = ST.ChainStream(emit, log)  # its on_logs decodes, dedupes signatures, keeps the pool -> mint map
+    # inspector 25 Nov (round 6): the pool -> mint map lived only in memory, so every recorder restart (11:18, 11:49, 11:58) cut off
+    # the PumpSwap trades of every coin that had already graduated (all 25 graduates' last AMM line sat just before a restart);
+    # the pool reads that should have found them again got 403 from the private node. The feed's own M lines rebuild it.
+    cs.pool_mint.update(pools0); cs.mayhem |= mayhem0
     PUBLIC = "wss://api.mainnet-beta.solana.com"
     async def sock(url, progs, name, is_helius):
         fails = 0

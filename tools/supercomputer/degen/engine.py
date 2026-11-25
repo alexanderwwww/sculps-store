@@ -185,10 +185,11 @@ class Engine:
                 # 25 Nov 08:40 (Alex: "enter super fast"): a pullback forming (5%+ under the 5-min high) gets the ONE GMGN tab switched
                 # to the coin and its gate read now, so the buy is only the clicks (measured live: switch + gate ~2.9 of the 5.8 s).
                 if s.hands and dd <= -0.05 and c.mint not in s.armed and s.S.get("arm_pages"): s._arm(c)
-                if not (now - born >= E3.get("td_min_age_s", 60) and c.mc_sol >= E3.get("td_launch_x", 1.5) * E3.get("launch_mc_sol", 28)
+                # "up 1.5x" is a PRICE multiple of the launch (px x 1e9 = 28 SOL at birth on every curve); mc_sol is 2x that on a mayhem coin
+                if not (now - born >= E3.get("td_min_age_s", 60) and c.px * 1e9 >= E3.get("td_launch_x", 1.5) * E3.get("launch_mc_sol", 28)
                         and -E3.get("td_depth_max", 0.30) <= dd <= -E3.get("td_depth_min", 0.15) and bs - ss > E3.get("td_net60", 0) and bs + ss >= E3.get("td_vol60", 2)):
                     k = ("td: under 60 s old" if now - born < E3.get("td_min_age_s", 60) else
-                         "td: not up 1.5x" if c.mc_sol < E3.get("td_launch_x", 1.5) * E3.get("launch_mc_sol", 28) else
+                         "td: not up 1.5x" if c.px * 1e9 < E3.get("td_launch_x", 1.5) * E3.get("launch_mc_sol", 28) else
                          "td: not 15-30% under the 5-min high" if not (-E3.get("td_depth_max", 0.30) <= dd <= -E3.get("td_depth_min", 0.15)) else "td: flow")
                     s.refusals[k] = s.refusals.get(k, 0) + 1; continue
                 # Alex 25 Nov 05:50: "you have to watch the coin a bit to enter the dip, not just enter wild dip". Watched: since the
@@ -368,7 +369,8 @@ class Engine:
                     if k < 3 and "429" in str(e): time.sleep(0.6 * (k + 1)); continue
                     raise
             a = sorted((x.get("uiAmount") or 0 for x in v), reverse=True)
-            h = round(sum(a[1:11]) / max(1e9, sum(a)), 4)  # pump.fun supply is 1e9 tokens (stream.SUPPLY); a non-pump mint can be larger
+            c0 = s.book.coins.get(mint); sup = STR.supply(bool(c0 and c0.mayhem))  # inspector 25 Nov: a mayhem mint holds 2e9 tokens, not 1e9
+            h = round(sum(a[1:11]) / max(sup, sum(a)), 4)  # pump.fun supply is 1e9 tokens (stream.SUPPLY); a non-pump mint can be larger
         except Exception as e: log(f"holders {mint[:6]}: {e}"); h = -1.0  # -1 = the read failed: the entry is refused (inspector 25 Nov 11:00)
         # review 25 Nov: a failure was popped from the cache and read again on the next tick (4 calls each with the 429 retries):
         # CFJ2xJ was read 136 times in 33 min while the node answered 429. A failure is now kept 30 s, then read again.

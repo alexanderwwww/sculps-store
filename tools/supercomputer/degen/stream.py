@@ -26,7 +26,9 @@
 #
 # One normalized trade (the same keys whichever source):
 #   {t, mint, buy, sol, tok, px, mc_sol, user, creator, src: "curve"|"amm", prog (0..1 curve fill, None on amm), mayhem, slot, sig}
-#   px = SOL per whole token (6 decimals), mc_sol = px x supply (1e9 tokens on pump.fun)
+#   px = SOL per whole token (6 decimals), mc_sol = px x supply (1e9 tokens on pump.fun, 2e9 on a mayhem coin)
+#   sol = the event's sol_amount / quote amount: the SOL that moved through the curve or pool. Checked on chain 25 Nov (14 trades):
+#   on the curve it is net of fees (a buyer pays ~1.25% more + priority, a seller gets ~1.3% less); PumpSwap: quote_amount_in/out.
 #
 #   python3 degen/stream.py --record FILE.jsonl.gz [--hours 3] [--min-mc 40]   record (compact, gzip) for the replay
 #   python3 degen/stream.py --probe 20                                         20 s live check: rates and sample trades
@@ -49,6 +51,11 @@ RPC_NAME = "env" if os.environ.get("DEGEN_RPC_WSS") else (_FP if _FW else "publi
 D_TRADE, D_CREATE, D_COMPLETE, D_MIGR = bytes.fromhex("bddb7fd34ee661ee"), bytes.fromhex("1b72a94ddeeb6376"), bytes.fromhex("5f72619cd42e9808"), bytes.fromhex("bde95db95c94ea94")
 D_BUY, D_SELL, D_POOL = bytes.fromhex("67f4521f2cf57777"), bytes.fromhex("3e2f370aa503dc2a"), bytes.fromhex("b1310cd2a076a774")
 SUPPLY = 1_000_000_000          # pump.fun mints 1e9 tokens (6 decimals): CreateEvent token_total_supply, checked in --probe
+# inspector 25 Nov: a MAYHEM coin's mint holds 2e9 tokens (getTokenSupply on 3 mayhem mints: 2,000,000,000; normal: 1e9), though its
+# CreateEvent says 1e9 (the extra 1e9 is the mayhem agent's). mc_sol was px x 1e9 for them: half the real cap on ~half of all launches.
+MAYHEM_SUPPLY = 2_000_000_000
+def supply(mayhem): return MAYHEM_SUPPLY if mayhem else SUPPLY
+SOL_QUOTES = (WSOL, "11111111111111111111111111111111")  # curve quote_mint for a SOL coin (default pubkey = native SOL)
 CURVE_TOKENS = 793_100_000      # real tokens a fresh curve sells before it completes: CreateEvent real_token_reserves, checked in --probe
 
 try:
@@ -83,15 +90,19 @@ def dec_trade(b):
     try:  # the tail (mayhem flag, quote mint) is optional: older events end earlier
         r.u64(); r.u64(); r.u8(); r.u64(); r.u64(); r.u64(); r.i64(); r.str(); out["mayhem"] = bool(r.u8())
         r.u64(); r.u64(); r.u64(); r.u64(); n = struct.unpack_from("<I", b, r.o)[0]; r.o += 4 + n * 34; q = r.pk()
-        out["quote_ok"] = q in (WSOL, "11111111111111111111111111111111")
+        out["quote_ok"] = q in SOL_QUOTES
     except Exception: pass
     px = (vs / 1e9) / (vt / 1e6) if vt else 0  # the curve's price after this trade (virtual reserves)
-    out["px"] = px; out["mc_sol"] = px * SUPPLY; out["prog"] = max(0.0, min(1.0, 1 - (rt / 1e6) / CURVE_TOKENS))
+    out["px"] = px; out["mc_sol"] = px * supply(out["mayhem"]); out["prog"] = max(0.0, min(1.0, 1 - (rt / 1e6) / CURVE_TOKENS))
     return out
 def dec_create(b):
     r = R(b); name, sym, uri = r.str(), r.str(), r.str(); mint = r.pk(); r.pk(); user = r.pk(); creator = r.pk(); ts = r.i64()
     vt, vs, rt, sup = r.u64(), r.u64(), r.u64(), r.u64()
-    return {"mint": mint, "name": name, "sym": sym, "creator": creator, "user": user, "ts": ts, "vtok": vt / 1e6, "vsol": vs / 1e9, "rtok": rt / 1e6, "supply": sup / 1e6}
+    o = {"mint": mint, "name": name, "sym": sym, "creator": creator, "user": user, "ts": ts, "vtok": vt / 1e6, "vsol": vs / 1e9, "rtok": rt / 1e6, "supply": sup / 1e6, "mayhem": False, "quote_ok": True}
+    try:  # IDL tail: token_program, is_mayhem_mode, is_cashback_enabled, quote_mint (older events end earlier)
+        r.pk(); o["mayhem"] = bool(r.u8()); r.u8(); o["quote_ok"] = r.pk() in SOL_QUOTES
+    except Exception: pass
+    return o
 def dec_complete(b): r = R(b); r.pk(); return {"mint": r.pk()}
 def dec_migr(b):
     r = R(b); r.pk(); mint = r.pk(); r.u64(); r.u64(); r.u64(); r.pk(); r.i64(); pool = r.pk(); return {"mint": mint, "pool": pool}
@@ -107,7 +118,10 @@ def dec_amm(b, buy):
 def dec_pool_create(b):
     r = R(b); r.i64(); r.u16(); r.pk(); base = r.pk(); quote = r.pk()
     # pool sits after: base_dec u8, quote_dec u8, 7 x u64, pool_bump u8
-    r.u8(); r.u8(); [r.u64() for _ in range(7)]; r.u8(); pool = r.pk(); return {"pool": pool, "base": base, "quote": quote}
+    r.u8(); r.u8(); [r.u64() for _ in range(7)]; r.u8(); pool = r.pk(); o = {"pool": pool, "base": base, "quote": quote, "mayhem": False}
+    try: r.pk(); r.pk(); r.pk(); r.pk(); o["mayhem"] = bool(r.u8())  # lp_mint, 2 user accounts, coin_creator, is_mayhem_mode (IDL)
+    except Exception: pass
+    return o
 
 def http_json(url, body=None, timeout=15):
     q = urllib.request.Request(url, data=json.dumps(body).encode() if body else None, headers={"content-type": "application/json", "user-agent": "degen"})
@@ -126,7 +140,7 @@ class ChainStream:
     'trade', 'create', 'complete'. AMM trades are emitted only for pools whose base mint is known (from the migration
     event, the pool-create event, or one getAccountInfo read), quoted in SOL."""
     def __init__(s, emit, log=lambda m: None):
-        s.emit, s.log = emit, log; s.pool_mint = {}; s.pending = {}; s.seen = {}; s.n = {"notif": 0, "failed_tx": 0, "trade": 0, "amm": 0, "create": 0, "reconnects": 0, "pool_reads": 0}
+        s.emit, s.log = emit, log; s.pool_mint = {}; s.pending = {}; s.seen = {}; s.mayhem = set(); s.n = {"notif": 0, "failed_tx": 0, "trade": 0, "amm": 0, "create": 0, "reconnects": 0, "pool_reads": 0}
     def on_logs(s, v, slot):
         if v.get("err") is not None: s.n["failed_tx"] += 1; return
         sig = v.get("signature")
@@ -143,6 +157,7 @@ class ChainStream:
                 if d == D_TRADE:
                     t = dec_trade(b)
                     if not t["quote_ok"]: continue
+                    if t["mayhem"]: s.mayhem.add(t["mint"])
                     t.update(t=time.time(), slot=slot, sig=sig); s.n["trade"] += 1; s.emit("trade", t)
                 elif d in (D_BUY, D_SELL):
                     a = dec_amm(b, d == D_BUY); m = s.pool_mint.get(a["pool"])
@@ -154,27 +169,41 @@ class ChainStream:
                     pb = a["pb"] - a["base"] if a["buy"] else a["pb"] + a["base"]; pq = (a["pq"] + a["quote"] if a["buy"] else a["pq"] - a["quote"]) + a["vq"]
                     px = pq / pb if pb > 0 else a["quote"] / a["base"]
                     s.n["amm"] += 1
-                    s.emit("trade", {"t": time.time(), "slot": slot, "sig": sig, "mint": m, "buy": a["buy"], "sol": a["quote"], "tok": a["base"], "px": px, "mc_sol": px * SUPPLY,
-                                     "user": a["user"], "creator": a["creator"], "src": "amm", "prog": None, "mayhem": False, "quote_ok": True})
+                    may = m in s.mayhem  # a graduated mayhem coin keeps its 2e9 supply (known from its curve trades or its pool's create event)
+                    s.emit("trade", {"t": time.time(), "slot": slot, "sig": sig, "mint": m, "buy": a["buy"], "sol": a["quote"], "tok": a["base"], "px": px, "mc_sol": px * supply(may),
+                                     "user": a["user"], "creator": a["creator"], "src": "amm", "prog": None, "mayhem": may, "quote_ok": True})
                 elif d == D_CREATE:
-                    c = dec_create(b); c.update(t=time.time(), slot=slot); s.n["create"] += 1; s.emit("create", c)
+                    # inspector 25 Nov: USDC- and other-token-quoted launches were emitted as creates while their trades are dropped
+                    # (quote_ok): 346 of tourney 2's 2,166 enrolled coins had not one trade line and took a slot of the 3,000
+                    c = dec_create(b)
+                    if not c["quote_ok"]: continue
+                    if c["mayhem"]: s.mayhem.add(c["mint"])
+                    c.update(t=time.time(), slot=slot); s.n["create"] += 1; s.emit("create", c)
                 elif d == D_COMPLETE: s.emit("complete", {**dec_complete(b), "t": time.time()})
                 elif d == D_MIGR:
                     m = dec_migr(b); s.pool_mint[m["pool"]] = m["mint"]; s.emit("migrated", {**m, "t": time.time()})
                 elif d == D_POOL:
                     p = dec_pool_create(b); s.pool_mint[p["pool"]] = p["base"] if p["quote"] == WSOL else ""
+                    if p["mayhem"] and p["quote"] == WSOL: s.mayhem.add(p["base"])
             except Exception: pass
     def resolve_pools(s, budget=3):
         """Unknown PumpSwap pools with the most trades first: read the Pool account once (base_mint @43, quote_mint @75)."""
         # list() first: this runs in a thread while the socket loop adds pools (inspector 25 Nov: "dictionary changed size during
         # iteration" killed the read 5 times in an hour, in the night book, the loose book and snipe)
-        for pool, _ in sorted(list(s.pending.items()), key=lambda x: -x[1])[:budget]:
+        # inspector 25 Nov (round 6): list(dict.items()) still raised "changed size" in the recorder (12:13): copy under a retry
+        for _ in range(5):
+            try: P = sorted(s.pending.copy().items(), key=lambda x: -x[1])[:budget]; break
+            except RuntimeError: P = []
+        for pool, _ in P:
             s.pending.pop(pool, None)
-            try:
-                v = http_json(RPC_HTTP, {"jsonrpc": "2.0", "id": 1, "method": "getAccountInfo", "params": [pool, {"encoding": "base64"}]})["result"]["value"]
-                b = base64.b64decode(v["data"][0]); base, quote = b58(b[43:75]), b58(b[75:107]); s.n["pool_reads"] += 1
-                s.pool_mint[pool] = base if quote == WSOL else ""
-            except Exception: s.pool_mint.setdefault(pool, None)
+            # inspector 25 Nov: the private node's HTTP answers 403 (key dead) and the recorder never falls back (only run() swaps
+            # the URLs), so no pool was ever read there: try the configured node, then the public one
+            for url in dict.fromkeys((RPC_HTTP, "https://api.mainnet-beta.solana.com")):
+                try:
+                    v = http_json(url, {"jsonrpc": "2.0", "id": 1, "method": "getAccountInfo", "params": [pool, {"encoding": "base64"}]})["result"]["value"]
+                    b = base64.b64decode(v["data"][0]); base, quote = b58(b[43:75]), b58(b[75:107]); s.n["pool_reads"] += 1
+                    s.pool_mint[pool] = base if quote == WSOL else ""; break
+                except Exception: s.pool_mint.setdefault(pool, None)
     async def run(s, stop=lambda: False):
         global RPC_WSS, RPC_HTTP, RPC_NAME
         dead = 0  # connects in a row that never delivered one notification (a free-tier node out of quota answers like this)
@@ -251,7 +280,7 @@ def pack(kind, o):
     if kind == "sol": return ["S", round(o["t"], 3), o["usd"]]
 def unpack(a):
     k = a[0]
-    if k == "T": return "trade", {"t": a[1], "mint": a[2], "buy": bool(a[3]), "sol": a[4], "tok": a[5], "px": a[6], "mc_sol": a[7], "user": a[8], "creator": a[9] or None, "src": "curve" if a[10] == 0 else "amm", "prog": None if a[11] < 0 else a[11], "mayhem": bool(a[12]), "slot": a[13]}
+    if k == "T": return "trade", {"t": a[1], "mint": a[2], "buy": bool(a[3]), "sol": a[4], "tok": a[5], "px": a[6], "mc_sol": a[6] * MAYHEM_SUPPLY if a[12] else a[7], "user": a[8], "creator": a[9] or None, "src": "curve" if a[10] == 0 else "amm", "prog": None if a[11] < 0 else a[11], "mayhem": bool(a[12]), "slot": a[13]}
     if k == "C": return "create", {"t": a[1], "mint": a[2], "sym": a[3], "name": a[4], "creator": a[5], "slot": a[6]}
     if k == "G": return "complete", {"t": a[1], "mint": a[2]}
     if k == "S": return "sol", {"t": a[1], "usd": a[2]}
