@@ -155,3 +155,20 @@ auto. GMGN fee 1% a side = 2%. The rest (~1-2%) is the pool fee and slippage. Al
 tip 0.003 -> 0.0005 (or anti-MEV off, tip 0), priority 0.0003 -> 0.0001, sell tip/priority from auto to the same fixed small
 numbers. That takes ~2.5-3% off (7% -> ~4-4.5%). Fixed SOL fees shrink with size (0.0033 SOL is 0.7% of 0.5 SOL) but size is risk.
 Even at 4% nothing tested passes: cost is needed but not enough; speed (sub-second signer) and a clean feed stay the real levers.
+
+## Port test, 25 Nov: the scalping methods moved to migrated coins (Alex: "find the way that makes money in scalping, then apply it to memes")
+Scripts: `degen/research/port/` (bt.py fills+costs, strats.py the 3 methods, run.py grid + halves, recload.py the unbiased tape, collect.py/fresh.py GeckoTerminal).
+- Data: 180 PumpSwap pools from GeckoTerminal's top-volume lists, 1m candles (5m resampled), one 36 h window (23-25 Nov) split at its midpoint;
+  plus every PumpSwap coin in rec1/rec2 (278 coins, 39 graduations) as the unbiased check. Most migrated coins live 30 min to a few hours.
+- Real cost, measured 24 Nov with Jupiter buy->sell quotes at 0.1 SOL: the Pump AMM fee is NOT 0.25%. It is dynamic by market cap:
+  round trip 3.0-3.5% under ~1K SOL cap, 2.2-2.4% at 3-4K SOL, 1.8% at 16K, 1.1% at 52K, 0.6% at 200K+. GMGN column = that + 1%/side
+  + 0.0003 SOL/side priority; Jupiter column = that + 0.1%/side. Fills: 8 s in (+0.15% measured on the tape), 9 s out, stop before target.
+- Results (net per trade H1 -> H2, best variant chosen on H1, one-coin-at-a-time trades/day):
+  CRT 15-240 min block sweep + close back inside, target the far side >= 3x cost: GMGN -3.7% -> -4.9%; Jupiter -0.1% -> -2.7% (~50-80/day). 0 variants positive in both halves.
+  ORB first-volume-burst (green burst bar, stop at its low, 3-5R): GMGN +1.8% -> -0.8%; Jupiter +3.6% -> +1.3%, but n 27/37 and -3.5%/-4.6% without the best 3. Not proven.
+  ORB after migration: +112% -> +57% on the GT list, which is SURVIVORSHIP (the list is today's top-volume coins, 79% win). On the unbiased
+  tape the same rule is -37% -> +54% (n 11/12, medians -38%/+6%). Not proven; it needs >= 50 unbiased graduations (fresh.py polls new pools).
+  X Scalper BUY flip 1m/5m + trend filter, out on SELL/stop/target: GMGN -1.3% -> -4.2%; Jupiter +0.5% -> -2.5% (~60/day). 0/36 both halves.
+- Even at the hoped-for 0.25% pool fee + Jupiter, every "both halves positive" cell goes negative without its best 3 trades.
+- Verdict: no candidate. Nothing implemented in the engine. The gross edge (+1 to +6%/trade) is real but smaller than the cost on these caps;
+  the cheapest lever is still the fee: coins above ~50K SOL cap (~$7M) cost ~1% round trip on Jupiter, where these rules have not been tested yet.
