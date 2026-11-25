@@ -172,3 +172,6 @@ Scripts: `degen/research/port/` (bt.py fills+costs, strats.py the 3 methods, run
 - Even at the hoped-for 0.25% pool fee + Jupiter, every "both halves positive" cell goes negative without its best 3 trades.
 - Verdict: no candidate. Nothing implemented in the engine. The gross edge (+1 to +6%/trade) is real but smaller than the cost on these caps;
   the cheapest lever is still the fee: coins above ~50K SOL cap (~$7M) cost ~1% round trip on Jupiter, where these rules have not been tested yet.
+
+## THE LAW (Alex, 25 Nov 2026)
+"First find a winning recipe and don't stop discovering. Only on proven data you will trade, otherwise no." No meme trade with real money until a recipe is net positive after real cost on proven data (paper/replay, both halves). Keep discovering until then.
