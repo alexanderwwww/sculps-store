@@ -15,7 +15,8 @@ start() {  # name, pattern, command, log
   echo "$1: started (pid $!)"
 }
 if [ ! -e /tmp/tourney-status-final.json ]; then
-  start tourney-record "tourney.py --record" "python3 -u tourney.py --record" /tmp/tourney-record.log
+  # "--record$": the plain pattern also matched tournament 2's recorder ("tourney.py --record --start ..."), so this one never restarted
+  start tourney-record "tourney.py --record$" "python3 -u tourney.py --record" /tmp/tourney-record.log
   start tourney "python3 -u tourney.py$" "python3 -u tourney.py" /tmp/tourney.log
 else
   echo "tourney: finished (/tmp/tourney-status-final.json)"
@@ -41,5 +42,5 @@ fi
 cd "$D"; T2=$(cat /home/user/degen-rec/tourney2-start.txt 2>/dev/null)
 if [ -n "$T2" ] && [ ! -e /tmp/tourney2-status-final.json ]; then
   start tourney2-record "tourney.py --record --start" "python3 -u tourney.py --record --start $T2 --feed /home/user/degen-rec/tourney2-feed.jsonl --coins 3000" /tmp/tourney2-record.log
-  start tourney2 "tourney.py --start" "python3 -u tourney.py --start $T2 --feed /home/user/degen-rec/tourney2-feed.jsonl --journal /home/user/sculps-store/.claude/skills/trading-why/tourney2-journal.jsonl --status-file /tmp/tourney2-status.json --size 0.5 --cost 0.06 --show --coins 3000 --only kol_cluster,kol_15,second_leg,older_dip,snipe,migration,grok_play,crowd_dip" /tmp/tourney2.log
+  start tourney2 "tourney.py --start" "python3 -u tourney.py --start $T2 --feed /home/user/degen-rec/tourney2-feed.jsonl --journal /home/user/sculps-store/.claude/skills/trading-why/tourney2-journal.jsonl --status-file /tmp/tourney2-status.json --size 0.5 --cost 0.06 --show --chain --coins 3000 --only kol_cluster,kol_15,second_leg,older_dip,snipe,migration,grok_play,crowd_dip" /tmp/tourney2.log
 fi

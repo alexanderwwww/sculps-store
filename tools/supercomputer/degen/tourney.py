@@ -196,7 +196,7 @@ class Trade:
     """One system's paper trade on one coin: fills at the first chain price >= signal + 9 s / decision + 9 s."""
     def __init__(s, sysname, coin, t_sig, why, exits):
         s.sys, s.mint, s.t_sig, s.why, s.ex = sysname, coin.mint, t_sig, why, exits
-        s.entry = s.t_in = None; s.exit_dec = None; s.exit_why = None; s.done = None; s.peak = None; s.slip_in = 1.0
+        s.entry = s.t_in = None; s.exit_dec = None; s.exit_why = None; s.done = None; s.peak = None; s.slip_in = 1.0; s.t_out = 0.0
         s.ladder = SN.Position(coin.mint, {**SN.DEFAULTS, "entry_lag_s": LAG_IN, "exit_lag_s": LAG_OUT, "cost_round_trip": COST, "size_sol": SIZE}, t_sig) if exits.get("ladder") else None
     def on_price(s, t, px, coin):
         if s.done: return
@@ -231,13 +231,13 @@ class Trade:
         if s.exit_dec is None: s.exit_why = why
         s._fill(px, t, coin)
     def _ladder_done(s, coin, why):
-        L = s.ladder; so = coin.slip(); e = L.entry * s.slip_in
+        L = s.ladder; s.t_out = L.fills[-1][0] if L.fills else coin.last_t; so = coin.slip(); e = L.entry * s.slip_in
         g = sum(f * (px / so / e - 1) for _, f, px, _ in L.fills)
         s.done = {"gross": round(g, 4), "net": round(g - COST, 4), "pnl_sol": round((g - COST) * SIZE, 5), "hold_s": int(L.fills[-1][0] - L.t_in),
                   "peak": round(L.peak / L.entry - 1, 4), "why_out": why, "slip_in": round(s.slip_in - 1, 4), "slip_out": round(so - 1, 4),
                   "rungs": [w for _, _, _, w in L.fills]}
     def _fill(s, px, t, coin):
-        so = coin.slip(); g = (px / so) / (s.entry * s.slip_in) - 1
+        s.t_out = t; so = coin.slip(); g = (px / so) / (s.entry * s.slip_in) - 1
         s.done = {"gross": round(g, 4), "net": round(g - COST, 4), "pnl_sol": round((g - COST) * SIZE, 5), "hold_s": int(t - s.t_in),
                   "peak": round(s.peak / s.entry - 1, 4), "why_out": s.exit_why, "slip_in": round(s.slip_in - 1, 4), "slip_out": round(so - 1, 4)}
 
@@ -367,10 +367,22 @@ class Tourney:
         KOLN.update({w: v[0] for w, v in top.items()})
         s.coins = {}; s.open = {}; s.done_keys = set(); s.rows = []; s.U = 70.0; s.t = 0.0; s.feed = {}; s.enroll_order = []
         TAPE = SN.Tape({**SN.DEFAULTS["cand"], "track_from_usd": 0}, KOLN); s.tape = TAPE
+        # 25 Nov inspector: tourney2-journal.jsonl held 609 rows when the 0.5 SOL board was read, and only 39 were trades of THIS run's
+        # rules: 243 at 0.1 SOL / 7% (before 12:30), 316 from systems --only switched off, 185 entered under --min-age. All of them were
+        # summed into the board, the toasts' "total" and the halves. The auto-chain (up.sh) also keeps one journal file for every
+        # 3,000-coin run. A row counts (board AND dedup) only when it was made by this run: signal after --start, same size, same
+        # cost, a system --only lets trade, entered at --min-age or older. Anything else is replayed from the feed under today's rules.
+        def mine(r):
+            return (r.get("signal_utc", 0) >= START - 1 and abs(r.get("size_sol", 0.1) - SIZE) < 1e-9 and abs(r.get("cost", 0.07) - COST) < 1e-9
+                    and (not ONLY or r["system"] in ONLY) and r.get("age_s", 0) >= MIN_AGE)
+        s.skipped = 0
         try:
             for l in open(JOURNAL):
-                r = json.loads(l); s.done_keys.add((r["system"], r["mint"])); s.rows.append(r)
-        except (OSError, ValueError): pass
+                try: r = json.loads(l)
+                except ValueError: continue
+                if not mine(r): s.skipped += 1; continue
+                s.done_keys.add((r["system"], r["mint"])); s.rows.append(r)
+        except OSError: pass
         s.jf = open(JOURNAL, "a", buffering=1)
     def on(s, k, o):
         if k == "sol": s.U = o["usd"]; s.tape.sol_usd = o["usd"]; return
@@ -425,7 +437,9 @@ class Tourney:
         r = {"system": tr.sys, "mint": tr.mint, "coin_no": c.idx + 1, "half": 1 if c.idx < N_COINS // 2 else 2, "signal_utc": round(tr.t_sig, 1),
              "signal_athens": SN.athens(tr.t_sig), "age_s": int(tr.t_sig - c.born), "mayhem": c.mayhem, "why_in": tr.why, **tr.done, "size_sol": SIZE, "cost": COST}
         s.rows.append(r); s.jf.write(json.dumps(r) + "\n")
-        if "--show" in A and time.time() - tr.t_sig < 120 and s.caught_up:  # 25 Nov 13:20: a restart re-toasted 10 min of old trades (Alex saw a wall of losses)  # a live close (not the replay of the feed at start): a side toast for Alex
+        # 25 Nov inspector: the gate was the SIGNAL time, so a live close of a trade held over 2 min (kol 30 min, second_leg 10 min)
+        # never toasted: 10 of the 40 real closes of tournament 2. The close's own time is the gate; the replay still never toasts.
+        if "--show" in A and time.time() - tr.t_out < 120 and s.caught_up:  # 25 Nov 13:20: a restart re-toasted 10 min of old trades (Alex saw a wall of losses)  # a live close (not the replay of the feed at start): a side toast for Alex
             tot = sum(x["pnl_sol"] for x in s.rows); u = r["pnl_sol"]; sg = "+" if u >= 0 else "−"
             def go(t=f"{sg}{abs(u):.4f} SOL", col="#5fd35f" if u >= 0 else "#ff4d5e", sub=f"{'PAID' if u >= 0 else 'STOPPED'} · {tr.sys} · test #{len(s.rows)} · total {tot:+.2f} SOL"):
                 try:
@@ -440,15 +454,17 @@ class Tourney:
                     "net_sol_wo_best3": round(sum(r["pnl_sol"] for r in sorted(R, key=lambda r: r["pnl_sol"])[:-3]), 4) if n > 3 else None}
         board = {}
         for name, (_, desc) in SYSTEMS.items():
+            if ONLY and name not in ONLY: continue  # a switched-off system is not on the board (its old rows are not this run's)
             R = [r for r in s.rows if r["system"] == name]
-            board[name] = {**part(R), "h1": part([r for r in R if r["half"] == 1]), "h2": part([r for r in R if r["half"] == 2]),
+            board[name] = {**part(R), "h1": part([r for r in R if r["coin_no"] <= N_COINS // 2]), "h2": part([r for r in R if r["coin_no"] > N_COINS // 2]),
                            "normal": part([r for r in R if not r.get("mayhem")]), "mayhem": part([r for r in R if r.get("mayhem")]),
                            "open": sum(1 for k in s.open if k[0] == name), "rule": desc}
         order = sorted(board, key=lambda n: -board[n]["net_sol"])
         st = {"at_athens": SN.athens(time.time()), "feed_time_athens": SN.athens(s.t) if s.t else None, "start_athens": SN.athens(START),
               "coins_enrolled": len(s.coins), "coins_mayhem": sum(1 for c in s.coins.values() if c.mayhem), "coins_ended": sum(1 for c in s.coins.values() if c.ended), "coins_target": N_COINS,
               "mode": "PAPER (no orders)", "size_sol": SIZE, "cost_round_trip": COST, "lag_in_s": LAG_IN, "lag_out_s": LAG_OUT,
-              "leaderboard": [{"system": n, **board[n]} for n in order], "feed": s.feed, "caught_up": live}
+              "leaderboard": [{"system": n, **board[n]} for n in order], "feed": s.feed, "caught_up": live,
+              "journal_rows_not_this_run": s.skipped, "min_age_s": MIN_AGE, "only": sorted(ONLY) or "all"}
         try: json.dump(st, open(STATUS + ".tmp", "w"), indent=1); os.replace(STATUS + ".tmp", STATUS)
         except OSError: pass
         return st
@@ -480,7 +496,7 @@ def run():
         for k, o in ST.read_rec(SAFETY):
             if o.get("t", 0) >= first_feed_t: break
             T.on(k, o); n_s += 1
-    log(f"tourney: {n_s:,} safety lines before the feed began ({SN.athens(first_feed_t) if first_feed_t else 'no feed yet'}), {len(T.coins)} coins so far, {len(T.rows)} trades already journaled")
+    log(f"tourney: {n_s:,} safety lines before the feed began ({SN.athens(first_feed_t) if first_feed_t else 'no feed yet'}), {len(T.coins)} coins so far, {len(T.rows)} trades of this run already journaled ({T.skipped} journal rows from other runs/rules left out)")
     while not os.path.exists(FEED): time.sleep(2)
     live = False
     for a in follow(FEED):
@@ -504,7 +520,14 @@ def run():
                 log(f"coins {st['coins_enrolled']}/{N_COINS} ({st['coins_ended']} ended), feed at {st['feed_time_athens']}: " +
                     ", ".join(f"{x['system']} {x['trades']}t {x['net_sol']:+.3f}" for x in top))
         if len(T.coins) >= N_COINS and all(c.ended for c in T.coins.values()) and not T.open:
-            st = T.status(True); log("tourney finished: all 1,000 coins ended"); open(STATUS.replace(".json", "-final.json"), "w").write(json.dumps(st, indent=1)); return
+            st = T.status(True); log(f"tourney finished: all {N_COINS:,} coins ended"); open(STATUS.replace(".json", "-final.json"), "w").write(json.dumps(st, indent=1))
+            # 25 Nov inspector: "the next 3,000 start at once" lived only in up.sh, which runs at a container restart, so a finished run
+            # sat idle until the next restart (up to an hour). The finished run calls up.sh itself, after this process has exited.
+            if "--chain" in A:
+                import subprocess
+                subprocess.Popen(["bash", "-c", f"sleep 5; bash {os.path.join(HERE, 'up.sh')} >> /tmp/up.log 2>&1"], start_new_session=True,
+                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
 
 if __name__ == "__main__":
     if "--record" in A: record()
