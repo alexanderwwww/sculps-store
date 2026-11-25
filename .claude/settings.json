@@ -33,5 +33,18 @@
       "mcp__Claude_Code_Remote__update_trigger",
       "mcp__Claude_Code_Remote__send_later"
     ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -f \"$CLAUDE_PROJECT_DIR/tools/supercomputer/degen/up.sh\" ] && (nohup bash \"$CLAUDE_PROJECT_DIR/tools/supercomputer/degen/up.sh\" >/tmp/up-hook.log 2>&1 &) ; exit 0",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
   }
 }
