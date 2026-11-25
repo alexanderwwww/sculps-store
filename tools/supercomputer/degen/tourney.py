@@ -391,9 +391,14 @@ def _half(fn):
         return (r[0], {"half": 0.30, "trail": 0.25, "sl": -0.25, "hold": 10800}) if r else None
     return f
 system("second_leg_half", "second leg, half out at +30%, the rest trails 25% under its peak (never under the entry), up to 3 h")(_half(s_second))
-@system("grok_play", "Grok play: Grok's FRESH/HOT/MEME 'play' on the coin; golden ladder (+61.8/+100/+161.8%, trail), stop -35%, 3 h")
+# PRE-REGISTERED 25 Nov 2026 (scalp skill, "Grok calls on the tape"), frozen as found, judged on 26 Nov+ only. Grok's FIRST "play"
+# on the coin (c.grok_t), in at the call + 9 s: TP +15%, SL -25%, out at 30 min. Found on every Grok play ever logged (86 calls,
+# 31 coins) replayed on the recorded tape at 9 s / 7%: first call per coin n13, 69% win, +3.9%/trade, but -7%/trade without its best
+# 3, and every play event (repeats included) n20 55% win -1.7%. n13 is anecdote: this is the forward test, not proof.
+# Before: golden ladder, stop -35%, 3 h (2 trades on 25 Nov, both rugs, -0.50 SOL at 0.5).
+@system("grok_play", "PRE-REGISTERED 25 Nov: Grok's first FRESH/HOT/MEME 'play' on the coin; TP +15%, SL -25%, out at 30 min")
 def s_grok(c, t, U, bar):
-    if c.grok_t is not None and t >= c.grok_t: return "Grok: play", {"ladder": True}
+    if c.grok_t is not None and t >= c.grok_t: return "Grok: play", {"tp": 0.15, "sl": -0.25, "hold": 1800}
 @system("migration", "migration play: 30 s after the graduation to PumpSwap; TP +60%, SL -25%, 30 min")
 def s_migr(c, t, U, bar):
     if c.grad_t is not None and t >= c.grad_t + 30: return "graduated 30 s ago", {"tp": 0.60, "sl": -0.25, "hold": 1800}

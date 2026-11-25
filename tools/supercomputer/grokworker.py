@@ -40,7 +40,30 @@ def bubbles(T): return ev(T, "document.querySelectorAll('.message-bubble').lengt
 READ = ("(()=>{const m=[...document.querySelectorAll('.message-bubble')].map(x=>x.innerText);const q=%s;"
         "for(let i=m.length-2;i>=0;i--){const s=m[i].replace(/^You\\s*/,'').trim();if(s===q||(q.length>80&&s.startsWith(q.slice(0,80))))return m[i+1]||''}return ''})()")
 
+# 25 Nov 22:15 UTC: since ~06:30 UTC 95% of MEME answers were saved as "wait" with the text "Grok": the bubble after our question
+# held only Grok's name label, no answer. The page said why: "You've hit your weekly limit. Resets November 30". The reader took
+# the empty bubble as a stable answer, called it "wait" and marked the coin done for good. Now an answer with no body is no answer,
+# and the limit banner stops the asking (status in degen-grok-status.json) instead of filling the veto file with fake waits.
+STATUS = os.path.join(TMP, "degen-grok-status.json")
+LIMIT_JS = ("(()=>{const m=document.body.innerText.match(/You.ve hit your[^\\n]{0,40}limit[\\s\\S]{0,120}/i);"
+            "return m?m[0].replace(/\\s+/g,' ').slice(0,160):''})()")
+class GrokLimit(Exception): pass
+
+def body(txt):
+    """The answer without Grok's name label and the "Thought for 3s" line; '' when Grok wrote nothing."""
+    t = re.sub(r"^\s*Grok\s*", "", txt or "")
+    return re.sub(r"^\s*Thought for[^\n]*\n?", "", t).strip()
+
+def limit(T):
+    m = ev(T, LIMIT_JS) or ""
+    if m: raise GrokLimit(m)
+
+def status(state, why=""):
+    try: json.dump({"state": state, "why": why, "at": time.time()}, open(STATUS + ".tmp", "w")); os.replace(STATUS + ".tmp", STATUS)
+    except OSError: pass
+
 def ask(T, text, wait=150):
+    limit(T)  # a capped Grok answers nothing: do not send
     before = ev(T, READ % json.dumps(text)) or ""  # an older answer to the same command (HOT, FRESH) must not count as new
     js = ("(()=>{const e=document.querySelector('.ProseMirror');if(!e)return 'no editor';e.focus();document.execCommand('selectAll');"
           "document.execCommand('insertText',false,%s);return e.innerText.length})()" % json.dumps(text))
@@ -52,11 +75,13 @@ def ask(T, text, wait=150):
     while time.time() - t0 < wait:
         time.sleep(4)
         txt = ev(T, READ % json.dumps(text)) or ""
-        if not txt or txt == before: continue
+        if not body(txt) or txt == before:
+            if not body(txt): limit(T)
+            continue
         streaming = ev(T, "!!document.querySelector('button[aria-label=Stop],button[aria-label*=stop i]')")
         if txt == last and not streaming: return txt
         last = txt
-    return last if last != before else ""
+    return last if last != before and body(last) else ""
 
 def verdict(txt):
     m = re.search(r"VERDICT\W*\s*(play|wait|avoid)", txt, re.I)
@@ -120,6 +145,9 @@ def main():
             if G["hot_every_s"] and time.time() - last_hot > G["hot_every_s"]:
                 txt = ask(T, "HOT", 180); last_hot = time.time()
                 log(f"HOT: {picks(txt, 'HOT') if txt else 'no answer read'} play")
+            status("ok")
+        except GrokLimit as e:
+            log(f"Grok is capped, nothing asked: {e}"); status("limit", str(e)); time.sleep(900); continue
         except Exception as e:
             log(f"error: {e}"); time.sleep(20)
             try: T = tab()

@@ -272,3 +272,27 @@ Alex: "you buy the dips... keep doing that... go on GMGN... we can try." engine.
   - **(b) Socials.** The launch's own metadata (Token-2022 mint -> uri -> JSON, public RPC + IPFS, 1,572 of 1,640 coins that ever reached 30 SOL / 50 trades): 88% have a twitter link (69% a tweet link, not an account), 49% a website, 2% telegram. Socials do not separate winners: "any socials" = all coins; website or 2+ links are WORSE (-10..-12%/trade on both periods); no socials looked +13% on train but n 11-29, test n 9-17, -2.5% median. The pump.fun creator listing misses ~half the coins (other launch front-ends), so socials.py reads the chain, not that API.
   - **(c) Attention velocity** (unique buyers 60 s >= 10/20/30 and >= 1.5/2x the minute before, cap >= 60/150 SOL, coin already >= 30 SOL / 50 trades) alone and x socials x meta: 4,320 cells. Fair pick (best train avg with 60%+ wins: in a meta + socials, U 20, 2x, cap >= 60, TP 15 no stop 30 min) train 60% +2.5% n60 -> **TEST 62% win, -8.3%/trade, -2.08 SOL, -3.04 without best 3 (n50)**. Of the 10 train cells with 60%+ wins and >= 0, 1 stayed >= 0 on test (all coins, U 30, 2x, cap >= 150, TP 15 no stop: 62.5% win, +0.5%, +0.32 SOL, **-2.67 without best 3**, n120): 1 in 10, the 10th-ranked, a best-3 lottery, not a pick.
   - Verdict: the name/meta and socials proxies carry no edge over the chart on our tape. Attention velocity raises wins to ~60% with TP 15 no stop (the same win-rate trap: a few -60..-90% losers eat it). The narrative the humans trade is on X/TikTok (who posted, views), which a name or a pasted tweet link does not measure; the next real test needs Grok/X calls time-stamped and joined to the tape.
+
+## Why grok_play never traded, and every Grok call on the tape (25 Nov 2026, 22:15 UTC = 00:15 Athens 26 Nov)
+- **The pipe is right, the source is dry.** grokworker.py -> /tmp/degen-grok-play.json {mint: [{at, cmd, line}]} -> tourney.py --record
+  writes ["P", t, mint, cmd] for enrolled coins -> replay sets c.grok_t -> grok_play. File, key and mint format match; it did trade twice
+  (6G9BfxTT, GV7iihnQ, 25 Nov 15:51/16:02 Athens, both rugs). Two real causes:
+  1. **Grok is capped.** The live page says "You've hit your weekly limit. Resets November 30". Since ~06:30 UTC (08:30 Athens) 95% of
+     MEME answers were Grok's empty bubble (text "Grok"); the reader took it as an answer, saved "wait" and marked the coin done forever
+     (~400 fake waits). Fixed in grokworker.py: an answer with no body is no answer; the limit banner stops all asking (checked before
+     sending, 15-min back-off, state in DEGEN_TMP/degen-grok-status.json). No play is possible until the cap resets or Alex raises it.
+  2. **Coverage.** Grok is only asked about snipe.py's candidates. Of 3,150 coins per tourney2 batch, 41-54 were ever asked; HOT plays
+     are older coins, never enrolled. Even with Grok answering, grok_play sees ~1-2% of the field.
+- **Every Grok play ever logged:** 86 events on 31 coins (66 HOT, 20 MEME), 24 Nov 23:55 - 25 Nov 20:23 UTC. Tape found for 20 events /
+  13 first calls (the HOT ones mostly fell before any recorder ran). Replay: in at call + 9 s, 7% round trip, out at 30 min, exits
+  filled 9 s after the trigger.
+  | first call per coin (n13: MEME 11, HOT 2) | win | mean/trade | 
+  |---|---|---|
+  | TP 15 / SL -5  | 54% | +2.6% |
+  | TP 15 / SL -25 | **69%** | **+3.9%** (MEME 73% +1.1%, HOT 50% +19.5%) |
+  | TP 20 / SL -5  | 46% | +1.6% |
+  | TP 20 / SL -25 | 62% | +3.7% |
+  Every event incl. repeats (n20), TP 15 / SL -25: 55% win, -1.7%. Best cell without its best 3 trades: **-7%/trade**. n13 is anecdote,
+  and the cell was picked from 4. Needs 30 covered first calls: ~2 covered per hour while Grok answers -> ~9 more hours of an uncapped Grok.
+- **Pre-registered 25 Nov (frozen, judged 26 Nov+ only):** grok_play = Grok's first play, in at +9 s, TP +15%, SL -25%, out at 30 min
+  (was: golden ladder, stop -35%, 3 h). Already in up.sh --only. Paper only; nothing goes live on this.
