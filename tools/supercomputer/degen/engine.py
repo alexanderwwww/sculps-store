@@ -107,6 +107,13 @@ class Engine:
                     s.refusals[k] = s.refusals.get(k, 0) + 1; continue
                 # Alex 25 Nov 05:50: "you have to watch the coin a bit to enter the dip, not just enter wild dip". Watched: since the
                 # 5-min high, no new low for dip_confirm_s, price back dip_bounce above that low, buyers ahead in the last 10 s.
+                # 25 Nov 08:10, the chart pictures of the 4 worst and 4 best replay trades: every loser was bought inside a run of red
+                # 15 s candles (a falling knife), every winner while green candles were lifting it. td_green: the last CLOSED 15 s
+                # candle is green and closes above the high of the one before it.
+                if E3.get("td_green"):
+                    k = [b for b in c.c15 if b[0] + 15 <= now][-2:]
+                    if len(k) < 2 or not (k[1][4] > k[1][1] and k[1][4] > k[0][2]):
+                        s.refusals["td: no green turn"] = s.refusals.get("td: no green turn", 0) + 1; continue
                 cs = s.S["entry"].get("dip_confirm_s", 0)
                 if cs:
                     th = max((r for r in R if now - r[0] <= 300), key=lambda r: r[4], default=None)

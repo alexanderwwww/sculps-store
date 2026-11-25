@@ -46,7 +46,9 @@
   "launch_mc_sol": 28,
   "_tourney_dip": "Alex 25 Nov 05:30 ordered dip buys live at 0.1 SOL after the 1,000-coin tournament (dip 43 trades +0.72 SOL). launch_mc_sol 28 = pump.fun's starting curve (30 SOL virtual / 1.073B tokens). Back to the old law: filters \"full\".",
   "td_rug_gate": true,
-  "_td_fix_25nov": "07:45 replay of the 1,000 tournament coins at 8 s / 7%: as was -10.3%/trade (68); + stream rug gate -7.7% (59); + one trade per coin per 10 min -7.1% (52). Both kept. Still losing."
+  "_td_fix_25nov": "07:45 replay of the 1,000 tournament coins at 8 s / 7%: as was -10.3%/trade (68); + stream rug gate -7.7% (59); + one trade per coin per 10 min -7.1% (52). Both kept. Still losing.",
+  "td_green": true,
+  "_td_green": "25 Nov 08:15: chart pictures of the worst/best replay trades: losers bought in falling red 15 s candles, winners in green lifts. Last closed 15 s candle green and above the prior high: replay -7.1% -> -6.0%/trade (43 trades, h1 -10%, h2 -2%), read on the same coins it was found on."
  },
  "exit": {
   "tp": 0.15,

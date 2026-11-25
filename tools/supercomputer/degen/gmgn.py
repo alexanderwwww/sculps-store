@@ -140,7 +140,7 @@ class Slot:
     def drawn(s):
         """Chrome does not draw a background tab, so GMGN never rendered its trade panel (24 Nov: every buy 'did not load').
         A tiny CDP screencast makes Chrome keep drawing the tab without bringing it to the front (measured: 7 -> 224 panel parts)."""
-        try: s.cmd({"type": "cdp", "method": "Page.startScreencast", "params": {"format": "jpeg", "quality": 5, "maxWidth": 160, "maxHeight": 120, "everyNthFrame": 60}, "timeout": 3000}, 5)
+        try: s.cmd({"type": "cdp", "method": "Page.startScreencast", "params": {"format": "jpeg", "quality": 5, "maxWidth": 160, "maxHeight": 120, "everyNthFrame": int(os.environ.get("DEGEN_FRAMES", "60"))}, "timeout": 3000}, 5)
         except Exception: pass
     def kick(s):
         """While a fresh background tab loads: wake it if Chrome froze it (a loaded laptop freezes background tabs; a frozen
