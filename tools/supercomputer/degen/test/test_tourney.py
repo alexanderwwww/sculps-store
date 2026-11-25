@@ -49,6 +49,16 @@ X3.on("play", {"t": 100.0, "mint": "G"}); X3.on("play", {"t": 900.0, "mint": "G"
 if X3.coins["G"].grok_t != 100.0: fail.append("a repeated Grok play line moved the play time later")
 X3.coins["G"].on_trade(50.0, True, 1, 1.0, "u"); X3.outage(60.0, 1000.0); X3.sweep(1060.0 + 100)
 if X3.coins["G"].ended: fail.append("a 1,000 s outage of our own feed ended a coin as stall")
+# round 8: an open trade on a coin whose last print sat before a recorder restart is held to the next print, kept off the board
+X4 = TY.Tourney(); X4.coins["H"] = c4 = TY.Coin("H", 0.0, None, 0); X4.coins["Q"] = q4 = TY.Coin("Q", 0.0, None, 1)
+for cc in (c4, q4): X4.on("trade", {"t": 100.0, "mint": cc.mint, "buy": True, "sol": 1, "px": 1.0, "mc_sol": 1e9, "src": "curve", "user": "u", "sig": cc.mint + "1"})
+for cc in (c4, q4): X4.open[("x", cc.mint)] = tr4 = TY.Trade("x", cc, 80.0, "u", {"hold": 10800}); tr4.on_price(100.0, 1.0, cc)
+X4.came_back(500.0); q4.last_t = q4.idle_from = 600.0  # Q printed after the restart: its silence is the market's
+X4.sweep(1600.0)
+if c4.ended or q4.ended != "stall: no trade for 15 min": fail.append(f"stall after our restart: held {c4.ended!r}, quiet {q4.ended!r}")
+X4.on("trade", {"t": 5000.0, "mint": "H", "buy": True, "sol": 1, "px": 30.0, "mc_sol": 3e10, "src": "amm", "user": "u", "sig": "H2"})
+if not (c4.ended and ("x", "H") in X4.done_keys and X4.n_blind == 1 and all(r["mint"] != "H" for r in X4.rows)):
+    fail.append(f"held trade not closed at the next print off the board: {c4.ended!r} {X4.n_blind}")
 for x in st["leaderboard"]: print(f"{x['system']:<12} {x['trades']:>4} trades  win {x['win_pct']}%  net {x['net_sol']:+.4f} SOL  mean {x['mean_net']}")
 print("ends:", {w: sum(1 for c in X.coins.values() if (c.ended or "").startswith(w)) for w in ("rug", "stall", "time")})
 if fail: print("FAIL:", *fail, sep="\n  "); sys.exit(1)

@@ -187,6 +187,7 @@ class Coin:
         s.bal = {}; s.holders = 0; s.hh = collections.deque(); s.hh_floor = 0  # wallets holding > 1 token, and its last 300 s
         s.dev_bought = 0.0; s.dev_prev = 0  # tokens the creator bought; the creator's earlier coins in this run (dump gate)
         s.idle_from = t; s.new_peak = False  # stall clock (shifted past our own feed outages); this trade set a new peak
+        s.hold = None  # round 8: stalled with an open trade while our feed was blind since its last trade: held to the next print
     def slip(s, size=None):
         """Our own 0.1 SOL against this coin's measured impact: the average fill moves exp(k * size / 2) against us, k = the median
         impact per SOL of its last 50 trades. On a normal curve coin ~0.1-0.3% a side (inside the 7%); on a thin mayhem coin it is real."""
@@ -490,6 +491,7 @@ class Tourney:
         s.by_creator = collections.Counter()  # creator -> coins enrolled so far (dump gate)
         s.coins = {}; s.open = {}; s.done_keys = set(); s.rows = []; s.U = 70.0; s.t = 0.0; s.feed = {}; s.enroll_order = []
         s.errors = collections.Counter(); s.outages = []  # system exceptions by name (logged once each); our feed outages [(at, s)]
+        s.blind = 0.0  # round 8: the last moment our feed came back from a recorder restart or outage
         TAPE = SN.Tape({**SN.DEFAULTS["cand"], "track_from_usd": 0}, KOLN); s.tape = TAPE
         # 25 Nov inspector: tourney2-journal.jsonl held 609 rows when the 0.5 SOL board was read, and only 39 were trades of THIS run's
         # rules: 243 at 0.1 SOL / 7% (before 12:30), 316 from systems --only switched off, 185 entered under --min-age. All of them were
@@ -504,14 +506,17 @@ class Tourney:
         except (OSError, ValueError): pass
         def mine(r):
             return (r["mint"] not in s.bad and r.get("signal_utc", 0) >= START - 1 and abs(r.get("size_sol", 0.1) - SIZE) < 1e-9 and abs(r.get("cost", 0.07) - COST) < 1e-9
-                    and (not ONLY or r["system"] in ONLY) and r.get("age_s", 0) >= MIN_AGE)
-        s.skipped = 0
+                    and (not ONLY or r["system"] in ONLY) and r.get("age_s", 0) >= MIN_AGE
+                    and not (r.get("why_out", "").startswith("stall") and not r.get("v8")))  # round 8: stall rows before the outage hold are replayed
+        s.skipped = 0; s.n_blind = 0
         try:
             for l in open(JOURNAL):
                 try: r = json.loads(l)
                 except ValueError: continue
                 if not mine(r): s.skipped += 1; continue
-                s.done_keys.add((r["system"], r["mint"])); s.rows.append(r)
+                s.done_keys.add((r["system"], r["mint"]))
+                if r.get("blind"): s.n_blind += 1
+                else: s.rows.append(r)
         except OSError: pass
         s.jf = open(JOURNAL, "a", buffering=1)
     def on(s, k, o):
@@ -539,7 +544,10 @@ class Tourney:
         if not s.tape.on_trade(o, force=True): return  # duplicate signature
         if o.get("mayhem"): c.mayhem = True  # pump.fun mayhem mode (the agent wallet BwWK1.. trades it): ~2/3 of launches on 25 Nov
         prev_peak, prev_low = c.peak, c.leg_low
+        gap = t - c.last_t
         bar = c.on_trade(t, o["buy"], o["sol"], o["px"], o.get("user"))
+        if c.hold is not None:  # round 8: the stall exit fills at the first real price after our outage, not the one before it
+            s.end(c, t, f"stall across our feed outage: sold at the first print after it ({gap:.0f} s without prints)"); return
         c.on_holder(t, o["buy"], o.get("tok") or 0.0, o.get("user"))
         if o["buy"] and c.creator and o.get("user") == c.creator: c.dev_bought += o.get("tok") or 0.0
         c._pb = (1 - prev_low / prev_peak) if (c.new_peak and prev_low and prev_peak) else None  # peak_t == t also held for later trades in the same slot
@@ -571,21 +579,34 @@ class Tourney:
         s.tape.prune(now)
         for c in s.coins.values():
             if c.ended: continue
-            if now - c.born >= CAP_S: s.end(c, now, "time cap 3 h")
-            elif now - c.idle_from >= STALL_S: s.end(c, now, "stall: no trade for 15 min")
+            if now - c.born >= CAP_S: s.end(c, now, "time cap 3 h" + (" (no print since our feed outage: last price before it)" if c.hold is not None else ""))
+            elif c.hold is None and now - c.idle_from >= STALL_S:
+                # inspector 25 Nov (round 8): 9 of tournament 2's 25 stall exits were coins whose last print sat at a recorder restart
+                # (16-335 s gaps, the H line counter starts again); the recorders before round 6 lost graduates' PumpSwap trades
+                # for 80 min after a restart. They were sold at the price from before it: 5EmvWDiz at -8% (kol) when its next print,
+                # 4,828 s later, was 32x; 6RryiZ4B, 29Eyv9En, 5sje2Cct at -6..+16% when it was 0.03-0.04x. A coin whose silence
+                # may be ours keeps its open trade until its next print (or the 3 h cap).
+                if s.blind > c.last_t and any(k2[1] == c.mint for k2 in s.open): c.hold = now
+                else: s.end(c, now, "stall: no trade for 15 min")
+    def came_back(s, t): s.blind = max(s.blind, t)
     def outage(s, at, gap):
         """The feed itself was silent for gap s (recorder down): that is not the coins going quiet. Tournament 1 lost 518 of its 1,000
         coins and 31 trades to 'stall' at three recorder outages (978, 1,987 and 3,291 s)."""
-        s.outages.append((round(at, 1), round(gap, 1)))
+        s.outages.append((round(at, 1), round(gap, 1))); s.came_back(at + gap)
         for c in s.coins.values():
             if not c.ended: c.idle_from += gap
     def _close(s, key):
         tr = s.open.pop(key); s.done_keys.add(key)
         if tr.done == "cancel" or not tr.done: return
         c = s.coins[tr.mint]
-        r = {"system": tr.sys, "mint": tr.mint, "coin_no": c.idx + 1, "half": 1 if c.idx < N_COINS // 2 else 2, "signal_utc": round(tr.t_sig, 1),
-             "signal_athens": SN.athens(tr.t_sig), "age_s": int(tr.t_sig - c.born), "mayhem": c.mayhem, "why_in": tr.why, **tr.done, "size_sol": SIZE, "cost": COST}
-        s.rows.append(r); s.jf.write(json.dumps(r) + "\n")
+        # round 8: a trade held through our own blind spot is kept for the record but off the board: what the coin did while we saw
+        # nothing is unknown (5EmvWDiz's first print after 3,790 s was 32x, 6RryiZ4B's 0.03x; their rules' own TP/SL never got a price)
+        blind = {"blind": True} if c.hold is not None else {}
+        r = {**blind, "system": tr.sys, "mint": tr.mint, "coin_no": c.idx + 1, "half": 1 if c.idx < N_COINS // 2 else 2, "signal_utc": round(tr.t_sig, 1),
+             "signal_athens": SN.athens(tr.t_sig), "age_s": int(tr.t_sig - c.born), "mayhem": c.mayhem, "why_in": tr.why, **tr.done, "size_sol": SIZE, "cost": COST, "v8": 1}
+        s.jf.write(json.dumps(r) + "\n")
+        if blind: s.n_blind += 1; return
+        s.rows.append(r)
         # 25 Nov inspector: the gate was the SIGNAL time, so a live close of a trade held over 2 min (kol 30 min, second_leg 10 min)
         # never toasted: 10 of the 40 real closes of tournament 2. The close's own time is the gate; the replay still never toasts.
         if "--show" in A and time.time() - tr.t_out < 120 and s.caught_up:  # 25 Nov 13:20: a restart re-toasted 10 min of old trades (Alex saw a wall of losses)  # a live close (not the replay of the feed at start): a side toast for Alex
@@ -614,7 +635,7 @@ class Tourney:
               "coins_enrolled": len(s.coins), "coins_mayhem": sum(1 for c in s.coins.values() if c.mayhem), "coins_ended": sum(1 for c in s.coins.values() if c.ended), "coins_target": N_COINS,
               "mode": "PAPER (no orders)", "size_sol": SIZE, "cost_round_trip": COST, "lag_in_s": LAG_IN, "lag_out_s": LAG_OUT,
               "leaderboard": [{"system": n, **board[n]} for n in order], "feed": s.feed, "caught_up": live,
-              "journal_rows_not_this_run": s.skipped, "system_errors": dict(s.errors), "feed_outages": s.outages[-20:], "min_age_s": MIN_AGE, "only": sorted(ONLY) or "all"}
+              "journal_rows_not_this_run": s.skipped, "trades_blind_off_board": s.n_blind, "system_errors": dict(s.errors), "feed_outages": s.outages[-20:], "min_age_s": MIN_AGE, "only": sorted(ONLY) or "all"}
         try: json.dump(st, open(STATUS + ".tmp", "w"), indent=1); os.replace(STATUS + ".tmp", STATUS)
         except OSError: pass
         return st
@@ -662,7 +683,9 @@ def run():
                 if prev_line_t is not None and ta - prev_line_t > OUTAGE_S:
                     T.outage(prev_line_t, ta - prev_line_t); log(f"feed outage {ta - prev_line_t:.0f} s before {SN.athens(ta)}: not counted as stall")
                 prev_line_t = ta if prev_line_t is None else max(prev_line_t, ta)
-            if k == "H": T.feed = {**a[2], "enrolled_by_recorder": a[3], "at_athens": SN.athens(a[1])}; T.t = max(T.t, a[1])
+            if k == "H":
+                if T.feed and a[2].get("lines", 0) < T.feed.get("lines", 0): T.came_back(a[1])  # a new recorder process: its counters start again
+                T.feed = {**a[2], "enrolled_by_recorder": a[3], "at_athens": SN.athens(a[1])}; T.t = max(T.t, a[1])
             elif k == "M": T.on("migrated", {"t": a[1], "mint": a[2]})
             elif k == "P": T.on("play", {"t": a[1], "mint": a[2]})
             elif k == "X": T.on("bad", {"t": a[1], "mint": a[2]})

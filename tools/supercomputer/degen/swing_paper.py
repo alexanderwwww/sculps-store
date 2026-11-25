@@ -14,6 +14,7 @@ import numpy as np
 import swing_gt as g
 from swing_bt import features, signals, athens_hour, btc_ok, resample
 from toast import toast
+import stream as ST
 
 CFG = json.load(open(os.path.join(HERE, "research", "swing_pick.json")))   # written by the study: the rule that passed
 SIZE = 0.5
@@ -59,10 +60,14 @@ def poll(st):
         if pos:
             hit = check_exit(pos, a)
             if hit:
-                t, px_out, why = hit; r = px_out / pos["px"] - 1 - cost; pnl = r * SIZE
+                t, px_out, why = hit; r = px_out / pos["px"] - 1 - cost
+                # inspector 25 Nov (round 8): candles are USD (currency=usd; BONK's pool is Bonk/USDC), so r is a USD return; r x 0.5
+                # was booked as SOL. The stake is 0.5 SOL: back to SOL at the SOL price of the open and of the close.
+                su_in, su_out = pos.get("sol_usd"), ST.sol_usd()
+                pnl = SIZE * ((1 + r) * su_in / su_out - 1) if su_in and su_out else r * SIZE
                 st["closed"] += 1; st["net_sol"] += pnl; del st["open"][sym]
                 jlog(ev="close", sym=sym, why=why, px_in=pos["px"], px_out=px_out, ret_net=round(r, 4), pnl_sol=round(pnl, 4),
-                     total_sol=round(st["net_sol"], 4), t_in=pos["t_in"], t_out=int(t))
+                     total_sol=round(st["net_sol"], 4), t_in=pos["t_in"], t_out=int(t), sol_usd_in=su_in, sol_usd_out=su_out)
                 col = "#5fd35f" if pnl > 0 else "#ff4d5e"
                 print(toast(f"{pnl:+.3f} SOL", col, f"SWING PAPER · {sym} · {why} · total {st['net_sol']:+.3f}"), flush=True)
             continue
@@ -74,11 +79,14 @@ def poll(st):
         idx = signals(F, CFG["system"], CFG["p"])
         if not len(idx) or idx[-1] != last: continue
         close_t = F["t"][last] + 300 * TF
+        # inspector 25 Nov (round 8): GeckoTerminal skips bars with no trade (BONK/USDC's newest 5m bar was 54 min old when read), and
+        # the first poll after a start judges whatever bar is last: a signal on an old bar was opened now at that old close.
+        if time.time() - close_t > 600: continue
         if CFG["filt"][0] and not (15 <= athens_hour(np.array([close_t]))[0] < 19): continue
         if CFG["filt"][1] and not btc_ok(btc, np.array([close_t]))[0]: continue
         px = float(a[-1, 4]); t_in = int(a[-1, 0]) + 300                  # paper fill: next 5m bar, at the last close
-        st["open"][sym] = {"px": px, "t_in": t_in}
-        jlog(ev="open", sym=sym, px=px, t_in=t_in, size_sol=SIZE, rule=CFG["name"])
+        su = ST.sol_usd(); st["open"][sym] = {"px": px, "t_in": t_in, "sol_usd": su}
+        jlog(ev="open", sym=sym, px=px, t_in=t_in, size_sol=SIZE, rule=CFG["name"], sol_usd=su)
         print("open", sym, px, flush=True)
 
 def main():
