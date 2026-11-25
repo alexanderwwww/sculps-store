@@ -88,6 +88,16 @@ class Engine:
                 # (his pace), so the verdict is cached before the dip. Never waited on: the entry only reads the cache.
                 ctx["phase"] = phase(c, now)
                 if ctx["phase"][0] == "pump": s.grok_t = now; s._ask_grok(c.mint)
+            # Alex 25 Nov 05:30: "you buy the dips... keep doing that... go on GMGN". The tournament's dip rule, exactly as tested
+            # (tourney.py s_dip): 60 s+ old, 1.5x+ from launch, 15-30% under the 5-min high, net buys and 2+ SOL in 60 s.
+            if s.S["entry"].get("filters") == "tourney_dip":
+                R = c.recent; w = [r for r in R if now - r[0] <= 60]
+                bs = sum(r[2] for r in w if r[1]); ss = sum(r[2] for r in w if not r[1])
+                hi5 = max([r[4] for r in R if now - r[0] <= 300] or [c.px]); dd = c.px / hi5 - 1 if hi5 else 0
+                if not (c.born and now - c.born >= 60 and c.mc_sol >= 1.5 * s.S["entry"].get("launch_mc_sol", 28) and -0.30 <= dd <= -0.15 and bs > ss and bs + ss >= 2):
+                    s.refusals["no tested dip"] = s.refusals.get("no tested dip", 0) + 1; continue
+                f["dip"] = {"from_5m_high": round(dd, 3), "net60": round(bs - ss, 2), "vol60": round(bs + ss, 2)}; f["system"] = "tourney_dip"
+                cands.append((sc, c, f)); continue
             # THE LAW (Alex, 24 Nov: "only on a VALID price drop"): no valid dip, no trade, whatever the system says
             rug_only = s.S["entry"].get("filters") == "rug_only"  # Desk 25 Nov: take every signal, rug vetoes only (core.risk)
             if not valid_dip(c, now, ctx) and not rug_only:

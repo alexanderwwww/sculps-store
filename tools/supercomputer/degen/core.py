@@ -171,14 +171,14 @@ def risk(c, now, book, S, cool=True):
     E, K = S["entry"], S["risk"]
     mc = book.usd(c.mc_sol)
     if not (S["mc_min_usd"] <= mc <= S["mc_max_usd"]): return "out of range", None
-    if c.mayhem: return "mayhem coin", None
+    if c.mayhem and E.get("filters") != "tourney_dip": return "mayhem coin", None  # the tested dip rule made its money on mayhem coins (25 Nov)
     if cool and now < c.cool: return "cooldown", None
     if now - c.last_t > 30: return "quiet", None
     if now < book.gap_until: return "stream gap (30 s after a hole)", None
     f = features(c, now); f["mc_usd"] = round(mc)
     # Desk 25 Nov (Alex: "you lose a tiny scalp ... as long as it's not a rug"): entry.filters "rug_only" keeps ONLY the rug
     # refusal the stream can see (the dev selling); every flow/quiet/cost/dip/volume filter is skipped. Default "full".
-    if E.get("filters") == "rug_only":
+    if E.get("filters") in ("rug_only", "tourney_dip"):  # tourney_dip: the tournament tested the dip with no flow filters
         return (f"dev sold {c.dev_sold:.2f} SOL" if c.dev_sold > K["dev_sell_sol_max"] else None), f
     # Alex, 24 Nov: "get 10% and go" — a coin is NOT refused only because it may rug later. The rug signs (dev holding, bundles,
     # top-10, one wallet doing the buying) are features for the calculated decision and triggers for the instant exit; only a

@@ -206,3 +206,6 @@ Scripts: `degen/research/port/` (bt.py fills+costs, strats.py the 3 methods, run
   5THovn printed 3.4e-8 -> 7.6e-7 -> 4.4e-8 in 30 s). They stay enrolled, but every fill now pays the coin's own impact for 0.1 SOL
   (median ln-move per SOL of its last 50 prints, half of it per side: ~0.2% on normal curve coins, ~1-7% on mayhem), and the board
   shows normal vs mayhem and net without each system's best 3. Container restart at 00:39-00:41 UTC: ~90 s of feed missing.
+
+## 25 Nov 05:30 Athens: dip buys LIVE on Alex's order
+Alex: "you buy the dips... keep doing that... go on GMGN... we can try." engine.py --live --alex-order, settings entry.filters "tourney_dip" = the tournament's dip rule exactly (60 s+ old, 1.5x+ from launch, 15-30% under the 5-min high, net buys and 2+ SOL in 60 s; TP +15%, SL -8%, 90 s, no trail), mayhem coins allowed, rug veto = dev sold, GMGN gate holders_min 15. 0.1 SOL, one coin at a time, day floor -0.3 SOL. Known fact: 0.64 of the tournament's +0.72 SOL came from two mayhem exits the paper filled 9 s late at +544%/+892%; a live sell cannot count on that. Back to the old law: filters "full", mc 20K-100K, trail_arm 0.1, holders_min 60.
