@@ -140,5 +140,7 @@
   20000,
   100000
  ],
- "_pick": "Alex 25 Nov 05:40: 'go with 0.01 size so you can do a real trade'. GMGN has no 0.01 chip: gmgn.type_amount types it in the Amount box."
+ "_pick": "Alex 25 Nov 05:40: 'go with 0.01 size so you can do a real trade'. GMGN has no 0.01 chip: gmgn.type_amount types it in the Amount box.",
+ "arm_pages": true,
+ "_arm_pages": "25 Nov 08:40 Alex 'enter super fast': a forming pullback switches the ONE warm GMGN tab to the coin and reads its gate before the signal (in-page switch, no load). Was off since 24 Nov (cold loads lagged the laptop)."
 }

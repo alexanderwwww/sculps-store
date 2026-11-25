@@ -99,6 +99,9 @@ class Engine:
                 # every ~30 s and a create log in the gap is lost, so most coins never got a birth time. Age is then counted from
                 # the first trade this engine saw on the coin (a coin is at least that old).
                 fs = s.first_seen.setdefault(c.mint, now); born = c.born or fs
+                # 25 Nov 08:40 (Alex: "enter super fast"): a pullback forming (5%+ under the 5-min high) gets the ONE GMGN tab switched
+                # to the coin and its gate read now, so the buy is only the clicks (measured live: switch + gate ~2.9 of the 5.8 s).
+                if s.hands and dd <= -0.05 and c.mint not in s.armed and s.S.get("arm_pages"): s._arm(c)
                 if not (now - born >= E3.get("td_min_age_s", 60) and c.mc_sol >= E3.get("td_launch_x", 1.5) * E3.get("launch_mc_sol", 28)
                         and -E3.get("td_depth_max", 0.30) <= dd <= -E3.get("td_depth_min", 0.15) and bs - ss > E3.get("td_net60", 0) and bs + ss >= E3.get("td_vol60", 2)):
                     k = ("td: under 60 s old" if now - born < E3.get("td_min_age_s", 60) else
