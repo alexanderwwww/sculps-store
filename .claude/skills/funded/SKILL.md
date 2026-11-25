@@ -29,3 +29,9 @@ A third-party guide says the add-on is paid; FundedNext's article does not say: 
 - How it was made from the cloud: the TradingView tab must be in front (menus do not open in a background tab), then CDP mouse clicks on the order panel (data-qa-id=header-order-presets-menu-button → "Save order preset..."). Put Alex's previous tab back afterwards.
 - After FundedNext is paid: same preset on the Tradovate connection, MNQ, 2 contracts, TP 120 ticks / SL 80 ticks (MNQ tick 0.25 = $0.50).
 - 24 Nov 2026: "GOLD φ 3 TP stop $3" (gold only, OANDA XAUUSD tick 0.001): Market, 3 exit levels by % of size: 50% TP 1850 ticks ($1.85 = 0.618 x stop), 30% TP 4850 ($4.85 = 1.618x), 20% TP 7850 ($7.85 = 2.618x), SL 3000 ($3) on all. Built with "Add level" in the order panel; levels are edited by clicking data-qa-id=exit-level-button-N, then Confirm. TradingView does not move the stop to entry after TP1: Alex drags it. "X Scalp" (TP 300/SL 200) is NASDAQ ONLY.
+
+## Bulenox (Alex, 26 Nov 2026)
+- Alex bought a Bulenox 50K evaluation for $17.50 with a code. Profit goal $3,000. Day trading futures.
+- Bulenox runs on Rithmic (login details in the Bulenox Member's Area). NinjaTrader 8 is its preferred platform and is Windows-only. Direct TradingView is not supported.
+- Alex's Mac is an Intel Mac. To run NinjaTrader he needs Windows (Boot Camp or Parallels), or he uses a Mac-native Rithmic platform (Bookmap lists Rithmic for macOS) or the R|Trader Pro web app. Confirm with Bulenox support before relying on either.
+- Still to read from Bulenox's own rules page before the first trade: drawdown type and size, daily loss, contract limit, consistency rule.
