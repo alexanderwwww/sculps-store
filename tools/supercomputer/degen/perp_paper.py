@@ -95,6 +95,10 @@ def poll(s):
                 s["closed"] += 1; s["wins"] += int(net > 0); s["net_usd"] += usd; del s["open"][coin]; closed += 1
                 jlog(ev="close", coin=coin, why=why, entry=pos["px"], exit=px, entry_athens=athens(pos["entry_t"]), exit_athens=athens(xt),
                      funding=fund, net_pct=round(100 * net, 3), usd=round(usd, 2), total_usd=round(s["net_usd"], 2), closed=s["closed"], wins=s["wins"])
+                # inspector 25 Nov 23:59: the state was saved only at the end of a poll, so an info-API failure on a later coin (4 retries,
+                # then RuntimeError) dropped this close from the state while the journal already had it: the next poll closed it again
+                # (a second close row). Saved at once, like the journal line.
+                save_state(s)
                 toast(f"{'+' if usd >= 0 else '-'}${abs(usd):.2f}", "#5fd35f" if usd >= 0 else "#ff4d5e",
                       f"PAPER SHORT {coin} · {why} · total ${s['net_usd']:+.2f} · {s['wins']}/{s['closed']}")
         # 2) signal on the last completed 1h bar (built from 15m: identical OHLC to the native 1h bar)
@@ -108,10 +112,15 @@ def poll(s):
         if coin in s["open"]:
             jlog(ev="skip", coin=coin, why="position open", hour_close_athens=athens(hc)); continue
         eb = a[a[:, 0] == hc]
+        if not len(eb) and now - hc <= M15:
+            # inspector 25 Nov 23:59: kSHIB's 22:00 signal was polled 4 s after the hour, before Hyperliquid had the 22:00 15m bar,
+            # and was journaled "seen late" and dropped for good (kFLOKI, 4 s later, got its bar). Not late: ask again next poll.
+            del s["last_hour"][coin]; continue
         if not len(eb) or now - hc > M15:
             jlog(ev="skip", coin=coin, why="signal seen late (entry bar gone)", hour_close_athens=athens(hc)); continue
         px = float(eb[0, 1])
         s["open"][coin] = {"px": px, "entry_t": hc, "btc_ok": btc_ok}; opened += 1
+        save_state(s)  # same reason: a journaled open must be in the state even if a later coin's call fails this poll
         jlog(ev="open", coin=coin, side="short", px=px, entry_athens=athens(hc), prev_24h_high=prev_hi, bar_high=hi, bar_close=cl,
              tp=round(px * (1 - TP), 8), sl=round(px * (1 + SL), 8), btc_ok=btc_ok, size_usd=SIZE)
         toast(f"SHORT {coin}", "#4da3ff", f"PAPER · failed breakout · TP -8% SL +8% · {'BTC down' if btc_ok else 'BTC up: off-regime'}")
