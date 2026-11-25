@@ -583,4 +583,14 @@ if __name__ == "__main__":
         # measured live (signal to holding 7.9 s, sell 7-8 s, ~7% round trip at 0.1 SOL), several coins at once, no day stop.
         S.update({"pick": 0.1, "max_concurrent": 5, "daily_loss_sol": 99, "entry_latency_s": 8, "exit_latency_s": 8, "cost_round_trip": 0.07})
         log("NIGHT PAPER: 0.1 SOL, 5 coins at once, 8 s in / 8 s out, 7% cost, no orders")
+        # Alex 25 Nov 10:00: "you have so many strict rules that you cannot trade ... find the golden spot ... keep training".
+        # Several paper books run side by side, each with its own rules (--variant NAME: settings "paper_variants"), own journal
+        # and status (DEGEN_TMP / DEGEN_JOURNAL set by up.sh); all of them teach the one muscle memory.
+        vn = arg("--variant")
+        if vn:
+            V = S.get("paper_variants", {}).get(vn, {})
+            for k, v in V.items():
+                if isinstance(v, dict) and isinstance(S.get(k), dict): S[k] = {**S[k], **v}
+                else: S[k] = v
+            log(f"PAPER VARIANT {vn}: {json.dumps(V)}")
     run_live(S, hands, "live" if LIVE else "dry", float(arg("--hours", 0)))
