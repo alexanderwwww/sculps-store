@@ -24,12 +24,20 @@ setTimeout(()=>{d.style.opacity=0;d.style.transform='translateX(40px)';setTimeou
 if(window.__toastSound)try{const A=window.__scAC||(window.__scAC=new (window.AudioContext||window.webkitAudioContext)());A.resume();const win=col!=='#ff4d5e';
  const N=win?[[988,0],[1319,.09],[1976,.18]]:[[330,0],[220,.18],[147,.36]];for(const [f,dl] of N){const o=A.createOscillator(),g=A.createGain();o.type='square';o.frequency.value=f;
  g.gain.setValueAtTime(.0001,A.currentTime+dl);g.gain.exponentialRampToValueAtTime(.7,A.currentTime+dl+.02);g.gain.exponentialRampToValueAtTime(.0001,A.currentTime+dl+.45);o.connect(g).connect(A.destination);o.start(A.currentTime+dl);o.stop(A.currentTime+dl+.5)}}catch(e){}
-return 'toast'})(__ARGS__)"""
+return window.__scFont?'toast':'toast nofont'})(__ARGS__)"""
 
 def toast(text, color="#5fd35f", sub=""):
     try:
         r = gtapop.cmd({"type": "eval", "tab": "active", "js": JS.replace("__ARGS__", ", ".join(json.dumps(x) for x in (text, color, sub)))})
-        return (r.get("result") or {}).get("value", r.get("result"))
+        v = (r.get("result") or {}).get("value", r.get("result"))
+        # inspector round 9: the Pricedown font was only ever loaded by gtapop.pop, so after a page reload (YouTube) every toast
+        # fell back to Impact. The toast says when the page has no font; it is loaded then (once per page) and swaps in live.
+        if v == "toast nofont" and os.path.exists(gtapop.FONT):
+            import base64
+            b64 = base64.b64encode(open(gtapop.FONT, "rb").read()).decode()
+            gtapop.cmd({"type": "eval", "tab": "active", "js": "(async()=>{if(window.__scFont)return 1;const b=Uint8Array.from(atob('" + b64 + "'),c=>c.charCodeAt(0));const f=new FontFace('Pricedown',b.buffer);await f.load();document.fonts.add(f);window.__scFont=1;return 1})()"})
+            v = "toast"
+        return v
     except Exception as e: return f"toast failed: {e}"
 
 if __name__ == "__main__":

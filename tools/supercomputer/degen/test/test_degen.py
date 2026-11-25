@@ -81,4 +81,28 @@ cs.on_logs({"err": None, "signature": "s1", "logs": ["Program data: " + _b64.b64
 ok(cs.pool_mint[ST.b58(pool)] == "" and got and got[-1][1]["ok"] is False, "a migration keeps a non-SOL pool off (its trades are never emitted as SOL)")
 pool2 = os.urandom(32); cs.on_logs({"err": None, "signature": "s2", "logs": ["Program data: " + _b64.b64encode(_migr(user, pool2)).decode()]}, 2)
 ok(cs.pool_mint[ST.b58(pool2)] == ST.b58(user) and got[-1][1]["ok"] is True, "a normal migration still maps its pool")
+# inspector round 9: a paper position restored after a restart closed on the 30 s fallback at the price from BEFORE the restart
+# (wide book 3vL8VT, G9UUj2). It now waits for a print after the restart; with none in 10 min it closes at the old price, "blind".
+import time as _t
+t4 = tempfile.mkdtemp(); os.environ["DEGEN_TMP"] = t4
+import engine as EN
+def restored(print_px):
+    S4 = json.load(open(os.path.join(DG, "settings.json"))); m = "RESTORED" + "r" * 36; J = os.path.join(t4, "j4.jsonl")
+    os.path.exists(J) and os.remove(J); now = _t.time()
+    json.dump([{"mint": m, "sym": "OLD", "t": now - 300, "px": 1e-7, "size": 0.5, "why": {}, "best": 1e-7, "state": "open", "last_px": 1e-7, "mc_sol": 0}], open(EN.OPEN, "w"))
+    E = EN.Engine(S4, None, J, "dry"); E.restore_open(now); E.book.now = now + 1; E.tick(now + 1)
+    q = E.pos.get(m); due = q.exit_due if q else now
+    E.settle_paper(due + 31); early = q.state if q else None
+    if print_px:
+        E.book.now = due + 40; E.on_event("trade", {"t": due + 40, "mint": m, "buy": True, "sol": 1.0, "tok": 1.0, "px": print_px, "mc_sol": 50, "user": "u", "creator": None, "src": "curve", "prog": 0.5})
+        E.settle_paper(due + 40)
+    else: E.settle_paper(due + 601)
+    rows = [json.loads(l) for l in open(J)] if os.path.exists(J) else []
+    return early, rows
+e1, r1 = restored(2e-7); e2, r2 = restored(None)
+ok(e1 == "closing" and len(r1) == 1 and abs(r1[0]["gross"] - 1.0) < 1e-6 and not r1[0].get("blind"),
+   f"a restored paper position waits past 30 s for a print after the restart and fills at it ({e1}, {[(r['gross'], r.get('blind')) for r in r1]})")
+ok(e2 == "closing" and len(r2) == 1 and r2[0].get("blind") is True and abs(r2[0]["gross"]) < 1e-6,
+   f"with no print in 10 min it closes at the old price, journaled blind ({e2}, {[(r['gross'], r.get('blind')) for r in r2]})")
+
 print(f"\n{len(fails)} FAILED" if fails else "\nall checks passed"); sys.exit(1 if fails else 0)

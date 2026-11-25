@@ -30,6 +30,9 @@ start snipe "snipe.py$" "python3 -u snipe.py" /tmp/snipe.log
 start night "engine.py --night --show" "env DEGEN_RPC_FILE=/root/.solana_rpc.helius python3 -u engine.py --night --show" /tmp/degen-night.log
 cd "$D/.." && start x-run "x/run.py --live" "python3 -u x/run.py --live" /tmp/x-run.log
 start grok "grokworker.py" "python3 -u grokworker.py" /tmp/grokworker.log
+# inspector round 9: the 15:00-19:00 peak badge sat in the page and a YouTube reload wiped it for good. The watcher re-adds it to
+# the active tab (a read every 15 s, an injection only when it is gone; no tab is opened).
+start peakbadge "peakbadge.py --watch" "python3 -u peakbadge.py --watch" /tmp/peakbadge.log
 # 25 Nov 10:00: paper variants side by side (settings paper_variants), own status/journal, no pop-ups; they all feed memory.jsonl
 cd "$D"; for V in loose wide; do mkdir -p /tmp/pv-$V; DEGEN_TMP=/tmp/pv-$V DEGEN_JOURNAL=/home/user/degen-rec/paper-$V.jsonl start night-$V "engine.py --night --variant $V" "env DEGEN_TMP=/tmp/pv-$V DEGEN_GROK_DIR=/tmp DEGEN_JOURNAL=/home/user/degen-rec/paper-$V.jsonl DEGEN_RPC_FILE=/root/.solana_rpc.helius python3 -u engine.py --night --variant $V --show" /tmp/pv-$V.log; done
 # 25 Nov 11:00: more days of data for the 70% research (only 2 days recorded so far). A new 3-hour file each time it ends.

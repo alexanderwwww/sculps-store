@@ -300,6 +300,11 @@ class Engine:
                     log(f"STILL HOLDING from before the restart: {o.get('sym') or o['mint'][:6]} ({o['mint']}), entry {o['px']:.4g}: no free GMGN slot, no exit watches it")
                     s.orphans.append(o); s._write({"event": "orphan", "at": athens(now), "mint": o["mint"], "sym": o.get("sym"), "entry_at": athens(o["t"]), "mode": s.mode}); continue
             q = Position(o["mint"], o.get("sym"), o["t"], o["px"], o.get("size", s.S["size_sol"]), o.get("why") or {}); q.best = o.get("best", o["px"]); q.state = "open"; q.restored = True
+            # inspector round 9: the paper exit fills at the first print after the exit latency, or after 30 s at the last price.
+            # A restored coin is a stub carrying the price from BEFORE the restart (and a graduate's pool is unknown again until
+            # read), so 3vL8VT and G9UUj2 (wide book, 09:40 and 11:58) closed 38 s after the restart at that old price, no print
+            # seen since. restored_t marks the restart: the 30 s fallback waits for a print after it (settle_paper).
+            q.restored_t = now
             if sl:
                 sl.busy = True; q.slot = sl; q.tokens = o.get("tokens"); sl.have = q.tokens or None
                 for k in ("buy_usd", "bal_before", "fill_px"): setattr(q, k, o.get(k))
@@ -581,7 +586,10 @@ class Engine:
         w = getattr(s, "_waiting", [])
         for item in list(w):
             q, c, fill = item
-            if now >= q.exit_due and (c.last_t >= q.exit_due or now >= q.exit_due + 30): fill(); w.remove(item)
+            # restored position, nothing printed since the restart: wait up to 10 min for a real price, then close at the old one,
+            # journaled "blind" (what it did while we were down is unknown)
+            blind = getattr(q, "restored_t", None) is not None and c.last_t <= q.restored_t
+            if now >= q.exit_due and (c.last_t >= q.exit_due or now >= q.exit_due + (600 if blind else 30)): q.blind = blind; fill(); w.remove(item)
     def _close(s, q):
         s.pos.pop(q.mint, None); s._save_open()
         if getattr(q, "restored", False): q.exit_reason += " (held across a restart)"
@@ -604,6 +612,7 @@ class Engine:
                "pnl_usd": round(pnl * s.book.sol_usd, 2), "pnl_from": src, "buy_usd": bu, "sell_usd": su, "sol_usd": s.book.sol_usd, "out": q.exit_reason, "in": q.why, "day_pnl_sol": round(s.day_pnl, 5),
                "lat_buy_s": getattr(q, "lat", None), "lat_sell_s": getattr(q, "lat_sell", None), "drift_sig_to_hold": getattr(q, "drift", None), "fill_px": getattr(q, "fill_px", None),
                "slip_in": getattr(q, "slip_in", None), "wallet_before": wb, "wallet_after": wa, "pnl_wallet_sol": pnl_w}
+        if getattr(q, "blind", False): rec["blind"] = True; q.exit_reason += " (blind: no print since the restart)"; rec["out"] = q.exit_reason
         s._write(rec)
         s._learn(rec)  # muscle memory (degen/memory.py): every close is remembered
         # review 25 Nov: the toast is an HTTP call to the agent line (up to 35 s) and ran inline: in paper it stalled the stream loop
@@ -751,4 +760,9 @@ if __name__ == "__main__":
                 if isinstance(v, dict) and isinstance(S.get(k), dict): S[k] = {**S[k], **v}
                 else: S[k] = v
             log(f"PAPER VARIANT {vn}: {json.dumps(V)}")
+        # inspector round 9: the log said only size and cost, so which rule set a book ran (R4 or a variant) could not be read from it
+        E0, X0 = S["entry"], S["exit"]
+        log(f"RULES: {E0.get('filters')}, 5-min high <= {E0.get('td_hi_age_max') or 'any'} s old, {E0.get('td_buyers60') or 0}+ buyers in 60 s, "
+            f"{E0.get('td_depth_min', 0.15):.0%}-{E0.get('td_depth_max', 0.30):.0%} under the high; exit TP {X0['tp']:+.0%} / SL {X0['sl']:+.0%} / {X0['max_hold_s']} s; "
+            f"memory gate {'on at ' + format(S.get('memory_thr', 0.0), '+.0%') if S.get('memory_gate') else 'off'}")
     run_live(S, hands, "live" if LIVE else "dry", float(arg("--hours", 0)))

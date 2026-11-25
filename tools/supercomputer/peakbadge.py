@@ -17,6 +17,20 @@ const f=d=>{const h=Math.floor(d/3600),m=Math.floor(d%3600/60);return (h?h+'h ':
 if(s>=A&&s<B){x.textContent='🔥 PEAK VOLUME\nNOW\nends in '+f(B-s);x.style.background='rgba(200,40,40,.85)'}
 else{const d=s<A?A-s:A+86400-s;x.textContent='⏱ '+f(d)+'\nto crypto\npeak volume\n15:00–19:00';x.style.background='rgba(0,0,0,.78)'}},1000)}
 return 'badge on'})()"""
+# inspector round 9: the badge lives in the page, so a YouTube reload (or a new tab) wiped it and nothing put it back.
+# --watch checks the active tab every 15 s (a read) and injects only when the badge or its clock is gone (up.sh runs it).
+CHECK = "(()=>document.getElementById('__peakBadge')&&window.__peakT?'on':'off')()"
+def watch(every=15):
+    import time
+    while True:
+        try:
+            v = (gtapop.cmd({"type": "eval", "tab": "active", "js": CHECK}, 10).get("result") or {}).get("value")
+            if v == "off":
+                r = gtapop.cmd({"type": "eval", "tab": "active", "js": JS}, 10)
+                print(time.strftime("%H:%M:%S"), "badge re-added:", (r.get("result") or {}).get("value", r), flush=True)
+        except Exception as e: print(time.strftime("%H:%M:%S"), "badge check failed:", str(e)[:120], flush=True)
+        time.sleep(every)
 if __name__ == "__main__":
+    if "--watch" in sys.argv: watch()
     r = gtapop.cmd({"type": "eval", "tab": "active", "js": JS})
     print((r.get("result") or {}).get("value", r))
