@@ -360,6 +360,7 @@ TAPE = None
 class Tourney:
     def __init__(s):
         global TAPE, KOLN
+        s.caught_up = False  # True once the feed file is read to its end (live closes only toast after that)
         KOLN = dict(json.load(open(os.path.join(HERE, "kols.json")))["wallets"])
         top = SN.load_top(SN.load_settings())
         KOLN.update({w: v[0] for w, v in top.items()})
@@ -422,7 +423,7 @@ class Tourney:
         r = {"system": tr.sys, "mint": tr.mint, "coin_no": c.idx + 1, "half": 1 if c.idx < N_COINS // 2 else 2, "signal_utc": round(tr.t_sig, 1),
              "signal_athens": SN.athens(tr.t_sig), "age_s": int(tr.t_sig - c.born), "mayhem": c.mayhem, "why_in": tr.why, **tr.done, "size_sol": SIZE, "cost": COST}
         s.rows.append(r); s.jf.write(json.dumps(r) + "\n")
-        if "--show" in A and time.time() - tr.t_sig < 600:  # a live close (not the replay of the feed at start): a side toast for Alex
+        if "--show" in A and time.time() - tr.t_sig < 120 and s.caught_up:  # 25 Nov 13:20: a restart re-toasted 10 min of old trades (Alex saw a wall of losses)  # a live close (not the replay of the feed at start): a side toast for Alex
             tot = sum(x["pnl_sol"] for x in s.rows); u = r["pnl_sol"]; sg = "+" if u >= 0 else "−"
             def go(t=f"{sg}{abs(u):.4f} SOL", col="#5fd35f" if u >= 0 else "#ff4d5e", sub=f"{'PAID' if u >= 0 else 'STOPPED'} · {tr.sys} · test #{len(s.rows)} · total {tot:+.2f} SOL"):
                 try:
@@ -483,7 +484,7 @@ def run():
     for a in follow(FEED):
         now = time.time()
         if a is None:
-            live = True
+            live = True; T.caught_up = True
             if T.t: T.sweep(max(T.t, now - 5) if live else T.t)
         else:
             k = a[0]

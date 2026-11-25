@@ -226,7 +226,8 @@ class Engine:
                 # exit). Its holders were unknown: the stream sees holdings only for coins watched from birth (dev/top10 None on 7 of 8
                 # night trades). So the chain is asked: the 20 largest accounts, the biggest (curve / pool) left out; the other top 10
                 # holding more than td_top10_max of the supply is a rug setup -> refused. Cached 5 min a coin.
-                h = s._holders(c.mint, now)
+                h = s._holders_bg(c.mint, now)
+                if h == -2.0: s.refusals["td: holders pending"] = s.refusals.get("td: holders pending", 0) + 1; continue
                 if h == -1.0: s.refusals["td: holders unreadable"] = s.refusals.get("td: holders unreadable", 0) + 1; s.hold_cache.pop(c.mint, None); continue
                 if h is not None and h > E3.get("td_top10_max", 0.30):
                     s.refusals["td: top 10 wallets hold %d%%+" % int(E3.get("td_top10_max", 0.30) * 100)] = s.refusals.get("td: top 10 wallets hold %d%%+" % int(E3.get("td_top10_max", 0.30) * 100), 0) + 1; continue
@@ -302,6 +303,20 @@ class Engine:
         except OSError: pass
         return pnl, lost
     # ---------- entries ----------
+    def _holders_bg(s, mint, now):
+        """25 Nov 12:35: the holder read (with 429 retries and the shared pace: up to ~4 s) ran INSIDE the tick, under the lock, so
+        a busy Helius could hold up every coin's check and the exits. Now a read runs in a background thread; the coin waits
+        ("pending") and is judged on a later tick from the cache. At most 3 reads at once."""
+        H = s.__dict__.setdefault("hold_cache", {})
+        if mint in H and now - H[mint][0] < 300: return H[mint][1]
+        F = s.__dict__.setdefault("hold_flight", set())
+        if mint not in F and len(F) < 3:
+            F.add(mint)
+            def run():
+                try: s._holders(mint, now)
+                finally: F.discard(mint)
+            threading.Thread(target=run, daemon=True).start()
+        return -2.0
     def _holders(s, mint, now):
         """Share of the supply held by the 10 largest accounts after the biggest one (the curve or the pool), from the RPC."""
         if s.mode == "replay": return None  # today's holders say nothing about a recorded moment
