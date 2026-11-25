@@ -163,7 +163,9 @@
     "tp": 0.15,
     "sl": -0.08,
     "max_hold_s": 90
-   }
+   },
+   "memory_gate": true,
+   "memory_thr": -0.03
   },
   "wide": {
    "entry": {
@@ -179,6 +181,7 @@
     "max_hold_s": 120
    }
   },
-  "_why": "Alex 25 Nov 10:00: strict rules = no trades, loose = losses: run the range side by side on paper and let the numbers find the golden spot. The main book (no --variant) is R4 and the one on his screen."
+  "_why": "Alex 25 Nov 10:00: strict rules = no trades, loose = losses: run the range side by side on paper and let the numbers find the golden spot. The main book (no --variant) is R4 and the one on his screen.",
+  "_loose_memory": "25 Nov 11:10: memory walk-forward on 78 live paper trades (avg -14.3%): it would have refused 77. Loose book now trades only what the memory expects better than -3%; wide stays ungated as the control."
  }
 }
