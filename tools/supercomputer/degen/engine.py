@@ -33,7 +33,7 @@ def log(m): print(time.strftime("%H:%M:%S"), m, flush=True)
 class Engine:
     def __init__(s, S, hands=None, journal=JOURNAL, mode="dry"):
         s.S, s.hands, s.journal, s.mode = S, hands, journal, mode
-        s.book = Book(S); s.pos = {}; s.pending = {}; s.closed = []; s.refusals = {}; s.jobs = []; s.lock = threading.RLock()
+        s.book = Book(S); s.first_seen = {}; s.pos = {}; s.pending = {}; s.closed = []; s.refusals = {}; s.jobs = []; s.lock = threading.RLock()
         s.day = None; s.day_pnl = 0.0; s.last_tick = 0; s.armed = {}; s.n_events = 0; s.asked = set(); s.lost_today = set(); s.stopped_logged = False
         import core; core.load_kols(os.path.join(HERE, "kols.json"))  # public scalpers buying a coin is one of the features
         s.M = None
@@ -95,9 +95,16 @@ class Engine:
                 bs = sum(r[2] for r in w if r[1]); ss = sum(r[2] for r in w if not r[1])
                 hi5 = max([r[4] for r in R if now - r[0] <= 300] or [c.px]); dd = c.px / hi5 - 1 if hi5 else 0
                 E3 = s.S["entry"]  # the tested values are the defaults; degen/sweep.py tries others
-                if not (c.born and now - c.born >= E3.get("td_min_age_s", 60) and c.mc_sol >= E3.get("td_launch_x", 1.5) * E3.get("launch_mc_sol", 28)
+                # 25 Nov 07:10, night paper 0 trades in an hour: 2144 of 2219 refusals were "birth not seen". The public node drops
+                # every ~30 s and a create log in the gap is lost, so most coins never got a birth time. Age is then counted from
+                # the first trade this engine saw on the coin (a coin is at least that old).
+                fs = s.first_seen.setdefault(c.mint, now); born = c.born or fs
+                if not (now - born >= E3.get("td_min_age_s", 60) and c.mc_sol >= E3.get("td_launch_x", 1.5) * E3.get("launch_mc_sol", 28)
                         and -E3.get("td_depth_max", 0.30) <= dd <= -E3.get("td_depth_min", 0.15) and bs - ss > E3.get("td_net60", 0) and bs + ss >= E3.get("td_vol60", 2)):
-                    s.refusals["no tested dip"] = s.refusals.get("no tested dip", 0) + 1; continue
+                    k = ("td: under 60 s old" if now - born < E3.get("td_min_age_s", 60) else
+                         "td: not up 1.5x" if c.mc_sol < E3.get("td_launch_x", 1.5) * E3.get("launch_mc_sol", 28) else
+                         "td: not 15-30% under the 5-min high" if not (-E3.get("td_depth_max", 0.30) <= dd <= -E3.get("td_depth_min", 0.15)) else "td: flow")
+                    s.refusals[k] = s.refusals.get(k, 0) + 1; continue
                 # Alex 25 Nov 05:50: "you have to watch the coin a bit to enter the dip, not just enter wild dip". Watched: since the
                 # 5-min high, no new low for dip_confirm_s, price back dip_bounce above that low, buyers ahead in the last 10 s.
                 cs = s.S["entry"].get("dip_confirm_s", 0)
@@ -188,7 +195,9 @@ class Engine:
         try: open(WHY, "w").write(json.dumps({"at": athens(now), "mint": c.mint, "sym": c.sym, "why": why}, default=str) + "\n")
         except OSError: pass
         if not s.hands:  # paper
-            s.pending[c.mint] = {"mint": c.mint, "sym": c.sym, "due": now + s.S["entry_latency_s"], "why": why, "t": now}; return
+            s.pending[c.mint] = {"mint": c.mint, "sym": c.sym, "due": now + s.S["entry_latency_s"], "why": why, "t": now}
+            if s.mode == "dry": log(f"PAPER BUY {c.sym or c.mint[:6]} mc ${f['mc_usd']:,} {f.get('dip')}")
+            return
         sl = s.hands.free(c.mint)
         if not sl: s.refusals["slot busy"] = s.refusals.get("slot busy", 0) + 1; return
         sl.busy = True; s.pending[c.mint] = {"mint": c.mint, "sym": c.sym, "due": 1e18, "why": why, "t": now}
