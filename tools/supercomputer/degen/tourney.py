@@ -34,6 +34,7 @@ START = float(arg("--start", 1795566720))  # 2026-11-25 00:32:00 UTC = 02:32 Ath
 N_COINS = int(arg("--coins", 1000))
 MIN_AGE = float(arg("--min-age", 60))
 ONLY = set(x for x in arg("--only", "").split(",") if x)
+DUMPGATE = "--dumpgate" in A  # research/dumpgate-25nov.md: adds smart_pb_dev (smart_pb that skips dev-sold-out / serial-dev coins); off by default
 SIZE, COST, LAG_IN, LAG_OUT = float(arg("--size", 0.1)), float(arg("--cost", 0.07)), 9.0, 9.0  # Alex 25 Nov 12:30: every trade 0.5 SOL
 CAP_S, STALL_S, RUG_FRAC = 3 * 3600, 900, 0.10
 OUTAGE_S = 60  # no feed line at all (the recorder writes a heartbeat every 10 s) for this long = our outage, not the market's
@@ -149,6 +150,7 @@ class Coin:
         s.base = None; s.peak = 0.0; s.peak_t = None; s.px = None; s.last_t = t; s.grad_t = None; s.kol = {}; s.grok_t = None
         s.ended = None; s.n = 0; s.last_eval = 0.0; s.leg_low = None; s.mayhem = False; s.imp = collections.deque()
         s.bal = {}; s.holders = 0; s.hh = collections.deque(); s.hh_floor = 0  # wallets holding > 1 token, and its last 300 s
+        s.dev_bought = 0.0; s.dev_prev = 0  # tokens the creator bought; the creator's earlier coins in this run (dump gate)
         s.idle_from = t; s.new_peak = False  # stall clock (shifted past our own feed outages); this trade set a new peak
     def slip(s, size=None):
         """Our own 0.1 SOL against this coin's measured impact: the average fill moves exp(k * size / 2) against us, k = the median
@@ -396,8 +398,9 @@ system("crowd_dip_half", "crowd dip, half out at +30%, the rest trails 25% under
 try: SMART = set(json.load(open(os.path.join(HERE, "smartwallets.json")))["wallets"])
 except (OSError, ValueError, KeyError): SMART = set()
 @system("smart_pb", "smart wallets (smartwallets.json): 2+ first buys in 60 s, coin >= 120 s and >= 60 SOL cap, buy the first 10% pullback inside 180 s; TP +15%, SL -50%, 10 min")
-def s_smart_pb(c, t, U, bar):
-    st = c.__dict__.setdefault("_smart", {"n": 0, "first": {}, "ts": None, "mx": 0.0, "dead": False})
+def s_smart_pb(c, t, U, bar): return _smart_core(c, "_smart")
+def _smart_core(c, key):
+    st = c.__dict__.setdefault(key, {"n": 0, "first": {}, "ts": None, "mx": 0.0, "dead": False})
     if st["dead"] or not SMART: return None
     new = c.n - st["n"]; st["n"] = c.n
     rows = list(c.tr)[-new:] if 0 < new <= len(c.tr) else (list(c.tr) if new > 0 else [])  # first call: the whole tape since birth (300 s)
@@ -415,6 +418,19 @@ def s_smart_pb(c, t, U, bar):
                 return f"{sum(1 for v in st['first'].values() if v <= st['ts'])} smart wallets, pullback {px / st['mx'] - 1:.0%} {tt - st['ts']:.0f} s after", {"tp": 0.15, "sl": -0.50, "hold": 600}
     return None
 
+# Dump gate (research/dumpgate-25nov.md, 25 Nov): at the signal, skip the coin when its dev already sold everything they bought, or
+# the dev launched an earlier coin in this run. The only entry filter of 14 tested that held on both halves: smart_pb 80% -> 85%
+# (24 Nov + 25 Nov night, n27) and 58% -> 65% (25 Nov 08:38-11:47, n43). FRAGILE: without its one +5x trade the late half is -5%.
+def dump_flag(c):
+    if c.dev_bought > 0 and c.bal.get(c.creator, 0.0) <= 0: return "dev sold out"
+    if c.dev_prev >= 1: return "serial dev"
+    return None
+if DUMPGATE:
+    @system("smart_pb_dev", "smart_pb with the dump gate (--dumpgate): skip when the dev sold everything or launched an earlier coin in this run")
+    def s_smart_pb_dev(c, t, U, bar):
+        r = _smart_core(c, "_smart_dev")  # its own state: sharing smart_pb's would make the second caller see no new rows
+        return r if r and not dump_flag(c) else None
+
 KOLN = {}
 TAPE = None
 
@@ -426,6 +442,7 @@ class Tourney:
         KOLN = dict(json.load(open(os.path.join(HERE, "kols.json")))["wallets"])
         top = SN.load_top(SN.load_settings())
         KOLN.update({w: v[0] for w, v in top.items()})
+        s.by_creator = collections.Counter()  # creator -> coins enrolled so far (dump gate)
         s.coins = {}; s.open = {}; s.done_keys = set(); s.rows = []; s.U = 70.0; s.t = 0.0; s.feed = {}; s.enroll_order = []
         s.errors = collections.Counter(); s.outages = []  # system exceptions by name (logged once each); our feed outages [(at, s)]
         TAPE = SN.Tape({**SN.DEFAULTS["cand"], "track_from_usd": 0}, KOLN); s.tape = TAPE
@@ -451,6 +468,7 @@ class Tourney:
         if k == "create":
             if o["t"] >= START and o["mint"] not in s.coins and len(s.coins) < N_COINS:
                 s.coins[o["mint"]] = Coin(o["mint"], o["t"], o.get("creator"), len(s.coins)); s.tape.on_create(o)
+                if o.get("creator"): s.coins[o["mint"]].dev_prev = s.by_creator[o["creator"]]; s.by_creator[o["creator"]] += 1
             return
         c = s.coins.get(o.get("mint"))
         if c is None or c.ended: return
@@ -465,6 +483,7 @@ class Tourney:
         prev_peak, prev_low = c.peak, c.leg_low
         bar = c.on_trade(t, o["buy"], o["sol"], o["px"], o.get("user"))
         c.on_holder(t, o["buy"], o.get("tok") or 0.0, o.get("user"))
+        if o["buy"] and c.creator and o.get("user") == c.creator: c.dev_bought += o.get("tok") or 0.0
         c._pb = (1 - prev_low / prev_peak) if (c.new_peak and prev_low and prev_peak) else None  # peak_t == t also held for later trades in the same slot
         c._leg1 = prev_peak / c.base if c.base and prev_peak else 0
         if o["buy"] and o.get("user") in KOLN and o["user"] not in c.kol: c.kol[o["user"]] = t
