@@ -202,3 +202,7 @@ Scripts: `degen/research/port/` (bt.py fills+costs, strats.py the 3 methods, run
   tourney-safety.jsonl.gz (stream.py --record, Chainstack). The engine replays the feed from line 1 on every start, journal rows once per
   (system, coin). Board: /tmp/tourney-status.json. Journal: trading-why/tourney-journal.jsonl. Sim: degen/test/test_tourney.py (rec2, 300 coins,
   73 trades, restart adds 0 rows). On rec2 every system but migration (+0.036 SOL, n3) was net negative.
+- **Tourney v2 (25 Nov 02:48 Athens):** ~2/3 of launches tonight are pump.fun **mayhem-mode** coins (agent wallet BwWK1.. trades only them;
+  5THovn printed 3.4e-8 -> 7.6e-7 -> 4.4e-8 in 30 s). They stay enrolled, but every fill now pays the coin's own impact for 0.1 SOL
+  (median ln-move per SOL of its last 50 prints, half of it per side: ~0.2% on normal curve coins, ~1-7% on mayhem), and the board
+  shows normal vs mayhem and net without each system's best 3. Container restart at 00:39-00:41 UTC: ~90 s of feed missing.
