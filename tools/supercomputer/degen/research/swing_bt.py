@@ -73,6 +73,11 @@ def signals(F, system, p):
         s = (prev(c) < prev(F["vwap"])) & (c > F["vwap"]) & (up if p.get("vw_trend") else True)
     elif system == "rsi_bounce":
         r = F["rsi"]; s = (prev(r) < 30) & (r >= 30) & ((e50 > e200) if p.get("rtrend", 1) else True)
+    elif system == "dip":   # close d% under the 4h high (first bar that crosses), optional slow uptrend
+        from numpy.lib.stride_tricks import sliding_window_view as sw
+        n = max(2, 48 // int(round((F["t"][1] - F["t"][0]) / 300)))   # bars in 4h
+        hh = np.full(len(c), np.nan); hh[n - 1:] = sw(F["h"], n).max(axis=1)
+        x = c <= hh * (1 - p["d"]); s = x & ~np.r_[False, x[:-1]] & ((e50 > e200) if p.get("rtrend") else True)
     else: raise ValueError(system)
     s = np.nan_to_num(s).astype(bool); s[:210] = False
     return np.nonzero(s)[0]

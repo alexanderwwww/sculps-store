@@ -19,6 +19,7 @@ SYSTEMS = {
   "breakout24":   [dict(vmult=m) for m in (1.5, 2, 3, 5)],
   "vwap_reclaim": [dict(vw_trend=x) for x in (0, 1)],
   "rsi_bounce":   [dict(rtrend=x) for x in (0, 1)],
+  "dip":          [dict(d=d, rtrend=x) for d in (0.08, 0.12, 0.2) for x in (0, 1)],
 }
 EXITS = [(tp, sl, h) for tp in (0.03, 0.05, 0.08, 0.12, 0.2) for sl in (0.03, 0.05, 0.08, 0.12, 0.2) for h in (1, 4, 12, 24)]
 FILTERS = [(w, b) for w in (0, 1) for b in (0, 1)]   # w: 15-19 Athens window, b: BTC 1h uptrend
