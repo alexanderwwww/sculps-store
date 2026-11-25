@@ -6,7 +6,8 @@ Every 5 min: pull the last 1000 5m candles per pool (1 call each, ~2.6 s apart),
 Journal: /home/user/degen-rec/swing-paper.jsonl   State: /home/user/degen-rec/swing-paper-state.json   Toast on every close.
   python3 -u swing_paper.py          # loop
   python3 -u swing_paper.py --once   # one poll and exit
-Stop: touch /tmp/swing-paper-off"""
+Stop: touch /tmp/swing-paper-off
+NOT FOR up.sh: no rule passed out of sample on 25 Nov (research/swing-25nov.md), so swing_pick.json does not exist and this exits at import."""
 import json, os, sys, time, datetime as dt
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "research")); sys.path.insert(0, os.path.dirname(HERE))
