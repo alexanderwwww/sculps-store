@@ -30,7 +30,7 @@
 #
 #   python3 degen/stream.py --record FILE.jsonl.gz [--hours 3] [--min-mc 40]   record (compact, gzip) for the replay
 #   python3 degen/stream.py --probe 20                                         20 s live check: rates and sample trades
-import asyncio, threading, base64, gzip, json, os, struct, sys, time, urllib.request
+import asyncio, threading, base64, gzip, json, os, struct, sys, time, urllib.request, zlib
 
 PUMP = "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P"
 AMM = "pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA"
@@ -166,7 +166,9 @@ class ChainStream:
             except Exception: pass
     def resolve_pools(s, budget=3):
         """Unknown PumpSwap pools with the most trades first: read the Pool account once (base_mint @43, quote_mint @75)."""
-        for pool, _ in sorted(s.pending.items(), key=lambda x: -x[1])[:budget]:
+        # list() first: this runs in a thread while the socket loop adds pools (inspector 25 Nov: "dictionary changed size during
+        # iteration" killed the read 5 times in an hour, in the night book, the loose book and snipe)
+        for pool, _ in sorted(list(s.pending.items()), key=lambda x: -x[1])[:budget]:
             s.pending.pop(pool, None)
             try:
                 v = http_json(RPC_HTTP, {"jsonrpc": "2.0", "id": 1, "method": "getAccountInfo", "params": [pool, {"encoding": "base64"}]})["result"]["value"]
@@ -259,6 +261,8 @@ def read_rec(path):
         while True:
             try: line = f.readline()
             except (EOFError, OSError): return  # a recording that is still being written ends mid-block
+            except zlib.error as e:  # inspector 25 Nov: rec-1125-0838 is damaged at byte 47.5 MB (a container restart): stop there, do not crash the study
+                print(f"read_rec {os.path.basename(path)}: damaged gzip after this point ({e}), the rest is skipped", file=sys.stderr); return
             if not line: return
             try: yield unpack(json.loads(line))
             except Exception: continue  # a cut last line
@@ -291,12 +295,19 @@ if __name__ == "__main__":
     if "--record" in A:
         path = A[A.index("--record") + 1]; hours = float(A[A.index("--hours") + 1]) if "--hours" in A else 3
         MIN_MC = float(A[A.index("--min-mc") + 1]) if "--min-mc" in A else 0.0  # SOL: skip trades of coins below this market cap
-        f = gzip.open(path, "at", compresslevel=6); n = [0, 0]; t0 = time.time(); last_sol = [0.0]
+        f = gzip.open(path, "at", compresslevel=6); n = [0, 0]; t0 = time.time(); last_sol = [0.0]; last_sync = [time.time()]
         def emit(k, o):
             if k == "trade" and o["mc_sol"] < MIN_MC: n[1] += 1; return
             if k == "migrated": return
             f.write(json.dumps(pack(k, o), separators=(",", ":")) + "\n"); n[0] += 1
         def stop():
+            # inspector 25 Nov: the gzip was flushed every 10 min only, so each hourly container restart lost the last 0-10 min
+            # (rec-1125-1118: 133k lines readable, killed 6 min after its flush). Every 30 s: a FULL flush (the compressor starts
+            # clean, so a damaged block cannot spoil what follows it) and fsync (on the disk before a restart).
+            if time.time() - last_sync[0] > 30:
+                last_sync[0] = time.time()
+                try: f.flush(); f.buffer.flush(zlib.Z_FULL_FLUSH); os.fsync(f.buffer.fileobj.fileno())
+                except (OSError, ValueError, AttributeError) as e: log(f"sync: {e}")
             if time.time() - last_sol[0] > 600:
                 u = sol_usd(); last_sol[0] = time.time()
                 if u: f.write(json.dumps(pack("sol", {"t": time.time(), "usd": u})) + "\n")

@@ -33,14 +33,24 @@ start grok "grokworker.py" "python3 -u grokworker.py" /tmp/grokworker.log
 # 25 Nov 10:00: paper variants side by side (settings paper_variants), own status/journal, no pop-ups; they all feed memory.jsonl
 cd "$D"; for V in loose wide; do mkdir -p /tmp/pv-$V; DEGEN_TMP=/tmp/pv-$V DEGEN_JOURNAL=/home/user/degen-rec/paper-$V.jsonl start night-$V "engine.py --night --variant $V" "env DEGEN_TMP=/tmp/pv-$V DEGEN_GROK_DIR=/tmp DEGEN_JOURNAL=/home/user/degen-rec/paper-$V.jsonl DEGEN_RPC_FILE=/root/.solana_rpc.helius python3 -u engine.py --night --variant $V --show" /tmp/pv-$V.log; done
 # 25 Nov 11:00: more days of data for the 70% research (only 2 days recorded so far). A new 3-hour file each time it ends.
+# Disk guard (inspector 25 Nov: ~5 GB free, the recordings add ~20 MB an hour, the tournament feeds ~35 MB): under 2 GB free
+# no new recording starts (the trading books, journals and the tournament keep running).
+if [ "$(df -Pk /home/user | awk 'NR==2{print $4}')" -lt 2000000 ]; then echo "rec: NOT started, under 2 GB free on disk"; else
 cd "$D"; start rec "stream.py --record" "env DEGEN_RPC_FILE=/root/.solana_rpc.helius python3 -u stream.py --record /home/user/degen-rec/rec-$(date -u +%m%d-%H%M).jsonl.gz --hours 3" /tmp/rec.log
+fi
 # 25 Nov 11:50 (Alex: "test all next 1000 with the rules you learned, paper"): tournament 2, from tourney2-start.txt, all systems incl. r4 / older_dip
 # Alex 25 Nov 12:10: "trade 1,000 coins and test systems, don't stop if you don't find something": when a 1,000-coin run
 # finishes, its board is kept (tourney2-final-<start>.json) and the next 1,000 start at once.
 if [ -e /tmp/tourney2-status-final.json ]; then
   cp /tmp/tourney2-status-final.json /home/user/degen-rec/tourney2-final-$(cat /home/user/degen-rec/tourney2-start.txt).json
-  pkill -f "^${PY}tourney.py --record --start [0-9]+ --feed /home/user/degen-rec/tourney2-feed.jsonl"; rm -f /tmp/tourney2-status-final.json /tmp/tourney2-status.json; date +%s > /home/user/degen-rec/tourney2-start.txt
-  mv /home/user/degen-rec/tourney2-feed.jsonl /home/user/degen-rec/tourney2-feed-$(date -u +%m%d-%H%M).jsonl 2>/dev/null
+  pkill -f "^${PY}tourney.py --record --start [0-9]+ --feed /home/user/degen-rec/tourney2-feed.jsonl"
+  # inspector 25 Nov: start() below ran pgrep right after this pkill, saw the dying recorder as "running" and started none, so
+  # the next 3,000 waited for a feed until the next container restart. Wait (max 10 s) until it is really gone.
+  for i in $(seq 20); do pgrep -f "^${PY}tourney.py --record --start [0-9]+ --feed /home/user/degen-rec/tourney2-feed.jsonl" >/dev/null || break; sleep 0.5; done
+  rm -f /tmp/tourney2-status-final.json /tmp/tourney2-status.json; date +%s > /home/user/degen-rec/tourney2-start.txt
+  # gzip the finished feed in the background (~35 MB an hour of plain JSON, ~4x smaller; read it with gzip.open, like tourney-feed.jsonl.gz)
+  F2=/home/user/degen-rec/tourney2-feed-$(date -u +%m%d-%H%M).jsonl
+  mv /home/user/degen-rec/tourney2-feed.jsonl "$F2" 2>/dev/null && (nice gzip -6 "$F2" &)
 fi
 cd "$D"; T2=$(cat /home/user/degen-rec/tourney2-start.txt 2>/dev/null)
 if [ -n "$T2" ] && [ ! -e /tmp/tourney2-status-final.json ]; then

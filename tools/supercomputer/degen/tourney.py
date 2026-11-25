@@ -54,6 +54,10 @@ def record():
             if a[0] == "C": enrolled.add(a[2])
             elif a[0] == "P": seen_play0.add(a[2])
     except OSError: pass
+    # inspector 25 Nov: "the first 15 min: every trade" and the safety backfill were meant for the very first start (coins born
+    # before the recorder). They ran after EVERY restart (about hourly): 24,686 of tourney2-feed's 157k trade lines (5 of 34 MB)
+    # were coins never enrolled, and the tournament ignores them. Only a fresh feed (nothing enrolled yet) gets them now.
+    fresh = not enrolled
     st = {"node": ST.RPC_NAME, "helius_bytes": 0, "helius_credits": 0.0, "pump_on": "helius", "gaps_s": 0.0, "last_ev": time.time(), "lines": 0, "trades_all": 0}
     try:  # the cap covers the whole test, not one process: carry the credits already spent across restarts
         done_c = done_b = last_c = last_b = 0.0  # each recorder run counted from its own start before this fix: sum each run's last value
@@ -76,7 +80,7 @@ def record():
                 enrolled.add(o["mint"]); w(ST.pack("create", o))
         elif kind == "trade":
             st["trades_all"] += 1
-            if o["mint"] in enrolled or now - t_rec < 900: w(ST.pack("trade", o))  # first 15 min: every trade (coins born before the recorder)
+            if o["mint"] in enrolled or (fresh and now - t_rec < 900): w(ST.pack("trade", o))  # first 15 min: every trade (coins born before the recorder)
         elif kind == "complete" and o["mint"] in enrolled: w(ST.pack("complete", o))
         elif kind == "migrated" and o["mint"] in enrolled: w(["M", round(o["t"], 3), o["mint"], o["pool"]])
     cs = ST.ChainStream(emit, log)  # its on_logs decodes, dedupes signatures, keeps the pool -> mint map
@@ -130,7 +134,7 @@ def record():
                     for m, L in P.items():
                         if m in enrolled and m not in seen_play and L: seen_play.add(m); w(["P", round(time.time(), 3), m, L[-1].get("cmd")])
                 except (OSError, ValueError): pass
-                if time.time() - last_safety > 60 and time.time() - t_rec < 1500:  # coins born 00:32 -> recorder start, from the safety file
+                if fresh and time.time() - last_safety > 60 and time.time() - t_rec < 1500:  # coins born 00:32 -> recorder start, from the safety file
                     last_safety = time.time()
                     try:
                         for k, o in ST.read_rec(SAFETY):
@@ -534,7 +538,8 @@ class Tourney:
             tot = sum(x["pnl_sol"] for x in s.rows); u = r["pnl_sol"]; sg = "+" if u >= 0 else "−"
             def go(t=f"{sg}{abs(u):.4f} SOL", col="#5fd35f" if u >= 0 else "#ff4d5e", sub=f"{'PAID' if u >= 0 else 'STOPPED'} · {tr.sys} · test #{len(s.rows)} · total {tot:+.2f} SOL"):
                 try:
-                    sys.path.insert(0, os.path.dirname(HERE)); import toast; toast.toast(t, col, sub)
+                    sys.path.insert(0, os.path.dirname(HERE)); import toast; r = toast.toast(t, col, sub)
+                    if isinstance(r, str) and r.startswith("toast failed"): log(r)  # toast() never raises: a failure was silent
                 except Exception as e: log(f"toast: {e}")
             threading.Thread(target=go, daemon=True).start()
     def status(s, live):
