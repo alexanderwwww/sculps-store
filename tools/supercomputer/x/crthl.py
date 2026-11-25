@@ -180,8 +180,10 @@ class CrtHL:
             if s.st.get("tab"): s.close_tab()
             return status("crt-hl", f"done today: {s.st['done']}")
         if now < t_open: return status("crt-hl", f"today {A(t_open)}: open the XYZ100 tab; {A(t_dec)}: read the {A(d0)} candle; {A(t_in)}: enter if it is a setup")
-        if now > t_in + P["late_min"] * MIN:
-            return s.finish(f"late: the {A(t_in)} entry passed ({A(now)}), no trade")
+        RT = P.get("entry_mode") == "retest"
+        t_last = ny_ms(day, P.get("retest_until_ny", "11:00")) if RT else t_in + P["late_min"] * MIN
+        if now > t_last:
+            return s.finish(f"late: no {'retest' if RT else 'entry'} by {A(t_last)} ({A(now)}), no trade")
         if not s.st.get("prep"):
             try: s.prep()
             except CursorError as e: s.J("prep_failed", why=str(e)); return status("crt-hl", f"prep failed, retrying: {e}")
@@ -192,6 +194,24 @@ class CrtHL:
         if not sig and "are posted" in why: return status("crt-hl", f"waiting: {why}")
         if not sig: s.J("no_setup", day=day.isoformat(), reason=why); return s.finish(f"no setup: {why}")
         if not s.st.get("setup"): s.st["setup"] = sig; s.save(); s.J("setup", **{k: v for k, v in sig.items() if k != "t"})
+        if RT:
+            # Alex 25 Nov 16:00: "do it when the candle does the retest; after one candle, don't enter right away on the 9:45 candle,
+            # wait to see where it drives". The NEXT 15m candle (16:45-17:00 Athens) must close in the trade's direction, beyond the
+            # 9:45 candle's close; then the entry waits for price to come back to that close (within retest_tol) and holds the
+            # usual checks (stop not hit, midpoint not passed). No retest by retest_until_ny: no trade.
+            sd = sig["side"]; c1 = next((b for b in B15 if b[0] == sig["t"]), None)
+            if not c1: return status("crt-hl", f"setup {'LONG' if sd > 0 else 'SHORT'} ({sig['base']}); waits for the {A(sig['t'])} candle to close at {A(sig['t'] + 15 * MIN)}")
+            if not s.st.get("confirmed"):
+                if (c1[4] - sig["close"]) * sd <= 0:
+                    s.J("no_confirm", c1=c1[4], close=sig["close"]); return s.finish(f"no confirmation: the {A(sig['t'])} candle closed {c1[4]:g}, not beyond {sig['close']:g}")
+                s.st["confirmed"] = c1[4]; s.save(); s.J("confirmed", c1=c1[4], level=sig["close"])
+            try: px, bid, ask = s.live_px(sd)
+            except Exception as e: return status("crt-hl", f"cannot read the price ({e}); retrying")
+            lvl = sig["close"]; tol = float(P.get("retest_tol", 0.0005))
+            if (px - lvl * (1 + sd * tol)) * sd > 0:
+                return status("crt-hl", f"{'LONG' if sd > 0 else 'SHORT'} confirmed ({c1[4]:g}); waits for the retest of {lvl:g} (now {px:g}) until {A(t_last)}")
+            s.J("retest", px=px, level=lvl)
+            return s.enter(sig, now)
         return s.enter(sig, t_in)
     def finish(s, why):
         s.st["done"] = why; s.save(); s.J("done", why=why)

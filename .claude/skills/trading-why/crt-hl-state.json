@@ -1,6 +1,8 @@
 {
  "day": "2026-11-25",
  "tab": null,
- "tab_owned": null,
- "tab_opened_t": 0
+ "tab_owned": false,
+ "tab_opened_t": 0,
+ "prep": "book drawn (17 rows), leverage 30x",
+ "done": "no setup: the 16:30 candle did not close back inside (range 10:00-14:00 25458-25861; 14:00-16:45 low 25018 high 25535; 16:30 candle closed 25021)"
 }
