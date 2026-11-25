@@ -82,7 +82,7 @@ class Engine:
             why, f = risk(c, now, s.book, s.S)
             if why: s.refusals[why.split(" ")[0]] = s.refusals.get(why.split(" ")[0], 0) + 1; continue
             ctx = {"sol_usd": s.book.sol_usd}; sc = ctx["score"] = score(c, now, s.book, s.S, f)[0]
-            if s.hands and c.mint not in s.asked and now - getattr(s, "grok_t", 0) > s.S.get("grok_every_s", 120):
+            if (s.hands or s.mode == "dry") and c.mint not in s.asked and now - getattr(s, "grok_t", 0) > s.S.get("grok_every_s", 120):
                 # Grok answers in ~3 min (grokworker log 24 Nov: 12:27, 12:30, 12:33), and a dip is bought within ~1 min of forming,
                 # so asking at the pullback was always too late. Ask when the coin is in a live pump in range, one coin per 2 min
                 # (his pace), so the verdict is cached before the dip. Never waited on: the entry only reads the cache.
