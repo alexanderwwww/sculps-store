@@ -296,3 +296,61 @@ Alex: "you buy the dips... keep doing that... go on GMGN... we can try." engine.
   and the cell was picked from 4. Needs 30 covered first calls: ~2 covered per hour while Grok answers -> ~9 more hours of an uncapped Grok.
 - **Pre-registered 25 Nov (frozen, judged 26 Nov+ only):** grok_play = Grok's first play, in at +9 s, TP +15%, SL -25%, out at 30 min
   (was: golden ladder, stop -35%, 3 h). Already in up.sh --only. Paper only; nothing goes live on this.
+
+## Speed x cost grid, 26 Nov 2026 (00:30-01:10 Athens): how fast and how cheap before anything wins 60%+ AND is net >= 0?
+Scripts: degen/research/latcost/ (tape.py = proven/ merge, 3.31M trades, fills as tourney.Trade with the lag as a parameter and the cost
+subtracted per cell; grid.py = crowd_dip_safe family (36 entries, from cds/replay.py's real tourney capture), final_stretch family (12),
+lowcap_pump family (16), proven-wallet copy (8, wallet lists chosen on EARLIER data only), each x 48-77 exits; brain_build.py +
+brain_grid.py = the brain's 578K pictures relabelled for every lag, LightGBM refit per lag and cost). Results: grid-26nov.json/.log,
+brain-grid-26nov.json/.log. Check: the fill reproduces the real tourney crowd_dip_safe rows (74 trades, +0.822 vs +0.817 SOL).
+Honest test: TRAIN = first 60% of the tape (to 25 Nov 14:33 Athens), TEST = last 40%. Per (candidate, lag, cost) ONE variant chosen on
+TRAIN (n >= 30; rule A = best train average among 60%+ win & net >= 0; rule B = best train net without its best 3), read once on TEST.
+PASS = test n >= 30, win >= 60%, net >= 0. STRICT = also net >= 0 without the best 3. Lag = tape seconds from signal to fill, both sides.
+Cost = every fee on top of own impact (0.5 SOL, impact modelled per coin).
+
+| candidate (test of the train pick) | 0.5 s | 1 s | 2 s | 4 s | 9 s |
+|---|---|---|---|---|---|
+| crowd_dip_safe @1.5% | 54% -8.1% (n26) | 62% -15.4% | 65% -11.6% | 73% -3.0% (B) | 65% -5.3% |
+| final_stretch @1.5% rule A | 60% -12.8% | 64% -9.2% | 64% -10.1% | 56% -8.7% | 45% -13.8% |
+| final_stretch @1.5% / 2.5% / 4% rule B | 67% -1.4% | **74% +2.9% / +1.9% / +0.4% PASS** | **67-71% +2.7% / +2.9% / +1.4% PASS** | 48% -1.6% | 45% -13.8% |
+| lowcap_pump @1.5% | 41% -2.6% | 40% -0.3% | 40% +3.8% (wins too low) | 38-43% | 34-36% |
+| copy proven wallets @1.5% | 67% -4.5% (n86) | 71% -4.5% | 65% -4.8% | 65% -6.2% | 52% -5.6% |
+| brain @1.5% | 51% -0.1% (n82) | 44% -2.9% | 47% -1.9% | 51% -1.1% | 49% -1.1% |
+At 6% (today's GMGN) every candidate fails in every lag column. Brain: 0 of 20 cells pass (best 0.5 s / 1.5%: 51% win, -0.1%/trade).
+- **Smallest cell where anything passes: 1 s lag and 4% round trip (or 2 s and 4%): final_stretch, test n42, 69% win, +0.4% / +1.4%/trade.
+  It is NOT strict anywhere: without its best 3 trades it is -0.5 to -1.2 SOL in every passing cell.** And it passes only under pick rule B
+  (rule A, same data, picks a variant that loses -9..-13%/trade), not at 0.5 s or 4 s (not monotonic in speed = noise in n42).
+- The frozen pre-registered final_stretch (curve 70%, >= 10 SOL/60 s, TP 15, no stop, 30 min), by cell: TEST is positive at every lag
+  (83-88% win, +6..+13%/trade, wo3 > 0 at 0.5-4 s up to 6%), but TRAIN is negative in almost every cell (-0.4..-5.6%/trade). Both
+  periods >= 0 only at 0.5 s with <= 4% and 4 s with <= 2.5%. The last 10 h were a good regime for it, the first 24 h were not. Tomorrow's
+  pre-registered forward test (unchanged) is the real answer; this grid says speed + cost would roughly add +4-8%/trade to it.
+- Verdict: no candidate is a proven recipe even at 0.5 s / 1.5%. Speed and cost are necessary (at 9 s / 6% nothing comes close) but not
+  sufficient: the only near-pass is one entry family on 42 test trades, lottery-shaped. THE LAW stands: no real money.
+
+### What it would take to reach ~1-2 s and ~2.5-4% (read-only research, no keys, no transactions)
+- **Fee floor is the venue, not the bot.** pump.fun bonding curve = 1.25%/side (0.95% protocol + 0.30% creator) = **2.5% round trip before
+  any bot fee**; PumpSwap 1.25%/side under 420 SOL cap, 1.2% at 420-1,470 SOL, falling to a 0.30%/side floor at 98K+ SOL cap
+  (pump.fun/docs/fees). So 1.5% round trip is impossible on the curve and on young PumpSwap coins; final_stretch (a curve trade) can
+  never cost less than ~2.6%.
+- **Cost per route, 0.1 SOL round trip** (curve fee 2.5% in all): GMGN 1%/side + its tip/priority (measured 0.0033 SOL buy = 3.3%) ~7%
+  (measured); GMGN with tip 0.0005 / priority 0.0001 ~5%; PumpPortal Lightning API 1%/side -> ~4.6%; **PumpPortal Local API 0.5%/side
+  (we sign and send ourselves) -> ~3.6%**; our own transaction (solders/solana-py building the pump / pump-amm buy/sell from the official
+  IDL in github.com/pump-fun/pump-public-docs, no platform fee) -> ~2.6-2.8% with priority 0.0001 SOL/side and a minimum Jito tip
+  (1,000 lamports, ~0.001%). At 0.5 SOL the fixed SOL fees shrink 5x. Building our own drops 1-2% vs PumpPortal but means tracking pump's
+  program upgrades (account lists change, e.g. the fee-recipient change Chainstack documents).
+- **Latency, measured from this container 26 Nov:** our feed already lags the chain: Helius logsSubscribe (processed) prints arrive a
+  median **1.8 s after the block time** (p10 0.7, p90 5.6; n16), the public-node recorder **4.3 s** (n25). HTTPS first byte (cold, through
+  the container proxy, incl. TLS): PumpPortal 0.20 s, Jito NY block engine 0.35 s, Jito Frankfurt / mainnet 0.43 s, public RPC 0.16 s.
+  A Solana slot is ~0.4 s; a well-tipped transaction usually lands in 1-2 slots. So the tape lag we would really get =
+  feed delay + decide (ms) + build/sign (ms; +0.2 s for a PumpPortal Local round trip) + send (0.1-0.4 s) + land (0.4-0.8 s):
+  **~3-4 s with today's Helius websocket, ~1.5-2 s with a geyser/gRPC feed (Helius LaserStream, Yellowstone; paid) and a kept-alive
+  connection to Jito / Helius Sender**. Sub-1 s needs a colocated server in a validator region (NY/Frankfurt/Amsterdam), not this container.
+- **So the passing cell (1-2 s, <= 4%) needs all three:** (1) a paid gRPC/LaserStream feed (also fixes the 26% gaps); (2) a local signer
+  with its own hot wallet sending through Jito/Helius Sender with a fixed small priority + tip (PumpPortal Local is the fastest build,
+  0.5%/side; own solders build is cheaper); (3) the 0.1-0.5 SOL size and one-at-a-time rules unchanged. None of it is built, none of it
+  is justified until a candidate passes STRICT on fresh data. Next step if ever: re-run grid.py + brain_grid.py unchanged on 2-3 new days.
+- Sources: pumpportal.fun/fees (Lightning 1%, Local 0.5% per trade); pumpportal.fun/trading-api and /local-trading-api/trading-api
+  (pools pump / pump-amm / auto, priorityFee, jitoOnly); pump.fun/docs/fees (curve 1.25%, PumpSwap tiers 1.25% -> 0.30%);
+  docs.jito.wtf/lowlatencytxnsend (1,000-lamport minimum tip, regional block engines); helius.dev/docs/laserstream and
+  helius.dev/blog/laserstream-websockets (LaserStream, up to 200 ms faster than standard RPC websockets); helius.dev/sender (SWQoS + Jito
+  dual send); defillama.com/protocol/gmgn and coincodecap.com/gmgn-review (GMGN 1% per trade, each side).
