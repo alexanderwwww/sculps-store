@@ -27,6 +27,7 @@ fired = {r["system"] for r in rows}
 for r in rows:
     if abs(r["net"] - (r["gross"] - 0.07)) > 1e-3 or abs(r["pnl_sol"] - r["net"] * 0.1) > 1e-4: fail.append(f"cost math off: {r}"); break
     if r["age_s"] < 0: fail.append(f"signal before birth: {r}"); break
+    if not (0 <= r["slip_in"] < 1.8 and 0 <= r["slip_out"] < 1.8): fail.append(f"slippage out of range: {r}"); break
 if len(fired) < 5: fail.append(f"only {sorted(fired)} fired on 300 real coins")
 n1 = len(open(os.path.join(T, "j.jsonl")).read().splitlines())
 X2 = play()

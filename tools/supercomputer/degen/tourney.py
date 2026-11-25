@@ -17,7 +17,7 @@
 #                         trades), then follows it live. Journal rows are written once per (system, coin), so a restart never
 #                         double-counts. Leaderboard: /tmp/tourney-status.json every 10 s.
 #   The 00:32-to-recorder-start window comes from DATA/tourney-safety.jsonl.gz (stream.py --record, started 00:32:45 UTC).
-import asyncio, collections, gzip, json, os, re, sys, threading, time, urllib.request
+import asyncio, collections, gzip, json, math, os, re, sys, threading, time, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.dirname(HERE))
 import stream as ST
 from xs import xscalper
@@ -143,9 +143,18 @@ class Coin:
         s.tr = collections.deque()  # (t, buy, sol, px, user) last 300 s
         s.b1 = []                   # 1m bars [t, o, h, l, c, v]
         s.base = None; s.peak = 0.0; s.peak_t = None; s.px = None; s.last_t = t; s.grad_t = None; s.kol = {}; s.grok_t = None
-        s.ended = None; s.n = 0; s.last_eval = 0.0; s.leg_low = None
+        s.ended = None; s.n = 0; s.last_eval = 0.0; s.leg_low = None; s.mayhem = False; s.imp = collections.deque()
+    def slip(s):
+        """Our own 0.1 SOL against this coin's measured impact: the average fill moves exp(k * size / 2) against us, k = the median
+        impact per SOL of its last 50 trades. On a normal curve coin ~0.1-0.3% a side (inside the 7%); on a thin mayhem coin it is real."""
+        if not s.imp: return 1.0
+        k = sorted(s.imp)[len(s.imp) // 2]
+        return math.exp(min(k * SIZE / 2, 1.0))
     def on_trade(s, t, buy, sol, px, user):
         if px <= 0: return
+        if s.px and sol >= 0.02:  # each print is the curve/pool price AFTER that trade: ln(px/prev) / SOL = this coin's own impact per SOL
+            s.imp.append(abs(math.log(px / s.px)) / sol)
+            if len(s.imp) > 50: s.imp.popleft()
         s.n += 1; s.px = px; s.last_t = t
         if s.base is None: s.base = px
         if px > s.peak: s.peak, s.peak_t, s.leg_low = px, t, None
@@ -172,19 +181,20 @@ class Trade:
     """One system's paper trade on one coin: fills at the first chain price >= signal + 9 s / decision + 9 s."""
     def __init__(s, sysname, coin, t_sig, why, exits):
         s.sys, s.mint, s.t_sig, s.why, s.ex = sysname, coin.mint, t_sig, why, exits
-        s.entry = s.t_in = None; s.exit_dec = None; s.exit_why = None; s.done = None; s.peak = None
+        s.entry = s.t_in = None; s.exit_dec = None; s.exit_why = None; s.done = None; s.peak = None; s.slip_in = 1.0
         s.ladder = SN.Position(coin.mint, {**SN.DEFAULTS, "entry_lag_s": LAG_IN, "exit_lag_s": LAG_OUT, "cost_round_trip": COST, "size_sol": SIZE}, t_sig) if exits.get("ladder") else None
     def on_price(s, t, px, coin):
         if s.done: return
         if s.ladder:
-            if s.ladder.on_price(t, px): s.done = s.ladder.result(); s.done["why_out"] = s.ladder.fills[-1][3] if s.ladder.fills else "?"
+            if s.ladder.entry is None and t >= s.t_sig + LAG_IN: s.slip_in = coin.slip()
+            if s.ladder.on_price(t, px): s._ladder_done(coin, s.ladder.fills[-1][3] if s.ladder.fills else "?")
             return
         if s.entry is None:
-            if t >= s.t_sig + LAG_IN: s.entry, s.t_in, s.peak = px, t, px
+            if t >= s.t_sig + LAG_IN: s.entry, s.t_in, s.peak, s.slip_in = px, t, px, coin.slip()
             return
         s.peak = max(s.peak, px)
         if s.exit_dec is not None:
-            if t >= s.exit_dec + LAG_OUT: s._fill(px, t)
+            if t >= s.exit_dec + LAG_OUT: s._fill(px, t, coin)
             return
         r = px / s.entry - 1; E = s.ex
         why = None
@@ -195,20 +205,26 @@ class Trade:
         elif "hold" in E and t - s.t_in >= E["hold"]: why = f"time {E['hold']:.0f} s"
         elif E.get("exit_fn") and E["exit_fn"](coin, t): why = E.get("exit_name", "system exit")
         if why: s.exit_dec, s.exit_why = t, why
-    def end(s, t, px, why):
+    def end(s, t, px, why, coin):
         if s.done: return
         if s.ladder:
             if s.ladder.entry is None: s.done = "cancel"; return
             s.ladder.force_exit(t, why)
             s.ladder.pending = [(t, f, w) for _, f, w in s.ladder.pending]; s.ladder.on_price(t, px)
-            s.done = s.ladder.result(); s.done["why_out"] = why; return
+            s._ladder_done(coin, why); return
         if s.entry is None: s.done = "cancel"; return
         if s.exit_dec is None: s.exit_why = why
-        s._fill(px, t)
-    def _fill(s, px, t):
-        g = px / s.entry - 1
+        s._fill(px, t, coin)
+    def _ladder_done(s, coin, why):
+        L = s.ladder; so = coin.slip(); e = L.entry * s.slip_in
+        g = sum(f * (px / so / e - 1) for _, f, px, _ in L.fills)
+        s.done = {"gross": round(g, 4), "net": round(g - COST, 4), "pnl_sol": round((g - COST) * SIZE, 5), "hold_s": int(L.fills[-1][0] - L.t_in),
+                  "peak": round(L.peak / L.entry - 1, 4), "why_out": why, "slip_in": round(s.slip_in - 1, 4), "slip_out": round(so - 1, 4),
+                  "rungs": [w for _, _, _, w in L.fills]}
+    def _fill(s, px, t, coin):
+        so = coin.slip(); g = (px / so) / (s.entry * s.slip_in) - 1
         s.done = {"gross": round(g, 4), "net": round(g - COST, 4), "pnl_sol": round((g - COST) * SIZE, 5), "hold_s": int(t - s.t_in),
-                  "peak": round(s.peak / s.entry - 1, 4), "why_out": s.exit_why}
+                  "peak": round(s.peak / s.entry - 1, 4), "why_out": s.exit_why, "slip_in": round(s.slip_in - 1, 4), "slip_out": round(so - 1, 4)}
 
 def _xs_flip(coin, side):
     if len(coin.b1) < 22: return False
@@ -300,6 +316,7 @@ class Tourney:
         if k != "trade": return
         t = o["t"]; s.t = max(s.t, t)
         if not s.tape.on_trade(o, force=True): return  # duplicate signature
+        if o.get("mayhem"): c.mayhem = True  # pump.fun mayhem mode (the agent wallet BwWK1.. trades it): ~2/3 of launches on 25 Nov
         prev_peak, prev_low = c.peak, c.leg_low
         bar = c.on_trade(t, o["buy"], o["sol"], o["px"], o.get("user"))
         c._pb = (1 - prev_low / prev_peak) if (c.peak_t == t and prev_low and prev_peak) else None
@@ -318,7 +335,7 @@ class Tourney:
     def end(s, c, t, why):
         c.ended = why
         for key in [k2 for k2 in s.open if k2[1] == c.mint]:
-            s.open[key].end(t, c.px or 0, why); s._close(key)
+            s.open[key].end(t, c.px or 0, why, c); s._close(key)
         s.tape.tr.pop(c.mint, None); c.tr.clear()
     def sweep(s, now):
         s.tape.prune(now)
@@ -331,21 +348,23 @@ class Tourney:
         if tr.done == "cancel" or not tr.done: return
         c = s.coins[tr.mint]
         r = {"system": tr.sys, "mint": tr.mint, "coin_no": c.idx + 1, "half": 1 if c.idx < N_COINS // 2 else 2, "signal_utc": round(tr.t_sig, 1),
-             "signal_athens": SN.athens(tr.t_sig), "age_s": int(tr.t_sig - c.born), "why_in": tr.why, **tr.done, "size_sol": SIZE, "cost": COST}
+             "signal_athens": SN.athens(tr.t_sig), "age_s": int(tr.t_sig - c.born), "mayhem": c.mayhem, "why_in": tr.why, **tr.done, "size_sol": SIZE, "cost": COST}
         s.rows.append(r); s.jf.write(json.dumps(r) + "\n")
     def status(s, live):
         def part(R):
             n = len(R); w = sum(1 for r in R if r["net"] > 0)
             return {"trades": n, "win_pct": round(100 * w / n, 1) if n else None, "net_sol": round(sum(r["pnl_sol"] for r in R), 4),
-                    "mean_net": round(sum(r["net"] for r in R) / n, 4) if n else None}
+                    "mean_net": round(sum(r["net"] for r in R) / n, 4) if n else None,
+                    "net_sol_wo_best3": round(sum(r["pnl_sol"] for r in sorted(R, key=lambda r: r["pnl_sol"])[:-3]), 4) if n > 3 else None}
         board = {}
         for name, (_, desc) in SYSTEMS.items():
             R = [r for r in s.rows if r["system"] == name]
             board[name] = {**part(R), "h1": part([r for r in R if r["half"] == 1]), "h2": part([r for r in R if r["half"] == 2]),
+                           "normal": part([r for r in R if not r.get("mayhem")]), "mayhem": part([r for r in R if r.get("mayhem")]),
                            "open": sum(1 for k in s.open if k[0] == name), "rule": desc}
         order = sorted(board, key=lambda n: -board[n]["net_sol"])
         st = {"at_athens": SN.athens(time.time()), "feed_time_athens": SN.athens(s.t) if s.t else None, "start_athens": SN.athens(START),
-              "coins_enrolled": len(s.coins), "coins_ended": sum(1 for c in s.coins.values() if c.ended), "coins_target": N_COINS,
+              "coins_enrolled": len(s.coins), "coins_mayhem": sum(1 for c in s.coins.values() if c.mayhem), "coins_ended": sum(1 for c in s.coins.values() if c.ended), "coins_target": N_COINS,
               "mode": "PAPER (no orders)", "size_sol": SIZE, "cost_round_trip": COST, "lag_in_s": LAG_IN, "lag_out_s": LAG_OUT,
               "leaderboard": [{"system": n, **board[n]} for n in order], "feed": s.feed, "caught_up": live}
         try: json.dump(st, open(STATUS + ".tmp", "w"), indent=1); os.replace(STATUS + ".tmp", STATUS)
