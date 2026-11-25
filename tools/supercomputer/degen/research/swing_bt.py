@@ -99,3 +99,39 @@ def simulate(a, entries5, tp, sl, hold_h, cost):
             if h[j] >= tpx: r = (max(o[j], tpx) if j > i else tpx) / px - 1; ex = j; break
         out.append((i, ex, r - cost)); busy = ex
     return out
+
+TPS = (0.03, 0.05, 0.08, 0.12, 0.2); SLS = (0.03, 0.05, 0.08, 0.12, 0.2); HOLDS = (1, 4, 12, 24)
+def sim_grid(a, e5):
+    """Vectorised simulate() for every (tp, sl, hold) at once, before the one-position rule.
+    returns dict (tp,sl,h) -> (exit_index_array, gross_ret_array). Same fill rules as simulate()."""
+    e5 = e5[e5 < len(a) - 1]
+    if len(e5) == 0: return {}, e5
+    W = 288; ix = np.minimum(e5[:, None] + np.arange(W)[None, :], len(a) - 1)
+    o, hi, lo, c = a[ix, 1], a[ix, 2], a[ix, 3], a[ix, 4]; px = o[:, :1]
+    valid = (e5[:, None] + np.arange(W)[None, :]) < len(a)
+    out = {}
+    first = lambda m: np.where(m.any(1), m.argmax(1), 10**6)
+    fS = {sl: first((lo <= px * (1 - sl)) & valid) for sl in SLS}
+    fT = {tp: first((hi >= px * (1 + tp)) & valid) for tp in TPS}
+    rows = np.arange(len(e5)); p0 = px[:, 0]
+    for h in HOLDS:
+        H = np.minimum(h * 12, len(a) - e5) - 1
+        for sl in SLS:
+            for tp in TPS:
+                s, t = fS[sl], fT[tp]
+                j = np.minimum(np.minimum(s, t), H)
+                r = c[rows, j] / p0 - 1
+                isS = (s <= t) & (s <= H); isT = (t < s) & (t <= H)
+                sp = p0 * (1 - sl); tq = p0 * (1 + tp)
+                oj = o[rows, j]
+                rS = np.where(j > 0, np.minimum(oj, sp), sp) / p0 - 1
+                rT = np.where(j > 0, np.maximum(oj, tq), tq) / p0 - 1
+                r = np.where(isS, rS, np.where(isT, rT, r))
+                out[(tp, sl, h)] = (e5 + j, r)
+    return out, e5
+def one_at_a_time(e5, ex, r):
+    keep = []; busy = -1
+    for k in range(len(e5)):
+        if e5[k] <= busy: continue
+        keep.append(k); busy = ex[k]
+    return np.array(keep, dtype=int)
