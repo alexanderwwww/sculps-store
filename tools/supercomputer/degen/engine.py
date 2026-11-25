@@ -94,7 +94,9 @@ class Engine:
                 R = c.recent; w = [r for r in R if now - r[0] <= 60]
                 bs = sum(r[2] for r in w if r[1]); ss = sum(r[2] for r in w if not r[1])
                 hi5 = max([r[4] for r in R if now - r[0] <= 300] or [c.px]); dd = c.px / hi5 - 1 if hi5 else 0
-                if not (c.born and now - c.born >= 60 and c.mc_sol >= 1.5 * s.S["entry"].get("launch_mc_sol", 28) and -0.30 <= dd <= -0.15 and bs > ss and bs + ss >= 2):
+                E3 = s.S["entry"]  # the tested values are the defaults; degen/sweep.py tries others
+                if not (c.born and now - c.born >= E3.get("td_min_age_s", 60) and c.mc_sol >= E3.get("td_launch_x", 1.5) * E3.get("launch_mc_sol", 28)
+                        and -E3.get("td_depth_max", 0.30) <= dd <= -E3.get("td_depth_min", 0.15) and bs - ss > E3.get("td_net60", 0) and bs + ss >= E3.get("td_vol60", 2)):
                     s.refusals["no tested dip"] = s.refusals.get("no tested dip", 0) + 1; continue
                 # Alex 25 Nov 05:50: "you have to watch the coin a bit to enter the dip, not just enter wild dip". Watched: since the
                 # 5-min high, no new low for dip_confirm_s, price back dip_bounce above that low, buyers ahead in the last 10 s.
