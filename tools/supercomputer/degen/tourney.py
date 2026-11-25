@@ -529,6 +529,28 @@ def s_lowcap_pump(c, t, U, bar):
     if (c.creator and c.creator in sellers) or (c.dev_bought > 0 and c.bal.get(c.creator, 0.0) <= 1) or top_sold > 0.3: return None
     return f"{new30} new buyers in 30 s, buys {w30['buy_sol'] / w30['vol']:.0%}, vol 60 s {v60:.1f} vs {vprev:.1f} SOL, fresh high", {"tp": 0.10, "sl": -0.05, "hold": 60}
 
+# PRE-REGISTERED 25 Nov 23:50 Athens (scalp/learned-from-humans.md), frozen as found, judged on 26 Nov+ only. "Final stretch"
+# (solanatools "pre-graduation 50-80%", fomo, Vladify): the trade where the coin's pump.fun curve FIRST reaches 70% (real SOL in the
+# curve = 0.7 x 85: virtual SOL 30 + 59.5, price = vSOL^2 / (30 x 1.073e9)), with >= 10 SOL traded in the 60 s up to it. One decision
+# per coin: a coin that crossed before --min-age, or fails the volume test at the crossing, is skipped for good. Not mayhem (2B supply).
+# Research replay (hum.py, 9 s / 6% / 0.5 SOL): train 71% win -4.5%/trade (n65), test 75% win +1.6% (n48), -0.56 SOL without its best 3.
+FS_PX = (30 + 0.7 * 85) ** 2 / (30 * 1.073e9)
+def _final_stretch(c, t):
+    if c.__dict__.get("_fs_dead") or c.mayhem or not c.base or c.px < FS_PX: return False
+    c._fs_dead = True  # first call at or over 70%: this is the only decision
+    prev_peak = c._leg1 * c.base  # the coin's peak before this trade
+    return prev_peak < FS_PX and c.w(t, 60)["vol"] >= 10
+@system("final_stretch", "PRE-REGISTERED 25 Nov: curve first crosses 70% with >= 10 SOL in 60 s; TP +15%, no stop, out at 30 min")
+def s_final_stretch(c, t, U, bar):
+    if _final_stretch(c, t): return f"curve 70% with {c.w(t, 60)['vol']:.0f} SOL in 60 s", {"tp": 0.15, "hold": 1800}
+@system("final_stretch_sl", "PRE-REGISTERED 25 Nov: final_stretch entry plus a -30% stop; TP +15%, SL -30%, out at 30 min")
+def s_final_stretch_sl(c, t, U, bar):
+    st = c.__dict__.setdefault("_fs2", {})  # its own one-decision flag (final_stretch's _fs_dead is set by the other system first)
+    if st.get("dead") or c.mayhem or not c.base or c.px < FS_PX: return None
+    st["dead"] = True
+    if c._leg1 * c.base < FS_PX and c.w(t, 60)["vol"] >= 10:
+        return f"curve 70% with {c.w(t, 60)['vol']:.0f} SOL in 60 s", {"tp": 0.15, "sl": -0.30, "hold": 1800}
+
 KOLN = {}
 TAPE = None
 
