@@ -55,7 +55,7 @@
  },
  "exit": {
   "tp": 0.6,
-  "sl": -0.25,
+  "sl": -0.12,
   "trail_arm": 99,
   "trail": 0.04,
   "max_hold_s": 120,
@@ -65,7 +65,8 @@
   "burst_exit": false,
   "whale_exit": true,
   "_why": "replay 24 Nov (1.77 h): the instant sell-burst / sellers / X Scalper exits cut trades near 0% gross and pay the 5% each time; the plain bracket (TP / stop / trail / 90 s) did better on every valid-dip cell. Dev sell and the biggest buyer dumping stay as rug exits.",
-  "_trail_arm": "99 = off: the tested dip rule has no trail (TP +15%, SL -8%, 90 s). Was 0.1."
+  "_trail_arm": "99 = off: the tested dip rule has no trail (TP +15%, SL -8%, 90 s). Was 0.1.",
+  "_sl_r4": "Alex 25 Nov 12:30: 'you are able to go out earlier and don't lose so much': R4 stop -25% -> -12%."
  },
  "risk": {
   "hard_rug_refusals": false,

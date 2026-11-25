@@ -32,7 +32,7 @@ JOURNAL = arg("--journal", os.path.join(SN.ROOT, ".claude", "skills", "trading-w
 STATUS = arg("--status-file", "/tmp/tourney-status.json")
 START = float(arg("--start", 1795566720))  # 2026-11-25 00:32:00 UTC = 02:32 Athens
 N_COINS = int(arg("--coins", 1000))
-SIZE, COST, LAG_IN, LAG_OUT = 0.1, 0.07, 9.0, 9.0
+SIZE, COST, LAG_IN, LAG_OUT = float(arg("--size", 0.1)), float(arg("--cost", 0.07)), 9.0, 9.0  # Alex 25 Nov 12:30: every trade 0.5 SOL
 CAP_S, STALL_S, RUG_FRAC = 3 * 3600, 900, 0.10
 def log(m): print(time.strftime("%H:%M:%S"), m, flush=True)
 
@@ -365,6 +365,13 @@ class Tourney:
         r = {"system": tr.sys, "mint": tr.mint, "coin_no": c.idx + 1, "half": 1 if c.idx < N_COINS // 2 else 2, "signal_utc": round(tr.t_sig, 1),
              "signal_athens": SN.athens(tr.t_sig), "age_s": int(tr.t_sig - c.born), "mayhem": c.mayhem, "why_in": tr.why, **tr.done, "size_sol": SIZE, "cost": COST}
         s.rows.append(r); s.jf.write(json.dumps(r) + "\n")
+        if "--show" in A and time.time() - tr.t_sig < 600:  # a live close (not the replay of the feed at start): a side toast for Alex
+            tot = sum(x["pnl_sol"] for x in s.rows); u = r["pnl_sol"]; sg = "+" if u >= 0 else "−"
+            def go(t=f"{sg}{abs(u):.4f} SOL", col="#5fd35f" if u >= 0 else "#ff4d5e", sub=f"{'PAID' if u >= 0 else 'STOPPED'} · {tr.sys} · test #{len(s.rows)} · total {tot:+.2f} SOL"):
+                try:
+                    sys.path.insert(0, os.path.dirname(HERE)); import toast; toast.toast(t, col, sub)
+                except Exception as e: log(f"toast: {e}")
+            threading.Thread(target=go, daemon=True).start()
     def status(s, live):
         def part(R):
             n = len(R); w = sum(1 for r in R if r["net"] > 0)
