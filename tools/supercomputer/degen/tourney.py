@@ -435,6 +435,19 @@ def s_crowd_dip_safe(c, t, U, bar):
     if not r: return None
     if c.w(t, 300)["vol"] >= 1.4 * c.px * ST.supply(c.mayhem): return r
     c._cds_dead = True; return None
+# PRE-REGISTERED 25 Nov (research/cds, scalp SKILL): crowd_dip_safe's own signal, taken only when it fires 08:00-15:59 Athens,
+# plus a -25% stop. Frozen as found; judged on 26 Nov+ only. A first signal outside the window skips the coin for good.
+import datetime
+from zoneinfo import ZoneInfo as _ZI
+_ATH = _ZI("Europe/Athens")
+@system("crowd_dip_morning", "PRE-REGISTERED 25 Nov: crowd_dip_safe signal only 08:00-16:00 Athens; TP +15%, stop -25%, out at 30 min")
+def s_crowd_dip_morning(c, t, U, bar):
+    if c.__dict__.get("_cdm_dead"): return None
+    r = s_crowd_dip_safe(c, t, U, bar)
+    if not r: return None
+    c._cdm_dead = True  # one decision per coin, like crowd_dip_safe
+    if 8 <= datetime.datetime.fromtimestamp(t, _ATH).hour < 16: return r[0], {"tp": 0.15, "sl": -0.25, "hold": 1800}
+    return None
 
 # Smart-wallet study 25 Nov (research/smartwallets-25nov.md). The list is built from the chain itself (smartwallets.json, 552 wallets,
 # trained only on data before 25 Nov 11:39 Athens): wallets whose first buy, followed 9 s late at 6% cost, made money. The rule:
