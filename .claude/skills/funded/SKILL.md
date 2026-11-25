@@ -38,3 +38,4 @@ A third-party guide says the add-on is paid; FundedNext's article does not say: 
 - R|Trader Pro login: System "Bulenox" (Alex sees it in the list; pick it first), else "Rithmic Paper Trading"; Gateway Europe. Use the Rithmic User ID from the Member's Area.
 - Still to read from Bulenox's own rules page before the first trade: drawdown type and size, daily loss, contract limit, consistency rule.
 - TradingView: no native Bulenox connection (Rithmic only). Chart on TradingView, trade in R|Trader Pro. Bridges cost ~$100/month via Bulenox. Ask Helpdesk if a Tradovate account is possible (that one links to TradingView).
+- Bulenox official NinjaTrader guide (~3 yrs old): System "Rithmic Paper Trading (Chicago)", connection "My Rithmic for NinjaTrader Brokerage", untick Plug-in mode, tick Multi-provider, untick Global Simulation Mode, license key from Member's Area. So for the evaluation, try System "Rithmic Paper Trading" first if "Bulenox" fails.
