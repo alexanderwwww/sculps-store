@@ -171,7 +171,8 @@ def risk(c, now, book, S, cool=True):
     E, K = S["entry"], S["risk"]
     mc = book.usd(c.mc_sol)
     if not (S["mc_min_usd"] <= mc <= S["mc_max_usd"]): return "out of range", None
-    if c.mayhem and E.get("filters") != "tourney_dip": return "mayhem coin", None  # the tested dip rule made its money on mayhem coins (25 Nov)
+    nx = str(E.get("filters", "")).startswith("nx_")  # the 25 Nov research families (engine.nx_entry); mayhem only if nx_mayhem
+    if c.mayhem and E.get("filters") != "tourney_dip" and not (nx and E.get("nx_mayhem")): return "mayhem coin", None  # the tested dip rule made its money on mayhem coins (25 Nov)
     if cool and now < c.cool: return "cooldown", None
     if now - c.last_t > 30: return "quiet", None
     if now < book.gap_until: return "stream gap (30 s after a hole)", None
@@ -180,7 +181,7 @@ def risk(c, now, book, S, cool=True):
     # refusal the stream can see (the dev selling); every flow/quiet/cost/dip/volume filter is skipped. Default "full".
     if E.get("filters") == "rug_only":
         return (f"dev sold {c.dev_sold:.2f} SOL" if c.dev_sold > K["dev_sell_sol_max"] else None), f
-    if E.get("filters") == "tourney_dip":  # no flow filters (as tested); 25 Nov 07:40, night paper: two exits filled -39% / -45% after a
+    if E.get("filters") == "tourney_dip" or nx:  # no flow filters (as tested); 25 Nov 07:40, night paper: two exits filled -39% / -45% after a
         # rug inside the 8 s exit: the stream's rug signs (dev sold or holding, bundles, top 10, one wallet buying) now refuse too
         if c.dev_sold > K["dev_sell_sol_max"]: return f"dev sold {c.dev_sold:.2f} SOL", f
         if E.get("td_rug_gate", True):
@@ -255,7 +256,7 @@ def exit_check(p, c, now, S):
             if v >= 1.0 and ss_.get(w, 0) >= 0.5 * v: return f"biggest buyer dumping, out {g:+.1%}"
     x15, _ = xs_state(c, now)
     if X.get("xs_sell_15s", True) and x15 and x15["sell_now"] and now - p.t > 15: return f"X Scalper SELL {g:+.1%}"
-    if g > 0.03 and x15 and x15["tp_now"]: return f"X Scalper TP {g:+.1%}"
+    if X.get("xs_tp_exit", True) and g > 0.03 and x15 and x15["tp_now"]: return f"X Scalper TP {g:+.1%}"  # off = let a trail run
     R = [r for r in c.recent if now - r[0] <= 30]; bs = sum(r[2] for r in R if r[1]); ss = sum(r[2] for r in R if not r[1])
     if now - p.t > 20 and ss > X["sellers_x"] * max(bs, 0.05) and ss >= 1.0: return f"sellers took over ({bs:.1f}/{ss:.1f} SOL in 30 s) {g:+.1%}"
     if now - p.t > X["max_hold_s"]: return f"time {g:+.1%}"

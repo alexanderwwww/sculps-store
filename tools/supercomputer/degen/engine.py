@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys
 import stream as ST
 from core import Book, Position, risk, score, exit_check
 from systems import valid_dip, fires
-from core import phase
+from core import phase, _closed
 A = sys.argv[1:]
 def arg(k, d=None): return A[A.index(k) + 1] if k in A else d
 LIVE, REPLAY = "--live" in A, arg("--replay")
@@ -29,6 +29,71 @@ STOP, WHY, STATUS = os.path.join(TMP, "degen-stop"), os.path.join(TMP, "degen-wh
 ATHENS = dt.timezone(dt.timedelta(hours=2))  # Europe/Athens in November (EET, no summer time until 29 Mar 2027)
 def athens(t): return dt.datetime.fromtimestamp(t, ATHENS).strftime("%Y-%m-%d %H:%M:%S")
 def log(m): print(time.strftime("%H:%M:%S"), m, flush=True)
+
+# ---------- 25 Nov research families (entry.filters "nx_*"; research/systems-25nov.md has the rules and the numbers) ----------
+# The dip lost in 48 variants, so these buy strength instead. Each one reads only the stream (no network) and every number is an
+# entry setting with the default below. None of them is the live rule: settings.json keeps "tourney_dip" until one passes.
+def _flow(R, now, a, b=0):
+    """buy SOL, sell SOL, unique buyers in the window (now - a, now - b]"""
+    bs = ss = 0.0; ub = set()
+    for r in R:
+        if b <= now - r[0] < a:
+            if r[1]: bs += r[2]; ub.add(r[3])
+            else: ss += r[2]
+    return bs, ss, len(ub)
+def nx_entry(fl, c, now, E, born):
+    """-> (True, info) to buy, or (False, refusal)"""
+    R = c.recent
+    if not R: return False, "nx: no tape"
+    b60, s60, u60 = _flow(R, now, 60); v60 = b60 + s60
+    if fl == "nx_brk":  # (a) volume breakout through the 5-min high, buyers ahead over 5 min, more unique buyers than the minute before
+        if now - born < E.get("bk_min_age_s", 120) or now - R[0][0] < E.get("bk_span_s", 120): return False, "nx_brk: too young"
+        H = max((r[4] for r in R if now - r[0] > E.get("bk_lb_s", 20)), default=0); lo = min(r[4] for r in R)
+        if not H or c.px < H * (1 + E.get("bk_eps", 0.0)): return False, "nx_brk: not through the 5-min high"
+        if c.px > H * (1 + E.get("bk_chase", 0.10)): return False, "nx_brk: too far above the high"
+        if lo and c.px / lo - 1 > E.get("bk_max_run", 3.0): return False, "nx_brk: ran too far in 5 min"
+        b5, s5, _ = _flow(R, now, 300)
+        if v60 < E.get("bk_vol60", 3) or b5 < E.get("bk_bs5", 1.6) * max(s5, 1e-9): return False, "nx_brk: flow"
+        _, _, up = _flow(R, now, 120, 60)
+        if u60 < E.get("bk_ub_x", 1.0) * up or u60 < E.get("bk_ub_min", 5): return False, "nx_brk: buyers not rising"
+        return True, {"hi5": H, "vol60": round(v60, 2), "bs5": round(b5 / max(s5, 1e-9), 2), "ub60": u60, "ub_prev": up}
+    if fl == "nx_leg2":  # (b) second leg: a first leg of leg_x, a pullback that held (no new low for l2_hold bars), then the leg high breaks
+        B = _closed(c.c15, now, 15)[-E.get("l2_bars", 40):]
+        if len(B) < 12: return False, "nx_leg2: young"
+        P = max(range(len(B)), key=lambda i: B[i][2]); ph = B[P][2]
+        if len(B) - 1 - P < E.get("l2_min_pb_bars", 3) or P < 2: return False, "nx_leg2: no pullback after the leg"
+        L0 = min(b[3] for b in B[:P + 1]); Li = min(range(P + 1, len(B)), key=lambda i: B[i][3]); L1 = B[Li][3]
+        if L0 <= 0 or ph / L0 - 1 < E.get("l2_leg", 1.0): return False, "nx_leg2: first leg too small"
+        dp = 1 - L1 / ph
+        if not (E.get("l2_pb_min", 0.15) <= dp <= E.get("l2_pb_max", 0.50)): return False, "nx_leg2: pullback depth"
+        if (L1 - L0) / (ph - L0) < E.get("l2_hold_fib", 0.382): return False, "nx_leg2: gave back too much of the leg"
+        if len(B) - 1 - Li < E.get("l2_hold", 2): return False, "nx_leg2: low not held yet"
+        if c.px <= ph * (1 + E.get("l2_eps", 0.0)): return False, "nx_leg2: leg high not broken"
+        if v60 < E.get("l2_vol60", 2) or b60 < E.get("l2_bs60", 1.2) * max(s60, 1e-9): return False, "nx_leg2: flow"
+        return True, {"leg": round(ph / L0 - 1, 3), "pullback": round(dp, 3), "vol60": round(v60, 2)}
+    if fl == "nx_grad":  # (c) PumpSwap migration momentum: gr_min..gr_max s after graduation, above the graduation price, rising, buyers ahead
+        if c.src != "amm" or not c.grad_t: return False, "nx_grad: not graduated"
+        a = now - c.grad_t
+        if not (E.get("gr_min_s", 30) <= a <= E.get("gr_max_s", 900)): return False, "nx_grad: outside the window"
+        g = next((b[4] for b in reversed(c.c1m) if b[0] <= c.grad_t), None)
+        if not g or c.px < g * (1 + E.get("gr_up", 0.0)): return False, "nx_grad: under the graduation price"
+        p60 = next((r[4] for r in reversed(R) if now - r[0] >= 60), None)
+        if not p60 or c.px / p60 - 1 < E.get("gr_ret60", 0.05): return False, "nx_grad: not rising"
+        if v60 < E.get("gr_vol60", 5) or b60 < E.get("gr_bs60", 1.2) * max(s60, 1e-9): return False, "nx_grad: flow"
+        hi = max(r[4] for r in R)
+        if c.px < hi * (1 - E.get("gr_off_hi", 0.03)): return False, "nx_grad: not at the high"
+        return True, {"since_grad_s": round(a), "vs_grad": round(c.px / g - 1, 3), "vol60": round(v60, 2)}
+    if fl == "nx_stair":  # (d) the staircase: st_n rising 1-min lows (higher lows, slow structure survives 8 s), break of the last 1-min high
+        M = _closed(c.c1m, now, 60); n = E.get("st_n", 3)
+        if len(M) < n + 1: return False, "nx_stair: young"
+        K = M[-n:]
+        if not all(K[i][3] > K[i - 1][3] for i in range(1, n)) or K[-1][4] <= K[-1][1]: return False, "nx_stair: no higher lows"
+        if c.px <= K[-1][2] * (1 + E.get("st_eps", 0.0)): return False, "nx_stair: last 1-min high not broken"
+        if K[0][3] <= 0 or c.px / K[0][3] - 1 > E.get("st_max_run", 1.0): return False, "nx_stair: ran too far"
+        b5, s5, _ = _flow(R, now, 300)
+        if v60 < E.get("st_vol60", 2) or b5 < E.get("st_bs5", 1.6) * max(s5, 1e-9): return False, "nx_stair: flow"
+        return True, {"run": round(c.px / K[0][3] - 1, 3), "vol60": round(v60, 2), "bs5": round(b5 / max(s5, 1e-9), 2)}
+    return False, "nx: unknown family"
 
 class Engine:
     def __init__(s, S, hands=None, journal=JOURNAL, mode="dry"):
@@ -90,7 +155,12 @@ class Engine:
                 if ctx["phase"][0] == "pump": s.grok_t = now; s._ask_grok(c.mint)
             # Alex 25 Nov 05:30: "you buy the dips... keep doing that... go on GMGN". The tournament's dip rule, exactly as tested
             # (tourney.py s_dip): 60 s+ old, 1.5x+ from launch, 15-30% under the 5-min high, net buys and 2+ SOL in 60 s.
-            if s.S["entry"].get("filters") == "tourney_dip":
+            fl = s.S["entry"].get("filters")
+            if isinstance(fl, str) and fl.startswith("nx_"):  # the 25 Nov research families (nx_entry above); live arming is not wired for them
+                fs = s.first_seen.setdefault(c.mint, now); ok, info = nx_entry(fl, c, now, s.S["entry"], c.born or fs)
+                if not ok: s.refusals[info] = s.refusals.get(info, 0) + 1; continue
+                f["nx"] = info; f["system"] = fl; f["dip"] = None; cands.append((sc, c, f)); continue
+            if fl == "tourney_dip":
                 R = c.recent; w = [r for r in R if now - r[0] <= 60]
                 bs = sum(r[2] for r in w if r[1]); ss = sum(r[2] for r in w if not r[1])
                 hi5 = max([r[4] for r in R if now - r[0] <= 300] or [c.px]); dd = c.px / hi5 - 1 if hi5 else 0
@@ -202,6 +272,16 @@ class Engine:
             h = round(sum(a[1:11]) / max(1e9, sum(a)), 4)  # pump.fun supply is 1e9 tokens (stream.SUPPLY); a non-pump mint can be larger
         except Exception as e: log(f"holders {mint[:6]}: {e}"); h = None
         H[mint] = (now, h); return h
+    def _mem(s):
+        if not hasattr(s, "memory"):
+            import memory as MM; s.MM = MM; s.memory = MM.Memory.load() if s.mode != "replay" else MM.Memory()
+        return s.memory
+    def _recall(s, why):
+        try: return s._mem().recall(s.MM.vec(why))
+        except Exception as e: log(f"memory recall: {e}"); return None
+    def _learn(s, rec):
+        try: s._mem().learn(s.MM.vec(rec["in"]), rec["net"], s.MM.MEM if s.mode != "replay" else None)
+        except Exception as e: log(f"memory learn: {e}")
     def _can_enter(s):
         if os.path.exists(STOP): return "kill switch /tmp/degen-stop"
         if s.book.now < getattr(s, "wallet_hold", 0): return "wallet short: re-checked every 2 min"
@@ -236,7 +316,12 @@ class Engine:
         why = {"score": sc, "mc_usd": f["mc_usd"], "ret60": f["ret60"], "buy_share60": round(f["buy_share60"], 2), "net60_sol": round(f["net60"], 2), "buyers120": f["uniq_buyers120"],
                "from_hi5m": round(f["from_hi5m"], 3), "exp_move": f.get("exp_move"), "xs15": f.get("xs15"), "xs1m": f.get("xs1m"), "prog": c.prog, "src": c.src,
                "dev_pct": f["dev_pct"], "top10_pct": f["top10_pct"], "early_pct": f["early_pct"], "system": f.get("system"), "dip": f.get("dip"), "p_win": f.get("p_win"), "kol_buyers5m": f.get("kol_buyers5m"),
-               "px_sig": c.px}
+               "px_sig": c.px, "nx": f.get("nx")}
+        mr = s._recall(why)  # muscle memory: how did the most similar past entries end? (logged; gates only with memory_gate)
+        if mr:
+            why["memory"] = {"exp_net": round(mr[0], 4), "win": round(mr[1], 2), "k": mr[2]}
+            if s.S.get("memory_gate") and mr[0] < s.S.get("memory_thr", 0.0):
+                s.refusals["memory says no"] = s.refusals.get("memory says no", 0) + 1; return
         try: open(WHY, "w").write(json.dumps({"at": athens(now), "mint": c.mint, "sym": c.sym, "why": why}, default=str) + "\n")
         except OSError: pass
         if not s.hands:  # paper
@@ -370,6 +455,7 @@ class Engine:
                "lat_buy_s": getattr(q, "lat", None), "lat_sell_s": getattr(q, "lat_sell", None), "drift_sig_to_hold": getattr(q, "drift", None), "fill_px": getattr(q, "fill_px", None),
                "slip_in": getattr(q, "slip_in", None), "wallet_before": wb, "wallet_after": wa, "pnl_wallet_sol": pnl_w}
         s._write(rec)
+        s._learn(rec)  # muscle memory (degen/memory.py): every close is remembered
         if s.hands or (s.mode == "dry" and "--show" in A): s._popup(rec)  # Alex 25 Nov: paper trades on his screen too
         if s.mode != "replay": log(f"CLOSED {q.sym or q.mint[:6]} {q.exit_reason}: net {net:+.1%} = {pnl:+.4f} SOL (${rec['pnl_usd']:+.2f}), today {s.day_pnl:+.4f} SOL")
     def _popup(s, rec):
