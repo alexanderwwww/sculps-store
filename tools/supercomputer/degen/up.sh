@@ -41,5 +41,5 @@ fi
 cd "$D"; T2=$(cat /home/user/degen-rec/tourney2-start.txt 2>/dev/null)
 if [ -n "$T2" ] && [ ! -e /tmp/tourney2-status-final.json ]; then
   start tourney2-record "tourney.py --record --start" "python3 -u tourney.py --record --start $T2 --feed /home/user/degen-rec/tourney2-feed.jsonl --coins 3000" /tmp/tourney2-record.log
-  start tourney2 "tourney.py --start" "python3 -u tourney.py --start $T2 --feed /home/user/degen-rec/tourney2-feed.jsonl --journal /home/user/sculps-store/.claude/skills/trading-why/tourney2-journal.jsonl --status-file /tmp/tourney2-status.json --size 0.5 --cost 0.06 --show --coins 3000 --only kol_cluster,kol_15,second_leg,older_dip,snipe,migration,grok_play" /tmp/tourney2.log
+  start tourney2 "tourney.py --start" "python3 -u tourney.py --start $T2 --feed /home/user/degen-rec/tourney2-feed.jsonl --journal /home/user/sculps-store/.claude/skills/trading-why/tourney2-journal.jsonl --status-file /tmp/tourney2-status.json --size 0.5 --cost 0.06 --show --coins 3000 --only kol_cluster,kol_15,second_leg,older_dip,snipe,migration,grok_play,crowd_dip" /tmp/tourney2.log
 fi
