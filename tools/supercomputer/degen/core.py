@@ -172,7 +172,7 @@ def risk(c, now, book, S, cool=True):
     mc = book.usd(c.mc_sol)
     if not (S["mc_min_usd"] <= mc <= S["mc_max_usd"]): return "out of range", None
     nx = str(E.get("filters", "")).startswith("nx_")  # the 25 Nov research families (engine.nx_entry); mayhem only if nx_mayhem
-    if c.mayhem and E.get("filters") != "tourney_dip" and not (nx and E.get("nx_mayhem")): return "mayhem coin", None  # the tested dip rule made its money on mayhem coins (25 Nov)
+    if c.mayhem and E.get("filters") not in ("tourney_dip", "win70") and not (nx and E.get("nx_mayhem")): return "mayhem coin", None  # the tested dip rule made its money on mayhem coins (25 Nov)
     if cool and now < c.cool: return "cooldown", None
     if now - c.last_t > 30: return "quiet", None
     if now < book.gap_until: return "stream gap (30 s after a hole)", None
@@ -181,7 +181,7 @@ def risk(c, now, book, S, cool=True):
     # refusal the stream can see (the dev selling); every flow/quiet/cost/dip/volume filter is skipped. Default "full".
     if E.get("filters") == "rug_only":
         return (f"dev sold {c.dev_sold:.2f} SOL" if c.dev_sold > K["dev_sell_sol_max"] else None), f
-    if E.get("filters") == "tourney_dip" or nx:  # no flow filters (as tested); 25 Nov 07:40, night paper: two exits filled -39% / -45% after a
+    if E.get("filters") in ("tourney_dip", "win70") or nx:  # no flow filters (as tested); 25 Nov 07:40, night paper: two exits filled -39% / -45% after a
         # rug inside the 8 s exit: the stream's rug signs (dev sold or holding, bundles, top 10, one wallet buying) now refuse too
         if c.dev_sold > K["dev_sell_sol_max"]: return f"dev sold {c.dev_sold:.2f} SOL", f
         if E.get("td_rug_gate", True):
