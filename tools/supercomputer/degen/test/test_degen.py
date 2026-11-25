@@ -72,4 +72,13 @@ t = ST.dec_trade(b)
 ok(t["mint"] == ST.b58(mint) and t["buy"] and abs(t["sol"] - 1.5) < 1e-9 and abs(t["px"] - 40 / 900_000_000) < 1e-15 and abs(t["prog"] - (1 - 700_000_000 / 793_100_000)) < 1e-9 and t["creator"] == ST.b58(creator),
    "TradeEvent decoded field by field (IDL order: mint, sol, tokens, is_buy, user, time, reserves, fee recipient, fees, creator)")
 ok(ST.b58d(ST.b58(mint)) == mint, "base58 round trip")
+# round 7: a migration must not map a pool whose own CreatePoolEvent named a non-SOL quote (NIO MAN: 46,191 "SOL" buys)
+import base64 as _b64
+def _migr(mint_b, pool_b): return ST.D_MIGR + os.urandom(32) + mint_b + struct.pack("<QQQ", 1, 2, 3) + os.urandom(32) + struct.pack("<q", 1795500000) + pool_b
+pool = os.urandom(32); got = []
+cs = ST.ChainStream(lambda k, o: got.append((k, o))); cs.pool_mint[ST.b58(pool)] = ""  # what the CreatePoolEvent sets for a non-SOL quote
+cs.on_logs({"err": None, "signature": "s1", "logs": ["Program data: " + _b64.b64encode(_migr(mint, pool)).decode()]}, 1)
+ok(cs.pool_mint[ST.b58(pool)] == "" and got and got[-1][1]["ok"] is False, "a migration keeps a non-SOL pool off (its trades are never emitted as SOL)")
+pool2 = os.urandom(32); cs.on_logs({"err": None, "signature": "s2", "logs": ["Program data: " + _b64.b64encode(_migr(user, pool2)).decode()]}, 2)
+ok(cs.pool_mint[ST.b58(pool2)] == ST.b58(user) and got[-1][1]["ok"] is True, "a normal migration still maps its pool")
 print(f"\n{len(fails)} FAILED" if fails else "\nall checks passed"); sys.exit(1 if fails else 0)

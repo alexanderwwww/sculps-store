@@ -140,7 +140,7 @@ class ChainStream:
     'trade', 'create', 'complete'. AMM trades are emitted only for pools whose base mint is known (from the migration
     event, the pool-create event, or one getAccountInfo read), quoted in SOL."""
     def __init__(s, emit, log=lambda m: None):
-        s.emit, s.log = emit, log; s.pool_mint = {}; s.pending = {}; s.seen = {}; s.mayhem = set(); s.n = {"notif": 0, "failed_tx": 0, "trade": 0, "amm": 0, "create": 0, "reconnects": 0, "pool_reads": 0}
+        s.emit, s.log = emit, log; s.pool_mint = {}; s.pending = {}; s.seen = {}; s.mayhem = set(); s.badq = set(); s.n = {"notif": 0, "failed_tx": 0, "trade": 0, "amm": 0, "create": 0, "reconnects": 0, "pool_reads": 0}
     def on_logs(s, v, slot):
         if v.get("err") is not None: s.n["failed_tx"] += 1; return
         sig = v.get("signature")
@@ -156,7 +156,7 @@ class ChainStream:
             try:
                 if d == D_TRADE:
                     t = dec_trade(b)
-                    if not t["quote_ok"]: continue
+                    if not t["quote_ok"]: s.badq.add(t["mint"]); continue
                     if t["mayhem"]: s.mayhem.add(t["mint"])
                     t.update(t=time.time(), slot=slot, sig=sig); s.n["trade"] += 1; s.emit("trade", t)
                 elif d in (D_BUY, D_SELL):
@@ -176,12 +176,19 @@ class ChainStream:
                     # inspector 25 Nov: USDC- and other-token-quoted launches were emitted as creates while their trades are dropped
                     # (quote_ok): 346 of tourney 2's 2,166 enrolled coins had not one trade line and took a slot of the 3,000
                     c = dec_create(b)
-                    if not c["quote_ok"]: continue
+                    if not c["quote_ok"]: s.badq.add(c["mint"]); continue
                     if c["mayhem"]: s.mayhem.add(c["mint"])
                     c.update(t=time.time(), slot=slot); s.n["create"] += 1; s.emit("create", c)
                 elif d == D_COMPLETE: s.emit("complete", {**dec_complete(b), "t": time.time()})
                 elif d == D_MIGR:
-                    m = dec_migr(b); s.pool_mint[m["pool"]] = m["mint"]; s.emit("migrated", {**m, "t": time.time()})
+                    # inspector 25 Nov (round 7): this line set pool -> mint unconditionally, overwriting the "" the pool's own
+                    # CreatePoolEvent had set for a non-SOL quote (it comes first in the same transaction). NIO MAN (En9dFY..pump)
+                    # quotes another pump token (pool 432vV3.. quote A6uZi8..pump, read on chain): its trades were emitted as SOL,
+                    # 46,191 "SOL" in one buy, and the migration system booked +180% on it. Non-SOL graduates stay off now.
+                    m = dec_migr(b); ok = s.pool_mint.get(m["pool"]) != "" and m["mint"] not in s.badq
+                    s.pool_mint[m["pool"]] = m["mint"] if ok else ""
+                    if not ok: s.badq.add(m["mint"])
+                    s.emit("migrated", {**m, "t": time.time(), "ok": ok})
                 elif d == D_POOL:
                     p = dec_pool_create(b); s.pool_mint[p["pool"]] = p["base"] if p["quote"] == WSOL else ""
                     if p["mayhem"] and p["quote"] == WSOL: s.mayhem.add(p["base"])

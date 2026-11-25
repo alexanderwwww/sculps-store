@@ -41,13 +41,29 @@ OUTAGE_S = 60  # no feed line at all (the recorder writes a heartbeat every 10 s
 def log(m): print(time.strftime("%H:%M:%S"), m, flush=True)
 
 # ============================================================== the recorder
+def non_sol_pools(pools):
+    """Round 7: M lines written before the quote fix may name a pool quoted in another token (NIO MAN, 432vV3..). Each pool of the
+    feed is read once on the recorder's start (the configured node, then the public one) -> [(pool, mint)] not quoted in SOL."""
+    import base64; out = []; P = list(pools.items())
+    for i in range(0, len(P), 100):
+        for url in list(dict.fromkeys((ST.RPC_HTTP, "https://api.mainnet-beta.solana.com"))) * 3:
+            try:
+                V = ST.http_json(url, {"jsonrpc": "2.0", "id": 1, "method": "getMultipleAccounts", "params": [[p for p, _ in P[i:i + 100]], {"encoding": "base64", "dataSlice": {"offset": 43, "length": 64}}]})["result"]["value"]
+                for (p, m), v in zip(P[i:i + 100], V):
+                    if not v: continue
+                    b = base64.b64decode(v["data"][0])
+                    if ST.b58(b[32:64]) != ST.WSOL or ST.b58(b[0:32]) != m: out.append((p, m))
+                break
+            except Exception as e: err = e; time.sleep(2)
+        else: log(f"pool check: {min(100, len(P) - i)} pools unread ({SN.clean(err)[:60]}): they stay on")
+    return out
 def record():
     S = json.load(open(os.path.join(HERE, "settings.json"))).get("tourney", {})
     cap = float(S.get("helius_credits", 300000))
     meter = SN.Meter(1e12, os.path.join(DATA, "helius-credits.json"))
     f = open(FEED, "a", buffering=1)
     enrolled, t_rec, seen_play0 = set(), time.time(), set()
-    pools0, mayhem0 = {}, set()
+    pools0, mayhem0, bad0 = {}, set(), set()
     try:
         for l in open(FEED):
             try: a = json.loads(l)
@@ -55,6 +71,7 @@ def record():
             if a[0] == "C": enrolled.add(a[2])
             elif a[0] == "P": seen_play0.add(a[2])
             elif a[0] == "M": pools0[a[3]] = a[2]
+            elif a[0] == "X": bad0.add(a[2])
             elif a[0] == "T" and a[12]: mayhem0.add(a[2])
     except OSError: pass
     # inspector 25 Nov: "the first 15 min: every trade" and the safety backfill were meant for the very first start (coins born
@@ -85,12 +102,19 @@ def record():
             st["trades_all"] += 1
             if o["mint"] in enrolled or (fresh and now - t_rec < 900): w(ST.pack("trade", o))  # first 15 min: every trade (coins born before the recorder)
         elif kind == "complete" and o["mint"] in enrolled: w(ST.pack("complete", o))
-        elif kind == "migrated" and o["mint"] in enrolled: w(["M", round(o["t"], 3), o["mint"], o["pool"]])
+        elif kind == "migrated" and o["mint"] in enrolled:
+            # round 7: a graduate whose pool is not quoted in SOL gets an X line (the tournament drops the coin), never an M line
+            if o.get("ok", True): w(["M", round(o["t"], 3), o["mint"], o["pool"]])
+            elif o["mint"] not in bad0: bad0.add(o["mint"]); w(["X", round(o["t"], 3), o["mint"], o["pool"], "pool not quoted in SOL"])
     cs = ST.ChainStream(emit, log)  # its on_logs decodes, dedupes signatures, keeps the pool -> mint map
     # inspector 25 Nov (round 6): the pool -> mint map lived only in memory, so every recorder restart (11:18, 11:49, 11:58) cut off
     # the PumpSwap trades of every coin that had already graduated (all 25 graduates' last AMM line sat just before a restart);
     # the pool reads that should have found them again got 403 from the private node. The feed's own M lines rebuild it.
-    cs.pool_mint.update(pools0); cs.mayhem |= mayhem0
+    cs.pool_mint.update({p: ("" if m in bad0 else m) for p, m in pools0.items()}); cs.mayhem |= mayhem0; cs.badq |= bad0
+    def check_pools0():
+        for p, m in non_sol_pools({p: m for p, m in pools0.items() if m not in bad0}):
+            cs.pool_mint[p] = ""; cs.badq.add(m); bad0.add(m); w(["X", round(time.time(), 3), m, p, "pool not quoted in SOL"]); log(f"pool {p[:6]} of {m[:6]}: not quoted in SOL, off")
+    threading.Thread(target=check_pools0, daemon=True).start()
     PUBLIC = "wss://api.mainnet-beta.solana.com"
     async def sock(url, progs, name, is_helius):
         fails = 0
@@ -291,7 +315,8 @@ def system(name, desc):
 # each returns (why, exits) when it fires on this coin now, else None. sol_usd from the feed.
 @system("cupsey", "first-60 s momentum: <=90 s old, +30% in 60 s, 20+ buyers, buyers >= 60% of SOL, cap <= $20K; TP +30%, SL -20%, out at 45 s")
 def s_cupsey(c, t, U, bar):
-    if t - c.born > 90 or c.px * 1e9 * U > 20000: return None
+    # inspector 25 Nov (round 7): caps are px x the mint's REAL supply (2e9 on a mayhem coin, stream.supply); px x 1e9 read them half
+    if t - c.born > 90 or c.px * ST.supply(c.mayhem) * U > 20000: return None
     w = c.w(t, 60)
     if w["px0"] and c.px / w["px0"] - 1 >= 0.30 and w["buyers"] >= 20 and w["vol"] and w["buy_sol"] / w["vol"] >= 0.6:
         return f"+{c.px / w['px0'] - 1:.0%} in 60 s, {w['buyers']} buyers", {"tp": 0.30, "sl": -0.20, "hold": 45}
@@ -311,7 +336,7 @@ def s_r4(c, t, U, bar):
         return f"{dd:.0%} off a {t - top[0]:.0f} s old high, {w['buyers']} buyers", {"tp": 0.60, "sl": -0.25, "hold": 120}
 @system("older_dip", "older-coin dip (structures study, 71-74% on 24 Nov): 10+ min old, $20-100K, 20-45% under the 30-min high, 20+ buyers in 60 s; TP +25%, SL -35%, 10 min")
 def s_older(c, t, U, bar):
-    mc = c.px * 1e9 * U
+    mc = c.px * ST.supply(c.mayhem) * U
     if t - c.born < 600 or not (20000 <= mc <= 100000): return None
     hi30 = max([b[2] for b in c.b1[-30:]] or [c.px]); dd = c.px / hi30 - 1; w = c.w(t, 60)
     if -0.45 <= dd <= -0.20 and w["buyers"] >= 20:
@@ -389,7 +414,7 @@ def s_snipe(c, t, U, bar):
     if not fails and sc >= 45: return f"tape score {sc}: " + "; ".join(w for _, w in pts[:3]), {"ladder": True}
 @system("crowd_dip", "crowd dip (hypotheses 25 Nov, H21): cap >= 100 SOL, 20-45% under the 5-min high, 5-min volume >= half the cap, 10+ new holders in 60 s; TP +15%, no stop, out at 30 min")
 def s_crowd_dip(c, t, U, bar):
-    mc = c.px * 1e9  # SOL (px is SOL per whole token, 1e9 supply)
+    mc = c.px * ST.supply(c.mayhem)  # SOL (px is SOL per whole token x the mint's supply)
     if c.mayhem or mc < 100: return None
     dd = c.px / c.hi(t, 300) - 1
     if not -0.45 <= dd <= -0.20: return None
@@ -419,7 +444,7 @@ def _smart_core(c, key):
         if buy and user in SMART and user not in st["first"]: st["first"][user] = tt
         if st["ts"] is None:
             if tt - c.born >= 120 and sum(1 for v in st["first"].values() if tt - 60 <= v <= tt) >= 2:
-                if px * 1e9 < 60: st["dead"] = True; return None
+                if px * ST.supply(c.mayhem) < 60: st["dead"] = True; return None
                 st["ts"], st["mx"] = tt, px
         else:
             if tt > st["ts"] + 180: st["dead"] = True; return None
@@ -471,8 +496,14 @@ class Tourney:
         # summed into the board, the toasts' "total" and the halves. The auto-chain (up.sh) also keeps one journal file for every
         # 3,000-coin run. A row counts (board AND dedup) only when it was made by this run: signal after --start, same size, same
         # cost, a system --only lets trade, entered at --min-age or older. Anything else is replayed from the feed under today's rules.
+        # round 7: coins whose PumpSwap pool is quoted in another token (X lines of the recorder): their "SOL" prices are not SOL
+        s.bad = set()
+        try:
+            for l in open(FEED):
+                if l.startswith('["X"'): s.bad.add(json.loads(l)[2])
+        except (OSError, ValueError): pass
         def mine(r):
-            return (r.get("signal_utc", 0) >= START - 1 and abs(r.get("size_sol", 0.1) - SIZE) < 1e-9 and abs(r.get("cost", 0.07) - COST) < 1e-9
+            return (r["mint"] not in s.bad and r.get("signal_utc", 0) >= START - 1 and abs(r.get("size_sol", 0.1) - SIZE) < 1e-9 and abs(r.get("cost", 0.07) - COST) < 1e-9
                     and (not ONLY or r["system"] in ONLY) and r.get("age_s", 0) >= MIN_AGE)
         s.skipped = 0
         try:
@@ -485,9 +516,16 @@ class Tourney:
         s.jf = open(JOURNAL, "a", buffering=1)
     def on(s, k, o):
         if k == "sol": s.U = o["usd"]; s.tape.sol_usd = o["usd"]; return
+        if k == "bad":  # round 7: not a SOL coin after all: its trades leave the board, open ones are dropped unjournaled
+            s.bad.add(o["mint"]); s.rows = [r for r in s.rows if r["mint"] != o["mint"]]
+            for key in [k2 for k2 in s.open if k2[1] == o["mint"]]: s.open.pop(key); s.done_keys.add(key)
+            c = s.coins.get(o["mint"])
+            if c and not c.ended: c.ended = "pool not quoted in SOL"; s.tape.tr.pop(c.mint, None); c.tr.clear()
+            return
         if k == "create":
             if o["t"] >= START and o["mint"] not in s.coins and len(s.coins) < N_COINS:
                 s.coins[o["mint"]] = Coin(o["mint"], o["t"], o.get("creator"), len(s.coins)); s.tape.on_create(o)
+                if o["mint"] in s.bad: s.coins[o["mint"]].ended = "pool not quoted in SOL"  # keeps its slot (same coin numbers), never trades
                 if o.get("creator"): s.coins[o["mint"]].dev_prev = s.by_creator[o["creator"]]; s.by_creator[o["creator"]] += 1
             return
         c = s.coins.get(o.get("mint"))
@@ -627,6 +665,7 @@ def run():
             if k == "H": T.feed = {**a[2], "enrolled_by_recorder": a[3], "at_athens": SN.athens(a[1])}; T.t = max(T.t, a[1])
             elif k == "M": T.on("migrated", {"t": a[1], "mint": a[2]})
             elif k == "P": T.on("play", {"t": a[1], "mint": a[2]})
+            elif k == "X": T.on("bad", {"t": a[1], "mint": a[2]})
             else:
                 if first_feed_t is None and k in ("T", "C"): first_feed_t = a[1]
                 u = ST.unpack(a)

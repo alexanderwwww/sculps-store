@@ -672,7 +672,9 @@ class Sniper:
                 for m, p in best.items():
                     px = float(p.get("priceNative") or 0)
                     if px <= 0: continue
-                    s.tape.px[m] = (now, px, px * ST.SUPPLY, "amm" if p.get("dexId") == "pumpswap" else "curve")
+                    old = s.tape.px.get(m)  # inspector 25 Nov (round 7): keep the coin's own supply (2e9 on a mayhem coin), not 1e9
+                    sup = old[2] / old[1] if old and old[1] > 0 and old[2] > 0 else ST.SUPPLY
+                    s.tape.px[m] = (now, px, px * sup, "amm" if p.get("dexId") == "pumpswap" else "curve")
                     for src in SIGNALS:
                         q = s.shadow.get((src, m))
                         if q is not None and q.on_price(now, px): s._close_shadow(q)

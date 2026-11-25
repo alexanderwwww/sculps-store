@@ -54,7 +54,9 @@ class Book:
             c = s.coins[o["mint"]] = Coin(o["mint"], t)
         c.n += 1; c.last_t = t; px = o["px"]
         if px <= 0: return c
-        c.px = px; c.mc_sol = o["mc_sol"]; c.mayhem = c.mayhem or o.get("mayhem", False)
+        c.mayhem = c.mayhem or o.get("mayhem", False); c.px = px
+        # inspector 25 Nov (round 7): a PumpSwap print of a mayhem coin whose curve the stream did not see (restart) came with px x 1e9
+        c.mc_sol = px * 2 * SUPPLY if c.mayhem else o["mc_sol"]
         if o["src"] == "amm":
             if c.src == "curve" and c.grad_t is None: c.grad_t = t
             c.src = "amm"; c.prog = 1.0
@@ -151,9 +153,10 @@ def features(c, now):
     f["dev_sold"] = c.dev_sold
     if c.seen_from_birth and c.bal:
         hold = sorted((v for k, v in c.bal.items() if v > 0), reverse=True)
-        f["top10_pct"] = 100 * sum(hold[:10]) / SUPPLY
-        f["dev_pct"] = 100 * max(0.0, c.bal.get(c.creator, 0.0)) / SUPPLY if c.creator else None
-        f["early_pct"] = 100 * sum(max(0.0, c.bal.get(w, 0.0)) for w in c.early) / SUPPLY
+        sup = SUPPLY * (2 if c.mayhem else 1)  # inspector 25 Nov (round 7): a mayhem mint holds 2e9 tokens; /1e9 doubled every share (false 'dev holds' refusals)
+        f["top10_pct"] = 100 * sum(hold[:10]) / sup
+        f["dev_pct"] = 100 * max(0.0, c.bal.get(c.creator, 0.0)) / sup if c.creator else None
+        f["early_pct"] = 100 * sum(max(0.0, c.bal.get(w, 0.0)) for w in c.early) / sup
     else: f["top10_pct"] = f["dev_pct"] = f["early_pct"] = None
     K = KOLS.get("set") or set()  # the public scalpers (degen/kols.json) buying this coin in the last 5 minutes
     f["kol_buyers5m"] = len({r[3] for r in R if r[1] and r[3] in K})
