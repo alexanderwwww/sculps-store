@@ -249,6 +249,21 @@ def s_dip(c, t, U, bar):
     h = c.hi(t, 300); dd = c.px / h - 1; w = c.w(t, 60)
     if -0.30 <= dd <= -0.15 and w["buy_sol"] > w["sell_sol"] and w["vol"] >= 2:
         return f"{dd:.0%} from the 5-min high, net buys {w['buy_sol'] - w['sell_sol']:+.1f} SOL", {"tp": 0.15, "sl": -0.08, "hold": 90}
+@system("r4", "R4 (winning-wallet study, our best rule): the dip rule + the 5-min high <= 30 s old + 20+ buyers in 60 s; TP +60%, SL -25%, 120 s")
+def s_r4(c, t, U, bar):
+    if t - c.born < 60 or not c.base or c.px / c.base < 1.5: return None
+    R = [r for r in c.tr if r[0] >= t - 300]
+    if not R: return None
+    top = max(R, key=lambda r: r[3]); dd = c.px / top[3] - 1; w = c.w(t, 60)
+    if -0.30 <= dd <= -0.15 and t - top[0] <= 30 and w["buyers"] >= 20 and w["buy_sol"] > w["sell_sol"] and w["vol"] >= 2:
+        return f"{dd:.0%} off a {t - top[0]:.0f} s old high, {w['buyers']} buyers", {"tp": 0.60, "sl": -0.25, "hold": 120}
+@system("older_dip", "older-coin dip (structures study, 71-74% on 24 Nov): 10+ min old, $20-100K, 20-45% under the 30-min high, 20+ buyers in 60 s; TP +25%, SL -35%, 10 min")
+def s_older(c, t, U, bar):
+    mc = c.px * 1e9 * U
+    if t - c.born < 600 or not (20000 <= mc <= 100000): return None
+    hi30 = max([b[2] for b in c.b1[-30:]] or [c.px]); dd = c.px / hi30 - 1; w = c.w(t, 60)
+    if -0.45 <= dd <= -0.20 and w["buyers"] >= 20:
+        return f"{dd:.0%} under the 30-min high, {w['buyers']} buyers", {"tp": 0.25, "sl": -0.35, "hold": 600}
 @system("breakout", "volume breakout at the high: 30+ SOL in 60 s, buys >= sells, within 3% of the 5-min high, +10% in 60 s; SL -15%, out at 180 s")
 def s_breakout(c, t, U, bar):
     w = c.w(t, 60)
