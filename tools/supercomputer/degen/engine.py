@@ -30,7 +30,9 @@ STOP, WHY, STATUS = os.path.join(TMP, "degen-stop"), os.path.join(TMP, "degen-wh
 # (/tmp/pv-*/degen-grok-veto.json did not exist) and queued asks nobody read: they traded with no Grok veto at all.
 GROK_DIR = os.environ.get("DEGEN_GROK_DIR", TMP)
 OPEN = os.path.join(TMP, "degen-open.json")  # this book's open positions, so a container restart does not lose them
-ATHENS = dt.timezone(dt.timedelta(hours=2))  # Europe/Athens in November (EET, no summer time until 29 Mar 2027)
+try:  # review 25 Nov: a fixed +2 h made every Athens day, journal "at" and day P&L one hour off from 29 Mar 2027 (EEST)
+    from zoneinfo import ZoneInfo; ATHENS = ZoneInfo("Europe/Athens")
+except Exception: ATHENS = dt.timezone(dt.timedelta(hours=2))
 def athens(t): return dt.datetime.fromtimestamp(t, ATHENS).strftime("%Y-%m-%d %H:%M:%S")
 def log(m): print(time.strftime("%H:%M:%S"), m, flush=True)
 
@@ -118,6 +120,8 @@ class Engine:
         c = s.book.on_trade(o)
         if not c: return
         now = o["t"]
+        s.first_seen.setdefault(c.mint, now)  # review 25 Nov: was set in tick only once a coin passed core.risk, so a coin refused for
+        # minutes (one wallet buying, cooldown) looked newborn when it passed and was refused "under 60 s old" again
         with s.lock:
             p = s.pending.get(c.mint)  # paper: the order fills at the first trade after the cursor's latency
             if p and now >= p["due"]: s._paper_fill(p, c, now)
@@ -148,8 +152,12 @@ class Engine:
             if now - c.last_t > 30 or c.mint in s.pos or c.mint in s.pending: continue
             mc = s.book.usd(c.mc_sol)
             if not (s.S["mc_min_usd"] <= mc <= s.S["mc_max_usd"]): continue
+            # review 25 Nov: a coin lost on today was only refused in _enter, AFTER every filter and the chain holder read, so each
+            # one cost a Helius read every 5 min (while the node answers 429) only to be refused anyway
+            if c.mint in s.lost_today: s.refusals["lost on it today"] = s.refusals.get("lost on it today", 0) + 1; continue
             why, f = risk(c, now, s.book, s.S)
-            if why: s.refusals[why.split(" ")[0]] = s.refusals.get(why.split(" ")[0], 0) + 1; continue
+            if why:  # review 25 Nov: the first word only ("one", "dev", "top") merged "dev sold" with "dev holds" and hid what blocked
+                k = re.sub(r"\s*[-+]?\d[\d.,]*%?", "", why).strip(); s.refusals[k] = s.refusals.get(k, 0) + 1; continue
             ctx = {"sol_usd": s.book.sol_usd}; sc = ctx["score"] = score(c, now, s.book, s.S, f)[0]
             if (s.hands or s.mode == "dry") and c.mint not in s.asked and now - getattr(s, "grok_t", 0) > s.S.get("grok_every_s", 120):
                 # Grok answers in ~3 min (grokworker log 24 Nov: 12:27, 12:30, 12:33), and a dip is bought within ~1 min of forming,
@@ -228,7 +236,7 @@ class Engine:
                 # holding more than td_top10_max of the supply is a rug setup -> refused. Cached 5 min a coin.
                 h = s._holders_bg(c.mint, now)
                 if h == -2.0: s.refusals["td: holders pending"] = s.refusals.get("td: holders pending", 0) + 1; continue
-                if h == -1.0: s.refusals["td: holders unreadable"] = s.refusals.get("td: holders unreadable", 0) + 1; s.hold_cache.pop(c.mint, None); continue
+                if h == -1.0: s.refusals["td: holders unreadable"] = s.refusals.get("td: holders unreadable", 0) + 1; continue  # retried after 30 s (_holders)
                 if h is not None and h > E3.get("td_top10_max", 0.30):
                     s.refusals["td: top 10 wallets hold %d%%+" % int(E3.get("td_top10_max", 0.30) * 100)] = s.refusals.get("td: top 10 wallets hold %d%%+" % int(E3.get("td_top10_max", 0.30) * 100), 0) + 1; continue
                 f["top10_chain"] = h
@@ -307,6 +315,9 @@ class Engine:
         """25 Nov 12:35: the holder read (with 429 retries and the shared pace: up to ~4 s) ran INSIDE the tick, under the lock, so
         a busy Helius could hold up every coin's check and the exits. Now a read runs in a background thread; the coin waits
         ("pending") and is judged on a later tick from the cache. At most 3 reads at once."""
+        # review 25 Nov: _holders answers None in a replay WITHOUT caching it, so every replayed coin stayed "holders pending"
+        # forever and every tourney_dip replay made 0 trades (rec2: 117 pending, 0 trades). A replay has no holder read.
+        if s.mode == "replay": return None
         H = s.__dict__.setdefault("hold_cache", {})
         if mint in H and now - H[mint][0] < 300: return H[mint][1]
         F = s.__dict__.setdefault("hold_flight", set())
@@ -346,7 +357,9 @@ class Engine:
             a = sorted((x.get("uiAmount") or 0 for x in v), reverse=True)
             h = round(sum(a[1:11]) / max(1e9, sum(a)), 4)  # pump.fun supply is 1e9 tokens (stream.SUPPLY); a non-pump mint can be larger
         except Exception as e: log(f"holders {mint[:6]}: {e}"); h = -1.0  # -1 = the read failed: the entry is refused (inspector 25 Nov 11:00)
-        H[mint] = (now, h)
+        # review 25 Nov: a failure was popped from the cache and read again on the next tick (4 calls each with the 429 retries):
+        # CFJ2xJ was read 136 times in 33 min while the node answered 429. A failure is now kept 30 s, then read again.
+        H[mint] = (now - 270 if h == -1.0 else now, h)
         if h is not None and h >= 0:
             try:
                 C = {k: v for k, v in C.items() if time.time() - v[0] < 600}; C[mint] = (time.time(), h)
@@ -393,7 +406,6 @@ class Engine:
             s.refusals["grok avoid"] = s.refusals.get("grok avoid", 0) + 1; return
         no = s._can_enter()
         if no: s.refusals[no.split(":")[0]] = s.refusals.get(no.split(":")[0], 0) + 1; return
-        c.cool = now + s.S["entry"]["cooldown_s"]
         why = {"score": sc, "mc_usd": f["mc_usd"], "ret60": f["ret60"], "buy_share60": round(f["buy_share60"], 2), "net60_sol": round(f["net60"], 2), "buyers120": f["uniq_buyers120"],
                "from_hi5m": round(f["from_hi5m"], 3), "exp_move": f.get("exp_move"), "xs15": f.get("xs15"), "xs1m": f.get("xs1m"), "prog": c.prog, "src": c.src,
                "dev_pct": f["dev_pct"], "top10_pct": f["top10_pct"], "early_pct": f["early_pct"], "system": f.get("system"), "dip": f.get("dip"), "p_win": f.get("p_win"), "kol_buyers5m": f.get("kol_buyers5m"),
@@ -403,19 +415,14 @@ class Engine:
             why["memory"] = {"exp_net": round(mr[0], 4), "win": round(mr[1], 2), "k": mr[2]}
             if s.S.get("memory_gate") and mr[0] < s.S.get("memory_thr", 0.0):
                 s.refusals["memory says no"] = s.refusals.get("memory says no", 0) + 1; return
+        # review 25 Nov: the cooldown was set BEFORE the memory gate, so a coin the memory refused was then counted as "cooldown"
+        # for 5-10 min (the real block hidden) and skipped even when the memory would have let it through a minute later
+        c.cool = now + s.S["entry"]["cooldown_s"]
         try: open(WHY, "w").write(json.dumps({"at": athens(now), "mint": c.mint, "sym": c.sym, "why": why}, default=str) + "\n")
         except OSError: pass
         if not s.hands:  # paper
             s.pending[c.mint] = {"mint": c.mint, "sym": c.sym, "due": now + s.S["entry_latency_s"], "why": why, "t": now}
-            if s.mode == "dry":
-                log(f"PAPER BUY {c.sym or c.mint[:6]} mc ${f['mc_usd']:,} {f.get('dip')}")
-                if "--show" in A:  # Alex 25 Nov 12:10: "I don't see any notifications": every paper buy pops too, not only the close
-                    def popbuy(n=c.sym or c.mint[:6], sz=s.S["pick"], mc=f["mc_usd"]):
-                        try:
-                            import gtapop, gmgn, toast; gtapop.AG = gmgn.AG
-                            toast.toast(f"BUY {n}", "#4da3ff", f"{arg('--variant') or 'r4'} · {sz:g} SOL · MC ${mc:,}")
-                        except Exception as e: log(f"popup buy: {e}")
-                    s._job(popbuy)
+            if s.mode == "dry": log(f"PAPER BUY {c.sym or c.mint[:6]} mc ${f['mc_usd']:,} {f.get('dip')}")
             return
         sl = s.hands.free(c.mint)
         if not sl: s.refusals["slot busy"] = s.refusals.get("slot busy", 0) + 1; return
@@ -501,6 +508,15 @@ class Engine:
             s._write({"event": "refused", "at": athens(now), "mint": c.mint, "sym": c.sym, "why": f"price ran {c.px / px0 - 1:+.1%} since the signal (max {mx:.0%}): not chasing", "mode": s.mode})
             return
         q = Position(p["mint"], p["sym"], now, c.px, s.S["size_sol"], p["why"]); q.state = "open"; s.pos[p["mint"]] = q; s._save_open()
+        # review 25 Nov: the BUY toast popped at the signal, so Alex also saw buys the book then refused (price ran past max_chase:
+        # 6 in the wide book). It pops at the paper fill now.
+        if s.mode == "dry" and "--show" in A:  # Alex 25 Nov 12:10: "I don't see any notifications": every paper buy pops too
+            def popbuy(n=c.sym or c.mint[:6], sz=s.S["pick"], mc=(p.get("why") or {}).get("mc_usd") or 0):
+                try:
+                    import gtapop, gmgn, toast; gtapop.AG = gmgn.AG
+                    toast.toast(f"BUY {n}", "#4da3ff", f"{arg('--variant') or 'r4'} · {sz:g} SOL · MC ${mc:,}")
+                except Exception as e: log(f"popup buy: {e}")
+            s._job(popbuy)
     # ---------- exits ----------
     def _exit(s, q, c, now, why):
         q.state = "closing"; q.exit_reason = why
@@ -558,7 +574,9 @@ class Engine:
                "slip_in": getattr(q, "slip_in", None), "wallet_before": wb, "wallet_after": wa, "pnl_wallet_sol": pnl_w}
         s._write(rec)
         s._learn(rec)  # muscle memory (degen/memory.py): every close is remembered
-        if s.hands or (s.mode == "dry" and "--show" in A): s._popup(rec)  # Alex 25 Nov: paper trades on his screen too
+        # review 25 Nov: the toast is an HTTP call to the agent line (up to 35 s) and ran inline: in paper it stalled the stream loop
+        # and every other open position's exit; live it ran under s.lock from the sell thread. A background job now.
+        if s.hands or (s.mode == "dry" and "--show" in A): s._job(lambda r=rec: s._popup(r))  # Alex 25 Nov: paper trades on his screen too
         if s.mode != "replay": log(f"CLOSED {q.sym or q.mint[:6]} {q.exit_reason}: net {net:+.1%} = {pnl:+.4f} SOL (${rec['pnl_usd']:+.2f}), today {s.day_pnl:+.4f} SOL")
     def _popup(s, rec):
         try:
@@ -583,10 +601,14 @@ class Engine:
             with open(s.journal, "a") as f: f.write(json.dumps(rec, default=str) + "\n")
         except OSError as e: log(f"journal: {e}")
     # ---------- background jobs (the cursor takes seconds; the stream never waits for it, except in a replay) ----------
+    # review 25 Nov: _job runs from worker threads too (the sell thread's _close queues the toast) while busy() rebuilt the list
+    # on the main thread, so a job appended in between was dropped and the replay could end (killing it) before it ran
+    _jl = threading.Lock()
     def _job(s, fn):
-        th = threading.Thread(target=fn, daemon=True); th.start(); s.jobs.append(th)
+        th = threading.Thread(target=fn, daemon=True); th.start()
+        with s._jl: s.jobs.append(th)
     def busy(s):
-        s.jobs = [j for j in s.jobs if j.is_alive()]; return bool(s.jobs)
+        with s._jl: s.jobs = [j for j in s.jobs if j.is_alive()]; return bool(s.jobs)
     def status(s, extra=None):
         st = {"at": athens(time.time()), "mode": s.mode, "coins": len(s.book.coins), "in_range": sum(1 for c in s.book.coins.values() if s.S["mc_min_usd"] <= s.book.usd(c.mc_sol) <= s.S["mc_max_usd"]),
               "open": [{"sym": q.sym, "mint": q.mint, "entry": q.px, "now": (s.book.coins.get(q.mint).px if s.book.coins.get(q.mint) else None), "state": q.state} for q in s.pos.values()],
@@ -653,7 +675,9 @@ def run_live(S, hands, mode, hours):
 
 if __name__ == "__main__":
     if REPLAY:
-        S.update(json.loads(arg("--override", "{}")))
+        # review 25 Nov: S.update replaced a whole section, so --override '{"entry": {"td_buyers60": 0}}' dropped every other entry
+        # key (filters fell back to "full" and crashed on min_trades60). Sections merge one level, like the paper variants.
+        for k, v in json.loads(arg("--override", "{}")).items(): S[k] = {**S[k], **v} if isinstance(v, dict) and isinstance(S.get(k), dict) else v
         jr = arg("--journal", os.path.join(TMP, "degen-replay-journal.jsonl"))
         if os.path.exists(jr) and "--keep-journal" not in A: os.remove(jr)
         hands = None

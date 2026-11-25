@@ -302,7 +302,11 @@ class Slot:
         # audit 24 Nov 14:10: the ceiling was 10 s, then the tab closed; a buy that landed at second 11 was a coin held with no
         # exit watching it. 30 s now, and the Sell tab is opened once (it was clicked again on every poll).
         while time.time() - t0 < 30:
-            time.sleep(0.5); have = s.holding(switch=False)
+            # review 25 Nov: holding() raises TypeError when one panel read lacks the Sell label (redraw after the click); that
+            # escaped buy() AFTER the Buy click, so the engine logged "NOT bought" and nothing watched tokens that did land
+            time.sleep(0.5)
+            try: have = s.holding(switch=False)
+            except Exception as e: s.log(f"  holding read failed after the Buy click ({e}): reading again"); have = 0
             if have > 0: break
         if have <= 0: raise Refused("bought nothing (no holding 30 s after the Buy click: check GMGN for a late fill)")
         s.T["holding"] = time.time(); s.have = have

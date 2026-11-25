@@ -37,7 +37,7 @@ const ctx = await chromium.launchPersistentContext(join(tmp, "profile"), { chann
   ignoreDefaultArgs: ["--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"], args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`] });
 let [sw] = ctx.serviceWorkers(); if (!sw) sw = await ctx.waitForEvent("serviceworker", { timeout: 15000 });
 const front = ctx.pages()[0] || (await ctx.newPage());
-await front.addInitScript(() => { window.__popN = []; new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && /PAID|STOPPED OUT/.test(n.textContent || "")) window.__popN.push(n); }).observe(document, { childList: true, subtree: true }); });
+await front.addInitScript(() => { window.__popN = []; /* the toast stack container is added in the same task as its first toast (observer runs after), so it is skipped: a toast is its own node; toast.py writes PAID / STOPPED */ new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.id !== "__toastStack" && /PAID|STOPPED/.test(n.textContent || "")) window.__popN.push(n); }).observe(document, { childList: true, subtree: true }); });
 await front.goto(`http://localhost:${port}/youtube`);
 for (let i = 0; i < 60 && !((await (await fetch(`${AG}/results`)).json()).live || {}).bg; i++) await sleep(250);
 const tabs = async () => (await cmd({ type: "tabs" })).result?.tabs || [];
@@ -99,7 +99,7 @@ ok(/decision to Sell click/.test(run.out) && trades.every((r) => r.fill_px > 0 &
 ok(refused.filter((r) => r.mint === MINTS.GATEBAD).length === 1, `GATEBAD tried once, then rested (refused ${refused.filter((r) => r.mint === MINTS.GATEBAD).length}x; it was retried every second before)`);
 ok(trades.length >= 2 && trades.length === sells.length && trades.every((r) => r.at && r.in && r.out && typeof r.pnl_sol === "number"), `one journal line per trade (${trades.length}), with the why in and the why out`);
 await sleep(1500); const pops = await front.evaluate(() => window.__popN.map((n) => n.textContent)); // read after the count-up finished
-ok(pops.length === trades.length && pops.every((t) => /[+−][\d.]+ SOL · [+−]\$[\d,.]+/.test(t)) && pops.some((t) => /PAID/.test(t)) && pops.some((t) => /STOPPED OUT/.test(t)), `GTA pop-up with SOL and $ on the tab in front for each close: ${JSON.stringify(pops.map((t) => t.slice(0, 60)))}`);
+ok(pops.length === trades.length && pops.every((t) => /[+−][\d.]+ SOL · [+−]\$[\d,.]+/.test(t)) && pops.some((t) => /PAID/.test(t)) && pops.some((t) => /STOPPED/.test(t)), `GTA pop-up with SOL and $ on the tab in front for each close: ${JSON.stringify(pops.map((t) => t.slice(0, 60)))}`);
 ok([...fronts].every((t) => t === "youtube"), `YouTube stayed in front for the whole run (seen in front: ${[...fronts].join(", ")})`);
 const gm = (await tabs()).filter((t) => (t.url || "").startsWith(BASE)); const listed = JSON.parse(readFileSync(join(tmp, "degen-tabs.json"), "utf8"));
 ok(gm.length >= 1 && gm.length <= S.max_concurrent && gm.every((t) => !t.active) && gm.map((t) => t.id).sort().join() === [...listed].sort().join(), `GMGN tabs: ${gm.length} warm background tab(s), one per slot, exactly the ones the engine lists (${listed}); none left over`);

@@ -50,6 +50,11 @@ A2, R2 = run_keep(); new = [t for t in A2[len(A1):] if t["event"] == "trade"]
 ok(lost1 and not ({t["mint"] for t in new} & lost1) and R2["refusals"].get("lost on it today", 0) > 0 and new and abs(new[0]["day_pnl_sol"] - (A1[[i for i, t in enumerate(A1) if t["event"] == "trade"][-1]]["day_pnl_sol"] + new[0]["pnl_sol"])) < 1e-4,
    f"after a restart the day P&L carries on ({A1[[i for i, t in enumerate(A1) if t['event'] == 'trade'][-1]]['day_pnl_sol'] if n1 else None} SOL) and the coin lost on is not bought again ({R2['refusals'].get('lost on it today', 0)} refusals)")
 
+# review 25 Nov: a replay of the live rule (tourney_dip) waited on a chain holder read that never comes in a replay: 0 trades
+r = subprocess.run([sys.executable, os.path.join(DG, "engine.py"), "--replay", rec, "--journal", os.path.join(tmp, "j3.jsonl"), "--override", json.dumps({"max_concurrent": 3})], capture_output=True, text=True, env={**os.environ, "DEGEN_TMP": tmp})
+R3 = json.loads(r.stdout[r.stdout.index("{\n"):])
+ok("td: holders pending" not in R3["refusals"], f"a tourney_dip replay never waits on a holder read ({R3['refusals'].get('td: holders pending', 0)} pending)")
+
 import gmgn
 sl = gmgn.Slot(None, lambda m: None)
 ok(sl.balance([{"text": "0.1 SOL", "rect": [1600, 300, 60, 20]}, {"text": "1.234 SOL", "rect": [1600, 235, 100, 20]}]) == 1.234 and sl.sol_lines == [0.1, 1.234],
