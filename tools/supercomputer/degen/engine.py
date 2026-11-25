@@ -326,7 +326,8 @@ class Engine:
                 gtapop.POPUP = gtapop.POPUP.replace(anchor, "if (money && /SOL/.test(t)) { /* SOL count-up */ const t0 = performance.now(); const tick = (n) => { const k = Math.min(1, (n - t0) / 1100); big.textContent = t.replace(/\\d[\\d,]*\\.?\\d*/g, (m) => (parseFloat(m.replace(/,/g, '')) * k).toFixed((m.split('.')[1] || '').length)); if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); } else " + anchor, 1)
             u, sol = rec["pnl_usd"], rec["pnl_sol"]; name = rec["sym"] or rec["mint"][:6]; sg = "+" if u >= 0 else "−"
             # Alex: SOL and dollars together, on whatever he watches (gtapop attaches inside the full-screen element)
-            r = gtapop.pop(f"{sg}{abs(sol):.4f} SOL · {sg}${abs(u):,.2f}", "#5fd35f" if u >= 0 else "#ff4d5e", ("PAPER · " if s.mode == "dry" else "") + ("PAID · " if u >= 0 else "STOPPED OUT · ") + name)
+            r = gtapop.pop(f"{sg}{abs(sol):.4f} SOL · {sg}${abs(u):,.2f}", "#5fd35f" if u >= 0 else "#ff4d5e", ("PAPER · " if s.mode == "dry" else "") + ("PAID · " if u >= 0 else "STOPPED OUT · ") + name
+                + f" · TOTAL {'+' if s.day_pnl >= 0 else '−'}{abs(s.day_pnl):.3f} SOL ({'+' if s.day_pnl >= 0 else '−'}${abs(s.day_pnl * s.book.sol_usd):,.2f})")  # Alex 25 Nov: "show me the amount"
             if isinstance(r, str) and r.startswith("popup failed"): log(r)
         except Exception as e: log(f"popup: {e}")
     def _write(s, rec):
