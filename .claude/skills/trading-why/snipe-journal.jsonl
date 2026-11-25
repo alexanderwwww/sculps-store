@@ -1849,3 +1849,5 @@
 {"event": "skip", "at": "2026-11-26 01:38:01", "mint": "9QT8K685Hrae4k11dhGXirdtpfAaimExtyfwt8cPpump", "why": "age 40985 min", "candidate": "tape: fresh and alive"}
 {"event": "signal", "src": "tape", "at": "2026-11-26 01:39:44", "mint": "5EmvWDizkpjAXbcfCcVq69w1id8GaLzi4LLwtuSgpump", "why": "tape: fresh and alive", "mc_usd": 203473, "venue": "amm", "age_s": null, "vol60s_sol": 16.25, "buyers60s": 9, "vol15_sol": 96.11, "buyers15": 71, "sellers15": 68, "kols15": 0, "dev_sold": 0.0}
 {"event": "skip", "at": "2026-11-26 01:39:44", "mint": "5EmvWDizkpjAXbcfCcVq69w1id8GaLzi4LLwtuSgpump", "why": "age 747 min", "candidate": "tape: fresh and alive"}
+{"event": "signal", "src": "tape", "at": "2026-11-26 01:40:14", "mint": "Fe69LR7tTtAzz3bjESQ95ubMQnkbFhchbdYxL6Kupump", "why": "tape: fresh and alive", "mc_usd": 46816, "venue": "amm", "age_s": null, "vol60s_sol": 27.28, "buyers60s": 237, "vol15_sol": 623.25, "buyers15": 1127, "sellers15": 357, "kols15": 0, "dev_sold": 0.0}
+{"event": "skip", "at": "2026-11-26 01:40:14", "mint": "Fe69LR7tTtAzz3bjESQ95ubMQnkbFhchbdYxL6Kupump", "why": "age 6 min", "candidate": "tape: fresh and alive"}
