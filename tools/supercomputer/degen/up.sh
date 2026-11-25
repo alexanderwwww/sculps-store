@@ -28,3 +28,5 @@ cd "$D/.." && start x-run "x/run.py --live" "python3 -u x/run.py --live" /tmp/x-
 start grok "grokworker.py" "python3 -u grokworker.py" /tmp/grokworker.log
 # 25 Nov 10:00: paper variants side by side (settings paper_variants), own status/journal, no pop-ups; they all feed memory.jsonl
 cd "$D"; for V in loose wide; do mkdir -p /tmp/pv-$V; DEGEN_TMP=/tmp/pv-$V DEGEN_JOURNAL=/home/user/degen-rec/paper-$V.jsonl start night-$V "engine.py --night --variant $V" "env DEGEN_TMP=/tmp/pv-$V DEGEN_JOURNAL=/home/user/degen-rec/paper-$V.jsonl DEGEN_RPC_FILE=/root/.solana_rpc.helius python3 -u engine.py --night --variant $V" /tmp/pv-$V.log; done
+# 25 Nov 11:00: more days of data for the 70% research (only 2 days recorded so far). A new 3-hour file each time it ends.
+cd "$D"; start rec "stream.py --record" "env DEGEN_RPC_FILE=/root/.solana_rpc.helius python3 -u stream.py --record /home/user/degen-rec/rec-$(date -u +%m%d-%H%M).jsonl.gz --hours 3" /tmp/rec.log
