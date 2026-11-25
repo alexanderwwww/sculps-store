@@ -106,6 +106,7 @@ class Engine:
         s.S, s.hands, s.journal, s.mode = S, hands, journal, mode
         s.book = Book(S); s.first_seen = {}; s.pos = {}; s.pending = {}; s.closed = []; s.refusals = {}; s.jobs = []; s.lock = threading.RLock()
         s.day = None; s.day_pnl = 0.0; s.last_tick = 0; s.armed = {}; s.n_events = 0; s.asked = set(); s.lost_today = set(); s.stopped_logged = False
+        s.orphans = []  # live positions from before a restart that no slot could take: kept in the open file, never forgotten
         import core; core.load_kols(os.path.join(HERE, "kols.json"))  # public scalpers buying a coin is one of the features
         s.M = None
         if S["entry_system"] == "calc":  # the model brings its own exit plan, the one it was tested with
@@ -276,8 +277,10 @@ class Engine:
         08:33 UTC): never closed, never journaled, never in the day P&L. Live, that is tokens held with nothing selling them."""
         if s.mode not in ("dry", "live"): return
         L = [{"mint": q.mint, "sym": q.sym, "t": q.t, "px": q.px, "size": q.size, "why": q.why, "best": q.best, "state": q.state,
-              "last_px": (s.book.coins[q.mint].px if q.mint in s.book.coins else q.px), "mc_sol": (s.book.coins[q.mint].mc_sol if q.mint in s.book.coins else None)}
-             for q in list(s.pos.values()) if q.state != "closed"]
+              "last_px": (s.book.coins[q.mint].px if q.mint in s.book.coins else q.px), "mc_sol": (s.book.coins[q.mint].mc_sol if q.mint in s.book.coins else None),
+              # inspector round 5: live also needs what the sell and the P&L read (tokens held, the $ on the Buy, the wallet before)
+              "tokens": getattr(q, "tokens", None), "buy_usd": getattr(q, "buy_usd", None), "bal_before": getattr(q, "bal_before", None), "fill_px": getattr(q, "fill_px", None)}
+             for q in list(s.pos.values()) if q.state != "closed"] + list(s.orphans)
         try: json.dump(L, open(OPEN + ".tmp", "w"), default=str); os.replace(OPEN + ".tmp", OPEN)
         except OSError: pass
     def restore_open(s, now):
@@ -286,16 +289,26 @@ class Engine:
         try: L = json.load(open(OPEN))
         except (OSError, ValueError): return
         for o in L:
+            sl = None
             if s.mode == "live":
-                log(f"STILL HOLDING from before the restart: {o.get('sym') or o['mint'][:6]} ({o['mint']}), entry {o['px']:.4g}: no exit watches it")
-                s._write({"event": "orphan", "at": athens(now), "mint": o["mint"], "sym": o.get("sym"), "entry_at": athens(o["t"]), "mode": s.mode}); continue
+                # inspector round 5 (sim): a live position open at a restart was only logged, no exit watched the tokens, and the
+                # next _save_open wrote [] so the second restart forgot it entirely. It now gets a slot (a GMGN tab) and the
+                # normal exits; the sell reads the holding on the coin's page. Only if no slot is free is it kept as an orphan.
+                sl = s.hands.free(o["mint"]) if s.hands else None
+                if not sl:
+                    log(f"STILL HOLDING from before the restart: {o.get('sym') or o['mint'][:6]} ({o['mint']}), entry {o['px']:.4g}: no free GMGN slot, no exit watches it")
+                    s.orphans.append(o); s._write({"event": "orphan", "at": athens(now), "mint": o["mint"], "sym": o.get("sym"), "entry_at": athens(o["t"]), "mode": s.mode}); continue
             q = Position(o["mint"], o.get("sym"), o["t"], o["px"], o.get("size", s.S["size_sol"]), o.get("why") or {}); q.best = o.get("best", o["px"]); q.state = "open"; q.restored = True
+            if sl:
+                sl.busy = True; q.slot = sl; q.tokens = o.get("tokens"); sl.have = q.tokens or None
+                for k in ("buy_usd", "bal_before", "fill_px"): setattr(q, k, o.get(k))
+                s._write({"event": "resumed", "at": athens(now), "mint": q.mint, "sym": q.sym, "entry_at": athens(q.t), "tokens": q.tokens, "tab": sl.tab, "mode": s.mode})
             c = s.book.coins.get(q.mint)
             if c is None:  # a stub until the coin trades again (it may be under track_from_usd now), so the time exit still runs
                 from core import Coin
                 c = s.book.coins[q.mint] = Coin(q.mint, now); c.sym = q.sym; c.px = o.get("last_px") or q.px; c.mc_sol = o.get("mc_sol") or 0.0
             s.pos[q.mint] = q
-            log(f"restored open paper position {q.sym or q.mint[:6]} from before the restart (entry {athens(q.t)})")
+            log(f"restored open {'LIVE' if sl else 'paper'} position {q.sym or q.mint[:6]} from before the restart (entry {athens(q.t)}): the exits watch it")
         if s.mode == "live": s._save_open()
     def _day_from_journal(s, d):
         """The day's P&L and the coins lost on, from this mode's journal lines of Athens day d: they survive a restart."""
@@ -434,7 +447,17 @@ class Engine:
         try:
             px0 = c.px; mx = s.S["entry"].get("max_chase", 0.03)
             chase = lambda: (f"price ran {c.px / px0 - 1:+.1%} since the signal (max {mx:.0%}): not chasing" if px0 and c.px / px0 - 1 > mx else None)
-            have, sol, busd = sl.buy(c.mint, s.S["pick"], G, check=chase)
+            try: have, sol, busd = sl.buy(c.mint, s.S["pick"], G, check=chase)
+            except Exception as e:
+                # inspector round 5 (sim): a buy that landed after buy()'s 30 s wait (or whose holding read kept failing) was logged
+                # "NOT bought" and dropped, with the tokens in the wallet and nothing selling them. After the Buy press the coin's
+                # holding is read again for up to DEGEN_LATE_S; tokens found there are a position like any other.
+                if "buy_pressed" not in sl.T: raise
+                log(f"  {c.sym or c.mint[:6]}: no holding after the Buy press ({str(e)[:120]}): reading the wallet for a late fill")
+                have = sl.late_holding(c.mint, float(os.environ.get("DEGEN_LATE_S", 90)))
+                if not have: raise
+                sol, busd = sl.buy_sol, sl.last_buy_usd
+                s._write({"event": "late_fill", "at": athens(s.book.now), "mint": c.mint, "sym": c.sym, "tokens": have, "after_s": round(time.time() - sl.T["buy_pressed"], 1), "mode": s.mode})
             with s.lock:
                 s.pending.pop(c.mint, None); p = Position(c.mint, c.sym, s.book.now, c.px, sol, why); p.tokens = have; p.slot = sl; p.state = "open"; p.buy_usd = busd; s.pos[c.mint] = p; s._save_open()
                 # where the seconds went (s from the signal) and what the wait cost: the stream price at the signal vs now, and
@@ -540,8 +563,15 @@ class Engine:
                         s._write({"event": "sell_failed", "at": athens(s.book.now), "mint": q.mint, "sym": q.sym, "why": q.exit_reason, "mode": s.mode})
                         q.state = "open"; q.exit_reason = None; q.exit_px = None; q.exit_t = None; return
                     s._close(q)
-            except Exception as e: log(f"  sell error {q.mint[:6]}: {e}")
-            finally: q.slot.busy = False; q.slot.idle()  # audit: a failed sell left the only tab busy forever; stop drawing after the sell
+            except Exception as e:
+                log(f"  sell error {q.mint[:6]}: {e}: the exit tries again")
+                with s.lock:  # inspector round 5: this left the position "closing" for good (exit_check only runs on "open")
+                    if q.state == "closing" and q.mint in s.pos: q.state = "open"; q.exit_reason = None; q.exit_px = None; q.exit_t = None
+            finally:
+                # inspector round 5 (sim): the tab was freed after a FAILED sell too, so a new buy (or the arming) took the tab that
+                # still held this coin and drove it to another coin while the next sell attempt drove it back: one tab, two
+                # coins, Buy and Sell clicks interleaved. The slot is released only when the position is closed.
+                if q.state == "closed": q.slot.busy = False; q.slot.idle()
         s._job(run)
     def _after(s, q, c, fill):
         s._waiting = getattr(s, "_waiting", []); s._waiting.append((q, c, fill))

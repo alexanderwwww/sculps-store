@@ -18,6 +18,7 @@ def save_tabs(extra=()):
     except OSError: pass
 LOAD_S = float(os.environ.get("DEGEN_LOAD_S", 12))  # a warm in-page coin switch (2.5 s measured): past this the dip is gone
 WARM_S = float(os.environ.get("DEGEN_WARM_S", 90))   # the one cold load of GMGN (24-64 s measured on Alex's laptop, 24 Nov)  # the most a coin page may take to load before the buy is given up
+SELL_S = float(os.environ.get("DEGEN_SELL_S", 300))  # how long a sell keeps retrying before the engine is told it failed (the simulation shortens it)
 TABS = os.path.join(os.environ.get("DEGEN_TMP", "/tmp"), "degen-tabs.json")  # the simulation sets DEGEN_TMP: a sim run overwrote the live list once (24 Nov)
 
 def line(c, wait=25):
@@ -295,6 +296,9 @@ class Slot:
         if check:  # 24 Nov: 7Kn92x ran +8.4% and ANvsL4 +3.6% between the signal and the click; we bought the spike, not the dip
             no = check()
             if no: raise Refused(no)
+        # inspector round 5: from here on the Buy may have gone through, so a failure below is NOT "not bought" (the engine then
+        # watches the wallet for a late fill instead of forgetting the coin)
+        s.T["buy_pressed"] = time.time(); s.buy_sol = sol
         with Locked("buy " + ca[:8], 20): r = s.click(b)
         s.T["clicked"] = time.time()
         s.last_buy_usd = usd_of(((r or {}).get("clicked") or {}).get("text") or b.get("text"))  # the $ the page showed on the button pressed
@@ -311,6 +315,19 @@ class Slot:
         if have <= 0: raise Refused("bought nothing (no holding 30 s after the Buy click: check GMGN for a late fill)")
         s.T["holding"] = time.time(); s.have = have
         return have, sol, s.last_buy_usd
+    def late_holding(s, ca, secs=90):
+        """After a Buy press that showed no holding in buy()'s 30 s: keep reading the coin's Sell tab. A Solana swap can land
+        late (a busy chain, a slow RPC on GMGN's side); tokens that land then are a live position, not a refused buy."""
+        t0 = time.time(); have = 0; switched = False
+        while time.time() - t0 < secs:
+            try:
+                if s.ca != ca or ca not in str((s.where() or {}).get("url") or ""): s.go(ca); switched = False
+                if not switched: s.tabname("Sell"); switched = True
+                have = s.holding(switch=False)
+                if have > 0: s.have = have; return have
+            except Exception as e: s.log(f"  late-fill read {ca[:6]}: {str(e)[:100]}"); switched = False
+            time.sleep(2)
+        return 0
     def prep_sell(s):
         """Right after the buy: the Sell tab is open, press the 100% chip now, so the exit is one read and one click."""
         with s.mx:
@@ -330,7 +347,7 @@ class Slot:
         JD9LQ3 fell from the stop to -37%): the buy left the Sell tab open with 100% pressed, so ONE panel read finds a Sell button
         whose amount matches the holding and it is pressed at once. Anything else falls back to the full path."""
         s.T["sell_start"] = time.time(); t0 = time.time(); left = None; have = getattr(s, "have", None); first = True
-        while time.time() - t0 < 300:
+        while time.time() - t0 < SELL_S:
             try:
                 with s.mx:
                     if first and s.ca == ca and s.tab is not None:

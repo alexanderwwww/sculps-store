@@ -103,6 +103,24 @@ ok(pops.length === trades.length && pops.every((t) => /[+−][\d.]+ SOL · [+−
 ok([...fronts].every((t) => t === "youtube"), `YouTube stayed in front for the whole run (seen in front: ${[...fronts].join(", ")})`);
 const gm = (await tabs()).filter((t) => (t.url || "").startsWith(BASE)); const listed = JSON.parse(readFileSync(join(tmp, "degen-tabs.json"), "utf8"));
 ok(gm.length >= 1 && gm.length <= S.max_concurrent && gm.every((t) => !t.active) && gm.map((t) => t.id).sort().join() === [...listed].sort().join(), `GMGN tabs: ${gm.length} warm background tab(s), one per slot, exactly the ones the engine lists (${listed}); none left over`);
+// 5. inspector round 5: the live-money paths (test/live_paths.py, mode "live", the real cursor code on the same stand-ins)
+{ const env = { ...process.env, AGENT_LINE: AG, DEGEN_GMGN_BASE: BASE, DEGEN_TMP: tmp, DEGEN_LOCK: join(tmp, "gmgn-trade.lock"), DEGEN_SELL_S: "12", SIM_SETTINGS: SF };
+  // spawn, not execFileSync: the line and the stand-in are served by THIS node process, a blocking call would starve them
+  const out = await new Promise((z) => { const p = spawn("python3", [join(HERE, "live_paths.py")], { env }); let o = ""; p.stdout.on("data", (d) => (o += d)); p.stderr.on("data", (d) => (o += d)); p.on("close", () => z(o)); });
+  if (process.env.V) console.log(out);
+  const line = out.split("\n").find((l) => l.startsWith("RESULT ")); const P = line ? JSON.parse(line.slice(7)) : {};
+  if (!line) console.log(out.split("\n").slice(-30).join("\n"));
+  const L = P.late_fill || {}, F = P.sell_fail || {}, X = P.restart || {}, T = P.stops || {};
+  ok(L.engine_watches && L.tokens > 0 && L.held_after_exit === 0, `a buy that lands 36 s after the click (past the 30 s wait) is watched and sold: ${JSON.stringify(L)}`);
+  ok(F.state === "open" && F.slot_busy === true && F.free_slot_is_its_tab === false && F.held_on_gmgn > 0 && (F.journal || []).includes("sell_failed"), `a sell that keeps failing: still open, its tab stays reserved for it (no other buy drives that tab): ${JSON.stringify(F)}`);
+  ok((X.saved_before || []).length > 0 && X.slot && (X.watched_after || []).length === X.saved_before.length && X.held_on_gmgn_after === 0 && (X.closed_row || []).some((o) => /restart/.test(o || "")), `a restart with a live position open: watched again, its exit sold it: ${JSON.stringify(X)}`);
+  ok(/kill switch/.test(T.kill_switch || "") && /daily stop/.test(T.daily_floor || "") && T.after === null, `the stop file and the daily floor stop new buys: ${JSON.stringify(T)}`);
+  for (const [why, env2] of [["no lines set", {}], ["a real line", { AGENT_LINE: "https://example.invalid/agent", DEGEN_GMGN_BASE: BASE }]]) {
+    const e2 = { ...process.env, DEGEN_TMP: tmp }; delete e2.AGENT_LINE; delete e2.DEGEN_GMGN_BASE; Object.assign(e2, env2); let rc = 0, o2 = "";
+    try { o2 = execFileSync("python3", [join(DG, "engine.py"), "--replay", join(tmp, "stream.jsonl.gz"), "--live", "--settings", SF, "--journal", join(tmp, "refuse.jsonl")], { env: e2, timeout: 60000 }).toString(); } catch (e) { rc = e.status; o2 = String(e.stdout || ""); }
+    ok(rc === 2 && /SIM REFUSED/.test(o2), `--replay --live refuses without 127.0.0.1 stand-ins (${why}): rc ${rc}`);
+  }
+}
 await ctx.close(); G.srv.close(); await mf.dispose();
 if (!process.env.KEEP) rmSync(tmp, { recursive: true, force: true }); else console.log("kept", tmp);
 console.log(fails.length ? `\n${fails.length} FAILED` : "\nall checks passed"); process.exit(fails.length ? 1 : 0);

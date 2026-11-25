@@ -45,7 +45,7 @@ function draw() {
 // GMGN is a Next.js app: a coin switch inside the page goes through window.next.router.push (no reload), like the real page
 window.next = { router: { push: async (path) => { history.pushState({}, "", path); CA = path.split("/").pop(); mode = "Buy"; preset = null; custom = null; pct = null;
   meta = await (await fetch("/api/meta/" + CA)).json(); held = meta.held; wallet = meta.wallet; document.title = "GMGN stand-in " + CA.slice(0, 8); render(); } } };
-(async () => { meta = await (await fetch("/api/meta/" + (CA || "none"))).json(); held = meta.held; wallet = meta.wallet; render(); setInterval(() => { tick++; render(); }, 1500); })();
+(async () => { meta = await (await fetch("/api/meta/" + (CA || "none"))).json(); held = meta.held; wallet = meta.wallet; render(); setInterval(async () => { tick++; if (CA) { try { const m = await (await fetch("/api/meta/" + CA)).json(); held = m.held; wallet = m.wallet; meta.cost = m.cost; } catch (e) {} } render(); }, 1500); })();
 </script></body></html>`;
   const held = {}, cost = {}; let wallet = 1.234; // the wallet moves with every order: buy = SOL + 0.0005 fee out, sell = $/SOLUSD less 1% and 0.0005 in // cost: the $ shown on the Buy pressed; the Sell shows it x (1 + meta[ca].pnl), the coin's move set by the test
   const srv = http.createServer(async (q, r) => {
@@ -53,9 +53,14 @@ window.next = { router: { push: async (path) => { history.pushState({}, "", path
     if (u.pathname.startsWith("/api/meta/")) { const ca = u.pathname.slice(10);
       return J({ held: held[ca] || 0, cost: cost[ca] || 0, wallet, pnl: (meta[ca] || {}).pnl || 0, presets: [0.12, 0.1, 0.16, 0.5], metrics: { "Top 10": 18.2, DEV: 0, Holders: 312, Snipers: 1.1, Insiders: 0.5, Phishing: 1.2, ...(meta[ca] || {}) } }); }
     if (u.pathname === "/api/order") { let b = ""; for await (const ch of q) b += ch; const o = JSON.parse(b);
-      if (o.side === "buy") { held[o.ca] = (held[o.ca] || 0) + o.sol * 7.1e6; cost[o.ca] = (cost[o.ca] || 0) + o.usd; wallet -= o.sol + 0.0005; } else { held[o.ca] = (held[o.ca] || 0) * (1 - (o.pct || 100) / 100); if (!held[o.ca]) cost[o.ca] = 0; wallet += o.usd / solUsd * 0.99 - 0.0005; }
+      const K = meta[o.ca] || {};
+      if (o.side === "buy") { const land = () => { held[o.ca] = (held[o.ca] || 0) + o.sol * 7.1e6; cost[o.ca] = (cost[o.ca] || 0) + o.usd; wallet -= o.sol + 0.0005; };
+        if (K.fillDelay) setTimeout(land, K.fillDelay); else land(); }
+      else if (K.sellFail > 0) { K.sellFail--; o.failed = true; }  // the sell transaction did not land: nothing changes
+      else { held[o.ca] = (held[o.ca] || 0) * (1 - (o.pct || 100) / 100); if (!held[o.ca]) cost[o.ca] = 0; wallet += o.usd / solUsd * 0.99 - 0.0005; }
       orders.push({ ...o, at: Date.now(), held: held[o.ca], wallet }); return J({ held: held[o.ca], cost: cost[o.ca] || 0, wallet }); }
     if (u.pathname === "/api/orders") return J(orders);
+    if (u.pathname === "/api/set") { let b = ""; for await (const ch of q) b += ch; const o = JSON.parse(b); meta[o.ca] = { ...(meta[o.ca] || {}), ...o }; delete meta[o.ca].ca; return J(meta[o.ca]); }
     if (u.pathname.startsWith("/youtube")) { r.setHeader("content-type", "text/html"); return r.end("<title>youtube</title><h1>YouTube (stand-in)</h1><video></video>"); }
     r.setHeader("content-type", "text/html"); r.end(page(u.pathname.startsWith("/sol/token/") ? u.pathname.slice(11) : null));
   }).listen(0, "127.0.0.1");
