@@ -483,6 +483,39 @@ if DUMPGATE:
         r = _smart_core(c, "_smart_dev")  # its own state: sharing smart_pb's would make the second caller see no new rows
         return r if r and not dump_flag(c) else None
 
+# Low-cap pump study 25 Nov (.claude/skills/scalp/SKILL.md, "Low-cap pump start"; research/lp_cap.py + lp_eval.py). Alex: "Take the coin that seems like it's gonna pump, low cap. You take it and
+# you're out." The start of a pump as a human meme trader reads it: cap <= $15K, not mayhem, 3+ NEW unique buyers in 30 s, buys >= 65%
+# of the 30 s SOL, 60 s volume >= 1.5x the minute before, the price above its high of 30-300 s ago (a fresh high), no dev or top-10
+# holder selling in 30 s, dev not sold out; TP +10%, SL -5%, out at 60 s. REJECTED in replay at 9 s / 6% / 0.5 SOL: train (24 Nov +
+# 25 Nov to 12:36 UTC) 182 trades 24% win -12.7%/trade; test (25 Nov 12:36-19:44) 67 trades 27% win -8.0%/trade, -2.66 SOL. Of
+# 23,296 threshold x exit cells not one was positive on train; still -5% at 0 s lag and 2% cost. Forward paper test only, so the
+# idea is seen live beside crowd_dip_safe.
+def _lp_state(c):
+    st = c.__dict__.setdefault("_lp", {"n": 0, "seen": set(), "first": collections.deque()})
+    new = c.n - st["n"]; st["n"] = c.n
+    rows = list(c.tr)[-new:] if 0 < new <= len(c.tr) else (list(c.tr) if new > 0 else [])
+    for tt, buy, sol, px, user in rows:
+        if buy and user not in st["seen"]: st["seen"].add(user); st["first"].append(tt)
+    return st
+@system("lowcap_pump", "low-cap pump start (scalp SKILL 25 Nov, REJECTED in replay: test 67 trades 27% win -8%/trade): cap <= $15K, 3+ new buyers in 30 s, buys >= 65%, 60 s volume >= 1.5x the minute before, fresh 5-min high, no dev/top-10 selling; TP +10%, SL -5%, out at 60 s")
+def s_lowcap_pump(c, t, U, bar):
+    st = _lp_state(c)  # every call, so the first-buyer list sees every trade
+    if c.mayhem or c.px * ST.supply(c.mayhem) * U > 15000: return None
+    w30 = c.w(t, 30)
+    if w30["vol"] < 0.3 or w30["buyers"] < 3 or w30["buy_sol"] < 0.65 * w30["vol"] or c.px < 0.97 * c.hi(t, 60): return None
+    new30 = sum(1 for v in st["first"] if v >= t - 30)
+    if new30 < 3: return None
+    tr = list(c.tr)
+    v60 = sum(r[2] for r in tr if r[0] >= t - 60); vprev = sum(r[2] for r in tr if t - 120 <= r[0] < t - 60)
+    if v60 < 1.5 * max(vprev, 0.5): return None
+    pre = [r[3] for r in tr if t - 300 <= r[0] < t - 30]
+    if pre and c.px < max(pre): return None
+    sellers = {r[4] for r in tr if r[0] >= t - 30 and not r[1]}
+    top = sorted(((b, w) for w, b in c.bal.items() if b > 1), reverse=True)[:10]
+    top_sold = sum(r[2] for r in tr if r[0] >= t - 30 and not r[1] and r[4] in {w for _, w in top})
+    if (c.creator and c.creator in sellers) or (c.dev_bought > 0 and c.bal.get(c.creator, 0.0) <= 1) or top_sold > 0.3: return None
+    return f"{new30} new buyers in 30 s, buys {w30['buy_sol'] / w30['vol']:.0%}, vol 60 s {v60:.1f} vs {vprev:.1f} SOL, fresh high", {"tp": 0.10, "sl": -0.05, "hold": 60}
+
 KOLN = {}
 TAPE = None
 
