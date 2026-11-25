@@ -160,7 +160,7 @@ class Engine:
                 fs = s.first_seen.setdefault(c.mint, now); ok, info = nx_entry(fl, c, now, s.S["entry"], c.born or fs)
                 if not ok: s.refusals[info] = s.refusals.get(info, 0) + 1; continue
                 f["nx"] = info; f["system"] = fl; f["dip"] = None; cands.append((sc, c, f)); continue
-            if fl == "tourney_dip":
+            if fl in ("tourney_dip", "win70"):  # "win70" = tourney_dip + w70_mc_max_sol (research/win70-25nov.md); tourney_dip unchanged
                 R = c.recent; w = [r for r in R if now - r[0] <= 60]
                 bs = sum(r[2] for r in w if r[1]); ss = sum(r[2] for r in w if not r[1])
                 hi5 = max([r[4] for r in R if now - r[0] <= 300] or [c.px]); dd = c.px / hi5 - 1 if hi5 else 0
@@ -223,10 +223,13 @@ class Engine:
                 # night trades). So the chain is asked: the 20 largest accounts, the biggest (curve / pool) left out; the other top 10
                 # holding more than td_top10_max of the supply is a rug setup -> refused. Cached 5 min a coin.
                 h = s._holders(c.mint, now)
+                if h == -1.0: s.refusals["td: holders unreadable"] = s.refusals.get("td: holders unreadable", 0) + 1; s.hold_cache.pop(c.mint, None); continue
                 if h is not None and h > E3.get("td_top10_max", 0.30):
                     s.refusals["td: top 10 wallets hold %d%%+" % int(E3.get("td_top10_max", 0.30) * 100)] = s.refusals.get("td: top 10 wallets hold %d%%+" % int(E3.get("td_top10_max", 0.30) * 100), 0) + 1; continue
                 f["top10_chain"] = h
-                f["dip"] = {"from_5m_high": round(dd, 3), "net60": round(bs - ss, 2), "vol60": round(bs + ss, 2)}; f["system"] = "tourney_dip"
+                if fl == "win70" and c.mc_sol > E3.get("w70_mc_max_sol", 1000):  # 25 Nov win70 study: above 1000 SOL mc the fresh crowded pullback stopped winning
+                    s.refusals["win70: mc over the cap"] = s.refusals.get("win70: mc over the cap", 0) + 1; continue
+                f["dip"] = {"from_5m_high": round(dd, 3), "net60": round(bs - ss, 2), "vol60": round(bs + ss, 2)}; f["system"] = fl
                 cands.append((sc, c, f)); continue
             # THE LAW (Alex, 24 Nov: "only on a VALID price drop"): no valid dip, no trade, whatever the system says
             rug_only = s.S["entry"].get("filters") == "rug_only"  # Desk 25 Nov: take every signal, rug vetoes only (core.risk)
@@ -289,9 +292,9 @@ class Engine:
                     raise
             a = sorted((x.get("uiAmount") or 0 for x in v), reverse=True)
             h = round(sum(a[1:11]) / max(1e9, sum(a)), 4)  # pump.fun supply is 1e9 tokens (stream.SUPPLY); a non-pump mint can be larger
-        except Exception as e: log(f"holders {mint[:6]}: {e}"); h = None
+        except Exception as e: log(f"holders {mint[:6]}: {e}"); h = -1.0  # -1 = the read failed: the entry is refused (inspector 25 Nov 11:00)
         H[mint] = (now, h)
-        if h is not None:
+        if h is not None and h >= 0:
             try:
                 C = {k: v for k, v in C.items() if time.time() - v[0] < 600}; C[mint] = (time.time(), h)
                 json.dump(C, open(SH + f".{os.getpid()}", "w")); os.replace(SH + f".{os.getpid()}", SH)
