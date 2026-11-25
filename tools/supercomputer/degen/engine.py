@@ -273,13 +273,30 @@ class Engine:
         if s.mode == "replay": return None  # today's holders say nothing about a recorded moment
         H = s.__dict__.setdefault("hold_cache", {})
         if mint in H and now - H[mint][0] < 300: return H[mint][1]
+        # 25 Nov 10:00 inspector: three paper books asking Helius for the same coins hit 429 (5 in 2 min), and a failed read let
+        # the coin through unchecked. The books share one cache file now, and a 429 is retried once after 0.7 s.
+        SH = "/tmp/degen-holders.json"
+        try:
+            C = json.load(open(SH)); c0 = C.get(mint)
+            if c0 and time.time() - c0[0] < 300: H[mint] = (now, c0[1]); return c0[1]
+        except (OSError, ValueError): C = {}
         try:
             import stream as STR
-            v = STR.http_json(STR.RPC_HTTP, {"jsonrpc": "2.0", "id": 1, "method": "getTokenLargestAccounts", "params": [mint]})["result"]["value"]
+            for k in range(2):
+                try: v = STR.http_json(STR.RPC_HTTP, {"jsonrpc": "2.0", "id": 1, "method": "getTokenLargestAccounts", "params": [mint]})["result"]["value"]; break
+                except Exception as e:
+                    if k == 0 and "429" in str(e): time.sleep(0.7); continue
+                    raise
             a = sorted((x.get("uiAmount") or 0 for x in v), reverse=True)
             h = round(sum(a[1:11]) / max(1e9, sum(a)), 4)  # pump.fun supply is 1e9 tokens (stream.SUPPLY); a non-pump mint can be larger
         except Exception as e: log(f"holders {mint[:6]}: {e}"); h = None
-        H[mint] = (now, h); return h
+        H[mint] = (now, h)
+        if h is not None:
+            try:
+                C = {k: v for k, v in C.items() if time.time() - v[0] < 600}; C[mint] = (time.time(), h)
+                json.dump(C, open(SH + f".{os.getpid()}", "w")); os.replace(SH + f".{os.getpid()}", SH)
+            except OSError: pass
+        return h
     def _mem(s):
         if not hasattr(s, "memory"):
             import memory as MM; s.MM = MM; s.memory = MM.Memory.load() if s.mode != "replay" else MM.Memory()
