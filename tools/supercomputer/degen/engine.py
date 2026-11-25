@@ -314,7 +314,7 @@ class Engine:
                "lat_buy_s": getattr(q, "lat", None), "lat_sell_s": getattr(q, "lat_sell", None), "drift_sig_to_hold": getattr(q, "drift", None), "fill_px": getattr(q, "fill_px", None),
                "slip_in": getattr(q, "slip_in", None), "wallet_before": wb, "wallet_after": wa, "pnl_wallet_sol": pnl_w}
         s._write(rec)
-        if s.hands: s._popup(rec)
+        if s.hands or (s.mode == "dry" and "--show" in A): s._popup(rec)  # Alex 25 Nov: paper trades on his screen too
         if s.mode != "replay": log(f"CLOSED {q.sym or q.mint[:6]} {q.exit_reason}: net {net:+.1%} = {pnl:+.4f} SOL (${rec['pnl_usd']:+.2f}), today {s.day_pnl:+.4f} SOL")
     def _popup(s, rec):
         try:
@@ -326,7 +326,7 @@ class Engine:
                 gtapop.POPUP = gtapop.POPUP.replace(anchor, "if (money && /SOL/.test(t)) { /* SOL count-up */ const t0 = performance.now(); const tick = (n) => { const k = Math.min(1, (n - t0) / 1100); big.textContent = t.replace(/\\d[\\d,]*\\.?\\d*/g, (m) => (parseFloat(m.replace(/,/g, '')) * k).toFixed((m.split('.')[1] || '').length)); if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); } else " + anchor, 1)
             u, sol = rec["pnl_usd"], rec["pnl_sol"]; name = rec["sym"] or rec["mint"][:6]; sg = "+" if u >= 0 else "−"
             # Alex: SOL and dollars together, on whatever he watches (gtapop attaches inside the full-screen element)
-            r = gtapop.pop(f"{sg}{abs(sol):.4f} SOL · {sg}${abs(u):,.2f}", "#5fd35f" if u >= 0 else "#ff4d5e", ("PAID · " if u >= 0 else "STOPPED OUT · ") + name)
+            r = gtapop.pop(f"{sg}{abs(sol):.4f} SOL · {sg}${abs(u):,.2f}", "#5fd35f" if u >= 0 else "#ff4d5e", ("PAPER · " if s.mode == "dry" else "") + ("PAID · " if u >= 0 else "STOPPED OUT · ") + name)
             if isinstance(r, str) and r.startswith("popup failed"): log(r)
         except Exception as e: log(f"popup: {e}")
     def _write(s, rec):
@@ -428,4 +428,8 @@ if __name__ == "__main__":
             with open(JOURNAL, "a") as f: f.write(json.dumps(rec) + "\n")
             log(f"live WITHOUT proof on Alex's order: {order!r}; unproven: " + "; ".join(why))
         import gmgn; hands = gmgn.Hands(S["max_concurrent"] + S.get("spare_tabs", 0), log)  # spare tabs pre-load the coin page + gate, so a buy is clicks only (24 Nov: 61 s signal->holding lost 29%)
+    if not LIVE and "--night" in A:  # Alex 25 Nov 06:00: "all night ... fake money ... show me on my screen". Paper at the real numbers
+        # measured live (signal to holding 7.9 s, sell 7-8 s, ~7% round trip at 0.1 SOL), several coins at once, no day stop.
+        S.update({"pick": 0.1, "max_concurrent": 5, "daily_loss_sol": 99, "entry_latency_s": 8, "exit_latency_s": 8, "cost_round_trip": 0.07})
+        log("NIGHT PAPER: 0.1 SOL, 5 coins at once, 8 s in / 8 s out, 7% cost, no orders")
     run_live(S, hands, "live" if LIVE else "dry", float(arg("--hours", 0)))
