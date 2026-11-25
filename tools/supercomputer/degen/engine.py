@@ -236,7 +236,7 @@ class Engine:
                 # holding more than td_top10_max of the supply is a rug setup -> refused. Cached 5 min a coin.
                 h = s._holders_bg(c.mint, now)
                 if h == -2.0: s.refusals["td: holders pending"] = s.refusals.get("td: holders pending", 0) + 1; continue
-                if h == -1.0: s.refusals["td: holders unreadable"] = s.refusals.get("td: holders unreadable", 0) + 1; continue  # retried after 30 s (_holders)
+                if h == -1.0: s.refusals["td: holders unreadable (let through)"] = s.refusals.get("td: holders unreadable (let through)", 0) + 1; h = None  # 25 Nov 13:40: Helius AND the public node answer 429 to every getTokenLargestAccounts, so refusing on a failed read stopped ALL trades; the stream rug checks still apply
                 if h is not None and h > E3.get("td_top10_max", 0.30):
                     s.refusals["td: top 10 wallets hold %d%%+" % int(E3.get("td_top10_max", 0.30) * 100)] = s.refusals.get("td: top 10 wallets hold %d%%+" % int(E3.get("td_top10_max", 0.30) * 100), 0) + 1; continue
                 f["top10_chain"] = h
