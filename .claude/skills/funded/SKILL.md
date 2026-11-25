@@ -32,6 +32,7 @@ A third-party guide says the add-on is paid; FundedNext's article does not say: 
 
 ## Bulenox (Alex, 26 Nov 2026)
 - Alex bought a Bulenox 50K evaluation for $17.50 with a code. Profit goal $3,000. Day trading futures.
+- Account BX113938-01 (Rithmic user BX113938). Max contracts 7, max trailing drawdown $2,500 (from his Member's Area, 26 Nov).
 - Bulenox runs on Rithmic (login details in the Bulenox Member's Area). NinjaTrader 8 is its preferred platform and is Windows-only. Direct TradingView is not supported.
 - Alex's Mac is an Intel Mac. To run NinjaTrader he needs Windows (Boot Camp or Parallels), or he uses a Mac-native Rithmic platform (Bookmap lists Rithmic for macOS) or the R|Trader Pro web app. Confirm with Bulenox support before relying on either.
 - R|Trader Pro login: System "Bulenox" (Alex sees it in the list; pick it first), else "Rithmic Paper Trading"; Gateway Europe. Use the Rithmic User ID from the Member's Area.
