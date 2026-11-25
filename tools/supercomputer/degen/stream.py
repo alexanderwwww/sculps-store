@@ -31,6 +31,7 @@
 #   on the curve it is net of fees (a buyer pays ~1.25% more + priority, a seller gets ~1.3% less); PumpSwap: quote_amount_in/out.
 #
 #   python3 degen/stream.py --record FILE.jsonl.gz [--hours 3] [--min-mc 40]   record (compact, gzip) for the replay
+#   ... --record /dir/rec-%m%d-%H%M.jsonl.gz --hours 3 --rotate                  never ends: a new file (UTC strftime name) every 3 h
 #   python3 degen/stream.py --probe 20                                         20 s live check: rates and sample trades
 import asyncio, threading, base64, gzip, json, os, struct, sys, time, urllib.request, zlib
 
@@ -331,11 +332,25 @@ if __name__ == "__main__":
     if "--record" in A:
         path = A[A.index("--record") + 1]; hours = float(A[A.index("--hours") + 1]) if "--hours" in A else 3
         MIN_MC = float(A[A.index("--min-mc") + 1]) if "--min-mc" in A else 0.0  # SOL: skip trades of coins below this market cap
-        f = gzip.open(path, "at", compresslevel=6); n = [0, 0]; t0 = time.time(); last_sol = [0.0]; last_sync = [time.time()]
+        # inspector 25 Nov 19:40: the 3-hour recorder ENDED at 18:59 UTC by design and nothing started the next file until
+        # up.sh was run by hand at 19:40 (41 min of the day never recorded). --rotate: the same process (and the same socket)
+        # closes the file after `hours` and opens the next one, named from the strftime pattern in the path, so a recording
+        # gap can only come from a container restart. Under 2 GB free on disk (up.sh's guard) the recorder stops instead.
+        ROT = "--rotate" in A; fn = lambda: time.strftime(path, time.gmtime()) if ROT else path
+        cur = [fn()]; f = gzip.open(cur[0], "at", compresslevel=6); n = [0, 0]; t0 = [time.time()]; last_sol = [0.0]; last_sync = [time.time()]
         def emit(k, o):
             if k == "trade" and o["mc_sol"] < MIN_MC: n[1] += 1; return
             if k == "migrated": return
             f.write(json.dumps(pack(k, o), separators=(",", ":")) + "\n"); n[0] += 1
+        def rotate():
+            global f  # module level (__main__ block): emit and stop() read the global f
+            f.close(); log(f"done: {n[0]:,} lines -> {cur[0]}")
+            free = os.statvfs(os.path.dirname(os.path.abspath(cur[0]))); free = free.f_bavail * free.f_frsize
+            if free < 2e9: log(f"rotate: only {free / 1e9:.1f} GB free on disk, recorder stops"); return False
+            nxt = fn()
+            if nxt == cur[0]: nxt = nxt.replace(".jsonl.gz", f"-{int(time.time())}.jsonl.gz")
+            cur[0] = nxt; f = gzip.open(nxt, "at", compresslevel=6); n[0] = n[1] = 0; t0[0] = time.time(); last_sol[0] = 0.0
+            log(f"rotate: recording -> {nxt}"); return True
         def stop():
             # inspector 25 Nov: the gzip was flushed every 10 min only, so each hourly container restart lost the last 0-10 min
             # (rec-1125-1118: 133k lines readable, killed 6 min after its flush). Every 30 s: a FULL flush (the compressor starts
@@ -348,5 +363,7 @@ if __name__ == "__main__":
                 u = sol_usd(); last_sol[0] = time.time()
                 if u: f.write(json.dumps(pack("sol", {"t": time.time(), "usd": u})) + "\n")
                 f.flush(); log(f"recorded {n[0]:,} lines, skipped {n[1]:,} small, {st.n}")
-            return time.time() - t0 > hours * 3600
-        st = ChainStream(emit, log); asyncio.run(st.run(stop)); f.close(); log(f"done: {n[0]:,} lines -> {path}")
+            if time.time() - t0[0] > hours * 3600: return (not rotate()) if ROT else True
+            return False
+        st = ChainStream(emit, log); asyncio.run(st.run(stop))
+        if not f.closed: f.close(); log(f"done: {n[0]:,} lines -> {cur[0]}")

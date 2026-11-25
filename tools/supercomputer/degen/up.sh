@@ -39,7 +39,9 @@ cd "$D"; for V in loose wide; do mkdir -p /tmp/pv-$V; DEGEN_TMP=/tmp/pv-$V DEGEN
 # Disk guard (inspector 25 Nov: ~5 GB free, the recordings add ~20 MB an hour, the tournament feeds ~35 MB): under 2 GB free
 # no new recording starts (the trading books, journals and the tournament keep running).
 if [ "$(df -Pk /home/user | awk 'NR==2{print $4}')" -lt 2000000 ]; then echo "rec: NOT started, under 2 GB free on disk"; else
-cd "$D"; start rec "stream.py --record" "env DEGEN_RPC_FILE=/root/.solana_rpc.helius python3 -u stream.py --record /home/user/degen-rec/rec-$(date -u +%m%d-%H%M).jsonl.gz --hours 3" /tmp/rec.log
+# inspector 25 Nov 19:40: "a new 3-hour file each time it ends" needed someone to run up.sh; the 15:59 file ended 18:59 and the
+# next began 19:40. --rotate: one process, a new file every 3 h (name from the UTC time), stops itself under 2 GB free.
+cd "$D"; start rec "stream.py --record" "env DEGEN_RPC_FILE=/root/.solana_rpc.helius python3 -u stream.py --record /home/user/degen-rec/rec-%m%d-%H%M.jsonl.gz --hours 3 --rotate" /tmp/rec.log
 fi
 # 25 Nov 11:50 (Alex: "test all next 1000 with the rules you learned, paper"): tournament 2, from tourney2-start.txt, all systems incl. r4 / older_dip
 # Alex 25 Nov 12:10: "trade 1,000 coins and test systems, don't stop if you don't find something": when a 1,000-coin run
