@@ -843,3 +843,5 @@
 {"t": 1795605487.37, "athens": "2026-11-25 13:18:07", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
 {"t": 1795605496.894, "athens": "2026-11-25 13:18:16", "job": "whales", "event": "alert", "wallet": "0x7fdafde5cfb5465924316eced2d3715494c517d1", "src": "proven", "name": "BobbyBigSize", "coin": "BTC", "change_usd": 427260, "now_usd": -293101.01}
 {"t": 1795605501.861, "athens": "2026-11-25 13:18:21", "job": "whales", "event": "alert", "wallet": "0x023a3d058020fb76cca98f01b3c48c8938a22355", "src": "tier S", "name": null, "coin": "BTC", "change_usd": -380856, "now_usd": 15160278.4}
+{"t": 1795605809.523, "athens": "2026-11-25 13:23:29", "job": "whales", "event": "alert", "wallet": "0x7fdafde5cfb5465924316eced2d3715494c517d1", "src": "proven", "name": "BobbyBigSize", "coin": "BTC", "change_usd": 394972, "now_usd": 101870.68}
+{"t": 1795605813.657, "athens": "2026-11-25 13:23:33", "job": "whales", "event": "alert", "wallet": "0xb695651daa495f59dd2725c6fe98322d8b51a92d", "src": "proven", "name": null, "coin": "BTC", "change_usd": 318410, "now_usd": -43642407.4}
