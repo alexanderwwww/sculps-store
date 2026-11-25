@@ -151,3 +151,6 @@ The phone pad died on load ("__name is not defined": the worker bundle wraps inj
 3. #6+#7+#8 Tabs and lag on his laptop — froze the machine he lives on, killed the pad, cost hours of redesigns. *Assumption: background tabs are free.*
 4. #10 Overriding his standing order (pauses) — pure trust cost, repeated after he said stop.
 5. #5 Wrong CRT window — his first live index trade called on the wrong range, and the skill kept the wrong window after the "fix".
+
+## A "simulation" that bought on the real wallet (25 Nov 05:29-05:36 Athens)
+`engine.py --replay REC --live` run by hand (not through test/sim.mjs) had no stand-in lines, so it drove Alex's REAL GMGN tab and bought 3 old recorded coins (wif twice, Mill) at 0.1 SOL: wallet 0.557 -> ~0.53 SOL. Rule: the sim now refuses unless AGENT_LINE and DEGEN_GMGN_BASE point at 127.0.0.1. Before any test that has "live" in its flags, check which line it talks to.

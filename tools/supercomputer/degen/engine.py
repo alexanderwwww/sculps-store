@@ -13,7 +13,7 @@
 #   python3 degen/engine.py --replay FILE.jsonl.gz [--report out.json]   the recorded stream, paper fills, honest numbers
 #   options: --settings FILE  --hours H  --journal FILE
 #   stop new entries at any time: touch /tmp/degen-stop        the reason of the next buy: /tmp/degen-why-next.txt
-import asyncio, datetime as dt, json, os, queue, sys, threading, time
+import asyncio, datetime as dt, json, os, queue, re, sys, threading, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.dirname(HERE))
 import stream as ST
 from core import Book, Position, risk, score, exit_check
@@ -397,6 +397,10 @@ if __name__ == "__main__":
         if os.path.exists(jr) and "--keep-journal" not in A: os.remove(jr)
         hands = None
         if "--live" in A:  # the simulation: the recorded stream, the real cursor code, on stand-in pages through a local line
+            # 25 Nov 05:36: run without the stand-ins, this bought 3 OLD recorded coins on Alex's REAL GMGN wallet. Never again:
+            # the simulation runs only when both lines point at this machine (test/sim.mjs sets them).
+            if not all(re.match(r"https?://(127\.0\.0\.1|localhost)[:/]", os.environ.get(k, "")) for k in ("AGENT_LINE", "DEGEN_GMGN_BASE")):
+                log("SIM REFUSED: AGENT_LINE and DEGEN_GMGN_BASE must point at 127.0.0.1 stand-ins (run it through test/sim.mjs)"); sys.exit(2)
             import gmgn; hands = gmgn.Hands(S["max_concurrent"] + S.get("spare_tabs", 0), log)  # spare tabs pre-load the coin page + gate, so a buy is clicks only (24 Nov: 61 s signal->holding lost 29%)
         E = run_replay(REPLAY, S, jr, hands, "sim" if hands else "replay")
         R = report(E); print(json.dumps(R, indent=1))
