@@ -212,6 +212,19 @@ class Trade:
             if t >= s.exit_dec + LAG_OUT: s._fill(px, t, coin)
             return
         r = px / s.entry - 1; E = s.ex
+        # Alex 25 Nov 13:00 ("crazy narratives: take 50% when it goes up, leave the other and find the best time to take it"):
+        # "half": at +half the first 50% is sold (filled LAG_OUT later); the rest rides a trail (default 25% under its peak),
+        # never below the entry, up to "hold".
+        if "half" in E:
+            if getattr(s, "half_dec", None) is None and r >= E["half"]: s.half_dec = t
+            if getattr(s, "half_dec", None) is not None and getattr(s, "half_px", None) is None and t >= s.half_dec + LAG_OUT: s.half_px = px
+            if getattr(s, "half_px", None) is not None:
+                why = None
+                if px <= s.peak * (1 - E.get("trail", 0.25)): why = f"rest: trail {E.get('trail', 0.25):.0%} under the peak"
+                elif r <= 0: why = "rest: back to the entry"
+                elif "hold" in E and t - s.t_in >= E["hold"]: why = f"rest: time {E['hold']:.0f} s"
+                if why: s.exit_dec, s.exit_why = t, why
+                return
         why = None
         if "tp" in E and r >= E["tp"]: why = f"tp +{E['tp']:.0%}"
         elif "sl" in E and r <= E["sl"]: why = f"sl {E['sl']:.0%}"
@@ -238,6 +251,8 @@ class Trade:
                   "rungs": [w for _, _, _, w in L.fills]}
     def _fill(s, px, t, coin):
         s.t_out = t; so = coin.slip(); g = (px / so) / (s.entry * s.slip_in) - 1
+        if getattr(s, "half_px", None) is not None:  # half sold earlier: the trade is the average of the two halves
+            g = 0.5 * ((s.half_px / so) / (s.entry * s.slip_in) - 1) + 0.5 * g
         s.done = {"gross": round(g, 4), "net": round(g - COST, 4), "pnl_sol": round((g - COST) * SIZE, 5), "hold_s": int(t - s.t_in),
                   "peak": round(s.peak / s.entry - 1, 4), "why_out": s.exit_why, "slip_in": round(s.slip_in - 1, 4), "slip_out": round(so - 1, 4)}
 
@@ -322,6 +337,12 @@ for _tp in (0.15, 0.50):
         return f
     system(f"second_leg_{int(_tp*100)}_sl5", f"second leg, TP +{int(_tp*100)}%, stop -5%")(_mk2s(_tp))
     system(f"kol_{int(_tp*100)}_sl5", f"smart wallets, TP +{int(_tp*100)}%, stop -5%")(_mkks(_tp))
+def _half(fn):
+    def f(c, t, U, bar):
+        r = fn(c, t, U, bar)
+        return (r[0], {"half": 0.30, "trail": 0.25, "sl": -0.25, "hold": 10800}) if r else None
+    return f
+system("second_leg_half", "second leg, half out at +30%, the rest trails 25% under its peak (never under the entry), up to 3 h")(_half(s_second))
 @system("grok_play", "Grok play: Grok's FRESH/HOT/MEME 'play' on the coin; golden ladder (+61.8/+100/+161.8%, trail), stop -35%, 3 h")
 def s_grok(c, t, U, bar):
     if c.grok_t is not None and t >= c.grok_t: return "Grok: play", {"ladder": True}
@@ -353,6 +374,7 @@ def s_crowd_dip(c, t, U, bar):
     v = c.w(t, 300)["vol"]; g = c.holders - c.holders_at(t - 60)
     if v >= 0.5 * mc and g >= 10:
         return f"{dd:.0%} under the 5-min high, {v:.0f} SOL in 5 min on a {mc:.0f} SOL cap, +{g} holders in 60 s", {"tp": 0.15, "hold": 1800}
+system("crowd_dip_half", "crowd dip, half out at +30%, the rest trails 25% under its peak (never under the entry), stop -25%, up to 3 h")(_half(s_crowd_dip))
 
 KOLN = {}
 TAPE = None
