@@ -33,6 +33,22 @@ n1 = len(open(os.path.join(T, "j.jsonl")).read().splitlines())
 X2 = play()
 n2 = len(open(os.path.join(T, "j.jsonl")).read().splitlines())
 if n2 != n1: fail.append(f"a restart added {n2 - n1} journal rows")
+# unit checks for the 25 Nov review fixes
+class _C:  # a coin stand-in for Trade
+    mint = "M"; imp = ()
+    def slip(s, size=None): return 1.0
+t = TY.Trade("x", _C(), 0.0, "u", {"half": 0.30, "trail": 0.25, "sl": -0.25, "hold": 10800})
+for tt, px in ((9, 1.0), (10, 1.4), (12, 0.7), (19, 1.3), (21, 0.6)): t.on_price(tt, px, _C())  # half at +40% (t10), sl at t12, half fills t19
+if not (t.done and t.done.get("half_ret") == 0.3 and abs(t.done["gross"] - (0.5 * 0.3 + 0.5 * -0.4)) < 1e-9):
+    fail.append(f"half decided then a full exit inside its lag: the half must fill on its own (got {t.done})")
+c = TY.Coin("S", 0.0, None, 0)
+for tt, px in ((1, 1.0), (2, 2.5), (3, 2.0), (4, 3.0), (4, 2.4), (4, 2.9)): c.on_trade(tt, True, 1, px, "u")
+if c.new_peak: fail.append("a later trade in the same second as the new high still counted as the new high (second_leg fired below it)")
+X3 = TY.Tourney(); X3.coins["G"] = TY.Coin("G", 0.0, None, 0)
+X3.on("play", {"t": 100.0, "mint": "G"}); X3.on("play", {"t": 900.0, "mint": "G"})
+if X3.coins["G"].grok_t != 100.0: fail.append("a repeated Grok play line moved the play time later")
+X3.coins["G"].on_trade(50.0, True, 1, 1.0, "u"); X3.outage(60.0, 1000.0); X3.sweep(1060.0 + 100)
+if X3.coins["G"].ended: fail.append("a 1,000 s outage of our own feed ended a coin as stall")
 for x in st["leaderboard"]: print(f"{x['system']:<12} {x['trades']:>4} trades  win {x['win_pct']}%  net {x['net_sol']:+.4f} SOL  mean {x['mean_net']}")
 print("ends:", {w: sum(1 for c in X.coins.values() if (c.ended or "").startswith(w)) for w in ("rug", "stall", "time")})
 if fail: print("FAIL:", *fail, sep="\n  "); sys.exit(1)

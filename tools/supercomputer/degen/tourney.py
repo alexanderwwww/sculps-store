@@ -36,6 +36,7 @@ MIN_AGE = float(arg("--min-age", 60))
 ONLY = set(x for x in arg("--only", "").split(",") if x)
 SIZE, COST, LAG_IN, LAG_OUT = float(arg("--size", 0.1)), float(arg("--cost", 0.07)), 9.0, 9.0  # Alex 25 Nov 12:30: every trade 0.5 SOL
 CAP_S, STALL_S, RUG_FRAC = 3 * 3600, 900, 0.10
+OUTAGE_S = 60  # no feed line at all (the recorder writes a heartbeat every 10 s) for this long = our outage, not the market's
 def log(m): print(time.strftime("%H:%M:%S"), m, flush=True)
 
 # ============================================================== the recorder
@@ -44,12 +45,13 @@ def record():
     cap = float(S.get("helius_credits", 300000))
     meter = SN.Meter(1e12, os.path.join(DATA, "helius-credits.json"))
     f = open(FEED, "a", buffering=1)
-    enrolled, t_rec = set(), time.time()
+    enrolled, t_rec, seen_play0 = set(), time.time(), set()
     try:
         for l in open(FEED):
             try: a = json.loads(l)
             except ValueError: continue
             if a[0] == "C": enrolled.add(a[2])
+            elif a[0] == "P": seen_play0.add(a[2])
     except OSError: pass
     st = {"node": ST.RPC_NAME, "helius_bytes": 0, "helius_credits": 0.0, "pump_on": "helius", "gaps_s": 0.0, "last_ev": time.time(), "lines": 0, "trades_all": 0}
     try:  # the cap covers the whole test, not one process: carry the credits already spent across restarts
@@ -114,7 +116,7 @@ def record():
             await sock(ST.RPC_WSS, [ST.PUMP], f"{ST.RPC_NAME} node (pump)", False)
         tasks.append(asyncio.create_task(pump()))
         async def side():
-            seen_play = set(); last_safety = 0; last_sol = 0
+            seen_play = set(seen_play0); last_safety = 0; last_sol = 0
             while True:
                 await asyncio.sleep(10)
                 if time.time() - last_sol > 600:
@@ -147,20 +149,22 @@ class Coin:
         s.base = None; s.peak = 0.0; s.peak_t = None; s.px = None; s.last_t = t; s.grad_t = None; s.kol = {}; s.grok_t = None
         s.ended = None; s.n = 0; s.last_eval = 0.0; s.leg_low = None; s.mayhem = False; s.imp = collections.deque()
         s.bal = {}; s.holders = 0; s.hh = collections.deque(); s.hh_floor = 0  # wallets holding > 1 token, and its last 300 s
-    def slip(s):
+        s.idle_from = t; s.new_peak = False  # stall clock (shifted past our own feed outages); this trade set a new peak
+    def slip(s, size=None):
         """Our own 0.1 SOL against this coin's measured impact: the average fill moves exp(k * size / 2) against us, k = the median
         impact per SOL of its last 50 trades. On a normal curve coin ~0.1-0.3% a side (inside the 7%); on a thin mayhem coin it is real."""
         if not s.imp: return 1.0
         k = sorted(s.imp)[len(s.imp) // 2]
-        return math.exp(min(k * SIZE / 2, 1.0))
+        return math.exp(min(k * (SIZE if size is None else size) / 2, 1.0))
     def on_trade(s, t, buy, sol, px, user):
+        s.new_peak = False
         if px <= 0: return
         if s.px and sol >= 0.02:  # each print is the curve/pool price AFTER that trade: ln(px/prev) / SOL = this coin's own impact per SOL
             s.imp.append(abs(math.log(px / s.px)) / sol)
             if len(s.imp) > 50: s.imp.popleft()
-        s.n += 1; s.px = px; s.last_t = t
+        s.n += 1; s.px = px; s.last_t = t; s.idle_from = max(s.idle_from, t)
         if s.base is None: s.base = px
-        if px > s.peak: s.peak, s.peak_t, s.leg_low = px, t, None
+        if px > s.peak: s.peak, s.peak_t, s.leg_low, s.new_peak = px, t, None, True
         elif s.leg_low is None or px < s.leg_low: s.leg_low = px
         s.tr.append((t, buy, sol, px, user))
         while s.tr and s.tr[0][0] < t - 300: s.tr.popleft()
@@ -197,6 +201,7 @@ class Trade:
     def __init__(s, sysname, coin, t_sig, why, exits):
         s.sys, s.mint, s.t_sig, s.why, s.ex = sysname, coin.mint, t_sig, why, exits
         s.entry = s.t_in = None; s.exit_dec = None; s.exit_why = None; s.done = None; s.peak = None; s.slip_in = 1.0; s.t_out = 0.0
+        s.half_dec = s.half_px = s.half_so = None
         s.ladder = SN.Position(coin.mint, {**SN.DEFAULTS, "entry_lag_s": LAG_IN, "exit_lag_s": LAG_OUT, "cost_round_trip": COST, "size_sol": SIZE}, t_sig) if exits.get("ladder") else None
     def on_price(s, t, px, coin):
         if s.done: return
@@ -208,6 +213,9 @@ class Trade:
             if t >= s.t_sig + LAG_IN: s.entry, s.t_in, s.peak, s.slip_in = px, t, px, coin.slip()
             return
         s.peak = max(s.peak, px)
+        # the half sell decided earlier fills at the first price >= its decision + lag, even when the full exit was decided inside that
+        # lag (25 Nov review: 2 of 22 half trades lost their half this way and sold everything at the later, lower price)
+        if s.half_dec is not None and s.half_px is None and t >= s.half_dec + LAG_OUT: s.half_px, s.half_so = px, coin.slip(SIZE / 2)
         if s.exit_dec is not None:
             if t >= s.exit_dec + LAG_OUT: s._fill(px, t, coin)
             return
@@ -216,9 +224,8 @@ class Trade:
         # "half": at +half the first 50% is sold (filled LAG_OUT later); the rest rides a trail (default 25% under its peak),
         # never below the entry, up to "hold".
         if "half" in E:
-            if getattr(s, "half_dec", None) is None and r >= E["half"]: s.half_dec = t
-            if getattr(s, "half_dec", None) is not None and getattr(s, "half_px", None) is None and t >= s.half_dec + LAG_OUT: s.half_px = px
-            if getattr(s, "half_px", None) is not None:
+            if s.half_dec is None and r >= E["half"]: s.half_dec = t
+            if s.half_px is not None:
                 why = None
                 if px <= s.peak * (1 - E.get("trail", 0.25)): why = f"rest: trail {E.get('trail', 0.25):.0%} under the peak"
                 elif r <= 0: why = "rest: back to the entry"
@@ -242,6 +249,7 @@ class Trade:
             s._ladder_done(coin, why); return
         if s.entry is None: s.done = "cancel"; return
         if s.exit_dec is None: s.exit_why = why
+        if s.half_dec is not None and s.half_px is None: s.half_px, s.half_so = px, coin.slip(SIZE / 2)  # a decided half sells at the end too
         s._fill(px, t, coin)
     def _ladder_done(s, coin, why):
         L = s.ladder; s.t_out = L.fills[-1][0] if L.fills else coin.last_t; so = coin.slip(); e = L.entry * s.slip_in
@@ -250,11 +258,12 @@ class Trade:
                   "peak": round(L.peak / L.entry - 1, 4), "why_out": why, "slip_in": round(s.slip_in - 1, 4), "slip_out": round(so - 1, 4),
                   "rungs": [w for _, _, _, w in L.fills]}
     def _fill(s, px, t, coin):
-        s.t_out = t; so = coin.slip(); g = (px / so) / (s.entry * s.slip_in) - 1
-        if getattr(s, "half_px", None) is not None:  # half sold earlier: the trade is the average of the two halves
-            g = 0.5 * ((s.half_px / so) / (s.entry * s.slip_in) - 1) + 0.5 * g
+        # half sold earlier: the trade is the average of the two halves, each sized SIZE/2 and slipped at its own fill
+        s.t_out = t; so = coin.slip(SIZE / 2 if s.half_px is not None else SIZE); g = (px / so) / (s.entry * s.slip_in) - 1
+        if s.half_px is not None: g = 0.5 * ((s.half_px / s.half_so) / (s.entry * s.slip_in) - 1) + 0.5 * g
         s.done = {"gross": round(g, 4), "net": round(g - COST, 4), "pnl_sol": round((g - COST) * SIZE, 5), "hold_s": int(t - s.t_in),
                   "peak": round(s.peak / s.entry - 1, 4), "why_out": s.exit_why, "slip_in": round(s.slip_in - 1, 4), "slip_out": round(so - 1, 4)}
+        if s.half_px is not None: s.done["half_ret"] = round(s.half_px / s.entry - 1, 4)
 
 def _xs_flip(coin, side):
     if len(coin.b1) < 22: return False
@@ -301,7 +310,7 @@ def s_breakout(c, t, U, bar):
         return f"{w['vol']:.0f} SOL in 60 s at the high", {"sl": -0.15, "hold": 180}
 @system("second_leg", "second leg: first leg 2x+ from launch, a 15-35% pullback that held, back at the high with 10+ SOL in 60 s; TP +50%, SL -20%, 10 min")
 def s_second(c, t, U, bar):
-    if not c.base or c.peak_t != t or getattr(c, "_pb", None) is None or c._leg1 < 2: return None
+    if not c.base or not c.new_peak or getattr(c, "_pb", None) is None or c._leg1 < 2: return None
     pb = c._pb; w = c.w(t, 60)
     if 0.15 <= pb <= 0.35 and w["vol"] >= 10: return f"leg 1 {c._leg1:.1f}x, pullback {pb:.0%}, new high", {"tp": 0.50, "sl": -0.20, "hold": 600}
 @system("kol_cluster", "KOL cluster: 2+ kolscan wallets (kols.json + the top 40 by weekly profit) bought within 15 min; TP +50%, SL -30%, 30 min")
@@ -388,6 +397,7 @@ class Tourney:
         top = SN.load_top(SN.load_settings())
         KOLN.update({w: v[0] for w, v in top.items()})
         s.coins = {}; s.open = {}; s.done_keys = set(); s.rows = []; s.U = 70.0; s.t = 0.0; s.feed = {}; s.enroll_order = []
+        s.errors = collections.Counter(); s.outages = []  # system exceptions by name (logged once each); our feed outages [(at, s)]
         TAPE = SN.Tape({**SN.DEFAULTS["cand"], "track_from_usd": 0}, KOLN); s.tape = TAPE
         # 25 Nov inspector: tourney2-journal.jsonl held 609 rows when the 0.5 SOL board was read, and only 39 were trades of THIS run's
         # rules: 243 at 0.1 SOL / 7% (before 12:30), 316 from systems --only switched off, 185 entered under --min-age. All of them were
@@ -415,15 +425,17 @@ class Tourney:
         c = s.coins.get(o.get("mint"))
         if c is None or c.ended: return
         if k == "complete" or k == "migrated": c.grad_t = c.grad_t or o["t"]; return
-        if k == "play": c.grok_t = o["t"]; return
-        if k != "trade": return
+        if k == "play":  # the first play counts: a recorder restart used to write it again and push the entry later
+            if c.grok_t is None: c.grok_t = o["t"]
+            return
+        if k != "trade" or not o.get("px", 0) > 0: return  # a 0 price would become an entry and divide by zero
         t = o["t"]; s.t = max(s.t, t)
         if not s.tape.on_trade(o, force=True): return  # duplicate signature
         if o.get("mayhem"): c.mayhem = True  # pump.fun mayhem mode (the agent wallet BwWK1.. trades it): ~2/3 of launches on 25 Nov
         prev_peak, prev_low = c.peak, c.leg_low
         bar = c.on_trade(t, o["buy"], o["sol"], o["px"], o.get("user"))
         c.on_holder(t, o["buy"], o.get("tok") or 0.0, o.get("user"))
-        c._pb = (1 - prev_low / prev_peak) if (c.peak_t == t and prev_low and prev_peak) else None
+        c._pb = (1 - prev_low / prev_peak) if (c.new_peak and prev_low and prev_peak) else None  # peak_t == t also held for later trades in the same slot
         c._leg1 = prev_peak / c.base if c.base and prev_peak else 0
         if o["buy"] and o.get("user") in KOLN and o["user"] not in c.kol: c.kol[o["user"]] = t
         for key in [k2 for k2 in s.open if k2[1] == c.mint]:
@@ -438,7 +450,9 @@ class Tourney:
             if t - c.born < MIN_AGE: continue
             if ONLY and name not in ONLY: continue  # 25 Nov 12:40: only the systems still worth watching trade (the losers off)
             try: r = fn(c, t, s.U, bar == "bar")
-            except Exception: r = None
+            except Exception as e:  # never silent: counted on the board, the first one per system logged with its line
+                r = None; s.errors[name] += 1
+                if s.errors[name] == 1: import traceback; log(f"system {name} raised: {traceback.format_exc()[-400:]}")
             if r: s.open[key] = Trade(name, c, t, r[0], r[1])
         if c.base and c.peak > 0 and c.px <= RUG_FRAC * c.peak and t - c.born > 120: s.end(c, t, "rug: under 10% of its peak")
     def end(s, c, t, why):
@@ -451,7 +465,13 @@ class Tourney:
         for c in s.coins.values():
             if c.ended: continue
             if now - c.born >= CAP_S: s.end(c, now, "time cap 3 h")
-            elif now - c.last_t >= STALL_S: s.end(c, now, "stall: no trade for 15 min")
+            elif now - c.idle_from >= STALL_S: s.end(c, now, "stall: no trade for 15 min")
+    def outage(s, at, gap):
+        """The feed itself was silent for gap s (recorder down): that is not the coins going quiet. Tournament 1 lost 518 of its 1,000
+        coins and 31 trades to 'stall' at three recorder outages (978, 1,987 and 3,291 s)."""
+        s.outages.append((round(at, 1), round(gap, 1)))
+        for c in s.coins.values():
+            if not c.ended: c.idle_from += gap
     def _close(s, key):
         tr = s.open.pop(key); s.done_keys.add(key)
         if tr.done == "cancel" or not tr.done: return
@@ -486,7 +506,7 @@ class Tourney:
               "coins_enrolled": len(s.coins), "coins_mayhem": sum(1 for c in s.coins.values() if c.mayhem), "coins_ended": sum(1 for c in s.coins.values() if c.ended), "coins_target": N_COINS,
               "mode": "PAPER (no orders)", "size_sol": SIZE, "cost_round_trip": COST, "lag_in_s": LAG_IN, "lag_out_s": LAG_OUT,
               "leaderboard": [{"system": n, **board[n]} for n in order], "feed": s.feed, "caught_up": live,
-              "journal_rows_not_this_run": s.skipped, "min_age_s": MIN_AGE, "only": sorted(ONLY) or "all"}
+              "journal_rows_not_this_run": s.skipped, "system_errors": dict(s.errors), "feed_outages": s.outages[-20:], "min_age_s": MIN_AGE, "only": sorted(ONLY) or "all"}
         try: json.dump(st, open(STATUS + ".tmp", "w"), indent=1); os.replace(STATUS + ".tmp", STATUS)
         except OSError: pass
         return st
@@ -520,20 +540,27 @@ def run():
             T.on(k, o); n_s += 1
     log(f"tourney: {n_s:,} safety lines before the feed began ({SN.athens(first_feed_t) if first_feed_t else 'no feed yet'}), {len(T.coins)} coins so far, {len(T.rows)} trades of this run already journaled ({T.skipped} journal rows from other runs/rules left out)")
     while not os.path.exists(FEED): time.sleep(2)
-    live = False
+    live = False; prev_line_t = None
+    # The clock is the feed's own (trades + the recorder's 10 s heartbeats), live and in replay alike: a live sweep on the wall clock
+    # ended every coin as "stall" whenever the recorder was down, and a replay of the same feed did not.
     for a in follow(FEED):
         now = time.time()
         if a is None:
             live = True; T.caught_up = True
-            if T.t: T.sweep(max(T.t, now - 5) if live else T.t)
+            if T.t: T.sweep(T.t)
         else:
-            k = a[0]
-            if k == "H": T.feed = {**a[2], "enrolled_by_recorder": a[3], "at_athens": SN.athens(a[1])}; continue
-            if k == "M": T.on("migrated", {"t": a[1], "mint": a[2]}); continue
-            if k == "P": T.on("play", {"t": a[1], "mint": a[2]}); continue
-            if first_feed_t is None and k in ("T", "C"): first_feed_t = a[1]
-            kind, o = ST.unpack(a)
-            T.on(kind, o)
+            k = a[0]; ta = a[1] if len(a) > 1 and isinstance(a[1], (int, float)) else None
+            if ta is not None:
+                if prev_line_t is not None and ta - prev_line_t > OUTAGE_S:
+                    T.outage(prev_line_t, ta - prev_line_t); log(f"feed outage {ta - prev_line_t:.0f} s before {SN.athens(ta)}: not counted as stall")
+                prev_line_t = ta if prev_line_t is None else max(prev_line_t, ta)
+            if k == "H": T.feed = {**a[2], "enrolled_by_recorder": a[3], "at_athens": SN.athens(a[1])}; T.t = max(T.t, a[1])
+            elif k == "M": T.on("migrated", {"t": a[1], "mint": a[2]})
+            elif k == "P": T.on("play", {"t": a[1], "mint": a[2]})
+            else:
+                if first_feed_t is None and k in ("T", "C"): first_feed_t = a[1]
+                u = ST.unpack(a)
+                if u: T.on(*u)
             if T.t - last_sw > 30: last_sw = T.t; T.sweep(T.t)
         if now - last_st > 10:
             last_st = now; st = T.status(live)

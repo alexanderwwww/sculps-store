@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Small GTA-style money toasts on the right side of whatever Alex watches (Alex 25 Nov 12:30: "1,000 trades = 1,000
 notifications on my screen; make the notification smaller and on the side, like the timer, like you earn money on GTA").
-A stack on the right edge, newest on top, each one 6 s, with the win/loss sound. Follows full screen.
+A stack on the right edge, newest on top, each one 6 s, silent (sound off by Alex; window.__toastSound = 1 brings it back). Follows full screen.
   from toast import toast; toast("+0.024 SOL · +$1.70", "#5fd35f", "PAID · BONK · r4 · total +0.31")
   python3 toast.py "+0.01 SOL" green "TEST"
 """

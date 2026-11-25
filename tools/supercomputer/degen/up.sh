@@ -8,16 +8,19 @@
 # Stop one: touch /tmp/<name>-off (tourney-record-off, tourney-off, snipe-off) and kill it; up.sh then leaves it down.
 D=/home/user/sculps-store/tools/supercomputer/degen
 cd "$D" || exit 1
+PY="([^ ]*/)?python3( -u)? ([^ ]*/)?"  # a pattern matches the python process itself (argv[0] = python3), with or without -u or a path
 start() {  # name, pattern, command, log
+  # Patterns are anchored on the interpreter ($PY): a bare "tourney.py --start" also matched any shell whose command line held that text (an agent
+  # running grep/ps on it, a bash -c wrapper, a test replay of another feed), and up.sh then said "running" and started nothing.
   if [ -e "/tmp/$1-off" ]; then echo "$1: off by request"; return; fi
-  if pgrep -f "$2" >/dev/null; then echo "$1: running"; return; fi
+  if pgrep -f "^$PY$2" >/dev/null; then echo "$1: running"; return; fi
   setsid nohup $3 >> "$4" 2>&1 < /dev/null &
   echo "$1: started (pid $!)"
 }
 if [ ! -e /tmp/tourney-status-final.json ]; then
   # "--record$": the plain pattern also matched tournament 2's recorder ("tourney.py --record --start ..."), so this one never restarted
   start tourney-record "tourney.py --record$" "python3 -u tourney.py --record" /tmp/tourney-record.log
-  start tourney "python3 -u tourney.py$" "python3 -u tourney.py" /tmp/tourney.log
+  start tourney "tourney.py$" "python3 -u tourney.py" /tmp/tourney.log
 else
   echo "tourney: finished (/tmp/tourney-status-final.json)"
 fi
@@ -36,11 +39,11 @@ cd "$D"; start rec "stream.py --record" "env DEGEN_RPC_FILE=/root/.solana_rpc.he
 # finishes, its board is kept (tourney2-final-<start>.json) and the next 1,000 start at once.
 if [ -e /tmp/tourney2-status-final.json ]; then
   cp /tmp/tourney2-status-final.json /home/user/degen-rec/tourney2-final-$(cat /home/user/degen-rec/tourney2-start.txt).json
-  pkill -f "tourney.py --record --start"; rm -f /tmp/tourney2-status-final.json /tmp/tourney2-status.json; date +%s > /home/user/degen-rec/tourney2-start.txt
+  pkill -f "^${PY}tourney.py --record --start [0-9]+ --feed /home/user/degen-rec/tourney2-feed.jsonl"; rm -f /tmp/tourney2-status-final.json /tmp/tourney2-status.json; date +%s > /home/user/degen-rec/tourney2-start.txt
   mv /home/user/degen-rec/tourney2-feed.jsonl /home/user/degen-rec/tourney2-feed-$(date -u +%m%d-%H%M).jsonl 2>/dev/null
 fi
 cd "$D"; T2=$(cat /home/user/degen-rec/tourney2-start.txt 2>/dev/null)
 if [ -n "$T2" ] && [ ! -e /tmp/tourney2-status-final.json ]; then
-  start tourney2-record "tourney.py --record --start" "python3 -u tourney.py --record --start $T2 --feed /home/user/degen-rec/tourney2-feed.jsonl --coins 3000" /tmp/tourney2-record.log
-  start tourney2 "tourney.py --start" "python3 -u tourney.py --start $T2 --feed /home/user/degen-rec/tourney2-feed.jsonl --journal /home/user/sculps-store/.claude/skills/trading-why/tourney2-journal.jsonl --status-file /tmp/tourney2-status.json --size 0.5 --cost 0.06 --show --chain --coins 3000 --only kol_cluster,kol_15,second_leg,older_dip,snipe,migration,grok_play,crowd_dip,crowd_dip_half,second_leg_half" /tmp/tourney2.log
+  start tourney2-record "tourney.py --record --start [0-9]+ --feed /home/user/degen-rec/tourney2-feed.jsonl" "python3 -u tourney.py --record --start $T2 --feed /home/user/degen-rec/tourney2-feed.jsonl --coins 3000" /tmp/tourney2-record.log
+  start tourney2 "tourney.py --start [0-9]+ --feed /home/user/degen-rec/tourney2-feed.jsonl" "python3 -u tourney.py --start $T2 --feed /home/user/degen-rec/tourney2-feed.jsonl --journal /home/user/sculps-store/.claude/skills/trading-why/tourney2-journal.jsonl --status-file /tmp/tourney2-status.json --size 0.5 --cost 0.06 --show --chain --coins 3000 --only kol_cluster,kol_15,second_leg,older_dip,snipe,migration,grok_play,crowd_dip,crowd_dip_half,second_leg_half" /tmp/tourney2.log
 fi
