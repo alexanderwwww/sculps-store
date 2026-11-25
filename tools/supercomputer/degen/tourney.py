@@ -144,6 +144,7 @@ class Coin:
         s.b1 = []                   # 1m bars [t, o, h, l, c, v]
         s.base = None; s.peak = 0.0; s.peak_t = None; s.px = None; s.last_t = t; s.grad_t = None; s.kol = {}; s.grok_t = None
         s.ended = None; s.n = 0; s.last_eval = 0.0; s.leg_low = None; s.mayhem = False; s.imp = collections.deque()
+        s.bal = {}; s.holders = 0; s.hh = collections.deque(); s.hh_floor = 0  # wallets holding > 1 token, and its last 300 s
     def slip(s):
         """Our own 0.1 SOL against this coin's measured impact: the average fill moves exp(k * size / 2) against us, k = the median
         impact per SOL of its last 50 trades. On a normal curve coin ~0.1-0.3% a side (inside the 7%); on a thin mayhem coin it is real."""
@@ -176,6 +177,18 @@ class Coin:
         return {"vol": bs + ss, "buy_sol": bs, "sell_sol": ss, "buys": sum(1 for r in x if r[1]), "sells": sum(1 for r in x if not r[1]),
                 "buyers": len({r[4] for r in x if r[1]}), "px0": x[0][3] if x else s.px}
     def hi(s, t, sec): return max([r[3] for r in s.tr if r[0] >= t - sec] or [s.px or 0])
+    def on_holder(s, t, buy, tok, user):
+        if user is not None and tok:
+            b0 = s.bal.get(user, 0.0); b1 = b0 + (tok if buy else -tok); s.bal[user] = b1; s.holders += (b1 > 1) - (b0 > 1)
+        s.hh.append((t, s.holders))
+        while len(s.hh) > 1 and s.hh[0][0] < t - 300: s.hh_floor = s.hh.popleft()[1]
+    def holders_at(s, t):
+        """Holders after the last trade at or before t (the count a human saw on the holder tab then)."""
+        h = s.hh_floor
+        for tt, v in s.hh:
+            if tt > t: break
+            h = v
+        return h
 
 class Trade:
     """One system's paper trade on one coin: fills at the first chain price >= signal + 9 s / decision + 9 s."""
@@ -278,6 +291,35 @@ def s_second(c, t, U, bar):
 def s_kol(c, t, U, bar):
     k = [w for w, tt in c.kol.items() if t - tt <= 900]
     if len(k) >= 2: return f"{len(k)} KOL wallets in 15 min: {', '.join(KOLN.get(x, x[:5]) for x in k[:4])}", {"tp": 0.50, "sl": -0.30, "hold": 1800}
+# Alex 25 Nov 12:40: "follow the smart wallets and do the second leg and go out fast ... out on 10% or 15%, it's all profit".
+# The two rules that led tournament 2, same entries, fast exits (stop -10%).
+for _tp in (0.10, 0.15):
+    def _mk2(tp):
+        def f(c, t, U, bar):
+            r = s_second(c, t, U, bar)
+            return (r[0], {"tp": tp, "sl": -0.10, "hold": 300}) if r else None
+        return f
+    def _mkk(tp):
+        def f(c, t, U, bar):
+            r = s_kol(c, t, U, bar)
+            return (r[0], {"tp": tp, "sl": -0.10, "hold": 600}) if r else None
+        return f
+    system(f"second_leg_{int(_tp*100)}", f"second leg, out fast: TP +{int(_tp*100)}%, SL -10%, 5 min")(_mk2(_tp))
+    system(f"kol_{int(_tp*100)}", f"smart wallets (2+ KOLs in 15 min), out fast: TP +{int(_tp*100)}%, SL -10%, 10 min")(_mkk(_tp))
+# Alex 25 Nov 12:45: "for the loss you don't wait 10% down, 5% down and you are out". Stop -5% on both, fast TP and big TP.
+for _tp in (0.15, 0.50):
+    def _mk2s(tp):
+        def f(c, t, U, bar):
+            r = s_second(c, t, U, bar)
+            return (r[0], {"tp": tp, "sl": -0.05, "hold": 300 if tp < 0.3 else 600}) if r else None
+        return f
+    def _mkks(tp):
+        def f(c, t, U, bar):
+            r = s_kol(c, t, U, bar)
+            return (r[0], {"tp": tp, "sl": -0.05, "hold": 600 if tp < 0.3 else 1800}) if r else None
+        return f
+    system(f"second_leg_{int(_tp*100)}_sl5", f"second leg, TP +{int(_tp*100)}%, stop -5%")(_mk2s(_tp))
+    system(f"kol_{int(_tp*100)}_sl5", f"smart wallets, TP +{int(_tp*100)}%, stop -5%")(_mkks(_tp))
 @system("grok_play", "Grok play: Grok's FRESH/HOT/MEME 'play' on the coin; golden ladder (+61.8/+100/+161.8%, trail), stop -35%, 3 h")
 def s_grok(c, t, U, bar):
     if c.grok_t is not None and t >= c.grok_t: return "Grok: play", {"ladder": True}
@@ -300,6 +342,15 @@ def s_snipe(c, t, U, bar):
     c.last_eval = t
     sc, pts, fails = SN.tape_score(TAPE, c.mint, t, c.born) if c.mint in TAPE.tr else (0, [], ["no tape"])
     if not fails and sc >= 45: return f"tape score {sc}: " + "; ".join(w for _, w in pts[:3]), {"ladder": True}
+@system("crowd_dip", "crowd dip (hypotheses 25 Nov, H21): cap >= 100 SOL, 20-45% under the 5-min high, 5-min volume >= half the cap, 10+ new holders in 60 s; TP +15%, no stop, out at 30 min")
+def s_crowd_dip(c, t, U, bar):
+    mc = c.px * 1e9  # SOL (px is SOL per whole token, 1e9 supply)
+    if c.mayhem or mc < 100: return None
+    dd = c.px / c.hi(t, 300) - 1
+    if not -0.45 <= dd <= -0.20: return None
+    v = c.w(t, 300)["vol"]; g = c.holders - c.holders_at(t - 60)
+    if v >= 0.5 * mc and g >= 10:
+        return f"{dd:.0%} under the 5-min high, {v:.0f} SOL in 5 min on a {mc:.0f} SOL cap, +{g} holders in 60 s", {"tp": 0.15, "hold": 1800}
 
 KOLN = {}
 TAPE = None
@@ -334,6 +385,7 @@ class Tourney:
         if o.get("mayhem"): c.mayhem = True  # pump.fun mayhem mode (the agent wallet BwWK1.. trades it): ~2/3 of launches on 25 Nov
         prev_peak, prev_low = c.peak, c.leg_low
         bar = c.on_trade(t, o["buy"], o["sol"], o["px"], o.get("user"))
+        c.on_holder(t, o["buy"], o.get("tok") or 0.0, o.get("user"))
         c._pb = (1 - prev_low / prev_peak) if (c.peak_t == t and prev_low and prev_peak) else None
         c._leg1 = prev_peak / c.base if c.base and prev_peak else 0
         if o["buy"] and o.get("user") in KOLN and o["user"] not in c.kol: c.kol[o["user"]] = t
