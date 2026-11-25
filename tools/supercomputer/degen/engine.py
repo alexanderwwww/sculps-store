@@ -119,6 +119,15 @@ class Engine:
                     ph = phase(c, now)
                     if ph[0] in ("distribution", "dead"):
                         s.refusals["td: " + ph[0]] = s.refusals.get("td: " + ph[0], 0) + 1; continue
+                # 25 Nov 09:10, research (skills/scalp/research/youtube-25nov.md): buy/sell >= 1.6 over 5 min; dip only on a higher low.
+                if E3.get("td_bs5"):
+                    b5 = sum(r[2] for r in R if r[1] and now - r[0] <= 300); s5 = sum(r[2] for r in R if not r[1] and now - r[0] <= 300)
+                    if b5 < E3["td_bs5"] * max(s5, 1e-9):
+                        s.refusals["td: buy/sell 5m low"] = s.refusals.get("td: buy/sell 5m low", 0) + 1; continue
+                if E3.get("td_higher_low"):
+                    k = [b for b in c.c15 if b[0] + 15 <= now and b[0] >= (th[0] if (th := max((r for r in R if now - r[0] <= 300), key=lambda r: r[4], default=None)) else now) - 15]
+                    if len(k) < 6 or not (min(b[3] for b in k[-4:]) > min(b[3] for b in k[:-4])):
+                        s.refusals["td: no higher low"] = s.refusals.get("td: no higher low", 0) + 1; continue
                 if E3.get("td_green"):
                     k = [b for b in c.c15 if b[0] + 15 <= now][-2:]
                     if len(k) < 2 or not (k[1][4] > k[1][1] and k[1][4] > k[0][2]):
