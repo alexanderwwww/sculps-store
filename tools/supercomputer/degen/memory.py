@@ -21,7 +21,10 @@ def vec(i):
     return [g("from_hi5m"), g("ret60"), g("buy_share60", 0.5), max(-20, min(20, g("net60_sol"))) / 5,
             math.log1p(max(0, g("buyers120"))), math.log10(max(1000, g("mc_usd", 30000))),
             math.log1p(max(0, d.get("vol60") or 0)), max(-20, min(20, d.get("net60") or 0)) / 5,
-            g("prog", 0.5), 1.0 if i.get("src") == "amm" else 0.0, g("top10_chain", 0.15) if i.get("top10_chain") is not None else 0.15]
+            g("prog", 0.5), 1.0 if i.get("src") == "amm" else 0.0,
+            # inspector 25 Nov: the holder read fails (429) on most entries; the placeholder 0.15 filled 408 of 443 rows, so the few
+            # real reads sat 3+ sd away and decided every neighbour search. Unknown stays None and is left out of the distance.
+            g("top10_chain") if isinstance(i.get("top10_chain"), (int, float)) and i["top10_chain"] >= 0 else None]
 
 def trades(paths):
     for p in paths:
@@ -48,10 +51,17 @@ class Memory:
         return cls(rows)
     def add(s, x, y): s.X.append(list(x)); s.y.append(float(y))
     def _fit(s):
-        n = len(s.X); m = len(s.X[0]) if n else 0
-        s.mu = [sum(r[j] for r in s.X) / n for j in range(m)] if n else []
-        s.sd = [max(1e-6, math.sqrt(sum((r[j] - s.mu[j]) ** 2 for r in s.X) / n)) for j in range(m)] if n else []
-        s.Z = [[(r[j] - s.mu[j]) / s.sd[j] for j in range(m)] for r in s.X]
+        n = len(s.X); m = len(s.X[0]) if n else 0; s.mu, s.sd = [], []
+        for j in range(m):  # None = unknown (not measured): left out of the mean, the spread and the distance
+            v = [r[j] for r in s.X if r[j] is not None]; mu = sum(v) / len(v) if v else 0.0
+            s.mu.append(mu); s.sd.append(max(1e-6, math.sqrt(sum((a - mu) ** 2 for a in v) / len(v))) if v else 1.0)
+        s.Z = [s._z(r) for r in s.X]
+    def _z(s, x): return [None if x[j] is None else (x[j] - s.mu[j]) / s.sd[j] for j in range(len(s.mu))]
+    @staticmethod
+    def _d2(a, b):
+        """Squared distance over the dimensions both know, scaled to the full count (so a missing one neither helps nor hurts)."""
+        sh = [(p - q) ** 2 for p, q in zip(a, b) if p is not None and q is not None]
+        return sum(sh) * len(a) / len(sh) if sh else float("inf")
     def learn(s, x, y, path=None):
         s.add(x, y); s._fit()
         if path:
@@ -59,8 +69,8 @@ class Memory:
     def recall(s, x, k=K):
         """-> (expected net of the k most similar remembered entries, their win rate, n) or None if too little memory."""
         if len(s.X) < k: return None
-        z = [(x[j] - s.mu[j]) / s.sd[j] for j in range(len(x))]
-        d = sorted((sum((a - b) ** 2 for a, b in zip(z, r)), i) for i, r in enumerate(s.Z))[:k]
+        z = s._z(x)
+        d = sorted((s._d2(z, r), i) for i, r in enumerate(s.Z))[:k]
         w = [1 / (1e-3 + math.sqrt(dd)) for dd, _ in d]
         e = sum(wi * s.y[i] for wi, (_, i) in zip(w, d)) / sum(w)
         return e, sum(1 for _, i in d if s.y[i] > 0) / k, k

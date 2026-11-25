@@ -443,9 +443,18 @@ class Tourney:
     def __init__(s):
         global TAPE, KOLN
         s.caught_up = False  # True once the feed file is read to its end (live closes only toast after that)
-        KOLN = dict(json.load(open(os.path.join(HERE, "kols.json")))["wallets"])
-        top = SN.load_top(SN.load_settings())
-        KOLN.update({w: v[0] for w, v in top.items()})
+        # inspector 25 Nov: the kolscan top 40 is re-fetched once its 6 h cache is old (2 of 40 wallets had changed 4.3 h later),
+        # and smartwallets.json can be rebuilt by a study. Every restart replays the feed from line 1, so a new list would re-decide
+        # coins already traded under the old one. The lists of the run's first start are kept beside the journal and reused.
+        global SMART
+        pin = f"{JOURNAL}.lists-{int(START)}.json"
+        try: P = json.load(open(pin)); KOLN, SMART = dict(P["kol"]), set(P["smart"])
+        except (OSError, ValueError, KeyError):
+            KOLN = dict(json.load(open(os.path.join(HERE, "kols.json")))["wallets"])
+            top = SN.load_top(SN.load_settings())
+            KOLN.update({w: v[0] for w, v in top.items()})
+            try: json.dump({"kol": KOLN, "smart": sorted(SMART), "at_utc": time.time()}, open(pin, "w"))
+            except OSError: pass
         s.by_creator = collections.Counter()  # creator -> coins enrolled so far (dump gate)
         s.coins = {}; s.open = {}; s.done_keys = set(); s.rows = []; s.U = 70.0; s.t = 0.0; s.feed = {}; s.enroll_order = []
         s.errors = collections.Counter(); s.outages = []  # system exceptions by name (logged once each); our feed outages [(at, s)]
