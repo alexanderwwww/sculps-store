@@ -1,0 +1,401 @@
+# TOURNEY · the forward paper tournament (Alex 25 Nov 2026, 02:32 Athens: "Trade the next 1000 memes on pump.fun starting 02:32,
+# paper. Try 10 different systems on each one of them.")
+#
+# Every pump.fun launch from START (00:32:00 UTC = 02:32 Athens) is enrolled until 1,000 coins. Ten systems watch every one of them
+# side by side, one trade per coin per system, 0.1 SOL each, entry at the first chain price 9 s after the signal, exit at the first
+# price 9 s after the exit decision, 7% round trip on every trade (the live journal's measured cost). Every coin is followed to its
+# end: rug (price under 10% of its peak), stall (no trade for 15 min) or the 3 h cap; an open trade at the end sells at the last price.
+#
+# Two processes, so a restart never loses the result:
+#   tourney.py --record   writes the chain (creates, every trade of an enrolled coin, graduations, Grok plays, heartbeats with the
+#                         feed counters) to DATA/tourney-feed.jsonl, plain JSON lines flushed every second. Feed: Helius
+#                         logsSubscribe on the pump program (key in /root/.helius_key, never printed), metered at Helius's own
+#                         2 credits per 0.1 MB and capped (settings tourney.helius_credits); PumpSwap trades of graduates come from
+#                         the existing node (stream.py: Chainstack file, else the public node). Past the cap, or if Helius fails 3
+#                         times in a row, the pump program also moves to that node, and the feed lines say so (coverage).
+#   tourney.py            the systems. Re-reads the feed from line 1 on every start (deterministic: the same feed gives the same
+#                         trades), then follows it live. Journal rows are written once per (system, coin), so a restart never
+#                         double-counts. Leaderboard: /tmp/tourney-status.json every 10 s.
+#   The 00:32-to-recorder-start window comes from DATA/tourney-safety.jsonl.gz (stream.py --record, started 00:32:45 UTC).
+import asyncio, collections, gzip, json, os, re, sys, threading, time, urllib.request
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.dirname(HERE))
+import stream as ST
+from xs import xscalper
+import snipe as SN
+
+A = sys.argv[1:]
+def arg(k, d=None): return A[A.index(k) + 1] if k in A else d
+DATA = os.environ.get("SNIPE_DATA", "/home/user/degen-rec")
+FEED = arg("--feed", os.path.join(DATA, "tourney-feed.jsonl"))
+SAFETY = os.path.join(DATA, "tourney-safety.jsonl.gz")
+JOURNAL = arg("--journal", os.path.join(SN.ROOT, ".claude", "skills", "trading-why", "tourney-journal.jsonl"))
+STATUS = arg("--status-file", "/tmp/tourney-status.json")
+START = float(arg("--start", 1795566720))  # 2026-11-25 00:32:00 UTC = 02:32 Athens
+N_COINS = int(arg("--coins", 1000))
+SIZE, COST, LAG_IN, LAG_OUT = 0.1, 0.07, 9.0, 9.0
+CAP_S, STALL_S, RUG_FRAC = 3 * 3600, 900, 0.10
+def log(m): print(time.strftime("%H:%M:%S"), m, flush=True)
+
+# ============================================================== the recorder
+def record():
+    S = json.load(open(os.path.join(HERE, "settings.json"))).get("tourney", {})
+    cap = float(S.get("helius_credits", 300000))
+    meter = SN.Meter(1e12, os.path.join(DATA, "helius-credits.json"))
+    f = open(FEED, "a", buffering=1)
+    enrolled, t_rec = set(), time.time()
+    try:
+        for l in open(FEED):
+            try: a = json.loads(l)
+            except ValueError: continue
+            if a[0] == "C": enrolled.add(a[2])
+    except OSError: pass
+    st = {"node": ST.RPC_NAME, "helius_bytes": 0, "helius_credits": 0.0, "pump_on": "helius", "gaps_s": 0.0, "last_ev": time.time(), "lines": 0, "trades_all": 0}
+    lock = threading.Lock()
+    def w(a):
+        with lock: f.write(json.dumps(a, separators=(",", ":")) + "\n"); st["lines"] += 1
+    def emit(kind, o):
+        now = time.time()
+        if now - st["last_ev"] > 3: st["gaps_s"] += now - st["last_ev"]
+        st["last_ev"] = now
+        if kind == "create":
+            if o["t"] >= START and len(enrolled) < N_COINS + 150 and o["mint"] not in enrolled:
+                enrolled.add(o["mint"]); w(ST.pack("create", o))
+        elif kind == "trade":
+            st["trades_all"] += 1
+            if o["mint"] in enrolled or now - t_rec < 900: w(ST.pack("trade", o))  # first 15 min: every trade (coins born before the recorder)
+        elif kind == "complete" and o["mint"] in enrolled: w(ST.pack("complete", o))
+        elif kind == "migrated" and o["mint"] in enrolled: w(["M", round(o["t"], 3), o["mint"], o["pool"]])
+    cs = ST.ChainStream(emit, log)  # its on_logs decodes, dedupes signatures, keeps the pool -> mint map
+    PUBLIC = "wss://api.mainnet-beta.solana.com"
+    async def sock(url, progs, name, is_helius):
+        fails = 0
+        while True:
+            if not is_helius and fails >= 3 and url != PUBLIC:
+                log(f"feed: {name} gave nothing 3 times (quota?), moving to the public node"); url, name, fails = PUBLIC, name.replace(ST.RPC_NAME, "public"), 0
+                st["node"] = "public"
+            if is_helius and (st["helius_credits"] >= cap or fails >= 3):
+                st["pump_on"] = "node"; log(f"helius off ({'cap' if fails < 3 else '3 failures'}): pump program moves to the {ST.RPC_NAME} node"); return
+            got = 0
+            try:
+                async with __import__("websockets").connect(url, ping_interval=20, ping_timeout=30, max_size=2 ** 24) as ws:
+                    for i, p in enumerate(progs):
+                        await ws.send(json.dumps({"jsonrpc": "2.0", "id": i + 1, "method": "logsSubscribe", "params": [{"mentions": [p]}, {"commitment": "processed"}]}))
+                    log(f"feed: {name} subscribed ({len(progs)} program{'s' if len(progs) > 1 else ''})"); acc = 0
+                    while True:
+                        raw = await asyncio.wait_for(ws.recv(), 20)
+                        if is_helius:
+                            acc += len(raw)
+                            if acc >= 100000:
+                                c = 2 * acc / 100000; st["helius_credits"] += c; st["helius_bytes"] += acc; meter.add(c, bytes_=acc); acc = 0
+                                if st["helius_credits"] >= cap: raise RuntimeError("credit cap reached")
+                        j = json.loads(raw); p = j.get("params")
+                        if not p: continue
+                        got += 1; fails = 0; res = p["result"]; cs.on_logs(res["value"], res["context"]["slot"])
+            except Exception as e:
+                fails = fails + 1 if not got else 0
+                log(f"feed: {name} dropped ({SN.clean(e)[:80]})"); await asyncio.sleep(2)
+    async def main():
+        hk = SN.HKEY
+        tasks = [asyncio.create_task(sock(ST.RPC_WSS, [ST.AMM], f"{ST.RPC_NAME} node (PumpSwap)", False))]
+        async def pump():
+            if hk: await sock(f"wss://mainnet.helius-rpc.com/?api-key={hk}", [ST.PUMP], "Helius (pump)", True)
+            st["pump_on"] = "node"
+            await sock(ST.RPC_WSS, [ST.PUMP], f"{ST.RPC_NAME} node (pump)", False)
+        tasks.append(asyncio.create_task(pump()))
+        async def side():
+            seen_play = set(); last_safety = 0; last_sol = 0
+            while True:
+                await asyncio.sleep(10)
+                if time.time() - last_sol > 600:
+                    u = await asyncio.to_thread(ST.sol_usd); last_sol = time.time()
+                    if u: w(ST.pack("sol", {"t": time.time(), "usd": u}))
+                if cs.pending: threading.Thread(target=cs.resolve_pools, daemon=True).start()
+                w(["H", round(time.time(), 3), {k: (round(v, 1) if isinstance(v, float) else v) for k, v in st.items() if k != "last_ev"}, len(enrolled)])
+                try:  # Grok's plays on enrolled coins become feed lines, so a replay sees them at the same moment
+                    P = json.load(open(SN.GROK_PLAY))
+                    for m, L in P.items():
+                        if m in enrolled and m not in seen_play and L: seen_play.add(m); w(["P", round(time.time(), 3), m, L[-1].get("cmd")])
+                except (OSError, ValueError): pass
+                if time.time() - last_safety > 60 and time.time() - t_rec < 1500:  # coins born 00:32 -> recorder start, from the safety file
+                    last_safety = time.time()
+                    try:
+                        for k, o in ST.read_rec(SAFETY):
+                            if k == "create" and o["t"] >= START and o["mint"] not in enrolled and len(enrolled) < N_COINS + 150: enrolled.add(o["mint"])
+                    except Exception: pass
+        tasks.append(asyncio.create_task(side()))
+        await asyncio.gather(*tasks)
+    log(f"tourney recorder -> {FEED}: {len(enrolled)} coins already enrolled, Helius cap {cap:,.0f} credits")
+    asyncio.run(main())
+
+# ============================================================== the coin and the systems
+class Coin:
+    def __init__(s, mint, t, creator, idx):
+        s.mint, s.born, s.creator, s.idx = mint, t, creator, idx
+        s.tr = collections.deque()  # (t, buy, sol, px, user) last 300 s
+        s.b1 = []                   # 1m bars [t, o, h, l, c, v]
+        s.base = None; s.peak = 0.0; s.peak_t = None; s.px = None; s.last_t = t; s.grad_t = None; s.kol = {}; s.grok_t = None
+        s.ended = None; s.n = 0; s.last_eval = 0.0; s.leg_low = None
+    def on_trade(s, t, buy, sol, px, user):
+        if px <= 0: return
+        s.n += 1; s.px = px; s.last_t = t
+        if s.base is None: s.base = px
+        if px > s.peak: s.peak, s.peak_t, s.leg_low = px, t, None
+        elif s.leg_low is None or px < s.leg_low: s.leg_low = px
+        s.tr.append((t, buy, sol, px, user))
+        while s.tr and s.tr[0][0] < t - 300: s.tr.popleft()
+        k = int(t // 60) * 60
+        if s.b1 and s.b1[-1][0] == k: b = s.b1[-1]; b[2] = max(b[2], px); b[3] = min(b[3], px); b[4] = px; b[5] += sol
+        else:
+            if s.b1:
+                last = s.b1[-1]; j = last[0] + 60
+                while j < k and len(s.b1) < 400: s.b1.append([j, last[4], last[4], last[4], last[4], 0.0]); j += 60
+            s.b1.append([k, s.b1[-1][4] if s.b1 else px, px, px, px, sol]); s.b1[-1][2] = max(s.b1[-1][2], s.b1[-1][1]); s.b1[-1][3] = min(s.b1[-1][3], s.b1[-1][1])
+            if len(s.b1) > 240: del s.b1[:len(s.b1) - 240]
+            return "bar"  # a 1m bar just closed
+    def w(s, t, sec):
+        x = [r for r in s.tr if r[0] >= t - sec]
+        bs = sum(r[2] for r in x if r[1]); ss = sum(r[2] for r in x if not r[1])
+        return {"vol": bs + ss, "buy_sol": bs, "sell_sol": ss, "buys": sum(1 for r in x if r[1]), "sells": sum(1 for r in x if not r[1]),
+                "buyers": len({r[4] for r in x if r[1]}), "px0": x[0][3] if x else s.px}
+    def hi(s, t, sec): return max([r[3] for r in s.tr if r[0] >= t - sec] or [s.px or 0])
+
+class Trade:
+    """One system's paper trade on one coin: fills at the first chain price >= signal + 9 s / decision + 9 s."""
+    def __init__(s, sysname, coin, t_sig, why, exits):
+        s.sys, s.mint, s.t_sig, s.why, s.ex = sysname, coin.mint, t_sig, why, exits
+        s.entry = s.t_in = None; s.exit_dec = None; s.exit_why = None; s.done = None; s.peak = None
+        s.ladder = SN.Position(coin.mint, {**SN.DEFAULTS, "entry_lag_s": LAG_IN, "exit_lag_s": LAG_OUT, "cost_round_trip": COST, "size_sol": SIZE}, t_sig) if exits.get("ladder") else None
+    def on_price(s, t, px, coin):
+        if s.done: return
+        if s.ladder:
+            if s.ladder.on_price(t, px): s.done = s.ladder.result(); s.done["why_out"] = s.ladder.fills[-1][3] if s.ladder.fills else "?"
+            return
+        if s.entry is None:
+            if t >= s.t_sig + LAG_IN: s.entry, s.t_in, s.peak = px, t, px
+            return
+        s.peak = max(s.peak, px)
+        if s.exit_dec is not None:
+            if t >= s.exit_dec + LAG_OUT: s._fill(px, t)
+            return
+        r = px / s.entry - 1; E = s.ex
+        why = None
+        if "tp" in E and r >= E["tp"]: why = f"tp +{E['tp']:.0%}"
+        elif "sl" in E and r <= E["sl"]: why = f"sl {E['sl']:.0%}"
+        elif "stop_px" in E and px <= E["stop_px"]: why = "stop at the sweep low"
+        elif "target_px" in E and px >= E["target_px"]: why = "target: far side of the range"
+        elif "hold" in E and t - s.t_in >= E["hold"]: why = f"time {E['hold']:.0f} s"
+        elif E.get("exit_fn") and E["exit_fn"](coin, t): why = E.get("exit_name", "system exit")
+        if why: s.exit_dec, s.exit_why = t, why
+    def end(s, t, px, why):
+        if s.done: return
+        if s.ladder:
+            if s.ladder.entry is None: s.done = "cancel"; return
+            s.ladder.force_exit(t, why)
+            s.ladder.pending = [(t, f, w) for _, f, w in s.ladder.pending]; s.ladder.on_price(t, px)
+            s.done = s.ladder.result(); s.done["why_out"] = why; return
+        if s.entry is None: s.done = "cancel"; return
+        if s.exit_dec is None: s.exit_why = why
+        s._fill(px, t)
+    def _fill(s, px, t):
+        g = px / s.entry - 1
+        s.done = {"gross": round(g, 4), "net": round(g - COST, 4), "pnl_sol": round((g - COST) * SIZE, 5), "hold_s": int(t - s.t_in),
+                  "peak": round(s.peak / s.entry - 1, 4), "why_out": s.exit_why}
+
+def _xs_flip(coin, side):
+    if len(coin.b1) < 22: return False
+    bars = [{"t": b[0], "o": b[1], "h": b[2], "l": b[3], "c": b[4], "v": b[5]} for b in coin.b1[:-1]]  # closed bars only
+    sig = xscalper(bars)["signals"]
+    return bool(sig) and sig[-1]["i"] == len(bars) - 1 and sig[-1]["side"] == side
+
+SYSTEMS = {}
+def system(name, desc):
+    def deco(fn): SYSTEMS[name] = (fn, desc); return fn
+    return deco
+# each returns (why, exits) when it fires on this coin now, else None. sol_usd from the feed.
+@system("cupsey", "first-60 s momentum: <=90 s old, +30% in 60 s, 20+ buyers, buyers >= 60% of SOL, cap <= $20K; TP +30%, SL -20%, out at 45 s")
+def s_cupsey(c, t, U, bar):
+    if t - c.born > 90 or c.px * 1e9 * U > 20000: return None
+    w = c.w(t, 60)
+    if w["px0"] and c.px / w["px0"] - 1 >= 0.30 and w["buyers"] >= 20 and w["vol"] and w["buy_sol"] / w["vol"] >= 0.6:
+        return f"+{c.px / w['px0'] - 1:.0%} in 60 s, {w['buyers']} buyers", {"tp": 0.30, "sl": -0.20, "hold": 45}
+@system("dip", "dip buy (the old scalp rule): up 1.5x+ from launch, 15-30% under the 5-min high, buyers ahead in 60 s; TP +15%, SL -8%, 90 s")
+def s_dip(c, t, U, bar):
+    if t - c.born < 60 or not c.base or c.px / c.base < 1.5: return None
+    h = c.hi(t, 300); dd = c.px / h - 1; w = c.w(t, 60)
+    if -0.30 <= dd <= -0.15 and w["buy_sol"] > w["sell_sol"] and w["vol"] >= 2:
+        return f"{dd:.0%} from the 5-min high, net buys {w['buy_sol'] - w['sell_sol']:+.1f} SOL", {"tp": 0.15, "sl": -0.08, "hold": 90}
+@system("breakout", "volume breakout at the high: 30+ SOL in 60 s, buys >= sells, within 3% of the 5-min high, +10% in 60 s; SL -15%, out at 180 s")
+def s_breakout(c, t, U, bar):
+    w = c.w(t, 60)
+    if w["vol"] >= 30 and w["buys"] >= w["sells"] and c.px >= 0.97 * c.hi(t, 300) and w["px0"] and c.px / w["px0"] - 1 >= 0.10:
+        return f"{w['vol']:.0f} SOL in 60 s at the high", {"sl": -0.15, "hold": 180}
+@system("second_leg", "second leg: first leg 2x+ from launch, a 15-35% pullback that held, back at the high with 10+ SOL in 60 s; TP +50%, SL -20%, 10 min")
+def s_second(c, t, U, bar):
+    if not c.base or c.peak_t != t or getattr(c, "_pb", None) is None or c._leg1 < 2: return None
+    pb = c._pb; w = c.w(t, 60)
+    if 0.15 <= pb <= 0.35 and w["vol"] >= 10: return f"leg 1 {c._leg1:.1f}x, pullback {pb:.0%}, new high", {"tp": 0.50, "sl": -0.20, "hold": 600}
+@system("kol_cluster", "KOL cluster: 2+ kolscan wallets (kols.json + the top 40 by weekly profit) bought within 15 min; TP +50%, SL -30%, 30 min")
+def s_kol(c, t, U, bar):
+    k = [w for w, tt in c.kol.items() if t - tt <= 900]
+    if len(k) >= 2: return f"{len(k)} KOL wallets in 15 min: {', '.join(KOLN.get(x, x[:5]) for x in k[:4])}", {"tp": 0.50, "sl": -0.30, "hold": 1800}
+@system("grok_play", "Grok play: Grok's FRESH/HOT/MEME 'play' on the coin; golden ladder (+61.8/+100/+161.8%, trail), stop -35%, 3 h")
+def s_grok(c, t, U, bar):
+    if c.grok_t is not None and t >= c.grok_t: return "Grok: play", {"ladder": True}
+@system("migration", "migration play: 30 s after the graduation to PumpSwap; TP +60%, SL -25%, 30 min")
+def s_migr(c, t, U, bar):
+    if c.grad_t is not None and t >= c.grad_t + 30: return "graduated 30 s ago", {"tp": 0.60, "sl": -0.25, "hold": 1800}
+@system("xscalper", "X Scalper BUY flip on closed 1m bars (20+ bars); out on the SELL flip, SL -15%, 30 min")
+def s_xs(c, t, U, bar):
+    if bar and _xs_flip(c, "BUY"): return "X Scalper BUY flip (1m)", {"sl": -0.15, "hold": 1800, "exit_fn": lambda cc, tt: _xs_flip(cc, "SELL"), "exit_name": "X Scalper SELL flip"}
+@system("crt", "CRT sweep: the last closed 1m bar swept under the 5-bar range low and closed back inside, range >= 21% (3x cost); target the range high, stop the sweep low, 15 min")
+def s_crt(c, t, U, bar):
+    if not bar or len(c.b1) < 8: return None
+    blk, cur = c.b1[-7:-2], c.b1[-2]
+    H, L = max(b[2] for b in blk), min(b[3] for b in blk)
+    if L > 0 and H / L - 1 >= 0.21 and cur[3] < L and L < cur[4] < H:
+        return f"swept {cur[3] / L - 1:.0%} under the range, closed back inside", {"target_px": H, "stop_px": cur[3], "hold": 900}
+@system("snipe", "research-score snipe: 15+ min old, the tape part of snipe.score >= 45 with no failed check; golden ladder, stop -35%, 3 h")
+def s_snipe(c, t, U, bar):
+    if t - c.born < 900 or t - c.last_eval < 15: return None
+    c.last_eval = t
+    sc, pts, fails = SN.tape_score(TAPE, c.mint, t, c.born) if c.mint in TAPE.tr else (0, [], ["no tape"])
+    if not fails and sc >= 45: return f"tape score {sc}: " + "; ".join(w for _, w in pts[:3]), {"ladder": True}
+
+KOLN = {}
+TAPE = None
+
+# ============================================================== the tournament
+class Tourney:
+    def __init__(s):
+        global TAPE, KOLN
+        KOLN = dict(json.load(open(os.path.join(HERE, "kols.json")))["wallets"])
+        top = SN.load_top(SN.load_settings())
+        KOLN.update({w: v[0] for w, v in top.items()})
+        s.coins = {}; s.open = {}; s.done_keys = set(); s.rows = []; s.U = 70.0; s.t = 0.0; s.feed = {}; s.enroll_order = []
+        TAPE = SN.Tape({**SN.DEFAULTS["cand"], "track_from_usd": 0}, KOLN); s.tape = TAPE
+        try:
+            for l in open(JOURNAL):
+                r = json.loads(l); s.done_keys.add((r["system"], r["mint"])); s.rows.append(r)
+        except (OSError, ValueError): pass
+        s.jf = open(JOURNAL, "a", buffering=1)
+    def on(s, k, o):
+        if k == "sol": s.U = o["usd"]; s.tape.sol_usd = o["usd"]; return
+        if k == "create":
+            if o["t"] >= START and o["mint"] not in s.coins and len(s.coins) < N_COINS:
+                s.coins[o["mint"]] = Coin(o["mint"], o["t"], o.get("creator"), len(s.coins)); s.tape.on_create(o)
+            return
+        c = s.coins.get(o.get("mint"))
+        if c is None or c.ended: return
+        if k == "complete" or k == "migrated": c.grad_t = c.grad_t or o["t"]; return
+        if k == "play": c.grok_t = o["t"]; return
+        if k != "trade": return
+        t = o["t"]; s.t = max(s.t, t)
+        if not s.tape.on_trade(o, force=True): return  # duplicate signature
+        prev_peak, prev_low = c.peak, c.leg_low
+        bar = c.on_trade(t, o["buy"], o["sol"], o["px"], o.get("user"))
+        c._pb = (1 - prev_low / prev_peak) if (c.peak_t == t and prev_low and prev_peak) else None
+        c._leg1 = prev_peak / c.base if c.base and prev_peak else 0
+        if o["buy"] and o.get("user") in KOLN and o["user"] not in c.kol: c.kol[o["user"]] = t
+        for key in [k2 for k2 in s.open if k2[1] == c.mint]:
+            s.open[key].on_price(t, o["px"], c)
+            if s.open[key].done: s._close(key)
+        for name, (fn, _) in SYSTEMS.items():
+            key = (name, c.mint)
+            if key in s.open or key in s.done_keys: continue
+            try: r = fn(c, t, s.U, bar == "bar")
+            except Exception: r = None
+            if r: s.open[key] = Trade(name, c, t, r[0], r[1])
+        if c.base and c.peak > 0 and c.px <= RUG_FRAC * c.peak and t - c.born > 120: s.end(c, t, "rug: under 10% of its peak")
+    def end(s, c, t, why):
+        c.ended = why
+        for key in [k2 for k2 in s.open if k2[1] == c.mint]:
+            s.open[key].end(t, c.px or 0, why); s._close(key)
+        s.tape.tr.pop(c.mint, None); c.tr.clear()
+    def sweep(s, now):
+        s.tape.prune(now)
+        for c in s.coins.values():
+            if c.ended: continue
+            if now - c.born >= CAP_S: s.end(c, now, "time cap 3 h")
+            elif now - c.last_t >= STALL_S: s.end(c, now, "stall: no trade for 15 min")
+    def _close(s, key):
+        tr = s.open.pop(key); s.done_keys.add(key)
+        if tr.done == "cancel" or not tr.done: return
+        c = s.coins[tr.mint]
+        r = {"system": tr.sys, "mint": tr.mint, "coin_no": c.idx + 1, "half": 1 if c.idx < N_COINS // 2 else 2, "signal_utc": round(tr.t_sig, 1),
+             "signal_athens": SN.athens(tr.t_sig), "age_s": int(tr.t_sig - c.born), "why_in": tr.why, **tr.done, "size_sol": SIZE, "cost": COST}
+        s.rows.append(r); s.jf.write(json.dumps(r) + "\n")
+    def status(s, live):
+        def part(R):
+            n = len(R); w = sum(1 for r in R if r["net"] > 0)
+            return {"trades": n, "win_pct": round(100 * w / n, 1) if n else None, "net_sol": round(sum(r["pnl_sol"] for r in R), 4),
+                    "mean_net": round(sum(r["net"] for r in R) / n, 4) if n else None}
+        board = {}
+        for name, (_, desc) in SYSTEMS.items():
+            R = [r for r in s.rows if r["system"] == name]
+            board[name] = {**part(R), "h1": part([r for r in R if r["half"] == 1]), "h2": part([r for r in R if r["half"] == 2]),
+                           "open": sum(1 for k in s.open if k[0] == name), "rule": desc}
+        order = sorted(board, key=lambda n: -board[n]["net_sol"])
+        st = {"at_athens": SN.athens(time.time()), "feed_time_athens": SN.athens(s.t) if s.t else None, "start_athens": SN.athens(START),
+              "coins_enrolled": len(s.coins), "coins_ended": sum(1 for c in s.coins.values() if c.ended), "coins_target": N_COINS,
+              "mode": "PAPER (no orders)", "size_sol": SIZE, "cost_round_trip": COST, "lag_in_s": LAG_IN, "lag_out_s": LAG_OUT,
+              "leaderboard": [{"system": n, **board[n]} for n in order], "feed": s.feed, "caught_up": live}
+        try: json.dump(st, open(STATUS + ".tmp", "w"), indent=1); os.replace(STATUS + ".tmp", STATUS)
+        except OSError: pass
+        return st
+
+def follow(path, start_pos=0):
+    """Yield parsed lines of a growing file forever (the recorder appends; a half-written last line waits for its end)."""
+    with open(path) as f:
+        f.seek(start_pos); buf = ""
+        while True:
+            l = f.readline()
+            if not l: yield None; time.sleep(0.5); continue
+            buf += l
+            if not buf.endswith("\n"): continue
+            try: yield json.loads(buf)
+            except ValueError: pass
+            buf = ""
+
+def run():
+    T = Tourney(); last_st = last_sw = 0
+    # 1. the 00:32 -> recorder-start window from the safety recording (only what was born after START)
+    first_feed_t = None
+    try:
+        for l in open(FEED):
+            a = json.loads(l)
+            if a[0] in ("T", "C"): first_feed_t = a[1]; break
+    except (OSError, ValueError): pass
+    n_s = 0
+    if first_feed_t and os.path.exists(SAFETY):
+        for k, o in ST.read_rec(SAFETY):
+            if o.get("t", 0) >= first_feed_t: break
+            T.on(k, o); n_s += 1
+    log(f"tourney: {n_s:,} safety lines before the feed began ({SN.athens(first_feed_t) if first_feed_t else 'no feed yet'}), {len(T.coins)} coins so far, {len(T.rows)} trades already journaled")
+    while not os.path.exists(FEED): time.sleep(2)
+    live = False
+    for a in follow(FEED):
+        now = time.time()
+        if a is None:
+            live = True
+            if T.t: T.sweep(max(T.t, now - 5) if live else T.t)
+        else:
+            k = a[0]
+            if k == "H": T.feed = {**a[2], "enrolled_by_recorder": a[3], "at_athens": SN.athens(a[1])}; continue
+            if k == "M": T.on("migrated", {"t": a[1], "mint": a[2]}); continue
+            if k == "P": T.on("play", {"t": a[1], "mint": a[2]}); continue
+            if first_feed_t is None and k in ("T", "C"): first_feed_t = a[1]
+            kind, o = ST.unpack(a)
+            T.on(kind, o)
+            if T.t - last_sw > 30: last_sw = T.t; T.sweep(T.t)
+        if now - last_st > 10:
+            last_st = now; st = T.status(live)
+            if int(now) % 600 < 10:
+                top = st["leaderboard"][:3]
+                log(f"coins {st['coins_enrolled']}/{N_COINS} ({st['coins_ended']} ended), feed at {st['feed_time_athens']}: " +
+                    ", ".join(f"{x['system']} {x['trades']}t {x['net_sol']:+.3f}" for x in top))
+        if len(T.coins) >= N_COINS and all(c.ended for c in T.coins.values()) and not T.open:
+            st = T.status(True); log("tourney finished: all 1,000 coins ended"); open(STATUS.replace(".json", "-final.json"), "w").write(json.dumps(st, indent=1)); return
+
+if __name__ == "__main__":
+    if "--record" in A: record()
+    else: run()

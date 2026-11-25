@@ -44,3 +44,26 @@ def check(S, journal, proof_path):
     live = measured_cost(journal); used = P.get("cost_round_trip", 0)
     if live is not None and used < live: why.append(f"replay assumed cost {used:.1%}, live trades measured {live:.1%}")
     return not why, why
+
+# The sniper's gate (25 Nov 2026, Alex: "First find a winning recipe and don't stop discovering. Only on proven data will you trade,
+# otherwise no."). The proof is the paper journal itself: closed paper picks at the real round-trip cost, entry at decision + 9 s.
+MIN_PICKS = 10
+def check_paper(journal, S, min_picks=MIN_PICKS):
+    """(ok, reasons). ok only with >= min_picks closed paper picks, net positive after cost, both time halves net positive,
+    every one at a cost no lower than the live journal measured."""
+    rows, why = [], []
+    try:
+        for l in open(journal):
+            try: r = json.loads(l)
+            except ValueError: continue
+            if r.get("event") == "snipe_close" and r.get("mode") == "paper": rows.append(r)
+    except OSError: pass
+    if len(rows) < min_picks: why.append(f"{len(rows)} closed paper picks, needs >= {min_picks}")
+    tot = sum(r.get("pnl_sol", 0) for r in rows)
+    if not tot > 0: why.append(f"paper picks net {tot:+.4f} SOL after cost")
+    h = len(rows) // 2
+    for name, part in (("first half", rows[:h]), ("second half", rows[h:])):
+        if rows and not sum(r.get("pnl_sol", 0) for r in part) > 0: why.append(f"paper {name} not net positive")
+    low = [r for r in rows if r.get("cost", 0) < S.get("cost_round_trip", 0.07)]
+    if low: why.append(f"{len(low)} picks were costed below {S.get('cost_round_trip', 0.07):.0%}")
+    return not why, why

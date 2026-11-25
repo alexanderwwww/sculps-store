@@ -175,3 +175,30 @@ Scripts: `degen/research/port/` (bt.py fills+costs, strats.py the 3 methods, run
 
 ## THE LAW (Alex, 25 Nov 2026)
 "First find a winning recipe and don't stop discovering. Only on proven data you will trade, otherwise no." No meme trade with real money until a recipe is net positive after real cost on proven data (paper/replay, both halves). Keep discovering until then.
+
+## Snipe + the 1,000-coin tournament, 25 Nov (Alex: "Snipe the coin then, you and Grok, but with extensive research" / "Trade the next 1000 memes on pump.fun starting 02:32, paper. Try 10 different systems on each one of them." / "Only on proven data will you trade, otherwise no.")
+**All PAPER. No order, no browser tab.** Restart after a container restart (starts only what is down, everything resumes from its files):
+`bash /home/user/sculps-store/tools/supercomputer/degen/up.sh` (watchdog command). Logs /tmp/tourney-record.log, /tmp/tourney.log, /tmp/snipe.log.
+- **snipe.py** (conviction picks): candidates = the chain tape (fresh but alive: $30K-3M, 30+ SOL and 30+ distinct buyers in 15 min,
+  buyers >= sellers, still trading) + Grok FRESH/HOT plays. Dossier per candidate: DexScreener (age, cap, liquidity), RugCheck (mint/freeze,
+  top 10 ex-pools, insider networks, danger risks, LP), pump.fun `frontend-api-v3/coins?creator=` (the dev's other coins, how they ended),
+  Helius (creation-slot tx count = bundles, dev wallet age), GeckoTerminal (1m candles -> 1m/5m structure; last 300 trades -> buyers,
+  sellers, KOLs), the tape (5/15/60 min volume, dev sells), Grok "MEME <CA>". Hard checks (any = no) + 0-100 score with a reason per point.
+  Entry score >= 70; 0.1 SOL; max 2 open; floor -0.3 SOL/day. Exits: 38.2% at +61.8%, 23.6% at +100%, 23.6% at +161.8%, 14.6% trailed 23.6%
+  off the peak; stop -35% (break-even after rung 1, +61.8% after rung 2); 3 h max; dev sell or Grok "avoid" = out. Fills at decision + 9 s, 7%.
+  Signal study (shadows, same exits, no score gate): Cupsey's buys, 2+ of the kolscan top-40 (weekly profit) buying within 15 min,
+  every tape candidate, every Grok play. `snipe.py --study` = per source, halves, without the best 3. Live gate: `proof.check_paper`
+  (>= 10 closed picks, net > 0, both halves > 0, cost >= 7%); the live executor is NOT wired, so even a passed gate does nothing yet.
+- **Helius, measured 25 Nov:** pump-program logs = ~640-800 KB/s = ~46K credits/hour (2 credits / 0.1 MB). The free plan is 1M/month, so the
+  firehose on Helius is only for the tournament (cap 300K credits, ~6.5 h, then the pump program moves to the node). snipe uses Helius for
+  1-credit dossier reads and one mint socket per open pick only (cap 25K/day, own meter helius-credits-snipe.json).
+- **snipe v1 backtest (tape-only part of the score, max 64/100, ladder, 9 s / 7%):** rec1 n5 -36%/pick (H1 n2 -58%, H2 n3 -22%);
+  rec2 n3 +3.6% (H1 n2 +9.6%, H2 n1 -8.5%); at tape score >= 45: rec1 n0, rec2 n1 +8.6%. Nothing proven: too few "alive after 15 min" coins
+  in 3 h of tape. The forward paper journal is the test.
+- **tourney.py** (forward, from 00:32 UTC = 02:32 Athens, first 1,000 launches, one trade per coin per system, 0.1 SOL, +9 s in, +9 s out, 7%,
+  every coin to rug (<10% of peak) / stall (15 min no trade) / 3 h): cupsey (first-60 s momentum), dip (the old scalp rule), breakout,
+  second_leg, kol_cluster, grok_play, migration, xscalper (1m flip), crt (5-bar sweep, >= 21% range), snipe (tape score >= 45 + ladder).
+  Feed: tourney.py --record -> /home/user/degen-rec/tourney-feed.jsonl (Helius pump logs + the node for PumpSwap); 00:32-00:35:47 from
+  tourney-safety.jsonl.gz (stream.py --record, Chainstack). The engine replays the feed from line 1 on every start, journal rows once per
+  (system, coin). Board: /tmp/tourney-status.json. Journal: trading-why/tourney-journal.jsonl. Sim: degen/test/test_tourney.py (rec2, 300 coins,
+  73 trades, restart adds 0 rows). On rec2 every system but migration (+0.036 SOL, n3) was net negative.

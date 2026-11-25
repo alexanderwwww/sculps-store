@@ -82,5 +82,50 @@
   "hot_every_s": 900,
   "meme_per_loop": 3,
   "_": "grokworker.py (desk 25 Nov): FRESH every 5 min = Grok's active picks of fresh coins with 3+ real X posters; plays go to DEGEN_TMP/degen-grok-play.json with a timestamp for the GROK book forward test. The engine does not trade them until a replay passes proof.py."
+ },
+ "snipe": {
+  "_": "snipe.py (25 Nov 2026): conviction picks, PAPER until proof.check_paper passes (>=10 closed picks, net positive after 7%, both halves). Every number here is read by snipe.load_settings; missing keys use snipe.DEFAULTS.",
+  "size_sol": 0.1,
+  "max_open": 2,
+  "daily_floor_sol": -0.3,
+  "cost_round_trip": 0.07,
+  "entry_lag_s": 9,
+  "exit_lag_s": 9,
+  "min_score": 70,
+  "stop": -0.35,
+  "ladder": [
+   [
+    0.618,
+    0.382
+   ],
+   [
+    1.0,
+    0.236
+   ],
+   [
+    1.618,
+    0.236
+   ]
+  ],
+  "trail": 0.236,
+  "max_hold_s": 10800,
+  "age_min_s": 900,
+  "age_max_s": 21600,
+  "grok_wait_s": 480,
+  "helius_daily_credits": 25000,
+  "top_kols": 40,
+  "kol2_window_s": 900,
+  "max_shadows": 400,
+  "cand": {
+   "mc_min_usd": 30000,
+   "mc_max_usd": 3000000,
+   "vol15_sol": 30,
+   "buyers15": 30,
+   "vol5_sol": 6,
+   "buy_ratio15": 1.0,
+   "track_from_usd": 15000,
+   "cooldown_s": 2700,
+   "research_every_s": 30
+  }
  }
 }
