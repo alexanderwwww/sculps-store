@@ -7,7 +7,7 @@
  "mc_max_usd": 3000000,
  "track_from_usd": 8000,
  "sol_usd_default": 140,
- "pick": 0.1,
+ "pick": 0.01,
  "size_sol": 0.1,
  "max_concurrent": 1,
  "daily_loss_sol": 0.3,
@@ -135,5 +135,6 @@
  "_mc_before_tourney_dip": [
   20000,
   100000
- ]
+ ],
+ "_pick": "Alex 25 Nov 05:40: 'go with 0.01 size so you can do a real trade'. GMGN has no 0.01 chip: gmgn.type_amount types it in the Amount box."
 }

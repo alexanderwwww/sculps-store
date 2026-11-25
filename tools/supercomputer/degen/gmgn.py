@@ -123,6 +123,14 @@ class Slot:
             m = re.search(r'that is "(.*)", not "', r.get("error") or "")
             exp = (m.group(1) if m else ((r.get("found") or {}).get("text") or exp)).strip()
         raise Refused(f"click failed on {e.get('text')!r}: {r.get('error')}")
+    def type_amount(s, sol):
+        """Types the SOL amount in the Buy panel's Amount box (read on the real page 25 Nov: the one input right of x 1360, label
+        "Amount ... SOL"). React reads the value through the native setter + an input event, like a keystroke."""
+        js = ("(()=>{const I=[...document.querySelectorAll('input')].filter(e=>{const r=e.getBoundingClientRect();return r.left>1360&&r.width>0&&/Amount/.test(e.closest('div')?.parentElement?.innerText||'')});"
+              "if(I.length!==1)return 'found '+I.length+' Amount boxes';const e=I[0];e.focus();Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,%s);"
+              "e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));return 'ok '+e.value})()") % json.dumps("%g" % sol)
+        r = s.cmd({"type": "eval", "js": js, "timeout": 8000}, 12).get("value")
+        if not str(r).startswith("ok"): raise Refused(f"could not type {sol:g} SOL in the Amount box: {r}")
     def tabname(s, name, els=None):
         for _ in range(16):
             e = s.find(lambda t, r: t == name and 80 <= r[2] <= 110, els); els = None  # a panel already read is used once
@@ -270,9 +278,12 @@ class Slot:
         s.last_balance = s.balance(els); s.log(f"  GMGN wallet balance before the buy: {s.last_balance if s.last_balance is not None else 'not shown on the page'} SOL (SOL lines on the panel: {s.sol_lines})")
         opts = sorted({float(t) for t in [x.get("text", "") for x in els if x["rect"][2] < 80] if re.fullmatch(r"\d+(\.\d+)?", t)}) or s.presets
         if not opts: raise Refused("no preset buttons on the Buy panel")
-        sol = min(opts, key=lambda o: abs(o - pick)) if pick < 1 else opts[min(int(pick), len(opts)) - 1]; ss = "%g" % sol  # pick < 1 = the preset nearest that SOL
+        typed = pick < 1 and not any(abs(o - pick) <= pick * 0.02 for o in opts)  # Alex 25 Nov: "go with 0.01"; GMGN has no 0.01 chip
+        sol = pick if typed else min(opts, key=lambda o: abs(o - pick)) if pick < 1 else opts[min(int(pick), len(opts)) - 1]; ss = "%g" % sol  # pick < 1 = the preset nearest that SOL
         if s.last_balance is not None and s.last_balance < sol + 0.01: raise Refused(f"wallet {s.last_balance} SOL is under the {ss} SOL preset + 0.01 reserve (SOL lines on the panel: {s.sol_lines})")
-        with Locked("buy " + ca[:8], 20): s.click(s.find(lambda t, r: t in (ss, str(sol)) and r[2] < 80, els))
+        if typed: s.type_amount(sol)
+        else:
+            with Locked("buy " + ca[:8], 20): s.click(s.find(lambda t, r: t in (ss, str(sol)) and r[2] < 80, els))
         def amt(t):
             m = re.fullmatch(r"Buy\s+(?:[-]\s*)?([\d.]+)\s*\(\$[\d.,]+\)", t); return float(m.group(1)) if m else None
         b = None

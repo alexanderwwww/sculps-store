@@ -44,8 +44,8 @@ const tabs = async () => (await cmd({ type: "tabs" })).result?.tabs || [];
 const frontTitle = async () => { const a = (await tabs()).filter((t) => t.active); return a.length === 1 ? a[0].title : `${a.length} active`; };
 ok((await frontTitle()) === "youtube", "YouTube stand-in is the tab in front before the run");
 
-// 4. the engine: the recorded stream, the real cursor code, sim settings (3 tabs, Alex's preset #2, a tiny daily stop)
-const S = JSON.parse(readFileSync(join(DG, "settings.json"), "utf8")); S.max_concurrent = 3; S.daily_loss_sol = 0.0001; S.pick = 2; S.entry.min_move_x_cost = 1; S.entry.min_buy_share60 = 0; // the scenario tests the hands, not the selectivity (that is measured on the live recording)
+// 4. the engine: the recorded stream, the real cursor code, sim settings (3 tabs, 0.01 SOL typed in the Amount box, a tiny daily stop)
+const S = JSON.parse(readFileSync(join(DG, "settings.json"), "utf8")); S.max_concurrent = 3; S.daily_loss_sol = 0.00003; S.pick = 0.01; S.entry.filters = "full"; S.gate.holders_min = 60; S.entry.min_move_x_cost = 1; S.entry.min_buy_share60 = 0; // the scenario tests the hands, not the selectivity (that is measured on the live recording)
 const SF = join(tmp, "settings.json"); writeFileSync(SF, JSON.stringify(S)); const JR = join(tmp, "journal.jsonl");
 // the engine opens its own GMGN tab (one per slot, background) once, warm, and switches coin inside the page
 const fronts = new Set(); let watching = true;
@@ -70,8 +70,8 @@ ok(/GMGN wallet balance before the buy: 1\.234 SOL/.test(run.out), "the wallet's
 ok(!existsSync(join(tmp, "gmgn-trade.lock")) && /daily_stop/.test(readFileSync(JR, "utf8")), "the shared GMGN lock is released after the clicks; the daily stop is written to the journal");
 ok(!!buys.find((o) => o.ca === MINTS.GOOD1) && !!buys.find((o) => o.ca === MINTS.GOOD2), "GOOD1 and GOOD2: the valid dip pressed Buy on GMGN");
 ok(trades.every((r) => r.in && r.in.dip && r.in.dip.depth >= 0.08 && r.in.dip.now_off > 0), `the law: every buy was on a valid dip under its peak (${trades.map((r) => r.in && r.in.dip && (100 * r.in.dip.now_off).toFixed(0) + "% under the peak").join(", ")})`);
+ok(buys.length > 0 && buys.every((o) => Math.abs(o.sol - 0.01) < 1e-9), `every buy is 0.01 SOL, typed in the Amount box (${buys.map((o) => o.sol).join(", ")})`);
 ok(!orders.find((o) => o.ca === MINTS.SPIKE), "SPIKE (a green run that never pulls back): never bought");
-ok(buys.every((o) => o.sol === 0.052), "the buy used Alex's preset #2 read from the page (0.052 SOL), nothing hard-coded");
 ok(by("GOOD1") && /take profit/.test(by("GOOD1").out) && by("GOOD1").net > 0, `GOOD1 sold on the stream in real time: ${by("GOOD1") && by("GOOD1").out}`);
 ok(by("GOOD2") && /stop|sellers|X Scalper|trail|sell burst|biggest buyer/.test(by("GOOD2").out) && by("GOOD2").net < 0, `GOOD2 cut on the dump: ${by("GOOD2") && by("GOOD2").out}`);
 ok(sells.filter((o) => o.ca === MINTS.GOOD1 || o.ca === MINTS.GOOD2).length >= 2 && sells.every((o) => o.pct === 100) && sells.every((o) => o.held === 0) && buys.length === sells.length, "every close pressed Sell 100% and left nothing held");
