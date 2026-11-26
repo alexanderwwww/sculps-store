@@ -33,9 +33,14 @@ T, R = replay(); bought = {t["mint"] for t in T}
 ok(M["GOOD1"] in bought and M["GOOD2"] in bought, "paper replay: the valid dips of GOOD1 and GOOD2 are bought")
 ok(M["SPIKE"] not in bought and M["RUGDEV"] not in bought, "the spike (no dip) and the coin whose dev sold during the dip are not")
 ok(all(t["in"]["dip"]["depth"] >= 0.08 for t in T), "every entry carries its dip (>= 8% under the peak)")
-json.dump({M["GOOD1"]: {"verdict": "avoid", "at": __import__("time").time()}}, open(os.path.join(tmp, "degen-grok-veto.json"), "w"))
+# the verdict is dated at the recording's start (scenario.T0): a replay only knows verdicts given before its recorded moment
+json.dump({M["GOOD1"]: {"verdict": "avoid", "at": 1_795_500_000.0}}, open(os.path.join(tmp, "degen-grok-veto.json"), "w"))
 T2, R2 = replay(); b2 = {t["mint"] for t in T2}
 ok(M["GOOD1"] not in b2 and R2["refusals"].get("grok avoid", 0) > 0 and M["GOOD2"] in b2, "Grok's cached 'avoid' vetoes GOOD1 and nothing else")
+# bug hunt 26 Nov: a verdict given AFTER the recorded moment (today's live file) is look-ahead in a replay and must not veto
+json.dump({M["GOOD1"]: {"verdict": "avoid", "at": __import__("time").time()}}, open(os.path.join(tmp, "degen-grok-veto.json"), "w"))
+T3, R3 = replay(); b3 = {t["mint"] for t in T3}
+ok(M["GOOD1"] in b3 and not R3["refusals"].get("grok avoid"), "a verdict dated after the recorded moment does not veto a replay (no look-ahead)")
 
 # restart memory (audit 24 Nov 14:10: the day P&L and the coins lost on reset on every start): a second run on the same journal
 # (the same Athens day) starts with yesterday-run's loss and never buys the coin it lost on

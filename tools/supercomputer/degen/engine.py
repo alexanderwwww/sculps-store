@@ -423,10 +423,14 @@ class Engine:
     def _grok(s, mint):
         """Grok's X-side verdict (MEME <CA>: play / wait / avoid), a SLOW veto read from a cache file that a Grok worker fills
         (grok-supercomputer skill); never on the hot path. Asks are queued for coins armed or lost on."""
+        # bug hunt 26 Nov: a replay read the live verdict file against the wall clock, so a recorded coin was refused on a verdict
+        # Grok gave hours AFTER the recorded moment (look-ahead; the same replay traded differently on another day). A verdict
+        # counts from its own time on, for 6 h, on the clock of the stream (the wall clock live, the recorded one in a replay).
+        now = s.book.now if s.mode == "replay" else time.time()
         try:
             V = json.load(open(s.S.get("grok_veto_file", os.path.join(GROK_DIR, "degen-grok-veto.json"))))
             v = V.get(mint)
-            if v and time.time() - v.get("at", 0) < 6 * 3600: return v.get("verdict")
+            if v and 0 <= now - v.get("at", 0) < 6 * 3600: return v.get("verdict")
         except (OSError, ValueError): pass
         return None
     def _ask_grok(s, mint):

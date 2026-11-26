@@ -331,7 +331,9 @@ class Trade:
         s._fill(px, min(t, s.exit_dec + LAG_OUT) if s.exit_dec is not None and not held else t, coin)
     def _ladder_done(s, coin, why):
         L = s.ladder; s.t_out = L.fills[-1][0] if L.fills else coin.last_t; so = coin.slip(); e = L.entry * s.slip_in
-        g = sum(f * (px / so / e - 1) for _, f, px, _ in L.fills)
+        # bug hunt 26 Nov: every rung paid the impact of selling the WHOLE size (exp(k x SIZE / 2)); a rung sells f of it, so its own
+        # order moves the price exp(k x f x SIZE / 2), as _fill already does for a half
+        g = sum(f * (px / coin.slip(f * SIZE) / e - 1) for _, f, px, _ in L.fills)
         s.done = {"gross": round(g, 4), "net": round(g - COST, 4), "pnl_sol": round((g - COST) * SIZE, 5), "hold_s": int(L.fills[-1][0] - L.t_in),
                   "peak": round(L.peak / L.entry - 1, 4), "why_out": why, "slip_in": round(s.slip_in - 1, 4), "slip_out": round(so - 1, 4),
                   "rungs": [w for _, _, _, w in L.fills]}

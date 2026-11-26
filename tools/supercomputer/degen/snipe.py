@@ -567,6 +567,8 @@ class Sniper:
         # bug hunt 26 Nov: keyed by the ENTRY day, a pick bought 23:50 and stopped out 00:20 counted on yesterday, so today's
         # day floor (decide() reads aday(now)) never saw that loss. The floor is today's realised P&L: the close's day.
         day = aday(s.clock()); s.day[day] = s.day.get(day, 0) + r["pnl_sol"]; s.n["closed"] += 1
+        s.save_state()  # bug hunt 26 Nov: the state was saved every 30 s only, so a restart inside 30 s of a close restored the
+        # closed pick from the older state and closed it a second time (a second snipe_close row in the board and the proof gate)
         rec = {"event": "snipe_close", "mode": "paper", "at": athens(s.clock()), "day": day, "mint": p.mint, "sym": p.sym, "entry_at": athens(p.t_in),
                "entry_px": p.entry, "size_sol": s.S["size_sol"], "cost": s.S["cost_round_trip"], **r, "day_pnl_sol": round(s.day[day], 5)}
         s.write(rec)
@@ -629,6 +631,7 @@ class Sniper:
         with s.lock:
             p = s.open[m] = Position(m, s.S, now, D.get("sym")); lp = s.tape.px.get(m)
             if lp and lp[1] > 0: p.prev = (lp[0], lp[1])  # the price in effect at the decision, until the next print
+            s.save_state()  # a journaled pick is in the state at once (a restart inside 30 s lost it: a pick row, never a close)
             s.n["picks"] += 1
         s.write({"event": "pick", "mode": "paper", "at": athens(now), "mint": m, "sym": D.get("sym"), "score": D["score"], "thesis": D["thesis"],
                  "size_sol": s.S["size_sol"], "entry_rule": f"price at decision + {s.S['entry_lag_s']} s"})
@@ -661,7 +664,7 @@ class Sniper:
         if len(s.kolbuys) > 20000:
             for k in list(s.kolbuys)[:5000]: s.kolbuys.pop(k, None)
     def _close_shadow(s, q):
-        s.shadow.pop((q.tag, q.mint), None)
+        s.shadow.pop((q.tag, q.mint), None); s.save_state()  # same: no second shadow_close after a restart
         r = q.result()
         if r is None: return
         s.write({"event": "shadow_close", "src": q.tag, "mode": "paper", "at": athens(s.clock()), "mint": q.mint, "signal_at": athens(q.t_dec),
@@ -703,7 +706,12 @@ class Sniper:
             st = {"t": time.time(), "open": [q.state() for q in s.open.values()], "shadow": [q.state() for q in s.shadow.values()],
                   "kolbuys": {m: v for m, v in list(s.kolbuys.items())[-3000:]}}
         try:
-            os.makedirs(DATA, exist_ok=True); json.dump(st, open(s.state_path + ".tmp", "w")); os.replace(s.state_path + ".tmp", s.state_path)
+            # saved from the main loop AND (on a close) from the dexscreener / research threads: one .tmp shared by two writers could
+            # be renamed while the other was half-way through it (a cut state file = nothing restored). One tmp per thread.
+            tmp = f"{s.state_path}.{threading.get_ident()}.tmp"
+            os.makedirs(DATA, exist_ok=True)
+            with open(tmp, "w") as f: json.dump(st, f)
+            os.replace(tmp, s.state_path)
         except OSError as e: log(f"state save: {e}")
     def restore(s):
         try: st = json.load(open(s.state_path))
