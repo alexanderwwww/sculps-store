@@ -81,3 +81,13 @@ test("shape vector and projection match the Python builder exactly", { skip: !fs
     P.proj[i].forEach((w, d) => assert.ok(Math.abs(q[d] - w) <= 1, `proj row ${i} dim ${d}: ${q[d]} vs ${w}`));
   }
 });
+
+test("selection maps to candle slots, not clock time (a closed hour is skipped)", () => {
+  const T = 9e5, bars = [];
+  for (let i = 0; i < 40; i++) bars.push({ t: i * T });          // 40 candles, then a 4-candle market halt
+  for (let i = 44; i < 84; i++) bars.push({ t: i * T });         // 40 more
+  const sm = CR.mapSelection({ range: { from: 0, to: 89 * T / 1000 }, pane: { left: 0, top: 0, width: 850, height: 100 } }, { x: 0, y: 0, w: 425, vw: 1000 });
+  // 80 candles + 6 empty slots on the right = 86 slots; the middle of the pane is slot 43 -> candle 43 -> the one at 47*T
+  const st = CR.slotTimes(sm, bars, "15m"); assert.equal(st.t0, 0); assert.equal(st.t1, 47 * T);
+  const right = CR.slotTimes({ ...sm, f1: 0.99 }, bars, "15m"); assert.equal(right.t1, Infinity);
+});

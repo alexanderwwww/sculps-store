@@ -40,7 +40,8 @@ if [ "$MODE" = "--engine" ]; then
   deploy_worker
 else
   if [ "$MODE" = "--publish" ]; then   # the matched-chart history must be online before the end-to-end test draws matches
-    rm -rf "$HERE/worker/public/hist"; cp -r "$HERE/memory/out/hist" "$HERE/worker/public/hist"
+    if [ -d "$HERE/memory/out/hist" ]; then rm -rf "$HERE/worker/public/hist"; cp -r "$HERE/memory/out/hist" "$HERE/worker/public/hist"; fi
+    [ -d "$HERE/worker/public/hist" ] || fail "matched-chart history missing (run memory/build.py)"
     [ -f "$HERE/worker/public/version.json" ] || printf '{"shell":%s,"engine":%s,"engineUrl":"/engine.js","zip":""}' "$SHELL_BUILD" "$ENGINE_BUILD" > "$HERE/worker/public/version.json"
     cp "$HERE/ext/engine.js" "$HERE/worker/public/engine.js"; deploy_worker; ok "history for matched charts online ($(ls "$HERE/worker/public/hist" | wc -l) series)"
   fi

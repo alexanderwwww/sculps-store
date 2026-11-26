@@ -44,8 +44,17 @@ call, drag-to-select, liquid glass, the predicted chart, and the matched past ch
   last 3 bodies and wicks) → standardised → PCA 16 → int8. Outcomes: forward move at 1,2,3,5,8,10,13,20 bars (0.1 ATR units), +1 ATR
   before −1 ATR. Window source kept (series id + end time) so matches are drawn from real history.
 - The JS feature code mirrors build.py; `test/unit.test.mjs` proves they agree on real candles.
-- Honest test: newest 20% of time held out (train windows purged if their outcome crosses the cut). RESULTS: see the build report
-  below. If the edge is under 1 point, the panel says "weak signal" and the factor counts for ~nothing.
+- Honest test: newest 20% of time held out (train windows purged if their outcome crosses the cut). If the edge is under
+  1 point, the panel says "weak signal" and the factor counts for ~nothing.
+- **Build of 26 Nov 2026:** 1,020,000 windows from 133 series (6,047,637 candidates thinned evenly; small series kept whole),
+  cut 26 Mar 2026, 20,000 held-out charts scored with k=500: **right 50.8%** vs coin 50% and "always down" 50.5%
+  (crypto 51.5%, futures/stocks 50.1%; confident calls, 1.3% of charts, 55%). Edge 0.3 points = **weak signal**. Said in the
+  panel, counted at ~0 in the score. Shape similarity alone does not predict direction; the memory is a learning view
+  (what similar charts did next), not an edge. Do not tell Alex otherwise.
+- Sizes: mem.bin 30.6 MB (16 B shape + 8 B outcomes + 1 B hit + 1 B series + 4 B time per window), zip 21 MB,
+  match history on the worker 7.3 MB (69 Yahoo/Hyperliquid series; Binance matches are re-fetched from Binance by time).
+- Yahoo answers python urllib with 429 but curl with 200, and `range=max` daily silently returns 3-month bars: fetch.py uses
+  curl and an explicit period1/period2.
 
 ## Updating it (rule 35)
 - MV3 forbids remote code in extension pages, but a **sandboxed** extension page may eval. The panel is `panel.html` (sandbox);
@@ -58,6 +67,20 @@ call, drag-to-select, liquid glass, the predicted chart, and the matched past ch
 ## Install (Alex, 3 clicks after the download)
 1. Unzip `chartread.zip` (double-click). 2. Chrome → `chrome://extensions` → Developer mode on → **Load unpacked** → the
    `chartread` folder. 3. Pin it (puzzle icon → pin). Then press it on a chart, or Alt+Shift+S.
+
+## Look (liquid glass, numbers from flip-ui)
+Frame: blur 24, saturate 1.7, tint 6% white, top rim 1.6px at 35% white, inner shadow 12px 16% black bottom-weighted, outer 24px
+12% black 4px down, edge light .52 top / .30 bottom, one 13% specular sweep on arrival (2.6 s, never looping), spring
+cubic-bezier(.22,1,.36,1). Everything readable sits on frosted cards (white 80→68%) so it works on dark pages (Hyperliquid)
+and light ones (TradingView). No SVG refraction/displacement: the "refractive" part is light, not a lens.
+
+## Testing (what was run, 26 Nov 2026)
+`pack.sh` = unit tests (indicator math vs known values: EMA lag, StockCharts RSI table, ATR, MACD; call rules; grading; detection;
+slot mapping; JS↔Python feature parity) + `test/e2e.mjs` in Playwright Chromium with the unpacked extension on the real
+pages: TradingView NQ1! 15m and BTCUSDT 1h (real mouse drag-select, mapped through TradingView's API), XAUUSD, Hyperliquid
+BTC and xyz:XYZ100, Kraken Pro btc-usd, Binance SOL_USDT, GMGN JUP mint, typed GOLD 4h, engine-99 update without re-install,
+then the same from the unzipped release in a path with spaces. The test copy adds `<all_urls>` only because Playwright cannot
+press the toolbar button (the press is what grants activeTab).
 
 ## Limits (say them, do not hide them)
 - Read, not advice. The score is a transparent mix of standard indicators; nothing proves it wins.

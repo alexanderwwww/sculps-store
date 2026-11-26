@@ -33,8 +33,21 @@ def binance(sym, iv):
         start = k[-1][0] + 1
     save(f"binance_{sym}_{iv}", rows)
 
+def curl_json(url, tries=5):
+    # Yahoo answers urllib with 429 but curl with 200 (seen 26 Nov 2026 from the container), so Yahoo goes through curl
+    import subprocess
+    for i in range(tries):
+        r = subprocess.run(["curl", "-s", "-m", "40", "-A", "Mozilla/5.0", "-w", "\n%{http_code}", url], capture_output=True, text=True)
+        body, _, code = r.stdout.rpartition("\n")
+        if code == "200":
+            try: return json.loads(body)
+            except Exception: pass
+        time.sleep(3 + i * 5)
+    print("FAIL", url[:120], code, flush=True); return None
+
 def yahoo(sym, iv, rng):
-    j = get(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?interval={iv}&range={rng}")
+    span = f"period1=946684800&period2={int(time.time())}" if rng == "max" else f"range={rng}"
+    j = curl_json(f"https://query{1 + (hash(sym + iv) & 1)}.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(sym)}?interval={iv}&{span}")
     try:
         r = j["chart"]["result"][0]; q = r["indicators"]["quote"][0]
         rows = [[t * 1000, o, h, l, c, v or 0] for t, o, h, l, c, v in zip(r["timestamp"], q["open"], q["high"], q["low"], q["close"], q["volume"]) if None not in (o, h, l, c)]
@@ -48,12 +61,14 @@ def hl(coin, iv):
 
 import urllib.parse
 if __name__ == "__main__":
-    pairs = ["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT","DOGEUSDT","ADAUSDT","AVAXUSDT","LINKUSDT","LTCUSDT","DOTUSDT","TRXUSDT","BCHUSDT","ATOMUSDT","PAXGUSDT","NEARUSDT"]
+    only = sys.argv[2] if len(sys.argv) > 2 else ""
+    pairs = [] if only.startswith("yahoo") else ["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT","DOGEUSDT","ADAUSDT","AVAXUSDT","LINKUSDT","LTCUSDT","DOTUSDT","TRXUSDT","BCHUSDT","ATOMUSDT","PAXGUSDT","NEARUSDT"]
     jobs = [(p, iv) for p in pairs for iv in ("15m", "1h", "4h", "1d")]
     with cf.ThreadPoolExecutor(6) as ex: list(ex.map(lambda a: binance(*a), jobs))
-    for c in ["BTC","ETH","SOL","HYPE","xyz:XYZ100","xyz:GOLD"]:
+    for c in ([] if only.startswith("yahoo") else ["BTC","ETH","SOL","HYPE","xyz:XYZ100","xyz:GOLD"]):
         for iv in ("15m","1h","4h"): hl(c, iv)
     ysyms = ["GC=F","NQ=F","ES=F","YM=F","CL=F","SI=F","SPY","QQQ","AAPL","NVDA","TSLA","MSFT","AMZN","META","GOOGL","^GSPC","^NDX"]
     for s in ysyms:
-        yahoo(s, "1d", "max"); yahoo(s, "1h", "730d"); yahoo(s, "15m", "60d")
+        yahoo(s, "1d", "max")   # range=max quietly returns 3-month bars, so daily asks for an explicit window
+        if only != "yahoo-1d": yahoo(s, "1h", "730d"); yahoo(s, "15m", "60d")
     print("DONE", flush=True)

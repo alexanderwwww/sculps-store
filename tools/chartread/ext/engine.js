@@ -478,8 +478,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 function mapSelection(tv, sel) {
   if (!sel || sel.whole) return { mode: "whole" };
   if (tv && tv.range && tv.pane && tv.pane.width > 0) {
-    const f = x => clamp((x - tv.pane.left) / tv.pane.width, 0, 1), span = tv.range.to - tv.range.from;
-    const out = { mode: "mapped", t0: (tv.range.from + f(sel.x) * span) * 1000, t1: (tv.range.from + f(sel.x + sel.w) * span) * 1000 };
+    // TradingView spaces candles evenly and skips closed hours, so x maps to a candle slot, not to clock time (see slotTimes)
+    const f = x => clamp((x - tv.pane.left) / tv.pane.width, 0, 1);
+    const out = { mode: "mapped", f0: f(sel.x), f1: f(sel.x + sel.w), from: tv.range.from * 1000, to: tv.range.to * 1000 };
     if (tv.price && tv.pane.height > 0) { const g = y => tv.price.to - (y - tv.pane.top) / tv.pane.height * (tv.price.to - tv.price.from); out.price = { top: g(sel.y), bottom: g(sel.y + sel.h) }; }
     return out;
   }
@@ -490,6 +491,13 @@ function selectionStats(bars, s, e, a) {
   const hi = Math.max(...b.map(x => x.h)), lo = Math.min(...b.map(x => x.l)), ch = (b[b.length - 1].c / b[0].o - 1) * 100;
   const piv = pivots(b, 2), st = structure(b, piv);
   return { n: b.length, t0: b[0].t, t1: b[b.length - 1].t, change: ch, hi, lo, rangeAtr: (hi - lo) / a, ups: b.filter(x => x.c > x.o).length, trend: st.trend };
+}
+
+function slotTimes(sm, bars, tf) {
+  const vis = bars.filter(b => b.t >= sm.from && b.t <= sm.to); if (vis.length < 5) return null;
+  const margin = Math.max(0, Math.round((sm.to - vis[vis.length - 1].t) / TF_MS[tf]));   // empty space right of the last candle
+  const slots = vis.length + margin, pick = fr => { const k = Math.floor(fr * slots); return k >= vis.length ? Infinity : vis[clamp(k, 0, vis.length - 1)].t; };
+  return { t0: pick(sm.f0), t1: pick(sm.f1) };
 }
 
 /* ------------------------------------------------------------------ drawings */
@@ -565,7 +573,7 @@ body{font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Displa
 .x{margin-left:auto;width:28px;height:28px;border-radius:50%;border:0;background:rgba(118,118,128,.14);color:var(--ink2);font-size:13px;cursor:pointer;transition:transform .3s var(--spring),background .2s}
 .x:hover{background:rgba(118,118,128,.24);transform:scale(1.06)}
 .shot{position:relative;border-radius:18px;overflow:hidden;margin-bottom:10px;background:rgba(255,255,255,.4);box-shadow:0 10px 30px rgba(0,0,0,.16),inset 0 0 0 .5px rgba(255,255,255,.6)}
-.shot img{width:100%;display:block;max-height:230px;object-fit:cover;object-position:right center}
+.shot img{width:100%;display:block;max-height:300px;object-fit:contain}
 .shot .cropl{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .shot .tag{position:absolute;left:8px;bottom:8px;background:rgba(255,255,255,.72);backdrop-filter:blur(14px) saturate(1.7);-webkit-backdrop-filter:blur(14px) saturate(1.7);padding:3px 9px;border-radius:8px;font-size:11px;font-weight:550;box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
 .ctl{padding:8px;margin-bottom:10px}
@@ -576,7 +584,7 @@ body{font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Displa
 .seg button{flex:1;border:0;background:transparent;font:inherit;font-size:12px;font-weight:550;padding:5px 0;border-radius:8px;cursor:pointer;color:var(--ink);transition:all .35s var(--spring)}
 .seg button.on{background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
 .card{padding:14px;margin-bottom:10px}
-.meta{font-size:12px;color:var(--ink2);padding:2px 6px 10px}.meta b{color:var(--ink);font-weight:650}
+.meta{font-size:12px;color:var(--ink2);padding:9px 12px;margin-bottom:10px;border-radius:16px}.meta b{color:var(--ink);font-weight:650}
 .gauge{display:flex;flex-direction:column;align-items:center;padding:4px 0 0}
 .big{font-size:44px;font-weight:700;letter-spacing:-.035em;margin-top:-62px;line-height:1}
 .lbl{font-size:15px;font-weight:650;margin-top:4px}
@@ -590,7 +598,7 @@ body{font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Displa
 .grid div{background:rgba(255,255,255,.18);border-radius:12px;padding:7px 10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
 .grid small{display:block;font-size:10.5px;opacity:.85;text-transform:uppercase;letter-spacing:.04em}
 .grid b{font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}.grid i{display:block;font-style:normal;font-size:10.5px;opacity:.85}
-.rec{font-size:12.5px;color:var(--ink2);padding:2px 8px 10px}.rec b{color:var(--ink)}
+.rec{font-size:12.5px;color:var(--ink2);padding:9px 12px;margin-bottom:10px;border-radius:16px}.rec b{color:var(--ink)}
 h3{font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3);margin:0 0 10px}
 .f{display:grid;grid-template-columns:1fr 84px 40px;gap:10px;align-items:center;padding:7px 0;border-top:.5px solid var(--line)}
 .f:first-of-type{border-top:0}.f .n{font-weight:600}.f .t{font-size:12px;color:var(--ink2);line-height:1.35}
@@ -607,7 +615,7 @@ h3{font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.06em;
 .small{font-size:11.5px;color:var(--ink3);line-height:1.45;margin-top:8px}
 .badge{display:inline-block;font-size:11px;font-weight:650;padding:2px 8px;border-radius:7px;vertical-align:1px}
 .badge.weak{background:rgba(255,159,10,.18);color:#a05f00}.badge.some{background:rgba(10,132,255,.13);color:#0060c7}.badge.useful{background:rgba(31,174,91,.14);color:#12813f}
-.foot{font-size:11px;color:var(--ink2);text-align:center;margin-top:12px;line-height:1.6;text-shadow:0 1px 2px rgba(255,255,255,.6)}
+.foot{font-size:11px;color:var(--ink2);text-align:center;margin-top:2px;line-height:1.6;padding:6px 12px;border-radius:14px}
 .err{background:rgba(255,235,236,.85);color:#b4232a;border-radius:16px;padding:12px;font-size:13px;margin-bottom:10px}
 .warn{background:rgba(255,244,224,.88);color:#8a5200;border-radius:16px;padding:10px 12px;font-size:12.5px;margin-bottom:10px;line-height:1.4}
 .search-anim{display:flex;align-items:center;gap:10px;padding:4px 2px 10px;color:var(--ink2);font-size:13px}
@@ -644,7 +652,7 @@ function mount(ctx) {
    <div class="ctl glass"><form class="search"><input placeholder="Symbol: NQ, GOLD, BTC, SOL or a mint" value="${esc(state.text)}" spellcheck="false"></form>
    <div class="seg">${["5m", "15m", "1h", "4h", "1d"].map(t => `<button data-tf="${t}">${t === "1d" ? "1D" : t}</button>`).join("")}</div></div>
    <div id="out"></div>
-   <div class="foot">read, not advice · build ${ctx.shell.build} · engine ${ENGINE_BUILD}</div></div>`;
+   <div class="foot glass">read, not advice · build ${ctx.shell.build} · engine ${ENGINE_BUILD}</div></div>`;
   const out = root.querySelector("#out"), input = root.querySelector("input");
   root.querySelector(".x").onclick = () => ctx.rpc("close");
   doc.addEventListener("keydown", e => { if (e.key === "Escape") { const m = doc.querySelector(".modal"); if (m) m.remove(); else ctx.rpc("close"); } });
@@ -735,11 +743,11 @@ function mount(ctx) {
     const html = `
      ${past ? `<div class="warn in">You selected an older part of the chart, so this is the read <b>as of ${athens(a.lastBarT, true)} Athens</b>, compared with what really happened after. It is not logged in your calls.</div>` : ""}
      ${r.stale ? `<div class="warn in">Candles are stale: the feed stops at ${athens(r.stale.since, true)} Athens${r.stale.live ? `, live price ${fmt(r.stale.live)}` : ""}. The read below is of the last candles the source has.</div>` : ""}
-     <div class="meta in"><b>${esc(r.name)}</b> · ${fmt(a.price)} · ${r.tf}${state.tfGuessed ? " (timeframe not on the page: tap to change)" : ""}<br>Data: ${esc(r.label)} · last candle ${athens(a.lastBarT, true)} Athens</div>
+     <div class="meta glass in"><b>${esc(r.name)}</b> · ${fmt(a.price)} · ${r.tf}${state.tfGuessed ? " (timeframe not on the page: tap to change)" : ""}<br>Data: ${esc(r.label)} · last candle ${athens(a.lastBarT, true)} Athens</div>
      <div class="card glass in"><div class="gauge">${gaugeSVG(a.score)}<div class="big ${a.score >= 60 ? "pos" : a.score <= 40 ? "neg" : "zero"}">${a.score}</div><div class="lbl">${a.label} ${a.score}</div></div>
        <div class="sum">${a.summary.map(s => `<p>${esc(s)}</p>`).join("")}</div></div>
      ${callHTML}
-     <div class="rec">${rec.graded ? `Your calls: <b>${rec.tp} of ${rec.graded}</b> hit TP` : "Your calls: none graded yet"}${rec.open ? ` · ${rec.open} still open` : ""}.</div>
+     <div class="rec glass">${rec.graded ? `Your calls: <b>${rec.tp} of ${rec.graded}</b> hit TP` : "Your calls: none graded yet"}${rec.open ? ` · ${rec.open} still open` : ""}.</div>
      ${projHTML}
      <div class="card glass in"><h3>Why: each factor's points (50 = neutral)</h3>${a.factors.map(f => `<div class="f"><div><div class="n">${esc(f.name)}</div><div class="t">${esc(f.text)}</div></div>${bar(f)}<div class="pts ${col(f.pts)}">${f.pts > 0 ? "+" : ""}${f.pts}</div></div>`).join("")}
        <div class="small">50 + ${a.factors.reduce((s, f) => s + f.pts, 0).toFixed(1)} points = ${a.score}.</div></div>
@@ -767,10 +775,12 @@ async function read(ctx, state, onSearch) {
   const bars = main.bars, sm = state.sm || { mode: "whole" };
   // where his rectangle ends decides "now": the live edge, or an older moment he wants to study
   let endIdx = bars.length - 1, startIdx;
-  if (sm.mode === "mapped") {
+  const st = sm.mode === "mapped" ? slotTimes(sm, bars, tf) : null;
+  if (sm.mode === "mapped" && st) {
+    sm.t0 = st.t0; sm.t1 = st.t1;
     while (endIdx > 0 && bars[endIdx].t > sm.t1) endIdx--;
     startIdx = bars.findIndex(b => b.t >= sm.t0); if (startIdx < 0 || startIdx > endIdx) startIdx = Math.max(0, endIdx - 20);
-  } else if (sm.mode === "estimated") startIdx = Math.max(0, endIdx - clamp(Math.round(100 * sm.frac), 20, 150) + 1);
+  } else if (sm.mode === "estimated" || sm.mode === "mapped") startIdx = Math.max(0, endIdx - clamp(Math.round(100 * (sm.frac || (sm.f1 - sm.f0))), 20, 150) + 1);
   else startIdx = Math.max(0, endIdx - 99);
   if (endIdx < 230) throw new Error("Your selection is older than the candles this source gives. Select a more recent part of the chart.");
   const live = endIdx >= bars.length - 3;
@@ -817,7 +827,7 @@ async function read(ctx, state, onSearch) {
 }
 
 const API = { ENGINE_BUILD, ema, emaFrom, atr, rsi, macd, shapeVector, pivots, structure, candles, analyze, makeCall, gradeCall, record,
-  memoryLookup, memViews, matchBars, mapSelection, selectionStats, projectionSVG, candlesSVG, candidates, fetchBars, fromPage, normTf, snapTf, aggregate, fmt, mount, read, TF_MS };
+  memoryLookup, memViews, matchBars, mapSelection, slotTimes, selectionStats, projectionSVG, candlesSVG, candidates, fetchBars, fromPage, normTf, snapTf, aggregate, fmt, mount, read, TF_MS };
 root.ChartRead = API;
 if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof globalThis !== "undefined" ? globalThis : this);
