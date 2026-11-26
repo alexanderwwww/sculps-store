@@ -13,7 +13,7 @@
 #   python3 degen/engine.py --replay FILE.jsonl.gz [--report out.json]   the recorded stream, paper fills, honest numbers
 #   options: --settings FILE  --hours H  --journal FILE
 #   stop new entries at any time: touch /tmp/degen-stop        the reason of the next buy: /tmp/degen-why-next.txt
-import asyncio, datetime as dt, json, os, queue, re, sys, threading, time
+import asyncio, datetime as dt, json, math, os, queue, re, sys, threading, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.dirname(HERE))
 import stream as ST
 from core import Book, Position, risk, score, exit_check
@@ -107,6 +107,7 @@ class Engine:
         s.book = Book(S); s.first_seen = {}; s.pos = {}; s.pending = {}; s.closed = []; s.refusals = {}; s.jobs = []; s.lock = threading.RLock()
         s.day = None; s.day_pnl = 0.0; s.last_tick = 0; s.armed = {}; s.n_events = 0; s.asked = set(); s.lost_today = set(); s.stopped_logged = False
         s.orphans = []  # live positions from before a restart that no slot could take: kept in the open file, never forgotten
+        s.clock = ST.SlotClock()  # chain time of each print (forensic review 26 Nov: paper fills at the chain moment, not our receive moment)
         import core; core.load_kols(os.path.join(HERE, "kols.json"))  # public scalpers buying a coin is one of the features
         s.M = None
         if S["entry_system"] == "calc":  # the model brings its own exit plan, the one it was tested with
@@ -118,15 +119,28 @@ class Engine:
         if kind == "create": s.book.on_create(o); return
         if kind == "complete": s.book.on_complete(o); return
         if kind != "trade": return
+        s.clock.see(o["t"], o.get("slot"))
         c = s.book.on_trade(o)
         if not c: return
-        now = o["t"]
+        now = o["t"]; tc = s.clock.at(o.get("slot"), now)
         s.first_seen.setdefault(c.mint, now)  # review 25 Nov: was set in tick only once a coin passed core.risk, so a coin refused for
         # minutes (one wallet buying, cooldown) looked newborn when it passed and was refused "under 60 s old" again
         with s.lock:
-            p = s.pending.get(c.mint)  # paper: the order fills at the first trade after the cursor's latency
-            if p and now >= p["due"]: s._paper_fill(p, c, now)
+            # paper: the order fills at the price in effect when it lands, signal + latency on the wall clock: the last print whose
+            # CHAIN time is at or before that moment. Forensic review 26 Nov (296 night-book fills matched to the recorder and timed
+            # with getBlockTime): this process receives prints a median 1.6 s (p90 6.4 s) after the chain, so "the first trade
+            # received after the latency" was the chain state that much before a real order would land.
+            p = s.pending.get(c.mint)
+            if p:
+                if tc < p["due"]: p["px_eff"] = c.px
+                else: s._paper_fill(p, c, now, c.px if tc == p["due"] else p.get("px_eff"))
             q = s.pos.get(c.mint)
+            # a position restored after a restart has no real price until its first print after it (inspector round 9): that print is it
+            first = q is not None and getattr(q, "restored_t", None) is not None and not getattr(q, "printed", False)
+            if first: q.printed = True
+            if q and q.state == "closing" and not s.hands and getattr(q, "exit_due", None) is not None and not getattr(q, "exit_ready", False):
+                if tc <= q.exit_due or first: q.exit_eff = c.px
+                if tc >= q.exit_due: q.exit_ready = True
             if q and q.state == "open":
                 why = exit_check(q, c, now, s.S)
                 if why: s._exit(q, c, now, why)
@@ -280,7 +294,7 @@ class Engine:
         L = [{"mint": q.mint, "sym": q.sym, "t": q.t, "px": q.px, "size": q.size, "why": q.why, "best": q.best, "state": q.state,
               "last_px": (s.book.coins[q.mint].px if q.mint in s.book.coins else q.px), "mc_sol": (s.book.coins[q.mint].mc_sol if q.mint in s.book.coins else None),
               # inspector round 5: live also needs what the sell and the P&L read (tokens held, the $ on the Buy, the wallet before)
-              "tokens": getattr(q, "tokens", None), "buy_usd": getattr(q, "buy_usd", None), "bal_before": getattr(q, "bal_before", None), "fill_px": getattr(q, "fill_px", None)}
+              "tokens": getattr(q, "tokens", None), "buy_usd": getattr(q, "buy_usd", None), "bal_before": getattr(q, "bal_before", None), "fill_px": getattr(q, "fill_px", None), "pslip_in": getattr(q, "pslip_in", None)}
              for q in list(s.pos.values()) if q.state != "closed"] + list(s.orphans)
         try: json.dump(L, open(OPEN + ".tmp", "w"), default=str); os.replace(OPEN + ".tmp", OPEN)
         except OSError: pass
@@ -299,7 +313,7 @@ class Engine:
                 if not sl:
                     log(f"STILL HOLDING from before the restart: {o.get('sym') or o['mint'][:6]} ({o['mint']}), entry {o['px']:.4g}: no free GMGN slot, no exit watches it")
                     s.orphans.append(o); s._write({"event": "orphan", "at": athens(now), "mint": o["mint"], "sym": o.get("sym"), "entry_at": athens(o["t"]), "mode": s.mode}); continue
-            q = Position(o["mint"], o.get("sym"), o["t"], o["px"], o.get("size", s.S["size_sol"]), o.get("why") or {}); q.best = o.get("best", o["px"]); q.state = "open"; q.restored = True
+            q = Position(o["mint"], o.get("sym"), o["t"], o["px"], o.get("size", s.S["size_sol"]), o.get("why") or {}); q.best = o.get("best", o["px"]); q.state = "open"; q.restored = True; q.pslip_in = o.get("pslip_in")
             # inspector round 9: the paper exit fills at the first print after the exit latency, or after 30 s at the last price.
             # A restored coin is a stub carrying the price from BEFORE the restart (and a graduate's pool is unknown again until
             # read), so 3vL8VT and G9UUj2 (wide book, 09:40 and 11:58) closed 38 s after the restart at that old price, no print
@@ -441,7 +455,7 @@ class Engine:
         try: open(WHY, "w").write(json.dumps({"at": athens(now), "mint": c.mint, "sym": c.sym, "why": why}, default=str) + "\n")
         except OSError: pass
         if not s.hands:  # paper
-            s.pending[c.mint] = {"mint": c.mint, "sym": c.sym, "due": now + s.S["entry_latency_s"], "why": why, "t": now}
+            s.pending[c.mint] = {"mint": c.mint, "sym": c.sym, "due": now + s.S["entry_latency_s"], "why": why, "t": now, "px_eff": c.px}
             if s.mode == "dry": log(f"PAPER BUY {c.sym or c.mint[:6]} mc ${f['mc_usd']:,} {f.get('dip')}")
             return
         sl = s.hands.free(c.mint)
@@ -526,18 +540,32 @@ class Engine:
             except Exception as e: log(f"  arm {c.mint[:6]} failed: {e}")
             finally: sl.busy = False
         s._job(run)
-    def _paper_fill(s, p, c, now):
+    def _slip(s, c, size):
+        """Our own order against this coin's measured impact, the tournament's model (tourney.Coin.slip): the average fill moves
+        exp(k * size / 2) against us, k = the median |ln(px / previous px)| per SOL of its last 50 prints of >= 0.02 SOL. On a curve
+        coin that is the exact constant-product slippage (tournament fills vs the curve formula: ratio 1.02 over 918 entries).
+        Forensic review 26 Nov: the night books booked 0.5 SOL at the bare stream price, 0.5-0.9% a round trip too good."""
+        R = list(c.recent)[-51:]; K = []
+        for a, b in zip(R, R[1:]):
+            if b[2] >= 0.02 and a[4] and b[4]: K.append(abs(math.log(b[4] / a[4])) / b[2])
+        if not K: return 1.0
+        k = sorted(K)[len(K) // 2]
+        return math.exp(min(k * size / 2, 1.0))
+    def _paper_fill(s, p, c, now, px=None):
         s.pending.pop(p["mint"], None)
         if not c or not c.px: return
+        px = px or p.get("px_eff") or c.px
         # 25 Nov bug hunt: live refuses the click when the price ran more than max_chase since the signal (_live_buy); paper filled
         # anyway, so 13 of 62 main-book paper trades (7/31 loose, 13/47 wide) were buys the live engine would never have made.
         px0, mx = (p.get("why") or {}).get("px_sig"), s.S["entry"].get("max_chase", 0.03)
-        if px0 and c.px / px0 - 1 > mx:
+        if px0 and px / px0 - 1 > mx:
             k = "paper: price ran past max_chase"; s.refusals[k] = s.refusals.get(k, 0) + 1
             c.cool = max(c.cool, now + s.S["entry"].get("cooldown_refused_s", 60))
-            s._write({"event": "refused", "at": athens(now), "mint": c.mint, "sym": c.sym, "why": f"price ran {c.px / px0 - 1:+.1%} since the signal (max {mx:.0%}): not chasing", "mode": s.mode})
+            s._write({"event": "refused", "at": athens(now), "mint": c.mint, "sym": c.sym, "why": f"price ran {px / px0 - 1:+.1%} since the signal (max {mx:.0%}): not chasing", "mode": s.mode})
             return
-        q = Position(p["mint"], p["sym"], now, c.px, s.S["size_sol"], p["why"]); q.state = "open"; s.pos[p["mint"]] = q; s._save_open()
+        # the position starts at the moment the order landed (signal + latency), at the price then; the rules (TP/SL) read that
+        # price, the P&L also pays our own slippage on it (pslip_in)
+        q = Position(p["mint"], p["sym"], min(now, p.get("due", now)), px, s.S["size_sol"], p["why"]); q.state = "open"; q.pslip_in = s._slip(c, s.S["size_sol"]); s.pos[p["mint"]] = q; s._save_open()
         # review 25 Nov: the BUY toast popped at the signal, so Alex also saw buys the book then refused (price ran past max_chase:
         # 6 in the wide book). It pops at the paper fill now.
         if s.mode == "dry" and "--show" in A:  # Alex 25 Nov 12:10: "I don't see any notifications": every paper buy pops too
@@ -551,9 +579,10 @@ class Engine:
     def _exit(s, q, c, now, why):
         q.state = "closing"; q.exit_reason = why
         if not s.hands:
-            q.exit_due = now + s.S["exit_latency_s"]
-            def fill():  # paper: the first price after the exit latency (the next trade or the next tick)
-                q.exit_px = c.px; q.exit_t = s.book.now; s._close(q)
+            q.exit_due = now + s.S["exit_latency_s"]; q.exit_eff = c.px; q.exit_ready = False
+            def fill():  # paper: the price in effect when the sell lands (decision + latency, chain time), else the last price
+                q.exit_px = q.exit_eff if q.exit_ready else c.px; q.exit_t = q.exit_due if q.exit_ready else s.book.now
+                q.pslip_out = s._slip(c, q.size); s._close(q)
             s._after(q, c, fill); return
         log(f"SELL {q.sym or q.mint[:6]}: {why}"); t_dec = time.time()
         def run():
@@ -589,11 +618,13 @@ class Engine:
             # restored position, nothing printed since the restart: wait up to 10 min for a real price, then close at the old one,
             # journaled "blind" (what it did while we were down is unknown)
             blind = getattr(q, "restored_t", None) is not None and c.last_t <= q.restored_t
-            if now >= q.exit_due and (c.last_t >= q.exit_due or now >= q.exit_due + (600 if blind else 30)): q.blind = blind; fill(); w.remove(item)
+            if now >= q.exit_due and (getattr(q, "exit_ready", c.last_t >= q.exit_due) or now >= q.exit_due + (600 if blind else 30)): q.blind = blind; fill(); w.remove(item)
     def _close(s, q):
         s.pos.pop(q.mint, None); s._save_open()
         if getattr(q, "restored", False): q.exit_reason += " (held across a restart)"
-        gross = q.exit_px / q.px - 1; net = gross - s.S["cost_round_trip"]; pnl = q.size * net; src = "stream prices - cost"
+        psi, pso = getattr(q, "pslip_in", None), getattr(q, "pslip_out", None)  # paper only: our own slippage on both legs
+        gross = (q.exit_px / (pso or 1.0)) / (q.px * (psi or 1.0)) - 1; net = gross - s.S["cost_round_trip"]; pnl = q.size * net
+        src = "stream prices - slippage - cost" if psi or pso else "stream prices - cost"
         bu, su = getattr(q, "buy_usd", None), getattr(q, "sell_usd", None)
         if bu and su is not None and s.book.sol_usd:  # live: the dollars GMGN showed on the Buy and the Sell actually pressed
             pnl = (su - bu) / s.book.sol_usd; net = (su - bu) / bu; src = "GMGN Buy/Sell buttons"
@@ -616,7 +647,7 @@ class Engine:
                "entry_px": q.px, "exit_px": q.exit_px, "gross": round(gross, 4), "net": round(net, 4), "sol": q.size, "pnl_sol": round(pnl, 5),
                "pnl_usd": round(pnl * s.book.sol_usd, 2), "pnl_from": src, "buy_usd": bu, "sell_usd": su, "sol_usd": s.book.sol_usd, "out": q.exit_reason, "in": q.why, "day_pnl_sol": round(s.day_pnl, 5),
                "lat_buy_s": getattr(q, "lat", None), "lat_sell_s": getattr(q, "lat_sell", None), "drift_sig_to_hold": getattr(q, "drift", None), "fill_px": getattr(q, "fill_px", None),
-               "slip_in": getattr(q, "slip_in", None), "wallet_before": wb, "wallet_after": wa, "pnl_wallet_sol": pnl_w}
+               "slip_in": getattr(q, "slip_in", None), "paper_slip": [round(psi - 1, 4) if psi else None, round(pso - 1, 4) if pso else None], "wallet_before": wb, "wallet_after": wa, "pnl_wallet_sol": pnl_w}
         if blind: rec["blind"] = True; q.exit_reason += " (blind: no print since the restart)"; rec["out"] = q.exit_reason
         s._write(rec)
         if blind:
@@ -671,7 +702,7 @@ def report(E):
     T = E.closed
     def part(L):
         if not L: return {"trades": 0}
-        n = [q.exit_px / q.px - 1 - E.S["cost_round_trip"] for q in L]
+        n = [(q.exit_px / (getattr(q, "pslip_out", None) or 1.0)) / (q.px * (getattr(q, "pslip_in", None) or 1.0)) - 1 - E.S["cost_round_trip"] for q in L]  # as _close books it
         return {"trades": len(L), "win_rate": round(sum(1 for x in n if x > 0) / len(L), 3), "avg_net": round(sum(n) / len(n), 4), "median_net": round(sorted(n)[len(n) // 2], 4),
                 "sum_sol_at_size": round(sum(n) * E.S["size_sol"], 4), "avg_hold_s": round(sum(q.exit_t - q.t for q in L) / len(L)),
                 "exits": {k: sum(1 for q in L if q.exit_reason.split(" ")[0] == k) for k in sorted({q.exit_reason.split(" ")[0] for q in L})}}

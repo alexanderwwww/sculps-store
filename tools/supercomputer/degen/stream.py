@@ -278,6 +278,69 @@ class PumpPortalStream:
             except Exception as e:
                 s.n["reconnects"] += 1; s.log(f"pumpportal dropped ({str(e)[:80]})"); await asyncio.sleep(3)
 
+# ---------- the chain clock: when did a slot happen, read from the feed itself ----------
+# Forensic review 26 Nov 2026 (1,070 tournament-2 paper trades of 25-26 Nov, 3,976 slots read with getBlockTime on the public node):
+# every line's t is the moment OUR process received it, and that is behind the chain by a median 0.9-4.3 s, p90 5-9 s, up to 12 s
+# (worse as the day went on: feed of 21:54 UTC median 4.25 s). Paper fills at "the first print received >= signal + 9 s" were
+# therefore priced at the chain state d seconds BEFORE a real order sent at the signal would land (signal + 9 s on the wall
+# clock). A slot's chain time is learned here with no RPC call and no fixed rate: the slot rate is the slope of the least-delayed
+# points of the last hour (measured 0.2152 s/slot on 25 Nov), the offset is the least-delayed point of the last 5 min. Checked
+# against getBlockTime on the same feeds: see .claude/skills/scalp/SKILL.md ("Forensic review").
+class SlotClock:
+    # win 60 s: clock minus getBlockTime on three feeds of 25 Nov (59,873 prints) p1 -1.2, p50 +0.4..0.6 (block times are whole
+    # seconds), p99 +1.7..3.7 s (a whole minute of backlog reads late, never early). win 300 s: p1 -4 s (the slot rate drifts).
+    def __init__(s, bucket=2.0, win=60.0, rate_win=3600.0):
+        s.bucket, s.win, s.rate_win = bucket, win, rate_win
+        s.B = []        # [bucket key, t, slot]: the least-delayed (t, slot) received in each bucket of receive time
+        s.rate = None; s.off = None; s._off_k = None; s._rate_k = None
+    def see(s, t, slot):
+        if not slot: return
+        k = int(t // s.bucket)
+        if s.B and s.B[-1][0] == k:
+            b = s.B[-1]
+            # least delayed = the latest slot for its receive time (with the rate once known; before that the higher slot)
+            if (slot - b[2]) * (s.rate or 1e9) > t - b[1]: b[1], b[2] = t, slot
+        elif not s.B or k > s.B[-1][0]: s.B.append([k, t, slot])
+        else: return  # a line older than the last bucket (out of order): it is never the least delayed
+        while s.B and s.B[0][1] < t - s.rate_win: s.B.pop(0)
+        g = int(t // 60)
+        if g != s._rate_k and len(s.B) >= 30:
+            s._rate_k = g; s._fit(); s._off_k = None
+    def _fit(s):
+        # 30 s groups, the least-delayed point of each, then the slope between groups (twice, so the pick uses the new rate)
+        r = s.rate
+        if r is None:
+            a, b = s.B[0], s.B[-1]
+            if b[2] <= a[2]: return
+            r = (b[1] - a[1]) / (b[2] - a[2])
+        for _ in range(2):
+            G = {}
+            for k, t, sl in s.B:
+                g = int(t // 30); v = t - r * sl
+                if g not in G or v < G[g][0]: G[g] = (v, t, sl)
+            P = [(sl, t) for _, t, sl in G.values()]
+            if len(P) < 3: break
+            ms = sum(p[0] for p in P) / len(P); mt = sum(p[1] for p in P) / len(P)
+            den = sum((p[0] - ms) ** 2 for p in P)
+            if den <= 0: break
+            nr = sum((p[0] - ms) * (p[1] - mt) for p in P) / den
+            if not 0 < nr < 10: break
+            r = nr
+        s.rate = r
+    def at(s, slot, t=None):
+        """Chain time of slot (unix s), or t (the receive time) while the clock has not learned enough yet."""
+        if not slot or s.rate is None or not s.B: return t
+        k = s.B[-1][0]
+        if k != s._off_k:  # the offset once per bucket: the least-delayed point of the last win seconds
+            t0 = s.B[-1][1] - s.win; s._off_k = k
+            off = None
+            for _, bt, sl in reversed(s.B):
+                if bt < t0: break
+                v = bt - s.rate * sl; off = v if off is None or v < off else off
+            s.off = off
+        c = s.off + s.rate * slot
+        return min(c, t) if t is not None else c  # a print is never from the future
+
 # ---------- record / replay format: one compact JSON array per line, gzip ----------
 #   ["T", t, mint, buy(0/1), sol, tok, px, mc_sol, user, creator|"", src(0 curve/1 amm), prog|-1, mayhem(0/1), slot]
 #   ["C", t, mint, sym, name, creator, slot]   ["G", t, mint] graduation   ["S", t, sol_usd]

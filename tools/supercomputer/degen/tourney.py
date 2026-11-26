@@ -237,28 +237,51 @@ class Coin:
 
 class Trade:
     """One system's paper trade on one coin: fills at the first chain price >= signal + 9 s / decision + 9 s."""
-    def __init__(s, sysname, coin, t_sig, why, exits):
+    def __init__(s, sysname, coin, t_sig, why, exits, tc=None):
         s.sys, s.mint, s.t_sig, s.why, s.ex = sysname, coin.mint, t_sig, why, exits
         s.entry = s.t_in = None; s.exit_dec = None; s.exit_why = None; s.done = None; s.peak = None; s.slip_in = 1.0; s.t_out = 0.0
         s.half_dec = s.half_px = s.half_so = None
+        s.prev = (t_sig if tc is None else tc, coin.px) if getattr(coin, "px", None) else None  # (chain time, price) of the last print seen
         s.ladder = SN.Position(coin.mint, {**SN.DEFAULTS, "entry_lag_s": LAG_IN, "exit_lag_s": LAG_OUT, "cost_round_trip": COST, "size_sol": SIZE}, t_sig) if exits.get("ladder") else None
-    def on_price(s, t, px, coin):
+    # Forensic review 26 Nov 2026 (1,070 live paper trades of 25-26 Nov, 3,976 slots timed with getBlockTime): the fills were "the
+    # first print RECEIVED at or after signal + 9 s". Two errors in that: (1) the feed receives prints a median 1-4 s (p90 5-9 s, up
+    # to 12 s) after the chain, so that print was the chain state d s BEFORE a real order sent at the signal lands; (2) on a quiet
+    # coin the next print came seconds to minutes later (entry lag p90 16.9 s, p99 141 s; 28 of 1,070 entries over 60 s), and its
+    # price (after someone else's trade) was booked. A real order fills at the curve/pool state at signal + 9 s on the wall clock:
+    # the last print whose CHAIN time (stream.SlotClock) is at or before that moment. Same for every exit (decision + 9 s) and for
+    # the time exits, decided at their deadline instead of at the next print. Frozen systems keep their rules; only the fill is fixed.
+    def _due(s, T, t, tc, px):
+        """The price in effect at wall time T when a print at chain time tc arrives, or None while T is still ahead of the tape."""
+        if tc < T: return None
+        if tc == T or s.prev is None: return px
+        return s.prev[1]
+    def on_price(s, t, px, coin, tc=None):
         if s.done: return
+        tc = t if tc is None else tc
         if s.ladder:
             if s.ladder.entry is None and t >= s.t_sig + LAG_IN: s.slip_in = coin.slip()
             if s.ladder.on_price(t, px): s._ladder_done(coin, s.ladder.fills[-1][3] if s.ladder.fills else "?")
             return
         if s.entry is None:
-            if t >= s.t_sig + LAG_IN: s.entry, s.t_in, s.peak, s.slip_in = px, t, px, coin.slip()
-            return
-        s.peak = max(s.peak, px)
-        # the half sell decided earlier fills at the first price >= its decision + lag, even when the full exit was decided inside that
-        # lag (25 Nov review: 2 of 22 half trades lost their half this way and sold everything at the later, lower price)
-        if s.half_dec is not None and s.half_px is None and t >= s.half_dec + LAG_OUT: s.half_px, s.half_so = px, coin.slip(SIZE / 2)
+            p = s._due(s.t_sig + LAG_IN, t, tc, px)
+            if p is None: s.prev = (tc, px); return
+            s.entry, s.t_in, s.peak, s.slip_in = p, s.t_sig + LAG_IN, p, coin.slip()
+            # this print is already after the fill: it goes on to the exits below
+        # the half sell decided earlier fills at the price in effect at its decision + lag, even when the full exit was decided inside
+        # that lag (25 Nov review: 2 of 22 half trades lost their half this way and sold everything at the later, lower price)
+        if s.half_dec is not None and s.half_px is None:
+            p = s._due(s.half_dec + LAG_OUT, t, tc, px)
+            if p is not None: s.half_px, s.half_so = p, coin.slip(SIZE / 2)
+        E = s.ex
+        if s.exit_dec is None and "hold" in E and "half" not in E and t >= s.t_in + E["hold"]:
+            s.exit_dec, s.exit_why = s.t_in + E["hold"], f"time {E['hold']:.0f} s"  # decided at the deadline, not at this later print
         if s.exit_dec is not None:
-            if t >= s.exit_dec + LAG_OUT: s._fill(px, t, coin)
+            p = s._due(s.exit_dec + LAG_OUT, t, tc, px)
+            if p is not None: s._fill(p, s.exit_dec + LAG_OUT, coin)
+            else: s.prev = (tc, px); s.peak = max(s.peak, px)
             return
-        r = px / s.entry - 1; E = s.ex
+        s.peak = max(s.peak, px); s.prev = (tc, px)
+        r = px / s.entry - 1
         # Alex 25 Nov 13:00 ("crazy narratives: take 50% when it goes up, leave the other and find the best time to take it"):
         # "half": at +half the first 50% is sold (filled LAG_OUT later); the rest rides a trail (default 25% under its peak),
         # never below the entry, up to "hold".
@@ -286,7 +309,11 @@ class Trade:
             s.ladder.force_exit(t, why)
             s.ladder.pending = [(t, f, w) for _, f, w in s.ladder.pending]; s.ladder.on_price(t, px)
             s._ladder_done(coin, why); return
-        if s.entry is None: s.done = "cancel"; return
+        if s.entry is None:
+            # the order went out at the signal and its fill moment passed with no print after it (the coin went quiet): it filled
+            # at the price in effect then. Ended before that moment: never sent.
+            if s.prev is None or t < s.t_sig + LAG_IN: s.done = "cancel"; return
+            s.entry, s.t_in, s.peak, s.slip_in = s.prev[1], s.t_sig + LAG_IN, s.prev[1], coin.slip()
         if s.exit_dec is None: s.exit_why = why
         if s.half_dec is not None and s.half_px is None: s.half_px, s.half_so = px, coin.slip(SIZE / 2)  # a decided half sells at the end too
         s._fill(px, t, coin)
@@ -620,6 +647,7 @@ class Tourney:
         s.coins = {}; s.open = {}; s.done_keys = set(); s.rows = []; s.U = 70.0; s.t = 0.0; s.feed = {}; s.enroll_order = []
         s.errors = collections.Counter(); s.outages = []  # system exceptions by name (logged once each); our feed outages [(at, s)]
         s.blind = 0.0  # round 8: the last moment our feed came back from a recorder restart or outage
+        s.clock = ST.SlotClock()  # chain time of each print (forensic review 26 Nov: fills are priced at the chain moment, not our receive moment)
         TAPE = SN.Tape({**SN.DEFAULTS["cand"], "track_from_usd": 0}, KOLN); s.tape = TAPE
         # 25 Nov inspector: tourney2-journal.jsonl held 609 rows when the 0.5 SOL board was read, and only 39 were trades of THIS run's
         # rules: 243 at 0.1 SOL / 7% (before 12:30), 316 from systems --only switched off, 185 entered under --min-age. All of them were
@@ -655,6 +683,7 @@ class Tourney:
             c = s.coins.get(o["mint"])
             if c and not c.ended: c.ended = "pool not quoted in SOL"; s.tape.tr.pop(c.mint, None); c.tr.clear()
             return
+        if k == "trade": s.clock.see(o["t"], o.get("slot"))
         if k == "create":
             if o["t"] >= START and o["mint"] not in s.coins and len(s.coins) < N_COINS:
                 s.coins[o["mint"]] = Coin(o["mint"], o["t"], o.get("creator"), len(s.coins)); s.tape.on_create(o)
@@ -681,8 +710,9 @@ class Tourney:
         c._pb = (1 - prev_low / prev_peak) if (c.new_peak and prev_low and prev_peak) else None  # peak_t == t also held for later trades in the same slot
         c._leg1 = prev_peak / c.base if c.base and prev_peak else 0
         if o["buy"] and o.get("user") in KOLN and o["user"] not in c.kol: c.kol[o["user"]] = t
+        tc = s.clock.at(o.get("slot"), t)
         for key in [k2 for k2 in s.open if k2[1] == c.mint]:
-            s.open[key].on_price(t, o["px"], c)
+            s.open[key].on_price(t, o["px"], c, tc)
             if s.open[key].done: s._close(key)
         for name, (fn, _) in SYSTEMS.items():
             key = (name, c.mint)
@@ -696,7 +726,7 @@ class Tourney:
             except Exception as e:  # never silent: counted on the board, the first one per system logged with its line
                 r = None; s.errors[name] += 1
                 if s.errors[name] == 1: import traceback; log(f"system {name} raised: {traceback.format_exc()[-400:]}")
-            if r: s.open[key] = Trade(name, c, t, r[0], r[1])
+            if r: s.open[key] = Trade(name, c, t, r[0], r[1], tc)
         if c.base and c.peak > 0 and c.px <= RUG_FRAC * c.peak and t - c.born > 120: s.end(c, t, "rug: under 10% of its peak")
     def end(s, c, t, why):
         c.ended = why
