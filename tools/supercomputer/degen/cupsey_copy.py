@@ -77,6 +77,7 @@ class Book:
         s.jpath, s.spath, s.stpath = journal, state, status
         s.coins = {}; s.pos = {}; s.closed = []; s.n_seen = collections.Counter(); s.lock = threading.RLock()
         s.blind_since = None; s.last_event = now; s.started = now; s.outages = []
+        s.clock = ST.SlotClock()  # chain time of each print (the forensic fill fix of engine/tourney, 26 Nov)
         s.load(now)
     # ---------- persistence ----------
     def load(s, now):
@@ -90,6 +91,11 @@ class Book:
         except Exception: st = {}
         s.pos = st.get("pos") or {}
         last = st.get("last_event") or now
+        # bug hunt 26 Nov: a copy still waiting for its buy (pending_in) whose fill moment (his buy + 9 s) passed while we were down
+        # was filled at the first print after the restart, minutes late. Its price at the real moment was never seen: skipped.
+        for m, p in list(s.pos.items()):
+            if p.get("state") == "pending_in" and p["his_t"] + LAG < now:
+                del s.pos[m]; s.jwrite({"ev": "skip", "mint": m, "why": "fill moment fell in a restart", "his_t": p["his_t"], "at_athens": athens(now)})
         if s.pos:
             # every restart is a spell the stream did not see: his sell may be in it
             for p in s.pos.values(): p["blind"] = True; p["resumed"] = p.get("resumed", 0) + 1; p["recheck"] = 0
@@ -108,9 +114,13 @@ class Book:
         with s.lock:
             m = o["mint"]; c = s.coins.get(m)
             if c is None: c = s.coins[m] = Coin()
+            # bug hunt 26 Nov: the copy filled at the first print RECEIVED >= his trade + 9 s, i.e. after someone else's later trade
+            # and at the chain state 1-4 s (p90 6 s) before a real order would land (the error engine and tourney fixed on 26 Nov).
+            # Now: the price in effect at that moment on the CHAIN clock, the last print at or before it.
+            s.clock.see(o["t"], o.get("slot")); tc = s.clock.at(o.get("slot"), o["t"]); prev = c.px if c.px > 0 else None
             c.see(o); s.last_event = o["t"]
             p = s.pos.get(m)
-            if p is not None: s.advance(p, c, o["t"], live)
+            if p is not None: s.advance(p, c, o["t"], live, tc, prev)
             if o["user"] in WALLETS:
                 s.n_seen["buy" if o["buy"] else "sell"] += 1
                 p = s.pos.get(m)
@@ -127,19 +137,31 @@ class Book:
                     p["exit_dec"] = o["t"]; p["his_sell_px"] = o["px"]; p["why"] = "mirror"
                     s.save()
                 if p is not None: s.advance(p, c, o["t"], live)
-    def advance(s, p, c, t, live):
-        m = p["mint"]
-        if p["state"] == "pending_in" and (t >= p["his_t"] + LAG or t >= p["his_t"] + NOFILL):
-            si = c.slip(); p.update(state="open", t_in=t, px_in=c.px * si, slip_in=round(si - 1, 4), amm_in=int(c.amm), mc_in=round(c.mc, 2),
-                                    cost=cost_rt(c.amm, c.mc), lag_in=round(t - p["his_t"], 2))
+    def advance(s, p, c, t, live, tc=None, prev=None):
+        """tc: the chain time of the print just seen (None: a clock tick, no print); prev: the price before that print."""
+        m = p["mint"]; tc = t if tc is None else tc
+        eff = lambda due: c.px if tc <= due or prev is None else prev  # the price in effect at `due`
+        if p["state"] == "pending_in" and (tc >= p["his_t"] + LAG or t >= p["his_t"] + NOFILL):
+            due = p["his_t"] + LAG; t_in = min(t, due) if tc >= due else t
+            si = c.slip(); p.update(state="open", t_in=t_in, px_in=eff(due) * si, slip_in=round(si - 1, 4), amm_in=int(c.amm), mc_in=round(c.mc, 2),
+                                    cost=cost_rt(c.amm, c.mc), lag_in=round(t_in - p["his_t"], 2))
             s.jwrite({"ev": "open", **{k: p[k] for k in ("mint", "wallet", "his_t", "his_sol", "his_mc", "t_in", "px_in", "slip_in", "amm_in", "mc_in", "cost", "lag_in")},
                       "size_sol": SIZE, "at_athens": athens(t)})
             s.save()
             if live: s.toast(f"COPY BUY {SIZE:g} SOL", "#4da3ff", f"CUPSEY COPY · {m[:6]} · mc {p['mc_in']:.0f} SOL · +{p['lag_in']:.0f} s after him")
-            return
-        if p["state"] == "open" and "exit_dec" in p and t >= p["exit_dec"] + LAG: s.close(p, c, t, live)
+            # no return: when his sell came inside our lag and this one print is past both moments, the sell fills on it too (it
+            # waited for a later print before, at that print's price)
+        if p["state"] == "open" and "exit_dec" in p and tc >= p["exit_dec"] + LAG:
+            due = p["exit_dec"] + LAG; s.close(p, c, min(t, due), live, px=eff(due))
     def tick(s, now, live=False):
         """Clock-driven: fills for coins that went quiet, timeouts, balance checks after a blind spell."""
+        # bug hunt 26 Nov: the balance read (two HTTP calls, up to 10 s each) ran under the book lock, which the stream thread needs
+        # for every print: the socket stalled (pings unanswered -> drop -> mark_blind -> another balance read). Read outside it.
+        with s.lock:
+            ask = [(m, p["wallet"]) for m, p in s.pos.items() if p.get("blind") and p["state"] == "open" and "exit_dec" not in p
+                   and now >= p.get("recheck", 0) and now - p["his_t"] > 20]
+            for m, _ in ask: s.pos[m]["recheck"] = now + 60
+        got = {m: s.balance(w, m) for m, w in ask}
         with s.lock:
             for m, p in list(s.pos.items()):
                 c = s.coins.get(m)
@@ -154,9 +176,8 @@ class Book:
                         if c is not None and c.px > 0: s.close(p, c, now, live, stale=True)
                         continue
                 # processed commitment + 20 s of age: a buy that is seconds old must not read as "balance 0" (not yet finalized)
-                if p.get("blind") and "exit_dec" not in p and now >= p.get("recheck", 0) and now - p["his_t"] > 20:
-                    p["recheck"] = now + 60
-                    bal = s.balance(p["wallet"], m)
+                if m in got and p.get("blind") and "exit_dec" not in p:
+                    bal = got[m]
                     if bal is None: continue  # unknown: keep it open and blind, ask again in 60 s
                     if bal <= 0:
                         p["exit_dec"] = now; p["why"] = "blind"; log(f"blind close {m[:8]}: his balance is 0, he sold while we could not see")
@@ -164,8 +185,8 @@ class Book:
                     s.save()
             if len(s.coins) > 5000:  # forget quiet coins we do not hold
                 for m in [m for m, c in s.coins.items() if now - c.last > 1800 and m not in s.pos]: del s.coins[m]
-    def close(s, p, c, t, live, stale=False):
-        so = c.slip(); px_out = c.px / so; g = min(px_out / p["px_in"] - 1, CAP); net = g - p["cost"]
+    def close(s, p, c, t, live, stale=False, px=None):
+        so = c.slip(); px_out = (px or c.px) / so; g = min(px_out / p["px_in"] - 1, CAP); net = g - p["cost"]
         r = {"ev": "close", "mint": p["mint"], "wallet": p["wallet"], "his_t": p["his_t"], "t_in": p["t_in"], "t_out": t, "hold_s": round(t - p["t_in"], 1), "his_sell_t": p.get("exit_dec"),
              "px_in": p["px_in"], "px_out": px_out, "slip_out": round(so - 1, 4), "gross": round(g, 4), "cost": p["cost"], "net": round(net, 4),
              "pnl_sol": round(net * SIZE, 4), "size_sol": SIZE, "why": p.get("why", "end"), "blind": p.get("why") == "blind" or bool(p.get("blind")),
@@ -181,8 +202,11 @@ class Book:
     def mark_blind(s, t0, t1, why):
         with s.lock:
             s.outages.append({"from": athens(t0), "to": athens(t1), "s": round(t1 - t0, 1), "why": why}); s.outages = s.outages[-50:]
-            for p in s.pos.values():
+            for m, p in list(s.pos.items()):
                 if p["state"] == "open" and "exit_dec" not in p: p["blind"] = True; p["recheck"] = 0
+                # bug hunt 26 Nov: a buy whose fill moment fell inside the spell was filled at the first print after it
+                elif p["state"] == "pending_in" and p["his_t"] + LAG <= t1:
+                    del s.pos[m]; s.jwrite({"ev": "skip", "mint": m, "why": f"fill moment fell in a blind spell ({why})", "his_t": p["his_t"], "at_athens": athens(t1)})
             s.save()
     def balance(s, wallet, mint):  # read-only, his token balance of one mint (None = could not read)
         for url in dict.fromkeys((ST.RPC_HTTP, "https://api.mainnet-beta.solana.com")):
@@ -202,6 +226,8 @@ class Book:
             except Exception as e: log(f"toast: {e}")
         threading.Thread(target=go, daemon=True).start()
     def status(s, feed):
+        with s.lock: return s._status(feed)  # bug hunt 26 Nov: it iterated s.pos while the stream thread added and closed copies
+    def _status(s, feed):
         R = s.closed; n = len(R); sight = [r for r in R if not r.get("blind")]
         def part(X):
             k = len(X); w = sum(1 for r in X if r["net"] > 0)
@@ -256,17 +282,21 @@ def live():
     log(f"CUPSEY COPY live, PAPER, wallets {sorted(WALLETS)}, {SIZE:g} SOL, lag {LAG:g} s, node {ST.RPC_NAME}, journal {JOURNAL}")
     cs = ST.ChainStream(lambda k, o: B.on_trade(o, live=True) if k == "trade" else None, log)
     def clock():
-        rc = 0; quiet = None
-        while True:
-            time.sleep(1); now = time.time()
+        st = {"rc": 0, "quiet": None}
+        def step(now):
             # a dropped socket or 20 s of silence: his sell may be in that spell
-            if cs.n["reconnects"] != rc:
-                rc = cs.n["reconnects"]; B.mark_blind(B.last_event, now, "stream dropped")
-            if now - B.last_event > 20 and quiet is None: quiet = B.last_event
-            elif quiet is not None and now - B.last_event < 5: B.mark_blind(quiet, now, "stream silent"); quiet = None
+            if cs.n["reconnects"] != st["rc"]:
+                st["rc"] = cs.n["reconnects"]; B.mark_blind(B.last_event, now, "stream dropped")
+            if now - B.last_event > 20 and st["quiet"] is None: st["quiet"] = B.last_event
+            elif st["quiet"] is not None and now - B.last_event < 5: B.mark_blind(st["quiet"], now, "stream silent"); st["quiet"] = None
             B.tick(now, live=True)
             if int(now) % 10 == 0:
                 feed.update(node=ST.RPC_NAME, reconnects=cs.n["reconnects"], trades=cs.n["trade"], amm=cs.n["amm"]); B.status(feed)
+        while True:
+            time.sleep(1)
+            try: step(time.time())
+            except Exception as e: log(f"clock error: {e}")  # bug hunt 26 Nov: one exception ended this thread for good (no fills
+            # for quiet coins, no timeouts, no blind marks, a frozen board) while the stream kept running
     threading.Thread(target=clock, daemon=True).start()
     asyncio.run(cs.run())
 
