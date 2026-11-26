@@ -761,3 +761,34 @@ export async function unreadCount(db: DB, storeId: string, who: { owner: true } 
     .where(and(eq(maOffers.storeId, storeId), "owner" in who ? eq(maOffers.ownerUnread, true) : and(eq(maOffers.email, who.email), eq(maOffers.customerUnread, true))));
   return rows.length;
 }
+
+/** One-off Stripe Payment Link for a piece (owner tool). Creates product + price + link; sells once; collects shipping and phone. */
+export async function createPaymentLink(db: DB, env: Env, storeId: string, name: string, cents: number, image: string): Promise<Record<string, unknown>> {
+  if (!name || !Number.isFinite(cents) || cents < 100) return { ok: false, reason: "Name and amount needed." };
+  const [row] = await db.select().from(paymentProviders).where(and(eq(paymentProviders.storeId, storeId), eq(paymentProviders.provider, "stripe"))).limit(1);
+  if (!row) return { ok: false, reason: "No Stripe provider on this store." };
+  const key = await decryptSecret(env, row.secretKeyEnc);
+  if (!key) return { ok: false, reason: "The Stripe secret key could not be read." };
+  const post = async (path: string, form: [string, string][]) => {
+    const res = await fetch(`https://api.stripe.com/v1${path}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(form).toString(),
+    });
+    const body = (await res.json()) as any;
+    return res.ok ? { ok: true as const, body } : { ok: false as const, error: (body?.error?.message as string) ?? `HTTP ${res.status}` };
+  };
+  const prodForm: [string, string][] = [["name", name]];
+  if (image.startsWith("https://")) prodForm.push(["images[0]", image]);
+  const prod = await post("/products", prodForm);
+  if (!prod.ok) return { ok: false, step: "product", reason: prod.error };
+  const price = await post("/prices", [["product", prod.body.id], ["unit_amount", String(cents)], ["currency", "usd"]]);
+  if (!price.ok) return { ok: false, step: "price", reason: price.error };
+  const countries = ["US", "CA", "GB", "FR", "DE", "IT", "ES", "NL", "BE", "CH", "AT", "GR", "PT", "IE", "SE", "DK", "NO", "AE", "SA", "JP", "SG", "HK", "AU", "KR"];
+  const base: [string, string][] = [["line_items[0][price]", price.body.id], ["line_items[0][quantity]", "1"], ["phone_number_collection[enabled]", "true"]];
+  countries.forEach((c, i) => base.push([`shipping_address_collection[allowed_countries][${i}]`, c]));
+  let link = await post("/payment_links", [...base, ["restrictions[completed_sessions][limit]", "1"]]);
+  if (!link.ok) link = await post("/payment_links", base);
+  if (!link.ok) return { ok: false, step: "payment_link", reason: link.error };
+  return { ok: true, url: link.body.url, id: link.body.id, product: prod.body.id, price: price.body.id, sellsOnce: Boolean(link.body?.restrictions?.completed_sessions) };
+}
