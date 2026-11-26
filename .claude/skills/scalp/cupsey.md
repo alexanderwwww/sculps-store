@@ -30,6 +30,8 @@ Alex 26 Nov: copy Cupsey on paper, 1 SOL a trade, 9 s late, his sell + 9 s, real
   Balance 0 = he sold while we were blind: closed at now + 9 s, `"blind": true`. A pending fill that fell in a blind spell is skipped.
 - Journal /home/user/degen-rec/cupsey-paper.jsonl (rows ev open / close / skip), board /tmp/cupsey-status.json (all, seen_by_stream,
   blind_closes, outages in Athens time), log /tmp/cupsey-copy.log. Toasts: blue COPY BUY, green/red close, sub line "CUPSEY COPY · ...".
+  Toasts ONLY from the live job on the real Cupsey wallet with --show and the real journal (inspector 26 Nov: a test on other
+  wallets popped fake "CUPSEY COPY" toasts). --replay or --wallets runs write /tmp/cupsey-replay*, never the live book.
 - Stop: touch /tmp/cupsey-off and kill it.
 
 ## Tested 26 Nov before start (replay mode, same Book class as live)
