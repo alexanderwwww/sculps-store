@@ -65,12 +65,18 @@ check(all(x.startswith("+") for x in dos[0]["points"]) and dos[0]["thesis"], "ev
 check(("tape", MINT) in sn.shadow, "the candidate also opened a tape shadow")
 check(MINT in sn.open, "the pick is open")
 P = sn.open[MINT]
-# entry: the first price at decision + 9 s
+# entry: the price in effect at decision + 9 s (bug hunt 26 Nov: the last print at or before that moment, as tourney.Trade fills;
+# it was "the first print after it", someone else's later trade). A print exactly at decision + 9 s is that price.
 p0 = 3.3e-7
 trade(t + 5, True, 0.5, 3.25e-7, "x1"); check(P.entry is None, "no entry before decision + 9 s")
-trade(t + 10, True, 0.5, p0, "x2"); check(P.entry == p0, "entry = the first price at decision + 9 s")
+trade(t + 9, True, 0.5, p0, "x2"); check(P.entry == p0, "entry = the price at decision + 9 s")
+q = snipe.Position("Eff", S, 0.0)
+for tt, px in ((5, 1.0), (12, 2.0)): q.on_price(tt, px)
+check(q.entry == 1.0 and q.t_in == 9, f"no print at decision + 9 s: the entry is the price in effect then (1.0), not the next print (2.0): {q.entry}")
+q.on_price(20, 1.7); q.on_price(31, 1.5)
+check(q.fills and q.fills[0][2] == 1.7 and q.fills[0][0] == 29, f"a sell decided at 20 fills at the price in effect at 29 (1.7), not the print at 31: {q.fills}")
 # the run: +70% (rung 1 decided, fills 9 s later at +72%), +105% (rung 2), +170% (rung 3), peak +200%, then -30% off the peak (trail)
-path = [(30, 1.70), (40, 1.72), (60, 2.05), (70, 2.06), (90, 2.70), (100, 2.72), (200, 3.0), (300, 2.25), (310, 2.20)]
+path = [(30, 1.70), (39, 1.72), (60, 2.05), (69, 2.06), (90, 2.70), (99, 2.72), (200, 3.0), (300, 2.25), (309, 2.20)]  # each fill print lands at decision + 9 s
 for dt_, k in path: trade(t + 10 + dt_, True, 0.5, p0 * k, f"y{dt_}")
 check(MINT not in sn.open, "the ladder sold everything")
 J = [json.loads(l) for l in open(os.environ["SNIPE_JOURNAL"])]
@@ -117,6 +123,12 @@ sn.save_state()
 sn2 = snipe.Sniper(S, sources=Stub(), kols={snipe.CUPSEY: "Cupsey"}, clock=lambda: clock[0]); n = sn2.restore()
 check(("cupsey", C3) in sn2.shadow and sn2.shadow[("cupsey", C3)].entry == 2e-7, "a restart restores the open shadow with its entry")
 check(MINT in sn2.cool, "a restart keeps the research cooldown from the journal")
+# bug hunt 26 Nov: a shadow still waiting for its fill when the process went down, whose fill moment passed while down, is cancelled
+# (it was filled at the first print after the restart, minutes late)
+C4 = "Pending111111111111111111111111111111pump"
+trade(t + 700, True, 1.3, 3e-7, snipe.CUPSEY, mint=C4); sn.save_state(); clock[0] = t + 800
+sn3 = snipe.Sniper(S, sources=Stub(), kols={snipe.CUPSEY: "Cupsey"}, clock=lambda: clock[0]); sn3.restore()
+check(("cupsey", C4) not in sn3.shadow and ("cupsey", C3) in sn3.shadow, "a restored shadow whose fill moment passed while down is cancelled, a filled one kept")
 
 # the gate: one closed pick is not proof; 10 positive picks in both halves are
 ok_, why = proof.check_paper(os.environ["SNIPE_JOURNAL"], S)

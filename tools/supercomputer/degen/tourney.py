@@ -243,6 +243,7 @@ class Trade:
         s.half_dec = s.half_px = s.half_so = None
         s.prev = (t_sig if tc is None else tc, coin.px) if getattr(coin, "px", None) else None  # (chain time, price) of the last print seen
         s.ladder = SN.Position(coin.mint, {**SN.DEFAULTS, "entry_lag_s": LAG_IN, "exit_lag_s": LAG_OUT, "cost_round_trip": COST, "size_sol": SIZE}, t_sig) if exits.get("ladder") else None
+        if s.ladder and s.prev: s.ladder.prev = s.prev  # the price in effect at the signal (bug hunt 26 Nov: the ladder fills like the rest)
     # Forensic review 26 Nov 2026 (1,070 live paper trades of 25-26 Nov, 3,976 slots timed with getBlockTime): the fills were "the
     # first print RECEIVED at or after signal + 9 s". Two errors in that: (1) the feed receives prints a median 1-4 s (p90 5-9 s, up
     # to 12 s) after the chain, so that print was the chain state d s BEFORE a real order sent at the signal lands; (2) on a quiet
@@ -259,8 +260,10 @@ class Trade:
         if s.done: return
         tc = t if tc is None else tc
         if s.ladder:
-            if s.ladder.entry is None and t >= s.t_sig + LAG_IN: s.slip_in = coin.slip()
-            if s.ladder.on_price(t, px): s._ladder_done(coin, s.ladder.fills[-1][3] if s.ladder.fills else "?")
+            if s.ladder.entry is None and tc >= s.t_sig + LAG_IN: s.slip_in = coin.slip()
+            # bug hunt 26 Nov: the forensic fix (fill at the CHAIN moment signal + 9 s) skipped the ladder ("snipe", in tournament 2):
+            # it still took the first print RECEIVED after the lag. It gets the chain time now, and fills at the price in effect.
+            if s.ladder.on_price(tc, px): s._ladder_done(coin, s.ladder.fills[-1][3] if s.ladder.fills else "?")
             return
         if s.entry is None:
             p = s._due(s.t_sig + LAG_IN, t, tc, px)
@@ -314,9 +317,18 @@ class Trade:
             # at the price in effect then. Ended before that moment: never sent.
             if s.prev is None or t < s.t_sig + LAG_IN: s.done = "cancel"; return
             s.entry, s.t_in, s.peak, s.slip_in = s.prev[1], s.t_sig + LAG_IN, s.prev[1], coin.slip()
+        E = s.ex
+        if s.exit_dec is None and "hold" in E and "half" not in E and t >= s.t_in + E["hold"]:
+            # bug hunt 26 Nov: the time exit is decided on a print, so a coin that went silent past the deadline was journaled
+            # "stall"/"time cap" with hold_s = 15 min+ (kol_15: 10 min rule, 26 min held). Nothing printed since, so the price is the
+            # same: the deadline decided it, it filled LAG_OUT later.
+            s.exit_dec, s.exit_why = s.t_in + E["hold"], f"time {E['hold']:.0f} s"
         if s.exit_dec is None: s.exit_why = why
         if s.half_dec is not None and s.half_px is None: s.half_px, s.half_so = px, coin.slip(SIZE / 2)  # a decided half sells at the end too
-        s._fill(px, t, coin)
+        # an exit decided earlier and due before this end, with no print since: it filled at its due moment (same price)
+        # (not across our own outage: that one fills at the first print after it, round 8)
+        held = getattr(coin, "hold", None) is not None
+        s._fill(px, min(t, s.exit_dec + LAG_OUT) if s.exit_dec is not None and not held else t, coin)
     def _ladder_done(s, coin, why):
         L = s.ladder; s.t_out = L.fills[-1][0] if L.fills else coin.last_t; so = coin.slip(); e = L.entry * s.slip_in
         g = sum(f * (px / so / e - 1) for _, f, px, _ in L.fills)

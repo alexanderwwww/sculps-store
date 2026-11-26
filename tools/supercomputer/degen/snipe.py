@@ -44,7 +44,10 @@ STOP, STATUS = os.path.join(TMP, "snipe-stop"), os.path.join(TMP, "snipe-status.
 GROK_ASK, GROK_VETO, GROK_PLAY = (os.path.join(TMP, f) for f in ("degen-grok-ask.txt", "degen-grok-veto.json", "degen-grok-play.json"))
 DATA = os.environ.get("SNIPE_DATA", "/home/user/degen-rec")
 CREDITS = os.path.join(DATA, "helius-credits-snipe.json")  # the tourney recorder meters its own use in helius-credits.json
-ATHENS = dt.timezone(dt.timedelta(hours=2))  # Europe/Athens in November (EET)
+try:  # bug hunt 26 Nov: a fixed +2 h put every snipe and tournament time (signal_athens, the board, the day floor) one hour
+    # off from 28 Mar 2027 (EEST, +3), as engine.py already fixed on 25 Nov
+    from zoneinfo import ZoneInfo; ATHENS = ZoneInfo("Europe/Athens")
+except Exception: ATHENS = dt.timezone(dt.timedelta(hours=2))
 def athens(t): return dt.datetime.fromtimestamp(t, ATHENS).strftime("%Y-%m-%d %H:%M:%S")
 def aday(t): return dt.datetime.fromtimestamp(t, ATHENS).strftime("%Y-%m-%d")
 
@@ -295,16 +298,25 @@ class Position:
         s.fills = []        # (t, frac, px, why)
         s.pending = []      # (due_t, frac, why)
         s.closed = False; s.last_px = None; s.tag = "pick"; s.extra = {}
+        s.prev = None       # (t, px) of the last print before this one: the price in effect until the next print
+    def _eff(s, due, t, px):
+        """Bug hunt 26 Nov (the forensic fill fix of tourney.Trade, 26 Nov, never reached the ladder): an order sent at the decision
+        fills at the price in effect at decision + lag, i.e. the last print at or before that moment, not the first print after it
+        (on a quiet coin that was seconds to minutes later, after someone else's trade)."""
+        return px if t == due or s.prev is None else s.prev[1]
     def on_price(s, t, px):
         """Every price this coin prints, in time order. Returns True when the position is fully closed."""
         if px <= 0 or s.closed: return s.closed
         s.last_px = px
         if s.entry is None:
-            if t >= s.t_dec + s.S["entry_lag_s"]: s.entry, s.t_in, s.peak = px, t, px
+            due = s.t_dec + s.S["entry_lag_s"]
+            if t >= due: s.entry, s.t_in = s._eff(due, t, px), due; s.peak = max(s.entry, px)
+            s.prev = (t, px)
             return False
-        for p in list(s.pending):  # sells fill at the first price at or after decision + lag
+        for p in list(s.pending):  # sells fill at the price in effect at decision + lag
             if t >= p[0]:
-                s.pending.remove(p); s.fills.append((t, p[1], px, p[2]))
+                s.pending.remove(p); s.fills.append((p[0], p[1], s._eff(p[0], t, px), p[2]))
+        s.prev = (t, px)
         s.peak = max(s.peak, px); r = px / s.entry - 1
         if s.left > 1e-9:
             L = s.S["ladder"]
@@ -317,7 +329,7 @@ class Position:
                 elif t - s.t_in >= s.S["max_hold_s"]: s._sell(t, s.left, f"max hold {s.S['max_hold_s'] // 3600} h")
         if s.left <= 1e-9 and not s.pending: s.closed = True
         return s.closed
-    KEYS = ("mint", "sym", "t_dec", "entry", "t_in", "left", "rung", "peak", "stop", "fills", "pending", "closed", "last_px", "tag", "extra")
+    KEYS = ("mint", "sym", "t_dec", "entry", "t_in", "left", "rung", "peak", "stop", "fills", "pending", "closed", "last_px", "tag", "extra", "prev")
     def state(s): return {k: getattr(s, k, None) for k in s.KEYS}
     @classmethod
     def from_state(cls, d, S):
@@ -552,7 +564,9 @@ class Sniper:
         s.open.pop(p.mint, None)
         r = p.result()
         if r is None: s.write({"event": "snipe_cancel", "at": athens(s.clock()), "mint": p.mint, "why": "no entry price"}); return
-        day = aday(p.t_in); s.day[day] = s.day.get(day, 0) + r["pnl_sol"]; s.n["closed"] += 1
+        # bug hunt 26 Nov: keyed by the ENTRY day, a pick bought 23:50 and stopped out 00:20 counted on yesterday, so today's
+        # day floor (decide() reads aday(now)) never saw that loss. The floor is today's realised P&L: the close's day.
+        day = aday(s.clock()); s.day[day] = s.day.get(day, 0) + r["pnl_sol"]; s.n["closed"] += 1
         rec = {"event": "snipe_close", "mode": "paper", "at": athens(s.clock()), "day": day, "mint": p.mint, "sym": p.sym, "entry_at": athens(p.t_in),
                "entry_px": p.entry, "size_sol": s.S["size_sol"], "cost": s.S["cost_round_trip"], **r, "day_pnl_sol": round(s.day[day], 5)}
         s.write(rec)
@@ -613,7 +627,8 @@ class Sniper:
         log(f"dossier ${D.get('sym') or m[:6]} score {D['score']} {D['decision']}" + (f" ({why_not[0][:90]})" if why_not else ""))
         if why_not: return
         with s.lock:
-            p = s.open[m] = Position(m, s.S, now, D.get("sym"))
+            p = s.open[m] = Position(m, s.S, now, D.get("sym")); lp = s.tape.px.get(m)
+            if lp and lp[1] > 0: p.prev = (lp[0], lp[1])  # the price in effect at the decision, until the next print
             s.n["picks"] += 1
         s.write({"event": "pick", "mode": "paper", "at": athens(now), "mint": m, "sym": D.get("sym"), "score": D["score"], "thesis": D["thesis"],
                  "size_sol": s.S["size_sol"], "entry_rule": f"price at decision + {s.S['entry_lag_s']} s"})
@@ -630,6 +645,8 @@ class Sniper:
         with s.lock:
             if (src, m) in s.shadow or len(s.shadow) >= s.S.get("max_shadows", 400): return
             q = Position(m, s.S, now); q.tag = src; q.extra = {"why": why, **s.features(m, now), **(extra or {})}
+            lp = s.tape.px.get(m)
+            if lp and lp[1] > 0: q.prev = (lp[0], lp[1])
             s.shadow[(src, m)] = q
         s.write({"event": "signal", "src": src, "at": athens(now), "mint": m, "why": why, **q.extra})
     def kol_signal(s, o):
@@ -659,7 +676,8 @@ class Sniper:
                     if q.on_price(now, lp[1]): s._close_shadow(q)
     def poll_shadow_prices(s, now):
         """DexScreener's batch endpoint (30 tokens a call) for every shadow and pick whose tape went quiet for 30 s+."""
-        quiet = sorted({q.mint for q in list(s.shadow.values()) + list(s.open.values()) if q.entry is not None and
+        with s.lock: allq = list(s.shadow.values()) + list(s.open.values())
+        quiet = sorted({q.mint for q in allq if q.entry is not None and
                         now - (s.tape.px.get(q.mint) or (0,))[0] > 30})
         for i in range(0, len(quiet), 30):
             try: pairs = get_json("https://api.dexscreener.com/tokens/v1/solana/" + ",".join(quiet[i:i + 30])) or []
@@ -694,6 +712,13 @@ class Sniper:
         for x in st.get("open", []): q = Position.from_state(x, s.S); s.open[q.mint] = q
         for x in st.get("shadow", []): q = Position.from_state(x, s.S); s.shadow[(q.tag, q.mint)] = q
         for q in list(s.open.values()) + list(s.shadow.values()): q.extra = {**(q.extra or {}), "restored_gap_s": int(gap)}
+        # bug hunt 26 Nov: a pick or shadow not yet filled whose fill moment (decision + lag) has passed was filled at the first
+        # print AFTER the restart, minutes late (the price at its real fill moment was never seen). Such an order is cancelled.
+        now = s.clock()
+        for q in [q for q in list(s.open.values()) + list(s.shadow.values()) if q.entry is None and q.t_dec + s.S["entry_lag_s"] < now]:
+            if q.tag == "pick" and s.open.get(q.mint) is q:
+                s.open.pop(q.mint); s.write({"event": "snipe_cancel", "at": athens(now), "mint": q.mint, "why": "fill moment fell in a restart"})
+            else: s.shadow.pop((q.tag, q.mint), None)
         s.kolbuys.update(st.get("kolbuys", {}))
         log(f"restored {len(s.open)} picks and {len(s.shadow)} shadows from {s.state_path} (down {gap:.0f} s: prices in that gap were not seen)")
         return len(s.open) + len(s.shadow)
@@ -712,15 +737,18 @@ class Sniper:
                 if p and px > 0 and not (lp and time.time() - lp[0] < s.S["dexscreener_poll_s"]): s._price(p, time.time(), px)
     def status(s):
         closed = []
+        with s.lock:  # bug hunt 26 Nov: the dexscreener thread pops shadows (and research adds picks) while this iterated them bare;
+            # a "dictionary changed size" here is outside run_paper's try and ended the sniper
+            opn = {m: {"sym": p.sym, "entry": p.entry, "now": p.last_px, "left": round(p.left, 3), "rung": p.rung} for m, p in s.open.items()}
+            sh_open = collections.Counter(k[0] for k in s.shadow)
         try:
             for l in open(s.journal):
                 r = json.loads(l)
                 if r.get("event") == "snipe_close": closed.append(r)
         except (OSError, ValueError): pass
-        st = {"at": athens(time.time()), "mode": "paper", "open": {m: {"sym": p.sym, "entry": p.entry, "now": p.last_px, "left": round(p.left, 3), "rung": p.rung}
-                                                                    for m, p in s.open.items()},
+        st = {"at": athens(time.time()), "mode": "paper", "open": opn,
               "closed": len(closed), "net_sol": round(sum(r["pnl_sol"] for r in closed), 5), "wins": sum(1 for r in closed if r["net"] > 0),
-              "counts": s.n, "shadows_open": collections.Counter(k[0] for k in s.shadow), "study": study(s.journal, s.S)["by_source"], "tape_coins": len(s.tape.tr), "helius_credits_today": round(s.meter.used(), 1), "helius_cap": s.S["helius_daily_credits"]}
+              "counts": s.n, "shadows_open": sh_open, "study": study(s.journal, s.S)["by_source"], "tape_coins": len(s.tape.tr), "helius_credits_today": round(s.meter.used(), 1), "helius_cap": s.S["helius_daily_credits"]}
         try: json.dump(st, open(STATUS + ".tmp", "w"), indent=1); os.replace(STATUS + ".tmp", STATUS)
         except OSError: pass
         return st
