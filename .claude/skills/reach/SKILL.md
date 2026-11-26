@@ -43,3 +43,6 @@ and `node tools/reach/test/update.mjs` (self-update up, down, refuses a broken f
 - reach keeps the PC awake while it runs.
 - Mac mapping: Cmd = Ctrl; Cmd+Left/Right = Home/End; Cmd+Up/Down = Ctrl+Home/End; Option+Left/Right = word jump;
   Cmd+Q = Alt+F4. Fullscreen lets Cmd+W/Cmd+T reach the PC (Chrome). "Paste Mac text" types the Mac clipboard.
+
+## Alex's PC (26 Nov 02:33 Athens)
+- Room link: https://reach.gardenbuddystore.workers.dev/r/dgon2tracyf7pw22346aj5yoqfpezldmnt4bu2ey (Windows, 1920x1080, build 1). Screen capture proven on real Windows (API shot read his screen).
