@@ -575,3 +575,5 @@ degen/research/x30/ (replay.py, eval.py, result-26nov.txt). Format: n, win %, ne
 - **Bigger finding:** with today's fixed fills and the full tape, NO base entry is net positive out of sample (crowd_dip_safe closest: 63%, -2.39 SOL test).
   The money problem is the payoff shape (TP +15% vs fills that slip 10-50% on the downside), not the exit timing. Don't retest x30 variants; next lever is
   the entry price itself (feed delay < 2 s gate) or a bigger TP than the 6% + slide.
+
+- Alex 26 Nov 09:45 Athens: "Keep Hyperliquid for Nasdaq." No meme-perp scalping research or trading on Hyperliquid. (The paper-only perp_paper.py job was left running; ask before removing it.)
