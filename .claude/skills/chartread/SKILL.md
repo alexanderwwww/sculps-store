@@ -88,3 +88,7 @@ press the toolbar button (the press is what grants activeTab).
   timeframe was not read and the chips switch it. Rectangle→time mapping is exact only on tradingview.com.
 - Kraken Prop gold uses Yahoo GC=F (not Kraken's own feed). NinjaTrader web detection is a title scan, not tested live.
 - Logged-in TradingView layouts were not tested (the agent has no account): the API used is the same object.
+
+## v1 feedback (Alex, 26 Nov ~16:30 Athens)
+- "Does not really work good." Remove the projected-path drawing. Kraken Prop XYZ100 not read (bug). Not accurate. "Charts are always the same: it has to ALIGN PERFECTLY": matches must visually overlay the selected chart.
+- Process he set: progressive learning = builder, then independent inspector grades, repeat until inspectors say satisfying AND it works in real life. Do not ship a version the inspector has not passed.
