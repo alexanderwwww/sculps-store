@@ -48,3 +48,4 @@ A third-party guide says the add-on is paid; FundedNext's article does not say: 
 - 26 Nov ~11:10 Athens: first Bulenox trade, MNQ DEC26 on BX113938-01, +$378 in seconds. Balance $50,378. Target $53,000. Trailing loss line now ~$47,878.
 - MNQ math: $2/point/contract, $0.50/tick. Alex trades 10 MNQ = $20/point. Bulenox max is "7 contracts": confirm whether micros count 10:1 (ask Helpdesk) before sizing above 7.
 - 26 Nov 14:42 Athens: Bulenox net liq $48,034.78, realized -$1,872.50 today (peak ~$50,462 -> line ~$47,962): about $70 from failing. Told Alex to stop for the day.
+- 26 Nov: Alex chose FundedNext Flex 50K over a new Bulenox (cheaper if he passes, TradingView works). Advised: start it Monday 1 Dec (Thanksgiving + half day thin), 2 MNQ max.
