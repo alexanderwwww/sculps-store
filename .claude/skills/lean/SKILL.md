@@ -23,3 +23,5 @@ Alex hits usage limits and that stops the business (AGENTS §4). Every rule cuts
 ## Limits
 - When the limit is near: commit + push work in progress first (nothing is lost), then stop cleanly.
 - Never switch to unknown free model routers: they get the repo and secrets.
+
+- Alex 26 Nov 02:25: "you must speak less, stay to the point." Replies are 2-3 short lines: what happened, what is next. No lists of research details unless he asks.
