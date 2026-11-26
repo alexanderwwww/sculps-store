@@ -90,8 +90,10 @@ export async function action({ request, context, params }: Route.ActionArgs) {
   if (params.op === "ops-paylink") {
     const want = (env as unknown as { OPS_TOKEN?: string }).OPS_TOKEN ?? "";
     if (want.length < 32 || (request.headers.get("x-ops-token") ?? "") !== want) return json({ ok: false, reason: "Unknown request." }, { status: 404 });
-    const { createPaymentLink, renameStripeProduct } = await import("~/lib/ma-offers.server");
-    const res = text("product")
+    const { createPaymentLink, renameStripeProduct, setStripeBranding } = await import("~/lib/ma-offers.server");
+    const res = text("branding")
+      ? await setStripeBranding(context.db, env, store.id, text("branding"), text("color"), form.get("icon"))
+      : text("product")
       ? await renameStripeProduct(context.db, env, store.id, text("product"), text("name"))
       : await createPaymentLink(context.db, env, store.id, text("name"), Math.round(Number(text("amount")) * 100), text("image"));
     return json(res, { status: res.ok ? 200 : 400 });

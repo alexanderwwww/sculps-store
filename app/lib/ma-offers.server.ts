@@ -762,6 +762,40 @@ export async function unreadCount(db: DB, storeId: string, who: { owner: true } 
   return rows.length;
 }
 
+/** Set the Stripe account's branding icon (and color) from an https image (owner tool). */
+export async function setStripeBranding(db: DB, env: Env, storeId: string, imageUrl: string, color: string, upload?: unknown): Promise<Record<string, unknown>> {
+  // A worker cannot fetch its own zone (522), so the image may also come in the request as a file field "icon".
+  const given = upload instanceof Blob ? upload : null;
+  if (!given && !imageUrl.startsWith("https://")) return { ok: false, reason: "Image needed." };
+  const [row] = await db.select().from(paymentProviders).where(and(eq(paymentProviders.storeId, storeId), eq(paymentProviders.provider, "stripe"))).limit(1);
+  if (!row) return { ok: false, reason: "No Stripe provider on this store." };
+  const key = await decryptSecret(env, row.secretKeyEnc);
+  if (!key) return { ok: false, reason: "The Stripe secret key could not be read." };
+  let blob: Blob;
+  if (given) blob = given;
+  else {
+    const img = await fetch(imageUrl);
+    if (!img.ok) return { ok: false, step: "image", reason: `HTTP ${img.status}` };
+    blob = new Blob([await img.arrayBuffer()], { type: img.headers.get("content-type") ?? "image/png" });
+  }
+  const fd = new FormData();
+  fd.append("purpose", "business_icon");
+  fd.append("file", blob, "icon.png");
+  const up = await fetch("https://files.stripe.com/v1/files", { method: "POST", headers: { Authorization: `Bearer ${key}` }, body: fd });
+  const file = (await up.json()) as any;
+  if (!up.ok) return { ok: false, step: "upload", reason: (file?.error?.message as string) ?? `HTTP ${up.status}` };
+  const acct = (await (await fetch("https://api.stripe.com/v1/account", { headers: { Authorization: `Bearer ${key}` } })).json()) as any;
+  const form: [string, string][] = [["settings[branding][icon]", file.id]];
+  if (/^#[0-9a-fA-F]{6}$/.test(color)) form.push(["settings[branding][primary_color]", color]);
+  const res = await fetch(`https://api.stripe.com/v1/accounts/${acct.id}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(form).toString(),
+  });
+  const body = (await res.json()) as any;
+  return res.ok ? { ok: true, file: file.id, icon: body?.settings?.branding?.icon ?? null } : { ok: false, step: "account", file: file.id, reason: (body?.error?.message as string) ?? `HTTP ${res.status}` };
+}
+
 /** Rename a Stripe product behind a Payment Link (owner tool). The link URL stays the same. */
 export async function renameStripeProduct(db: DB, env: Env, storeId: string, productId: string, name: string): Promise<Record<string, unknown>> {
   if (!/^prod_[A-Za-z0-9]+$/.test(productId) || !name) return { ok: false, reason: "Product id and name needed." };
