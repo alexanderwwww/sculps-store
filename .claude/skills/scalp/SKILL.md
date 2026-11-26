@@ -531,3 +531,26 @@ Data: 1,070 tournament-2 trades (4 runs, 25 Nov 09:41 UTC to 26 Nov 00:30 UTC, r
 2. **The first 30 s tell.** Buys >= 55% of the SOL in the 30 s after entry: n336, 62% win; < 40%: n334, 18%. Trades < 20 prints in those 30 s: 18% win. Down >= 10% with buys < 45% inside 30 s flagged 259 of 659 losers and 49 of 410 winners: an early-exit candidate, not tested yet.
 3. **Volume against the cap.** 5-min SOL volume >= 1.4x the cap: n287, 46% win; 0.5-1.0x: n269, 32%. crowd_dip* 64% vs 43%; final_stretch* at 1.0-1.4x 12 of 12 won, under 0.5x 46%.
 - Also: dev sold out 33% win (n276) vs 40% (smart_pb* 31% vs 63%). final_stretch* coin >= 240 s old 17/22 won, younger 14/35. crowd_dip* with the 60 s before up 0-15%: 83% (n30), any other run-in 44-49% (a falling or already-flying coin loses). Hour (Athens) 12-16: 41% win, 08-12: 31% (weak). Curve %, holders, top-10 share: no real difference.
+
+## Is smart_pb_dev real? 26 Nov 2026 (08:15-08:45 Athens): NO. Walk-forward rebuild fails too; no smart_pb_wf, tourney2 untouched
+Question: tourney2 since 25 Nov 23:54 Athens (fixed chain-clock fills, 0.8 SOL) gave smart_pb_dev 19 trades, 84% win, +0.87 SOL; its list was built on part of the data.
+Scripts: degen/research/smartwf/ (load.py = every recording merged, 4.58M trades, 24 Nov 08:44 - 26 Nov 08:09 Athens; follow.py; lists.py; replay.py = the REAL
+tourney.py with today's fills, 0.8 SOL / 6% / 9 s / --dumpgate; ev.py; result-26nov.txt). The in-file copy of the rule matched smart_pb_dev row for row (154/154).
+- **The list (smartwallets.json, 552 wallets) was built from:** rec1 (24 Nov 08:44-11:03), rec2-outside (24 Nov 17:29-18:08), tourney-feed (25 Nov 02:35-06:05),
+  rec-1125-0838 first half (25 Nov 10:38-11:39:39). Rule fol4: wallets whose FIRST buy, copied 9 s late (TP 50 / SL 30 / 30 min, 6%), averaged > +5% over >= 4 coins,
+  >= 50% wins, both halves > 0. Everything after 25 Nov 11:39:39 Athens is out of sample.
+- **Frozen smart_pb_dev, fixed fills, AFTER the list only: n110, 66% win, -2.24 SOL, -7.37 without the best 3** (one +5.45x coin carries it). 25 Nov n83 67% -0.83;
+  26 Nov n27 63% -1.40. By Athens hour: only 12-16 positive (n38 74% +3.37, -1.64 w/o best 3); 16-20 63% -2.10, 20-24 60% -1.59, 00-04 64% -1.16.
+  In-list days for contrast: n44 73% +1.61 (24 Nov n19 84%). A win pays ~+15%, a loss ~-52% (TP +15 / SL -50 plus fill slippage): break-even needs ~78% wins.
+- **Tonight's 84% is the feed, not the rule.** Same hours on the full merged tape: 28 trades, 64% win, -1.21 SOL. 18 of the 19 live coins match (16 same sign); the
+  10 extra coins (the live tournament feed missed their prints/smart buys) hold 3 stops at -91% and one at -57%.
+- **Walk-forward rebuild (honest version):** list rebuilt from copies whose exit filled before each cut (24 Nov only -> 25 Nov 00:00; 11:39; 16:00; 20:00; 26 Nov
+  00:00; 04:00), tested on the next window: 57% -1.64 / 72% +2.04 / 59% -1.30 / 48% -4.07 / 61% -1.28 / 86% +0.48 (n7). **Pooled after 25 Nov 11:39: n130, 63% win,
+  -4.14 SOL, -10.76 without best 3.** Daily version (24 Nov list -> 25 Nov, 25 Nov list -> 26 Nov): 65% -3.29 / 59% -2.07. Lists churn fast: 552 -> 780 -> 2,049
+  wallets as data grows, and only 192 of the original 552 still qualify by 26 Nov 04:00. FAILS the bar (60%+ AND positive with and without best 3). Not frozen.
+- **Winners vs losers at entry (frozen rule, after-list n110; win %):** smart wallets 2 = 58%, 3 = 71%, 4-5 = 62%, 6+ = 79%. Dev still holds all he bought 71%,
+  dev never bought 65%, dev sold part 50-60% (sold-out is gated). Feed delay at signal < 2 s 73%, 2-4 s 68%, >= 4 s 53%. 5-min vol/cap 0.5-1.0x 95% (n19), < 0.5x 54%,
+  1.0-1.4x 62%. Cap 60-100 SOL 80%, 100-200 56%. Pullback > 60 s after the signal 46%. Buys 30 s BEFORE the signal: no edge (52-74%, not monotonic).
+  **Buys 30 s AFTER entry is the real split** (same as the forensic review): < 40% of SOL = 37% win (16 of 27 big losers), >= 55% = 83%. It is known only after
+  the fill: an early-exit idea for a future pre-registered test, not an entry filter. None of the entry cuts above was tested out of sample (all found by looking).
+- Verdict: smart_pb_dev's edge was the in-sample list plus one +5x coin. Rules unchanged, it stays in tourney2 as a forward test; no restart needed.
