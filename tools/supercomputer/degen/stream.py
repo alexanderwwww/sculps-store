@@ -364,8 +364,11 @@ def read_rec(path):
             except zlib.error as e:  # inspector 25 Nov: rec-1125-0838 is damaged at byte 47.5 MB (a container restart): stop there, do not crash the study
                 print(f"read_rec {os.path.basename(path)}: damaged gzip after this point ({e}), the rest is skipped", file=sys.stderr); return
             if not line: return
-            try: yield unpack(json.loads(line))
+            # bug hunt 26 Nov: a tourney feed also carries H/M/P/X lines, which unpack() answers with None; every "for k, o in
+            # read_rec(...)" (engine --replay, snipe --backtest) then crashed at the first heartbeat (tourney-feed.jsonl.gz: line 410)
+            try: u = unpack(json.loads(line))
             except Exception: continue  # a cut last line
+            if u: yield u
 
 def log(m): print(time.strftime("%H:%M:%S"), m, file=sys.stderr, flush=True)
 
