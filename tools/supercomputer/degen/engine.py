@@ -587,7 +587,10 @@ class Engine:
         if not s.hands:
             q.exit_due = now + s.S["exit_latency_s"]; q.exit_eff = c.px; q.exit_ready = False
             def fill():  # paper: the price in effect when the sell lands (decision + latency, chain time), else the last price
-                q.exit_px = q.exit_eff if q.exit_ready else c.px; q.exit_t = q.exit_due if q.exit_ready else s.book.now
+                # bug hunt 26 Nov: with no print after the due moment (the 30 s fallback) the price is the same last print, but the
+                # exit was stamped 30 s+ later (hold_s, the journal "at" and its Athens day, the cooldown). It landed at its due moment.
+                q.exit_px = q.exit_eff if q.exit_ready else c.px
+                q.exit_t = q.exit_due if q.exit_ready or not getattr(q, "blind", False) else s.book.now
                 q.pslip_out = s._slip(c, q.size); s._close(q)
             s._after(q, c, fill); return
         log(f"SELL {q.sym or q.mint[:6]}: {why}"); t_dec = time.time()
