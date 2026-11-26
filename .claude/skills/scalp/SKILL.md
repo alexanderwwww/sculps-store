@@ -85,6 +85,7 @@ lives on 2 outliers, not a scalp. NOT implemented, NOT to trade live.
 - Feed (24 Nov): Chainstack free (Google getsculps) works with 0 drops and 3x the trades of the public node, but the free 3M messages/month last ~25 min at the real load (~1,800 msg/s). 24/7 needs paid (~$15/day by Alchemy PAYG estimate). Key in /root/.solana_rpc (not in git); stream.py falls back to the public node when it is exhausted.
 
 ## Cupsey, studied 24 Nov (735 of his real round trips, every one with its chart)
+26 Nov: a PAPER copy book of him runs as up.sh job "cupsey" (degen/cupsey_copy.py). Wallet sources, backtest, restart rules: `cupsey.md`.
 Alex: "go study Cupsey, his charts for real, volume and caps, how he does it." Wallet `2fg5QD1eD7rzNNCsvnhmXFm5hqNgwTTG8p7kQ6f3rx6f` (kols.json).
 **Sources (read-only, one background tab on Alex's Chrome, closed after):** kolscan `/api/account` (daily P&L since June, last 30 days of trades);
 GMGN `/vas/api/v1/wallet_activity/sol` (history paged by a slot cursor `base64("<slot>00000000:0::")`, which jumps straight to any date);

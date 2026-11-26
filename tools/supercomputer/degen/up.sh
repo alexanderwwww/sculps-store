@@ -5,7 +5,7 @@
 #   tourney recorder  -> /home/user/degen-rec/tourney-feed.jsonl (appends)      log /tmp/tourney-record.log
 #   tourney systems   -> re-reads the feed, journal .claude/skills/trading-why/tourney-journal.jsonl, board /tmp/tourney-status.json
 #   snipe paper       -> journal .claude/skills/trading-why/snipe-journal.jsonl, open picks /home/user/degen-rec/snipe-open.json
-# Stop one: touch /tmp/<name>-off (tourney-record-off, tourney-off, snipe-off) and kill it; up.sh then leaves it down.
+# Stop one: touch /tmp/<name>-off (tourney-record-off, tourney-off, snipe-off, cupsey-off) and kill it; up.sh then leaves it down.
 D=/home/user/sculps-store/tools/supercomputer/degen
 cd "$D" || exit 1
 PY="([^ ]*/)?python3( -u)? ([^ ]*/)?"  # a pattern matches the python process itself (argv[0] = python3), with or without -u or a path
@@ -64,3 +64,7 @@ if [ -n "$T2" ] && [ ! -e /tmp/tourney2-status-final.json ]; then
 fi
 # 25 Nov 18:20: meme perp SHORT paper (research/perp-shorts-25nov.md: failed 24 h breakout on 1h, TP/SL 8%, 24 h; test weeks 109 trades 67% win +1.81%). PAPER ONLY.
 cd "$D"; start perp "perp_paper.py" "python3 -u perp_paper.py" /tmp/perp-paper.log
+# 26 Nov: CUPSEY COPY, Alex's "second wallet": a PAPER copy of Cupsey (kolscan 2fg5QD1e..rx6f), 1 SOL a trade, his buy + 9 s in, his
+# sell + 9 s out, real cost. Journal /home/user/degen-rec/cupsey-paper.jsonl, open positions cupsey-paper-state.json (resumed), board
+# /tmp/cupsey-status.json. Skill note .claude/skills/scalp/cupsey.md. PAPER ONLY: no order, no tab, no signing.
+cd "$D"; start cupsey "cupsey_copy.py --show$" "env DEGEN_RPC_FILE=/root/.solana_rpc.helius python3 -u cupsey_copy.py --show" /tmp/cupsey-copy.log
