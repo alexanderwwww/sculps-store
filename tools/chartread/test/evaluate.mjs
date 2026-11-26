@@ -1,39 +1,42 @@
-// The honest test of the call. Runs the FULL engine (evaluateChart: score, analysis, aligned matches, call) on thousands of
-// past moments, exactly as the panel does at a candle close, and grades both a long and a short call with what came after.
-//   node test/evaluate.mjs DATA_DIR MEM_DIR OUT.jsonl [workers=4] [old=450] [test=220]
-// DATA_DIR: memory/evalprep.py output. MEM_DIR: memory/build2.py output (the same memory the extension ships).
-// Matches are causal: a past chart counts only if it AND its 50 candles after ended before the moment being read.
-// Split per market: the newest 20% of its time is "test" (judged); "old" is 40-80% of its time (all tuning happens there;
-// the first 40% is skipped as queries because the causal memory before it is thin).
+// The honest test of the call (v3). Runs the FULL engine (evaluateChart: score, analysis, aligned matches) on past moments of
+// Alex's markets, exactly as the panel does at a candle close, and grades BOTH a long and a short with what came after.
+//   node test/evaluate.mjs DATA_DIR MEM_DIR OUT.jsonl [workers=4]
+// DATA_DIR: memory/evalprep.py output (.f64). MEM_DIR: the memory the extension ships (build3.py output).
+// v3 rules (inspector, 26 Nov):
+//   * one feed per market and timeframe (the deepest one): gold's GC=F and xyz:GOLD, or NQ=F and xyz:XYZ100, are the same days;
+//   * charts are spaced one grading horizon apart (100 candles), so no two charts share an outcome window;
+//   * a match counts only if it and its 50 candles after had CLOSED before the chart's last candle;
+//   * every grade carries its R net of fees (judge.py) and its mark-to-market R when neither TP1 nor the stop is hit.
+// Split per market and timeframe: the newest 20% of its time is TEST (read once, judged); 40-80% is OLD (all choices happen there);
+// the first 40% is not queried (the causal memory before it is thin).
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import fs from "node:fs"; import path from "node:path"; import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
-const TFS = ["5m", "15m", "1h", "4h"];
-const MARKETS = [
-  ["BTC", "binance_BTCUSDT"], ["ETH", "binance_ETHUSDT"], ["SOL", "binance_SOLUSDT"],
-  ["GOLD", "yahoo_GCF"], ["GOLD", "hl_xyz-GOLD"], ["NQ", "yahoo_NQF"], ["NQ", "hl_xyz-XYZ100"],
-  ["STOCKS", "yahoo_AAPL"], ["STOCKS", "yahoo_NVDA"], ["STOCKS", "yahoo_TSLA"],
-];
+const TFS = ["5m", "15m", "1h", "4h"], H = 100;
+// market -> feeds in order of preference; the first one that has the timeframe with the most candles is used
+export const MARKETS = { NQ: ["duka_NAS100", "kraken_PF_US100USD", "yahoo_NQF", "hl_xyz-XYZ100"], GOLD: ["duka_XAUUSD", "kraken_PF_XAUUSD", "yahoo_GCF", "hl_xyz-GOLD"], BTC: ["binance_BTCUSDT"] };
 
 if (isMainThread) {
-  const [, , DATA, MEM, OUT, W = "4", NOLD = "450", NTEST = "220"] = process.argv;
+  const [, , DATA, MEM, OUT, W = "4"] = process.argv;
   const CR = require("../ext/engine.js"), files = new Set(fs.readdirSync(DATA).map(f => f.replace(/\.f64$/, "")));
   const jobs = [];
-  for (const [group, base] of MARKETS) for (const tf of TFS) {
-    const bars = loadSeries(DATA, files, base, tf, CR); if (!bars || bars.length < 600) { console.log("skip", base, tf, bars && bars.length); continue; }
+  for (const [group, feeds] of Object.entries(MARKETS)) for (const tf of TFS) {
+    const have = feeds.map(f => [f, loadSeries(DATA, files, f, tf, CR)]).filter(([, b]) => b && b.length >= 600).sort((a, b) => b[1].length - a[1].length);
+    if (!have.length) { console.log("skip", group, tf); continue; }
+    const [base, bars] = have[0];
     const t0 = bars[0].t, t1 = bars[bars.length - 1].t, cut = t0 + 0.8 * (t1 - t0);
-    const ok = []; for (let e = 300; e < bars.length - 100; e++) ok.push(e);
-    const old = ok.filter(e => bars[e].t < cut && bars[e].t >= t0 + 0.4 * (t1 - t0)), test = ok.filter(e => bars[e].t >= cut);
-    const pick = (arr, k) => arr.length <= k ? arr : Array.from({ length: k }, (_, i) => arr[Math.floor(i * arr.length / k)]);
-    for (const e of pick(old, +NOLD)) jobs.push({ group, base, tf, e, split: "old" });
-    for (const e of pick(test, +NTEST)) jobs.push({ group, base, tf, e, split: "test" });
-    console.log(base, tf, bars.length, "bars, old", old.length, "test", test.length, "cut", new Date(cut).toISOString().slice(0, 10));
+    let old = 0, test = 0;
+    for (let e = 300; e < bars.length - H; e += H) {   // one chart per 100 candles: outcome windows never overlap
+      const split = bars[e].t >= cut ? "test" : bars[e].t >= t0 + 0.4 * (t1 - t0) ? "old" : null;
+      if (!split) continue; jobs.push({ group, base, tf, e, split }); split === "test" ? test++ : old++;
+    }
+    console.log(group, tf, "feed", base, bars.length, "bars", new Date(t0).toISOString().slice(0, 10), "->", new Date(t1).toISOString().slice(0, 10), "| charts old", old, "test", test, "| test from", new Date(cut).toISOString().slice(0, 10), "| not used:", have.slice(1).map(h => h[0]).join(", ") || "-");
   }
   console.log(jobs.length, "charts to read");
   const out = fs.createWriteStream(OUT); let done = 0, live = +W; const t0 = Date.now();
   for (let w = 0; w < +W; w++) {
     const wk = new Worker(new URL(import.meta.url), { workerData: { DATA, MEM, jobs: jobs.filter((_, i) => i % +W === w) } });
-    wk.on("message", m => { out.write(JSON.stringify(m) + "\n"); if (++done % 500 === 0) console.log(done, "done", ((Date.now() - t0) / 1000).toFixed(0) + "s"); });
+    wk.on("message", m => { out.write(JSON.stringify(m) + "\n"); if (++done % 250 === 0) console.log(done, "done", ((Date.now() - t0) / 1000).toFixed(0) + "s"); });
     wk.on("error", e => { console.error(e); process.exitCode = 1; });
     wk.on("exit", () => { if (--live === 0) { out.end(); console.log("finished", done, "in", ((Date.now() - t0) / 1000).toFixed(0) + "s"); } });
   }
@@ -48,25 +51,24 @@ if (isMainThread) {
     const bars = all.slice(Math.max(0, e - 999), e + 1);
     const htf = [...new Set(CR.HTF[j.tf])].filter(t => t !== j.tf).map(T => ({ tf: T, bars: htfBars(series(j.base, T), all, e, T, now, CR) }));
     const r = CR.evaluateChart({ bars, closed: bars, tf: j.tf, htf, ix, selN: 60, now, model: null });
-    const a = r.analysis, fut = all.slice(e + 1, e + 101), grade = {};
-    for (const side of ["LONG", "SHORT"]) { const lv = CR.levelsFor(side, a.lx); grade[side] = { res: CR.gradeCall({ ...lv, side, t: now }, fut, j.tf), r: lv.risk / a.atr, limit: lv.entryNote !== "at market" }; }
+    const a = r.analysis, fut = all.slice(e + 1, e + 1 + H), grade = {};
+    for (const side of ["LONG", "SHORT"]) {
+      const lv = CR.levelsFor(side, a.lx), g = CR.gradeR({ ...lv, side, t: now }, fut);
+      grade[side] = { res: g.res, R: g.R, risk: lv.risk / a.price, r: lv.risk / a.atr, limit: lv.entryNote !== "at market" };
+    }
     const v1 = CR.makeCall(a.score, a.lx).side;
-    const corr = r.found.matches.map(m => m.corr);
     parentPort.postMessage({ g: j.group, m: j.base, tf: j.tf, split: j.split, t: all[e].t, score: a.score, hsum: a.hsum, htfN: a.htf.length, locPts: a.locPts,
-      rsi: a.rsi, macdDir: a.macdDir, ctx: r.ctx, votes: r.votes, nm: r.found.matches.length, scanned: r.found.scanned,
-      corrMin: corr.length ? Math.min(...corr) : null, corrMean: corr.length ? corr.reduce((s, x) => s + x, 0) / corr.length : null,
-      L: grade.LONG, S: grade.SHORT, v1 });
+      rsi: a.rsi, macdDir: a.macdDir, ctx: r.ctx, votes: r.votes, nm: r.found.matches.length, scanned: r.found.scanned, L: grade.LONG, S: grade.SHORT, v1 });
   }
 }
 
-/* the candles of one market on one timeframe: the raw file, or built from a finer one (Yahoo 4h from 1h, as the extension does) */
+/* the candles of one market on one timeframe: the raw file, or built from a finer one (4h from 1h, as the extension does for Yahoo) */
 function loadSeries(DATA, files, base, tf, CR) {
   const read = n => { const b = fs.readFileSync(path.join(DATA, n + ".f64")), a = new Float64Array(b.buffer, b.byteOffset, b.byteLength / 8), out = [];
     for (let i = 0; i < a.length; i += 6) out.push({ t: a[i], o: a[i + 1], h: a[i + 2], l: a[i + 3], c: a[i + 4], v: a[i + 5] }); return out; };
   if (files.has(`${base}_${tf}`)) return read(`${base}_${tf}`);
   const from = { "4h": "1h", "1d": "4h", "1w": "1d" }[tf];
-  if (from === "4h" && files.has(`${base}_1d`)) return read(`${base}_1d`);
-  if (from && (files.has(`${base}_${from}`) || from === "4h")) { const f = loadSeries(DATA, files, base, from, CR); return f && CR.aggregate(f, CR.TF_MS[tf]); }
+  if (from) { const f = loadSeries(DATA, files, base, from, CR); return f && CR.aggregate(f, CR.TF_MS[tf]); }
   return null;
 }
 /* higher-timeframe candles as the extension sees them at `now`: the finished ones, plus the one still forming (built from the base candles) */

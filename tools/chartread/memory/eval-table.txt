@@ -1,12 +1,97 @@
-ALL     charts  8788 | coin  48.8% | long  46.8% -0.06R | v1 calls 3141 (35.7%)  48.3% -0.03R | match-majority 4714  49.3% -0.01R
-BTC     charts   880 | coin  48.7% | long  48.7% -0.03R | v1 calls  279 (31.7%)  44.8% -0.10R | match-majority  434  47.9% -0.04R
-ETH     charts   880 | coin  50.0% | long  50.1% +0.00R | v1 calls  298 (33.9%)  47.7% -0.04R | match-majority  424  51.4% +0.03R
-GOLD    charts  1760 | coin  50.1% | long  43.3% -0.13R | v1 calls  613 (34.8%)  56.0% +0.12R | match-majority  932  51.3% +0.03R
-NQ      charts  1760 | coin  49.8% | long  46.1% -0.08R | v1 calls  622 (35.3%)  49.7% +0.00R | match-majority 1000  51.8% +0.04R
-SOL     charts   880 | coin  49.3% | long  48.7% -0.02R | v1 calls  290 (33.0%)  49.7% +0.00R | match-majority  445  47.0% -0.05R
-STOCKS  charts  2628 | coin  47.0% | long  47.3% -0.05R | v1 calls 1039 (39.5%)  43.7% -0.13R | match-majority 1479  46.9% -0.06R
-5m      charts  2200 | coin  49.7% | long  45.4% -0.09R | v1 calls  847 (38.5%)  51.1% +0.03R | match-majority 1101  51.8% +0.04R
-15m     charts  2200 | coin  47.5% | long  44.6% -0.11R | v1 calls  834 (37.9%)  49.0% -0.02R | match-majority 1187  47.1% -0.06R
-1h      charts  2200 | coin  48.4% | long  46.7% -0.07R | v1 calls  739 (33.6%)  46.1% -0.08R | match-majority 1261  49.5% -0.01R
-4h      charts  2188 | coin  49.7% | long  50.6% +0.01R | v1 calls  721 (33.0%)  46.3% -0.07R | match-majority 1165  49.1% -0.02R
-matches per chart: median 40 share with >=8: 0.603 mean corr 0.934
+NQ 5m     feed duka_NAS100          charts old  520 test  265 | test base: long 50.2% -1.31R  short 50.0% -1.31R
+    v1 score rules                   OLD n  202 hit 47.5% vs base 46.6% p 0.425 net -1.64R      | TEST n  111 hit 51.4% vs base 50.1% p 0.432 net -1.21R
+    aligned matches 60%+             OLD n   87 hit 48.3% vs base 48.1% p 0.527 net -1.68R      | TEST n   48 hit 66.7% vs base 50.1% p 0.016 net -1.08R
+    trend on both higher timeframes  OLD n  237 hit 45.6% vs base 46.7% p 0.658 net -1.89R      | TEST n  113 hit 55.8% vs base 50.1% p 0.133 net -1.14R
+    CRT range sweep                  OLD n  132 hit 47.7% vs base 48.2% p 0.582 net -1.80R      | TEST n   66 hit 56.1% vs base 50.1% p 0.199 net -1.23R
+    CRT sweep with the trend         OLD n   24 hit 37.5% vs base 45.5% p 0.841 net -2.29R      | TEST n    4 hit 75.0% vs base 50.1% p 0.310 net -1.35R
+    failed breakout                  OLD n  108 hit 53.7% vs base 49.4% p 0.213 net -1.71R      | TEST n   68 hit 48.5% vs base 50.1% p 0.649 net -1.50R
+    -> no rule beat the same-side base rate on old data (best: failed breakout, 54% vs 49% base, p = 0.21, -1.71R after fees)
+NQ 15m    feed duka_NAS100          charts old  174 test   87 | test base: long 38.4% -0.96R  short 51.9% -0.70R
+    v1 score rules                   OLD n   46 hit 45.7% vs base 49.3% p 0.739 net -0.82R      | TEST n   24 hit 50.0% vs base 44.6% p 0.370 net -0.77R
+    aligned matches 60%+             OLD n   34 hit 44.1% vs base 50.2% p 0.810 net -0.94R      | TEST n    9 hit 55.6% vs base 44.4% p 0.366 net -0.87R
+    trend on both higher timeframes  OLD n   81 hit 56.8% vs base 49.2% p 0.105 net -0.77R      | TEST n   38 hit 42.1% vs base 48.0% p 0.815 net -0.81R
+    CRT range sweep                  OLD n   56 hit 44.6% vs base 49.9% p 0.823 net -1.01R      | TEST n   21 hit 52.4% vs base 44.2% p 0.294 net -0.71R
+    CRT sweep with the trend         OLD n   12 hit 41.7% vs base 49.0% p 0.787 net -1.43R      | TEST n    6 hit 50.0% vs base 47.4% p 0.612 net -0.77R
+    failed breakout                  OLD n   32 hit 34.4% vs base 49.6% p 0.971 net -1.24R      | TEST n   19 hit 47.4% vs base 44.1% p 0.477 net -0.94R
+    -> no rule beat the same-side base rate on old data (best: trend on both higher timeframes, 57% vs 49% base, p = 0.10, -0.77R after fees)
+NQ 1h     feed duka_NAS100          charts old  342 test  154 | test base: long 42.2% -0.59R  short 45.7% -0.54R
+    v1 score rules                   OLD n  127 hit 52.0% vs base 48.9% p 0.274 net -0.38R      | TEST n   57 hit 43.9% vs base 43.0% p 0.498 net -0.56R
+    aligned matches 60%+             OLD n   61 hit 44.3% vs base 49.0% p 0.808 net -0.50R      | TEST n   45 hit 37.8% vs base 43.9% p 0.834 net -0.68R
+    trend on both higher timeframes  OLD n  177 hit 51.4% vs base 48.9% p 0.277 net -0.39R      | TEST n   79 hit 40.5% vs base 42.9% p 0.706 net -0.66R
+    CRT range sweep                  OLD n   85 hit 54.1% vs base 49.3% p 0.215 net -0.31R      | TEST n   45 hit 51.1% vs base 43.9% p 0.206 net -0.46R
+    CRT sweep with the trend         OLD n   24 hit 62.5% vs base 49.0% p 0.131 net -0.23R      | TEST n   10 hit 50.0% vs base 42.6% p 0.438 net -0.48R
+    failed breakout                  OLD n   74 hit 43.2% vs base 49.3% p 0.876 net -0.53R      | TEST n   37 hit 48.6% vs base 44.4% p 0.361 net -0.43R
+    -> no rule beat the same-side base rate on old data (best: CRT sweep with the trend, 62% vs 49% base, p = 0.13, -0.23R after fees)
+NQ 4h     feed duka_NAS100          charts old   94 test   41 | test base: long 35.9% -0.48R  short 43.2% -0.36R
+    v1 score rules                   OLD n   34 hit 41.2% vs base 40.4% p 0.531 net -0.40R      | TEST n   20 hit 25.0% vs base 36.3% p 0.900 net -0.71R
+    aligned matches 60%+             OLD n   13 hit 69.2% vs base 42.5% p 0.047 net +0.18R      | TEST n    9 hit 33.3% vs base 40.0% p 0.773 net -0.55R
+    trend on both higher timeframes  OLD n   51 hit 41.2% vs base 40.1% p 0.492 net -0.39R      | TEST n   29 hit 27.6% vs base 35.9% p 0.870 net -0.67R
+    CRT range sweep                  OLD n   22 hit 68.2% vs base 43.2% p 0.015 net +0.15R      | TEST n    8 hit 62.5% vs base 42.3% p 0.212 net +0.05R
+    CRT sweep with the trend         OLD n    7 hit 71.4% vs base 39.0% p 0.085 net +0.14R      | TEST n    1 hit 100.0% vs base 35.9% p 0.384 net +0.73R
+    failed breakout                  OLD n   22 hit 50.0% vs base 42.5% p 0.308 net -0.20R      | TEST n    8 hit 37.5% vs base 41.4% p 0.721 net -0.47R
+    -> no rule beat the same-side base rate on old data (best: CRT range sweep, 68% vs 43% base, p = 0.02, +0.15R after fees)
+GOLD 5m   feed duka_XAUUSD          charts old  540 test  274 | test base: long 45.5% -1.27R  short 55.5% -1.02R
+    v1 score rules                   OLD n  199 hit 52.8% vs base 50.2% p 0.255 net -0.92R      | TEST n   85 hit 54.1% vs base 52.1% p 0.393 net -1.00R
+    aligned matches 60%+             OLD n   81 hit 43.2% vs base 50.4% p 0.919 net -1.04R      | TEST n   41 hit 61.0% vs base 50.4% p 0.113 net -0.95R
+    trend on both higher timeframes  OLD n  280 hit 52.1% vs base 50.2% p 0.277 net -0.97R      | TEST n  122 hit 54.1% vs base 52.6% p 0.405 net -1.03R
+    CRT range sweep                  OLD n  150 hit 50.0% vs base 50.4% p 0.567 net -1.09R      | TEST n   64 hit 54.7% vs base 50.0% p 0.266 net -1.11R
+    CRT sweep with the trend         OLD n   16 hit 56.2% vs base 50.5% p 0.417 net -0.89R      | TEST n    6 hit 83.3% vs base 52.1% p 0.130 net -0.66R
+    failed breakout                  OLD n  118 hit 54.2% vs base 50.3% p 0.223 net -1.03R      | TEST n   55 hit 50.9% vs base 50.6% p 0.534 net -1.25R
+    -> no rule beat the same-side base rate on old data (best: failed breakout, 54% vs 50% base, p = 0.22, -1.03R after fees)
+GOLD 15m  feed duka_XAUUSD          charts old  180 test   90 | test base: long 48.8% -0.65R  short 45.7% -0.73R
+    v1 score rules                   OLD n   66 hit 42.4% vs base 51.3% p 0.941 net -0.68R      | TEST n   32 hit 40.6% vs base 46.4% p 0.796 net -0.86R
+    aligned matches 60%+             OLD n   26 hit 46.2% vs base 51.1% p 0.758 net -0.53R      | TEST n   11 hit 45.5% vs base 48.5% p 0.692 net -0.69R
+    trend on both higher timeframes  OLD n   90 hit 46.7% vs base 51.1% p 0.829 net -0.62R      | TEST n   57 hit 36.8% vs base 46.3% p 0.941 net -0.88R
+    CRT range sweep                  OLD n   48 hit 43.8% vs base 51.3% p 0.883 net -0.69R      | TEST n   24 hit 62.5% vs base 47.3% p 0.100 net -0.41R
+    CRT sweep with the trend         OLD n    8 hit 62.5% vs base 51.5% p 0.394 net -0.29R      | TEST n    8 hit 37.5% vs base 46.4% p 0.806 net -0.88R
+    failed breakout                  OLD n   40 hit 55.0% vs base 51.3% p 0.379 net -0.52R      | TEST n   21 hit 47.6% vs base 46.7% p 0.554 net -0.72R
+    -> no rule beat the same-side base rate on old data (best: failed breakout, 55% vs 51% base, p = 0.38, -0.52R after fees)
+GOLD 1h   feed duka_XAUUSD          charts old  299 test  146 | test base: long 47.4% -0.40R  short 42.3% -0.52R
+    v1 score rules                   OLD n  111 hit 48.6% vs base 48.5% p 0.529 net -0.47R      | TEST n   41 hit 46.3% vs base 46.3% p 0.560 net -0.40R
+    aligned matches 60%+             OLD n   51 hit 56.9% vs base 49.0% p 0.163 net -0.34R      | TEST n   24 hit 29.2% vs base 44.7% p 0.959 net -0.76R
+    trend on both higher timeframes  OLD n  145 hit 48.3% vs base 48.5% p 0.553 net -0.50R      | TEST n   64 hit 42.2% vs base 46.3% p 0.784 net -0.50R
+    CRT range sweep                  OLD n   92 hit 41.3% vs base 49.6% p 0.955 net -0.68R      | TEST n   40 hit 52.5% vs base 44.2% p 0.186 net -0.32R
+    CRT sweep with the trend         OLD n   22 hit 36.4% vs base 48.0% p 0.905 net -0.74R      | TEST n    7 hit 57.1% vs base 44.5% p 0.385 net -0.10R
+    failed breakout                  OLD n   72 hit 43.1% vs base 49.5% p 0.887 net -0.70R      | TEST n   23 hit 47.8% vs base 44.5% p 0.457 net -0.40R
+    -> no rule beat the same-side base rate on old data (best: aligned matches 60%+, 57% vs 49% base, p = 0.16, -0.34R after fees)
+GOLD 4h   feed duka_XAUUSD          charts old   80 test   39 | test base: long 69.7% +0.22R  short 33.3% -0.53R
+    v1 score rules                   OLD n   26 hit 50.0% vs base 45.9% p 0.410 net -0.23R      | TEST n   15 hit 80.0% vs base 67.3% p 0.215 net +0.39R
+    aligned matches 60%+             OLD n   10 hit 30.0% vs base 46.5% p 0.913 net -0.64R      | TEST n    5 hit 40.0% vs base 47.9% p 0.804 net -0.37R
+    trend on both higher timeframes  OLD n   36 hit 44.4% vs base 45.8% p 0.631 net -0.32R      | TEST n   26 hit 73.1% vs base 69.7% p 0.436 net +0.27R
+    CRT range sweep                  OLD n   13 hit 61.5% vs base 46.3% p 0.204 net -0.01R      | TEST n    6 hit 33.3% vs base 57.6% p 0.957 net -0.58R
+    CRT sweep with the trend         OLD n    5 hit 60.0% vs base 45.9% p 0.428 net +0.02R      | TEST n    4 hit 50.0% vs base 69.7% p 0.919 net -0.25R
+    failed breakout                  OLD n   17 hit 47.1% vs base 46.4% p 0.576 net -0.31R      | TEST n    4 hit 50.0% vs base 60.6% p 0.841 net -0.26R
+    -> no rule beat the same-side base rate on old data (best: CRT range sweep, 62% vs 46% base, p = 0.20, -0.01R after fees)
+BTC 5m    feed binance_BTCUSDT      charts old  800 test  399 | test base: long 45.7% -1.33R  short 48.5% -1.26R
+    v1 score rules                   OLD n  284 hit 45.1% vs base 47.9% p 0.843 net -0.88R      | TEST n  135 hit 41.5% vs base 47.1% p 0.918 net -1.08R
+    aligned matches 60%+             OLD n  118 hit 50.8% vs base 47.9% p 0.293 net -0.65R      | TEST n   54 hit 53.7% vs base 47.0% p 0.199 net -1.16R
+    trend on both higher timeframes  OLD n  408 hit 45.3% vs base 47.9% p 0.857 net -0.91R      | TEST n  196 hit 42.3% vs base 47.2% p 0.923 net -1.28R
+    CRT range sweep                  OLD n  199 hit 49.7% vs base 47.8% p 0.319 net -0.96R      | TEST n  101 hit 48.5% vs base 47.0% p 0.422 net -1.23R
+    CRT sweep with the trend         OLD n   34 hit 44.1% vs base 47.9% p 0.729 net -1.11R      | TEST n   17 hit 52.9% vs base 47.3% p 0.413 net -1.48R
+    failed breakout                  OLD n  164 hit 52.4% vs base 47.9% p 0.137 net -0.94R      | TEST n   89 hit 52.8% vs base 47.2% p 0.171 net -1.14R
+    -> no rule beat the same-side base rate on old data (best: failed breakout, 52% vs 48% base, p = 0.14, -0.94R after fees)
+BTC 15m   feed binance_BTCUSDT      charts old 1301 test  650 | test base: long 49.7% -0.48R  short 48.4% -0.51R
+    v1 score rules                   OLD n  445 hit 53.5% vs base 50.1% p 0.081 net -0.27R      | TEST n  221 hit 50.7% vs base 49.0% p 0.332 net -0.38R
+    aligned matches 60%+             OLD n  179 hit 57.0% vs base 50.2% p 0.041 net -0.18R      | TEST n   88 hit 55.7% vs base 49.0% p 0.127 net -0.32R
+    trend on both higher timeframes  OLD n  687 hit 49.6% vs base 50.1% p 0.612 net -0.37R      | TEST n  335 hit 49.6% vs base 49.0% p 0.435 net -0.44R
+    CRT range sweep                  OLD n  376 hit 50.3% vs base 50.1% p 0.499 net -0.39R      | TEST n  156 hit 47.4% vs base 49.0% p 0.677 net -0.56R
+    CRT sweep with the trend         OLD n   96 hit 52.1% vs base 50.2% p 0.396 net -0.41R      | TEST n   46 hit 50.0% vs base 48.8% p 0.496 net -0.50R
+    failed breakout                  OLD n  299 hit 51.8% vs base 50.1% p 0.297 net -0.40R      | TEST n  148 hit 52.7% vs base 48.9% p 0.201 net -0.42R
+    -> no rule beat the same-side base rate on old data (best: aligned matches 60%+, 57% vs 50% base, p = 0.04, -0.18R after fees)
+BTC 1h    feed binance_BTCUSDT      charts old  325 test  161 | test base: long 51.0% -0.19R  short 52.1% -0.17R
+    v1 score rules                   OLD n  100 hit 51.0% vs base 49.9% p 0.449 net -0.12R      | TEST n   56 hit 62.5% vs base 51.6% p 0.067 net +0.04R
+    aligned matches 60%+             OLD n   45 hit 62.2% vs base 50.0% p 0.068 net +0.09R      | TEST n   28 hit 60.7% vs base 51.7% p 0.222 net -0.02R
+    trend on both higher timeframes  OLD n  160 hit 51.9% vs base 50.0% p 0.342 net -0.12R      | TEST n   76 hit 59.2% vs base 51.6% p 0.112 net -0.02R
+    CRT range sweep                  OLD n   95 hit 52.6% vs base 49.9% p 0.333 net -0.11R      | TEST n   26 hit 57.7% vs base 51.6% p 0.336 net -0.06R
+    CRT sweep with the trend         OLD n   30 hit 60.0% vs base 50.7% p 0.202 net +0.03R      | TEST n    6 hit 50.0% vs base 51.7% p 0.689 net -0.23R
+    failed breakout                  OLD n   81 hit 60.5% vs base 50.0% p 0.037 net +0.04R PASS | TEST n   39 hit 51.3% vs base 51.5% p 0.576 net -0.22R holm 0.576 off
+    -> failed breakout looked good on old data but did not hold on unseen data (51% vs 52% base, p = 0.58 after Holm, -0.22R after fees)
+BTC 4h    feed binance_BTCUSDT      charts old   81 test   40 | test base: long 52.8% -0.04R  short 43.2% -0.24R
+    v1 score rules                   OLD n   19 hit 36.8% vs base 50.2% p 0.919 net -0.33R      | TEST n   12 hit 33.3% vs base 48.8% p 0.914 net -0.45R
+    aligned matches 60%+             OLD n    8 hit 37.5% vs base 52.5% p 0.886 net -0.34R      | TEST n    4 hit  0.0% vs base 50.4% p 0.994 net -1.13R
+    trend on both higher timeframes  OLD n   33 hit 51.5% vs base 50.9% p 0.539 net -0.04R      | TEST n   16 hit 37.5% vs base 47.4% p 0.853 net -0.36R
+    CRT range sweep                  OLD n   28 hit 42.9% vs base 52.0% p 0.876 net -0.21R      | TEST n   17 hit 58.8% vs base 47.2% p 0.235 net +0.08R
+    CRT sweep with the trend         OLD n    8 hit 50.0% vs base 50.9% p 0.658 net -0.06R      | TEST n    3 hit 66.7% vs base 46.4% p 0.450 net +0.22R
+    failed breakout                  OLD n   15 hit 33.3% vs base 51.9% p 0.956 net -0.41R      | TEST n   11 hit 54.5% vs base 46.7% p 0.413 net -0.01R
+    -> no rule beat the same-side base rate on old data (best: trend on both higher timeframes, 52% vs 51% base, p = 0.54, -0.04R after fees)
+rules that reached the test: 1; calls switched on: 0

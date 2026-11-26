@@ -15,11 +15,12 @@ SHELL_BUILD=$(grep -oE 'SHELL_BUILD = [0-9]+' "$HERE/ext/background.js" | grep -
 ENGINE_BUILD=$(grep -oE 'ENGINE_BUILD = [0-9]+' "$HERE/ext/engine.js" | grep -oE '[0-9]+')
 grep -q "\"version_name\": \"build $SHELL_BUILD\"" "$HERE/ext/manifest.json" || fail "manifest version_name is not build $SHELL_BUILD"
 [ -s "$HERE/ext/memory/mem.bin" ] && [ -s "$HERE/ext/memory/mem.json" ] || fail "pattern memory missing (run memory/build2.py)"
-grep -q '"v": *2' "$HERE/ext/memory/mem.json" || fail "ext/memory is not the v2 memory (raw candles)"
+grep -q '"v": *3' "$HERE/ext/memory/mem.json" || fail "ext/memory is not the v3 memory (memory/build3.py)"
+[ "$(stat -c%s "$HERE/ext/memory/mem.bin")" -lt 26214400 ] || fail "mem.bin is over Cloudflare's 25 MiB static-file limit"
 MH=$(sha256sum "$HERE/ext/memory/mem.bin" | cut -c1-12)
-put_mem() {   # the v2 memory on the worker too: installs that still carry the v1 memory download it once (cached a week)
-  rm -rf "$HERE/worker/public/mem2"; mkdir -p "$HERE/worker/public/mem2/$MH"
-  cp "$HERE/ext/memory/mem.bin" "$HERE/ext/memory/mem.json" "$HERE/worker/public/mem2/$MH/"
+put_mem() {   # the v3 memory on the worker too: installs that carry an older memory download it once (cached a week)
+  rm -rf "$HERE/worker/public/mem2" "$HERE/worker/public/mem3"; mkdir -p "$HERE/worker/public/mem3/$MH"
+  cp "$HERE/ext/memory/mem.bin" "$HERE/ext/memory/mem.json" "$HERE/worker/public/mem3/$MH/"
 }
 
 deploy_worker() {   # static files only; the dry run must name chartread (never the Kerberos store)
@@ -33,7 +34,9 @@ deploy_worker() {   # static files only; the dry run must name chartread (never 
 
 ( cd "$HERE" && node --test test/unit.test.mjs >"$T/unit.log" 2>&1 ) || { cat "$T/unit.log"; fail "unit tests"; }
 grep -q '^# skipped 0' "$T/unit.log" || fail "a unit test was skipped"
-ok "unit tests: $(grep -E '^# pass' "$T/unit.log") (indicator math, call rules, grading, detection incl. Kraken Prop, aligned matching, context, call model)"
+ok "unit tests: $(grep -E '^# pass' "$T/unit.log") (indicator math, call rules, grading, detection incl. Kraken Prop, aligned matching, context, tested call rules, screen-candle reading)"
+( cd "$HERE" && node test/coverage.mjs ext/memory >"$T/cov.log" 2>&1 ) || { cat "$T/cov.log"; fail "look-alike coverage on XYZ100 / GOLD 15m"; }
+ok "coverage on his markets (8+ matches in at least half the windows): $(grep -c '^  ok' "$T/cov.log") of 6 checks"
 node --check "$HERE/ext/engine.js" && node --check "$HERE/ext/panel.js" && node --check "$HERE/ext/content.js" || fail "parse"
 cp "$HERE/ext/background.js" "$T/bg.mjs"; node --check "$T/bg.mjs" || fail "background parse"
 
@@ -42,15 +45,15 @@ if [ "$MODE" = "--engine" ]; then
   [ "$ENGINE_BUILD" -gt "$LIVE" ] || fail "ENGINE_BUILD $ENGINE_BUILD must be above the published $LIVE"
   ( cd "$HERE" && xvfb-run -a node test/e2e.mjs "$HERE/ext" "$SHOTS" tradingview-btc >"$T/e2e.log" 2>&1 ) || { cat "$T/e2e.log"; fail "end-to-end with the new engine"; }
   cp "$HERE/ext/engine.js" "$HERE/worker/public/engine.js"; put_mem
-  echo "$PUB" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const v=JSON.parse(s);v.engine=+process.argv[1];v.engineUrl="/engine.js";v.mem="/mem2/"+process.argv[3]+"/";v.at=new Date().toISOString();require("fs").writeFileSync(process.argv[2],JSON.stringify(v))})' "$ENGINE_BUILD" "$HERE/worker/public/version.json" "$MH"
+  echo "$PUB" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const v=JSON.parse(s);v.engine=+process.argv[1];v.engineUrl="/engine.js";v.mem="/mem3/"+process.argv[3]+"/";v.at=new Date().toISOString();require("fs").writeFileSync(process.argv[2],JSON.stringify(v))})' "$ENGINE_BUILD" "$HERE/worker/public/version.json" "$MH"
   deploy_worker
 else
   if [ "$MODE" = "--publish" ]; then   # the matched-chart history must be online before the end-to-end test draws matches
     if [ -d "$HERE/memory/out/hist" ]; then rm -rf "$HERE/worker/public/hist"; cp -r "$HERE/memory/out/hist" "$HERE/worker/public/hist"; fi
     [ -d "$HERE/worker/public/hist" ] || fail "matched-chart history missing (run memory/build.py)"
     # the published version.json keeps naming the OLD engine/zip until the new zip is proven below; only the memory goes up now
-    put_mem; node -e 'const f=process.argv[1],fs=require("fs");const v=fs.existsSync(f)?JSON.parse(fs.readFileSync(f)):{shell:0,engine:0,engineUrl:"/engine.js",zip:""};v.mem="/mem2/"+process.argv[2]+"/";fs.writeFileSync(f,JSON.stringify(v))' "$HERE/worker/public/version.json" "$MH"
-    deploy_worker; ok "v2 memory online before the release test (mem2/$MH)"
+    put_mem; node -e 'const f=process.argv[1],fs=require("fs");const v=fs.existsSync(f)?JSON.parse(fs.readFileSync(f)):{shell:0,engine:0,engineUrl:"/engine.js",zip:""};v.mem="/mem3/"+process.argv[2]+"/";fs.writeFileSync(f,JSON.stringify(v))' "$HERE/worker/public/version.json" "$MH"
+    deploy_worker; ok "v3 memory online before the release test (mem3/$MH)"
   fi
   ( cd "$HERE" && xvfb-run -a node test/e2e.mjs "$HERE/ext" "$SHOTS" >"$T/e2e.log" 2>&1 ) || { cat "$T/e2e.log"; fail "end-to-end"; }
   ok "end-to-end on live pages and candles: $(grep -c '^  ok' "$T/e2e.log") checks, screenshots in $SHOTS"
@@ -71,10 +74,10 @@ else
   curl -s "$MEDIA/$KEY" -o "$T/d.zip"; cmp -s "$T/d.zip" "$HERE/dist/chartread.zip" || fail "downloaded zip differs"
   ok "zip downloaded back from $MEDIA/$KEY, byte-identical"
   cp "$HERE/ext/engine.js" "$HERE/worker/public/engine.js"
-  printf '{"shell":%s,"engine":%s,"engineUrl":"/engine.js","mem":"/mem2/%s/","zip":"%s/%s","sha256":"%s","at":"%s"}' "$SHELL_BUILD" "$ENGINE_BUILD" "$MH" "$MEDIA" "$KEY" "$SHA" "$(date -u +%FT%TZ)" > "$HERE/worker/public/version.json"
+  printf '{"shell":%s,"engine":%s,"engineUrl":"/engine.js","mem":"/mem3/%s/","zip":"%s/%s","sha256":"%s","at":"%s"}' "$SHELL_BUILD" "$ENGINE_BUILD" "$MH" "$MEDIA" "$KEY" "$SHA" "$(date -u +%FT%TZ)" > "$HERE/worker/public/version.json"
   deploy_worker
 fi
 curl -s "$BASE/version.json" -o "$T/v.json"; cmp -s "$T/v.json" "$HERE/worker/public/version.json" || fail "published version.json differs"
 curl -s "$BASE/engine.js" -o "$T/e.js"; cmp -s "$T/e.js" "$HERE/ext/engine.js" || fail "published engine differs"
-curl -s "$BASE/mem2/$MH/mem.bin" -o "$T/m.bin"; cmp -s "$T/m.bin" "$HERE/ext/memory/mem.bin" || fail "published memory differs"
+curl -s "$BASE/mem3/$MH/mem.bin" -o "$T/m.bin"; cmp -s "$T/m.bin" "$HERE/ext/memory/mem.bin" || fail "published memory differs"
 ok "published: $(cat "$T/v.json") (memory $MH online, byte-identical)"

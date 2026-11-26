@@ -1,7 +1,7 @@
 /* chartread shell: capture, page detection, data fetching for the panel, and engine updates.
    The engine (analysis + panel UI) is data the shell hands to the sandboxed panel; a newer engine
    published at UPDATE_BASE/version.json is used from the next read, no re-install. */
-const SHELL_BUILD = 2;
+const SHELL_BUILD = 3;
 const UPDATE_BASE = "https://chartread.gardenbuddystore.workers.dev";
 const HOSTS = ["data-api.binance.vision", "api.binance.com", "query1.finance.yahoo.com", "query2.finance.yahoo.com", "api.hyperliquid.xyz", "api.dexscreener.com", "api.geckoterminal.com", "chartread.gardenbuddystore.workers.dev"];
 const DEFAULT_PROBES = {
@@ -31,23 +31,68 @@ async function checkUpdate(force) {
 chrome.runtime.onInstalled.addListener(() => { chrome.alarms.create("upd", { periodInMinutes: 30 }); checkUpdate(true); });
 chrome.alarms.onAlarm.addListener(a => { if (a.name === "upd") checkUpdate(true); });
 
-/* runs inside the page (every frame): url, title and what the chart's own toolbar says */
+/* runs inside the page (every frame, isolated world): url, title, what the chart's own toolbar says, the site's saved interval,
+   and the biggest canvas (the plot), in top-window coordinates */
 function probe(sel) {
+  const TF = /^(\d{1,3}\s?(s|m|min|h|H|d|D|w|W|M)|[DWM]|\d{1,4})$/;
   const txt = list => { for (const s of list) { try { const e = document.querySelector(s); const t = e && (e.getAttribute("data-value") || e.getAttribute("aria-label") || e.textContent || "").trim(); if (t) return t.slice(0, 40); } catch (_) {} } return null; };
-  let tf = txt(sel.tf); if (tf) { const m = tf.match(/(\d+\s*[a-zA-Z]*|[DWM])\b/); tf = m ? m[1].replace(/\s+/g, "") : tf; }
-  return { url: location.href, title: document.title, tf, symbol: txt(sel.symbol), top: window === window.top };
+  let tf = txt(sel.tf), tfHow = tf ? "toolbar" : null; if (tf) { const m = tf.match(/(\d+\s*[a-zA-Z]*|[DWM])\b/); tf = m ? m[1].replace(/\s+/g, "") : tf; }
+  // offset of this frame inside the top window (same-origin parents only)
+  let ox = 0, oy = 0, reach = true;
+  try { for (let w = window; w !== w.top; w = w.parent) { const fe = w.frameElement; if (!fe) { reach = false; break; } const r = fe.getBoundingClientRect(); ox += r.left + fe.clientLeft; oy += r.top + fe.clientTop; } } catch (_) { reach = false; }
+  // the site's own saved interval: Binance keeps it in localStorage chart_spot / chart_futures {state:{interval:"1d"}}
+  const saved = [];
+  try { for (let k = 0; k < localStorage.length; k++) { const key = localStorage.key(k); if (!/^chart_/.test(key)) continue;
+    try { const v = JSON.parse(localStorage.getItem(key)); const iv = v && v.state && v.state.interval; if (typeof iv === "string") saved.push({ key, interval: iv }); } catch (_) {} } } catch (_) {}
+  // interval buttons: Binance gives each one id="15m" and paints the chosen one bright; other sites mark it aria-pressed/selected/active
+  let active = null;
+  try {
+    const ids = [...document.querySelectorAll("[id]")].filter(e => /^(\d{1,3}[smhdwM]|time)$/.test(e.id) && e.getClientRects().length);
+    if (ids.length >= 3) {
+      const lum = e => { const m = getComputedStyle(e).color.match(/\d+(\.\d+)?/g) || [0, 0, 0]; return 0.299 * m[0] + 0.587 * m[1] + 0.114 * m[2]; };
+      const L = ids.map(e => ({ e, l: lum(e) })).sort((a, b) => b.l - a.l);
+      if (L[0].l - L[1].l > 40 && L[0].e.id !== "time") active = { tf: L[0].e.id, how: "the highlighted interval button" };
+    }
+    // other sites: a button the page marks aria-pressed/selected/checked, among 3+ sibling interval buttons (a lone "active" class
+    // is not trusted: on Hyperliquid a quick-pick "5m" stayed highlighted while the chart ran on 15m)
+    if (!active) for (const e of document.querySelectorAll("[aria-pressed='true'],[aria-selected='true'],[aria-checked='true']")) {
+      const t = (e.textContent || "").trim(), sib = e.parentElement ? [...e.parentElement.children].filter(x => TF.test((x.textContent || "").trim())).length : 0;
+      if (t.length <= 5 && TF.test(t) && sib >= 3 && e.getClientRects().length) { active = { tf: t, how: "the page's selected interval button" }; break; }
+    }
+  } catch (_) {}
+  // the plot: the biggest visible canvas (pixel mapping when no chart API answers)
+  let plot = null;
+  try { for (const c of document.querySelectorAll("canvas")) { const r = c.getBoundingClientRect(); if (r.width * r.height > (plot ? plot.width * plot.height : 40000) && r.width > 200 && r.height > 120) plot = { left: r.left + ox, top: r.top + oy, width: r.width, height: r.height }; } } catch (_) {}
+  return { url: location.href, title: document.title, tf, tfHow, saved, active, plot: reach ? plot : null, symbol: txt(sel.symbol), top: window === window.top };
 }
 
-/* runs in the page's own world: TradingView's chart object knows the exact symbol, timeframe, visible time and price range */
+/* runs in the page's own world, every frame: a TradingView chart object (tradingview.com's TradingViewApi, or the charting library's
+   tradingViewApi that Hyperliquid, Kraken Pro/Prop, Binance's "TradingView" tab and GMGN embed in an iframe) knows the exact symbol,
+   timeframe, visible time and price range. Same-origin child frames (about:blank, blob:) are read from here too. */
 function tvProbe() {
-  try {
-    const api = window.TradingViewApi; if (!api || !api.activeChart) return null;
-    const c = api.activeChart(), out = { symbol: c.symbol(), resolution: c.resolution(), range: c.getVisibleRange() };
-    try { out.price = c.getPanes()[0].getMainSourcePriceScale().getVisiblePriceRange(); } catch (_) {}
-    const pane = document.querySelector(".chart-markup-table.pane") || document.querySelector(".chart-gui-wrapper");
-    if (pane) { const r = pane.getBoundingClientRect(); out.pane = { left: r.left, top: r.top, width: r.width, height: r.height }; }
-    return JSON.parse(JSON.stringify(out));
-  } catch (e) { return { error: String(e.message || e) }; }
+  const found = [];
+  const one = (w, ox, oy) => {
+    // tradingview.com: window.TradingViewApi; the charting library: window.tradingViewApi (its frame ALSO has a TradingViewApi
+    // without activeChart, seen on Hyperliquid 26 Nov), so take whichever one can give the chart
+    let api = null; try { api = [w.TradingViewApi, w.tradingViewApi].find(x => x && typeof x.activeChart === "function"); } catch (_) { return; }
+    if (api) {
+      try {
+        const c = api.activeChart(), out = { symbol: c.symbol(), resolution: c.resolution(), range: c.getVisibleRange() };
+        try { out.price = c.getPanes()[0].getMainSourcePriceScale().getVisiblePriceRange(); } catch (_) {}
+        const d = w.document, pane = d.querySelector(".chart-markup-table.pane") || d.querySelector(".chart-gui-wrapper");
+        if (pane) { const r = pane.getBoundingClientRect(); out.pane = { left: r.left + ox, top: r.top + oy, width: r.width, height: r.height }; }
+        found.push(JSON.parse(JSON.stringify(out)));
+      } catch (e) { found.push({ error: String(e.message || e) }); }
+    }
+    let frames = []; try { frames = [...w.document.querySelectorAll("iframe")]; } catch (_) {}
+    for (const f of frames) { try { const r = f.getBoundingClientRect(); if (f.contentWindow && f.contentWindow.document) one(f.contentWindow, ox + r.left + f.clientLeft, oy + r.top + f.clientTop); } catch (_) {} }
+  };
+  let ox = 0, oy = 0, reach = true;
+  try { for (let w = window; w !== w.top; w = w.parent) { const fe = w.frameElement; if (!fe) { reach = false; break; } const r = fe.getBoundingClientRect(); ox += r.left + fe.clientLeft; oy += r.top + fe.clientTop; } } catch (_) { reach = false; }
+  if (window !== window.top && reach) return [];   // the top frame already walked into this one
+  one(window, ox, oy);
+  if (!reach) found.forEach(x => { delete x.pane; });   // cannot place a cross-origin frame's pane on the screen
+  return found;
 }
 
 async function read(tab) {
@@ -59,9 +104,13 @@ async function read(tab) {
   let frames = [];
   try { frames = (await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, func: probe, args: [probes] })).map(r => r.result).filter(Boolean); } catch (_) {}
   const topf = frames.find(f => f.top) || { url: tab.url, title: tab.title };
-  let tv = null;
-  try { tv = (await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: "MAIN", func: tvProbe }))[0].result; } catch (_) {}
-  const page = { url: topf.url || tab.url, title: topf.title || tab.title, hints: frames.map(f => ({ tf: f.tf, symbol: f.symbol })), tv };
+  let charts = [];
+  try { charts = (await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, world: "MAIN", func: tvProbe })).flatMap(r => r.result || []); } catch (_) {}
+  // the biggest chart on the screen is the one he is looking at
+  const area = c => c.pane ? c.pane.width * c.pane.height : 0;
+  const tv = charts.filter(c => c && c.symbol && !c.error).sort((a, b) => area(b) - area(a))[0] || charts.find(c => c && c.error) || null;
+  const plots = frames.map(f => f.plot).filter(Boolean).sort((a, b) => b.width * b.height - a.width * a.height);
+  const page = { url: topf.url || tab.url, title: topf.title || tab.title, hints: frames.map(f => ({ tf: f.tf, tfHow: f.tfHow, symbol: f.symbol, saved: f.saved, active: f.active })), tv, plot: plots[0] || null };
   const info = await checkUpdate(false).catch(() => null);
   const eng = (await store("engine")) || null;
   await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content.js"] });

@@ -10,3 +10,6 @@
 /mem2/*
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=604800, immutable
+/mem3/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=604800, immutable

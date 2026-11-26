@@ -61,7 +61,7 @@ test("grading: TP first, SL first, same bar = SL, missed limit", () => {
 test("page detection and symbol routing", () => {
   let p = CR.fromPage({ url: "https://www.tradingview.com/chart/?symbol=CME_MINI%3ANQ1!&interval=15", title: "NQ1! 21,000" });
   assert.equal(p.venue, "tradingview"); assert.equal(p.tf, "15m"); assert.equal(CR.candidates(p.symbol, p.venue)[0].id, "NQ=F");
-  p = CR.fromPage({ url: "https://www.tradingview.com/chart/x/", title: "XAUUSD 4,150 ▲", hints: [{ tf: "4h" }] });
+  p = CR.fromPage({ url: "https://www.tradingview.com/chart/x/", title: "XAUUSD 4,150 ▲", hints: [{ tf: "4h", tfHow: "toolbar" }] });
   assert.equal(p.tf, "4h"); assert.equal(CR.candidates(p.symbol, p.venue)[0].kind, "gold");
   p = CR.fromPage({ url: "https://app.hyperliquid.xyz/trade/xyz:XYZ100", title: "" });
   assert.deepEqual([p.venue, p.symbol], ["hyperliquid", "xyz:XYZ100"]); assert.equal(CR.candidates(p.symbol, p.venue)[0].kind, "nq");
@@ -82,7 +82,24 @@ test("page detection and symbol routing", () => {
   const btcProp = CR.candidates(CR.fromPage({ url: "https://pro.kraken.com/prop/account/1/trade/btc-usd", title: "" }).symbol, "kraken-prop");
   assert.deepEqual(btcProp.slice(0, 2).map(c => c.id), ["xyz:BTC", "BTCUSDT"]);   // not an xyz market: Hyperliquid refuses it, Binance answers
   p = CR.fromPage({ url: "https://trader.ninjatrader.com/", title: "MNQ DEC25 - NinjaTrader" }); assert.equal(p.venue, "ninjatrader"); assert.equal(CR.candidates(p.symbol)[0].id, "NQ=F");
-  for (const [t, want] of [["1", "1m"], ["60", "1h"], ["240", "4h"], ["D", "1d"], ["1D", "1d"], ["W", "1w"], ["15m", "15m"], ["4h", "4h"]]) assert.equal(CR.snapTf(CR.normTf(t)), want, t);
+  for (const [t, want] of [["1", "1m"], ["60", "1h"], ["240", "4h"], ["D", "1d"], ["1D", "1d"], ["W", "1w"], ["15m", "15m"], ["4h", "4h"], ["1M", null], ["1s", null], ["3d", null]]) assert.equal(CR.snapTf(CR.normTf(t)), want, t);
+});
+test("timeframe off TradingView: the chart object in any frame, Binance's bar and saved setting, else none (the panel asks)", () => {
+  // Binance's own chart on 1D (seen live 26 Nov: #1d painted bright, localStorage chart_spot.state.interval "1d")
+  let p = CR.fromPage({ url: "https://www.binance.com/en/trade/BTC_USDT?type=spot", title: "", hints: [{ active: { tf: "1d", how: "the highlighted interval button" }, saved: [{ key: "chart_spot", interval: "1d" }] }] });
+  assert.deepEqual([p.tf, p.tfHow], ["1d", "Binance's interval bar"]);
+  p = CR.fromPage({ url: "https://www.binance.com/en/futures/BTCUSDT", title: "", hints: [{ saved: [{ key: "chart_spot", interval: "1d" }, { key: "chart_futures", interval: "15m" }] }] });
+  assert.deepEqual([p.tf, p.tfHow], ["15m", "Binance's saved chart setting"]);
+  // Hyperliquid / Kraken Pro / Kraken Prop: the charting library's tradingViewApi inside an iframe (resolution "15")
+  p = CR.fromPage({ url: "https://app.hyperliquid.xyz/trade/xyz:XYZ100", title: "", tv: { symbol: "HYPERLIQUID:XYZ:XYZ100USD", resolution: "15", range: { from: 1, to: 2 } } });
+  assert.deepEqual([p.tf, p.symbol], ["15m", "xyz:XYZ100"]);                      // the address names the market, the chart names the timeframe
+  p = CR.fromPage({ url: "https://pro.kraken.com/prop/account/A/trade/xyz100-usd", title: "26,018 | XYZ100 Kraken Prop", tv: { symbol: "BTC/USD", resolution: "60" } });
+  assert.deepEqual([p.venue, p.tf, CR.candidates(p.symbol, p.venue)[0].id], ["kraken-prop", "1h", "xyz:XYZ100"]);
+  // nothing on the page says it: no timeframe at all (never a silent 15m)
+  for (const u of ["https://app.hyperliquid.xyz/trade/BTC", "https://pro.kraken.com/prop/account/A/trade/xyz100-usd", "https://www.binance.com/en/trade/BTC_USDT", "https://trader.ninjatrader.com/"])
+    assert.equal(CR.fromPage({ url: u, title: "MNQ DEC25" }).tf, null, u);
+  // Binance on "1s" or a line chart: not a timeframe chartread can fetch -> none
+  assert.equal(CR.fromPage({ url: "https://www.binance.com/en/trade/BTC_USDT", title: "", hints: [{ saved: [{ key: "chart_spot", interval: "1s" }] }] }).tf, null);
   assert.equal(CR.candidates("NQ")[0].id, "NQ=F"); assert.equal(CR.candidates("gold")[0].id, "GC=F"); assert.equal(CR.candidates("btc")[0].id, "BTCUSDT"); assert.equal(CR.candidates("SOL")[0].id, "SOLUSDT");
 });
 /* a small memory in the v2 layout, built in the test */
@@ -122,16 +139,58 @@ test("context: prior day, VWAP, CRT sweep back inside, failed breakout, session"
   near(c.pdh, 101, 1e-9, "prior day high"); near(c.pdl, 99, 1e-9, "prior day low"); assert.equal(c.sweep, -1); assert.equal(c.range.tf, "4h");
   assert.equal(c.session, "late"); assert.equal(c.hour, 21); assert.ok(c.atrPct >= 0 && c.atrPct <= 1); assert.ok(isFinite(c.vwapDist));
 });
-test("the call model: side-aligned factors, and the gate says NO TRADE below its odds", () => {
-  const x = { ctx: { trend: 1, bos: 1, choch: 0, pdPos: 1, openDist: 1, vwapDist: 1, sweep: 1, failed: 0, atrPct: .5, session: "ny" }, votes: { n: 30, pLong: .8, pShort: .3, fwd: 1 }, hsum: 2, htfN: 2, locPts: 3, score: 70, rsi: 60, macdDir: 1 };
-  const L = CR.modelFeatures(x, "LONG"), S = CR.modelFeatures(x, "SHORT");
-  assert.equal(L.htf, 1); assert.equal(S.htf, -1); near(L.match, 0.6, 1e-9, "match"); near(S.match, -0.4, 1e-9, "match short"); assert.equal(L.ny, 1); assert.equal(S.ny, 1);
-  const model = { bias: 0, weights: [["htf", 0.5, 0, 1], ["match", 1, 0, 1]], gate: { p: 0.6, trend: true, minMatches: 8, agree: 0.7 } };
-  const a = { hsum: 2, htf: [{}, {}], locPts: 3, score: 70, rsi: 60, macdDir: 1, lx: { price: 100, atr: 2, e20: 99.5, sup: [97.5], res: [106], instrument: {} } };
-  const c = CR.decide(a, x.ctx, x.votes, model); assert.equal(c.side, "LONG"); assert.ok(c.p > 0.6); near(c.stop, 97.2, 1e-9, "stop");
-  assert.equal(CR.decide({ ...a, hsum: -2 }, x.ctx, x.votes, model).side, "NO TRADE");                       // trend disagrees
-  assert.equal(CR.decide(a, x.ctx, { ...x.votes, pLong: .65 }, model).side, "NO TRADE");                      // matches do not agree enough
-  assert.equal(CR.decide(a, x.ctx, x.votes, { ...model, gate: { ...model.gate, p: 0.95 } }).side, "NO TRADE"); // odds too low
+test("the call: only a rule that passed the test in that market and timeframe calls; everything else says why", () => {
+  const a = { hsum: 2, htf: [{}, {}], locPts: 3, score: 50, rsi: 60, macdDir: 1, lx: { price: 100, atr: 2, e20: 99.5, sup: [97.5], res: [106], instrument: {} } };
+  const ctx = { sweep: 1, failed: 0 }, votes = { n: 30, pLong: .8, pShort: .3 };
+  const cell = { verdict: "no rule beat the same-side base rate on old data (best: CRT range sweep, 51% vs 50% base, p = 0.40, -0.05R after fees)" };
+  const ev = { cells: { "NQ 15m": cell, "NQ 1h": cell }, enabled: [{ g: "NQ", tf: "1h", rule: "CRT range sweep" }] };
+  let c = CR.decide(a, ctx, votes, ev, { g: "NQ", tf: "15m" });
+  assert.equal(c.side, "NO TRADE"); assert.ok(c.reason.startsWith("No call: on NQ 15m, no rule beat the same-side base rate"), c.reason);
+  c = CR.decide(a, ctx, votes, ev, { g: "NQ", tf: "1h" }); assert.equal(c.side, "LONG"); assert.equal(c.rule, "CRT range sweep"); CR.levelsFor("LONG", a.lx).stop === c.stop || assert.fail("levels");
+  assert.equal(CR.decide(a, { sweep: 0 }, votes, ev, { g: "NQ", tf: "1h" }).side, "NO TRADE");   // the passed rule has no signal on this chart
+  assert.ok(/only NQ, gold and BTC/.test(CR.decide(a, ctx, votes, ev, { g: null, tf: "1h" }).reason));
+  assert.equal(CR.marketGroup({ kind: "nq" }, { id: "xyz:XYZ100" }), "NQ"); assert.equal(CR.marketGroup({}, { id: "BTCUSDT" }), "BTC"); assert.equal(CR.marketGroup({}, { id: "SOLUSDT" }), null);
+});
+test("grading in R: TP1, stop, mark to market at the horizon, unfilled limit", () => {
+  const call = { side: "LONG", entry: 100, stop: 98, tp1: 102, entryNote: "at market" };
+  assert.deepEqual(CR.gradeR(call, [{ h: 101, l: 99, c: 100.5 }, { h: 102.5, l: 100, c: 102 }]), { res: "tp", R: 1 });
+  assert.deepEqual(CR.gradeR(call, [{ h: 101, l: 97, c: 100 }]), { res: "sl", R: -1 });
+  assert.deepEqual(CR.gradeR(call, [{ h: 101, l: 99, c: 101 }]), { res: "open", R: 0.5 });
+  assert.equal(CR.gradeR({ ...call, entryNote: "limit", entry: 99 }, Array(20).fill({ h: 101, l: 99.5, c: 100 })).res, "missed");
+});
+test("levels to watch, CRT state with times, and what the matches did", () => {
+  const T = 36e5, bars = [];
+  for (let i = 0; i < 24; i++) bars.push({ t: i * T, o: 100, h: 101, l: 99, c: 100, v: 10 });
+  for (let i = 24; i < 44; i++) bars.push({ t: i * T, o: 100, h: 100.6, l: 99.6, c: 100.2, v: 10 });
+  bars.push({ t: 44 * T, o: 100.2, h: 101.5, l: 100.1, c: 100.3, v: 50 });
+  const a = CR.analyze({ bars, tf: "1h", now: 45 * T }), c = CR.context(bars, "1h", a);
+  const lv = CR.keyLevels(bars, "1h", a, c);
+  const names = lv.map(l => l.name); assert.ok(names.includes("Prior day high") && names.includes("Prior day low") && names.includes("VWAP"), names.join());
+  assert.ok(lv.every((l, k) => !k || lv[k - 1].price >= l.price), "highest first"); near(lv.find(l => l.name === "Prior day high").dist, 101 - 100.3, 1e-9, "distance");
+  const crt = CR.crtState(bars, "1h"); assert.equal(crt.state, "swept-high"); assert.ok(/Swept above the 18:00-22:00 range high 100\.60 \(to 101\.50 at 22:00\), back inside now\./.test(crt.text), crt.text);
+  const f = CR.matchFacts({ matches: [{ out: { pct: [1, 2, -1], long: 1, short: -1 }, series: { label: "A" } }, { out: { pct: [-1, 1, 3], long: -1, short: 1 }, series: { label: "B", deep: true } }] });
+  assert.deepEqual([f.n, f.after[0].up, f.after[1].up, f.long.tp, f.short.tp, f.deep], [2, 1, 2, 1, 1, 1]);
+});
+test("candles read off a screenshot line up with the real bars: rectangle -> exact candles, timeframe found by the fit", () => {
+  // draw 120 real-looking candles (Binance colours) plus a legend row, a price label, average line and volume pane, as RGBA
+  const bars = walk(400, 3, 0, 100), W = 800, H = 440, img = new Uint8ClampedArray(W * H * 4).fill(20);
+  for (let k = 3; k < img.length; k += 4) img[k] = 255;
+  const vis = bars.slice(250, 370), lo = Math.min(...vis.map(b => b.l)), hi = Math.max(...vis.map(b => b.h)), Y = p => Math.round(30 + (hi - p) / (hi - lo) * 280), sp = 6.4;
+  const put = (x, y, rgb) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const k = (y * W + x) * 4; img[k] = rgb[0]; img[k + 1] = rgb[1]; img[k + 2] = rgb[2]; };
+  vis.forEach((b, i) => { const cx = Math.round(10 + i * sp), col = b.c >= b.o ? [14, 203, 129] : [246, 70, 93];
+    for (let y = Y(b.h); y <= Y(b.l); y++) put(cx, y, col);
+    for (let y = Math.min(Y(b.o), Y(b.c)); y <= Math.max(Y(b.o), Y(b.c)); y++) for (let dx = -2; dx <= 2; dx++) put(cx + dx, y, col);
+    for (let y = 430 - (i * 7) % 60; y <= 430; y++) for (let dx = -2; dx <= 2; dx++) put(cx + dx, y, col); });                 // volume pane
+  for (let x = 0; x < W; x++) put(x, Math.round(150 + 40 * Math.sin(x / 90)), [240, 185, 11]);                                // an average line
+  for (let g = 0; g < 12; g++) for (let y = 8; y <= 16; y++) put(300 + g * 9, y, [14, 203, 129]);                            // legend digits
+  for (let x = 700; x < 790; x++) for (let y = 200; y < 218; y++) put(x, y, [14, 203, 129]);                                  // price label box
+  const blobs = CR.candlesFromRGBA(img, W, H), fit = CR.alignPixels({ blobs, k: 1, left: 0, top: 0 }, bars);
+  assert.ok(fit && fit.ok, JSON.stringify(fit && { r: fit.r, colour: fit.colour }));
+  near(fit.sp, sp, 0.05, "spacing"); assert.equal(CR.pixelIndex(fit, 10), 250); assert.equal(CR.pixelIndex(fit, 10 + 119 * sp), 369);
+  assert.equal(CR.pixelIndex(fit, 10 + 40 * sp + 2), 290);                                                             // a rectangle edge inside candle 40
+  near(CR.pixelPrice(fit, Y(vis[10].h)), vis[10].h, (hi - lo) / 140, "price from y");
+  // the same screen against the wrong bars does not fit
+  const other = walk(400, 11, 0, 100); const bad = CR.alignPixels({ blobs, k: 1, left: 0, top: 0 }, other); assert.ok(!bad || !bad.ok, "random bars must not fit");
 });
 
 test("selection maps to candle slots, not clock time (a closed hour is skipped)", () => {

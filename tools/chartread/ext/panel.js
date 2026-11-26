@@ -11,7 +11,7 @@
         try { (0, eval)(d.engine.code); if (!window.ChartRead || typeof window.ChartRead.mount !== "function") throw new Error("bad engine"); }
         catch (err) { console.warn("chartread: published engine failed, using bundled", err); window.ChartRead = bundled; }
       }
-      window.ChartRead.mount({ rpc, page: d.page, sel: d.sel, shot: d.shot, shotAt: d.shotAt, shell: d.shell, update: d.update, mem: d.mem });
+      window.ChartRead.mount({ rpc, page: d.page, sel: d.sel, shot: d.shot, full: d.full, shotAt: d.shotAt, shell: d.shell, update: d.update, mem: d.mem });
     }
   });
   parent.postMessage({ chartread: true, type: "ready" }, "*");

@@ -11,6 +11,45 @@
     box-shadow:inset 0 1.6px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,255,255,.30),inset 0 -12px 24px -12px rgba(0,0,0,.16),0 4px 24px rgba(0,0,0,.12),0 30px 80px rgba(0,0,0,.16);
     border:1px solid rgba(255,255,255,.28);transform:translateX(calc(100% + 40px)) scale(.98);transition:transform .7s ${SPRING};color-scheme:light`;
 
+  /* refraction at the rim: the page behind the glass bends at its edge like a thick lens. Chromium's backdrop-filter cannot take an
+     SVG displacement (tried 26 Nov: it blurred the panel's own content), so the lens is drawn from the frame captured at the press:
+     that frame, placed exactly under the panel, displaced along the edge normal by an SVG filter and shown only in a 22px edge band
+     (squared ease, strongest at the rim). The middle stays the live native blur. Red/blue displaced a little more/less: a faint prism. */
+  function refract(el, shot) {
+    if (!shot) return;
+    try {
+      const W = Math.min(432, innerWidth - 24), H = innerHeight - 24, R = 30, B = 22;
+      const map = document.createElement("canvas"), mask = document.createElement("canvas"); map.width = mask.width = W; map.height = mask.height = H;
+      const g = map.getContext("2d"), gm = mask.getContext("2d"), im = g.createImageData(W, H), mm = gm.createImageData(W, H), d = im.data, md = mm.data;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const qx = Math.max(R - x, 0, x - (W - 1 - R)), qy = Math.max(R - y, 0, y - (H - 1 - R));
+        let dist, nx, ny;
+        if (qx > 0 && qy > 0) { const l = Math.hypot(qx, qy); dist = R - l; nx = (x < R ? -1 : 1) * qx / l; ny = (y < R ? -1 : 1) * qy / l; }
+        else { const dl = x, dr = W - 1 - x, dt = y, db = H - 1 - y, m = Math.min(dl, dr, dt, db); dist = m; nx = m === dl ? -1 : m === dr ? 1 : 0; ny = nx ? 0 : m === dt ? -1 : 1; }
+        const k = (y * W + x) * 4, f = dist < B ? (1 - Math.max(0, dist) / B) ** 2 : 0;
+        d[k] = 128 - nx * f * 127; d[k + 1] = 128 - ny * f * 127; d[k + 2] = 128; d[k + 3] = 255;
+        md[k] = md[k + 1] = md[k + 2] = 0; md[k + 3] = dist < 0 ? 0 : Math.round(255 * Math.min(1, f * 1.6));
+      }
+      g.putImageData(im, 0, 0); gm.putImageData(mm, 0, 0);
+      const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+      svg.setAttribute("width", "0"); svg.setAttribute("height", "0"); svg.style.cssText = "position:absolute;width:0;height:0";
+      svg.innerHTML = `<filter id="chartread-lens" x="0" y="0" width="${W}" height="${H}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+        <feImage href="${map.toDataURL()}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" result="map"/>
+        <feDisplacementMap in="SourceGraphic" in2="map" scale="40" xChannelSelector="R" yChannelSelector="G" result="r"/>
+        <feDisplacementMap in="SourceGraphic" in2="map" scale="34" xChannelSelector="R" yChannelSelector="G" result="g"/>
+        <feDisplacementMap in="SourceGraphic" in2="map" scale="28" xChannelSelector="R" yChannelSelector="G" result="b"/>
+        <feColorMatrix in="r" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="rr"/>
+        <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="gg"/>
+        <feColorMatrix in="b" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="bb"/>
+        <feBlend in="rr" in2="gg" mode="screen" result="rg"/><feBlend in="rg" in2="bb" mode="screen" result="lens"/><feGaussianBlur in="lens" stdDeviation="1.2"/></filter>`;
+      const lens = document.createElement("div");
+      lens.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none;z-index:0;overflow:hidden;filter:url(#chartread-lens) saturate(1.5) brightness(1.06);-webkit-mask:url(${mask.toDataURL()}) 0 0/100% 100%;mask:url(${mask.toDataURL()}) 0 0/100% 100%`;
+      const img = document.createElement("img"); img.src = shot;
+      img.style.cssText = `position:absolute;left:${-(innerWidth - 12 - W)}px;top:-12px;width:${innerWidth}px;height:${innerHeight}px;max-width:none`;
+      lens.appendChild(img); el.append(svg, lens);
+    } catch (_) { /* plain frosted glass */ }
+  }
+
   async function mem() {
     if (memBuf) return memBuf;
     const [bin, meta] = await Promise.all([fetch(chrome.runtime.getURL("memory/mem.bin")).then(r => r.arrayBuffer()), fetch(chrome.runtime.getURL("memory/mem.json")).then(r => r.json())]);
@@ -28,9 +67,12 @@
     spec.style.cssText = "position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:2;background:linear-gradient(135deg,transparent 0%,transparent 38%,rgba(255,255,255,.13) 50%,transparent 62%,transparent 100%);background-size:300% 300%;background-position:100% 100%;transition:background-position 2.6s cubic-bezier(.45,0,.55,1)";
     const rim = document.createElement("div");   // the light edge: bright top, cool bottom, nothing across the middle
     rim.style.cssText = "position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:2;background:linear-gradient(180deg,rgba(255,255,255,.52) 0,rgba(255,255,255,0) 6%,rgba(255,255,255,0) 94%,rgba(255,255,255,.30) 100%);mix-blend-mode:soft-light";
+    const ring = document.createElement("div");   // the specular edge: a 1.5px lit border, brightest top-left, cooler bottom-right
+    ring.style.cssText = "position:absolute;inset:0;pointer-events:none;border-radius:inherit;z-index:3;padding:1.5px;background:linear-gradient(150deg,rgba(255,255,255,.85),rgba(255,255,255,.18) 30%,rgba(255,255,255,.06) 60%,rgba(255,255,255,.45));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude";
+    refract(host, msg.full);
     frame = document.createElement("iframe"); frame.src = chrome.runtime.getURL("panel.html"); frame.allowTransparency = true;
     frame.style.cssText = "position:relative;z-index:1;border:0;width:100%;height:100%;background:transparent;color-scheme:light;display:block";
-    host.append(frame, rim, spec); document.documentElement.appendChild(host);
+    host.append(frame, rim, ring, spec); document.documentElement.appendChild(host);
     pending = msg;
     requestAnimationFrame(() => requestAnimationFrame(() => { host.style.transform = "none"; spec.style.backgroundPosition = "0% 0%"; }));
   }
@@ -86,7 +128,7 @@
         crop = c.toDataURL("image/jpeg", 0.9);
       }
     } catch (e) { /* keep the whole frame */ }
-    open({ ...msg, shot: crop, sel: { ...r, vw, vh } });
+    open({ ...msg, shot: crop, full: msg.shot, sel: { ...r, vw, vh } });   // the whole frame too: the panel reads the candles off it when no chart API answers
   }
 
   window.addEventListener("message", async e => {
