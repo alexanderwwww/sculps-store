@@ -121,3 +121,52 @@ Each read checks: every match ≥ 0.9, matches drawn over his candles, no projec
 - Kraken Prop: Hyperliquid xyz is the stated source for XYZ100/S&P500; for GOLD Kraken names only "an external oracle", and xyz:GOLD
   is the same name on the same venue family, not proven identical. The signed-in Prop page was never opened by an agent.
 - Process Alex set: builder, then independent inspector grades, repeat until the inspector passes AND it works in real life.
+
+## Inspector grade v2 (independent inspector, 26 Nov 2026, ~17:45 Athens; nothing published, no code changed)
+Checked with my own runs, not the builder's claims.
+1. **Projected path removed: TRUE.** No code draws anything after the selection; e2e checks it on every page. Left behind: dead
+   `candlesSVG` (can draw a faded "after" part, never called) and `.proj` CSS. Delete both at the next engine bump.
+2. **Kraken Prop XYZ100 → xyz:XYZ100, GOLD → xyz:GOLD: TRUE.** Live at 15:19 UTC: xyz:XYZ100 mark 26,237.0, Kraken Futures
+   PF_US100USD mark 26,237.02. xyz:GOLD oracle 3,575.7, PF_XAUUSD mark 3,575.77 (GC=F 3,605.6, futures premium, correctly not used).
+   Over 40 matching 15m candles, the closes differ by 1.2 bp on average (XYZ100, max 24 bp) and 5.2 bp (GOLD, max 15 bp). The e2e's
+   GOLD title "4,150.2" is made up: real Kraken gold is about 3,576. The signed-in Prop page was still never opened.
+3. **Matching: TRUE.** 21 real windows (BTC 1h, XYZ100 15m, GOLD 1h, NQ 5m, SOL 4h; N 25-150). Every kept match is
+   Pearson ≥ 0.900 (recomputed independently, error < 1e-14). No look-ahead (0 matches whose outcome ends after the selection). The overlay
+   puts each match at his mean and spread exactly. Brute force over all 1.18M positions: when the engine returns 0, none exist (best 0.85).
+   **Real-life gap:** his XYZ100 15m at N 40/60 and BTC 1h at N 120 had **0 matches** right now. The memory is too small for his main market.
+4. **Harness honest: TRUE.** Re-run from scratch: 26,788 charts in 794 s, numbers match exactly (coin 48.8%, v1 48.3% / -0.03R,
+   always-long 46.8%, model edge=false, 0 calls). NO TRADE 100% is checked in code (`MODEL.edge === false` → always NO TRADE).
+   I found no train/test leakage: everything is chosen on old, test is only reported. The limit-fill fix is right, and a TP and stop
+   on the same candle counts as a stop. Small flaws: (a) a 1d/4h match ending just before his selection can count an outcome candle
+   that had not closed yet (tiny, and the matches show no edge anyway); (b) the R figures carry no fees or spread, so real R is worse;
+   (c) AAPL/NVDA/TSLA are survivor stocks; (d) charts 16 bars apart with a 100-bar horizon overlap, and GC=F and xyz:GOLD repeat the
+   same days, so the true sample is much smaller than 8,788.
+5. **Browser: WORKS.** Playwright Chromium + unpacked extension: TradingView NQ1! 15m (real drag, mapped exactly: 25 Nov 13:00 →
+   26 Nov 04:15 Athens), Hyperliquid xyz:XYZ100, Binance BTC_USDT, Kraken Prop xyz100-usd: all reads OK, every match ≥ 0.9.
+   **Real-life bug:** Binance's chart was on **1D** but chartread read **15m** ("timeframe not on the page", default). Kraken Prop
+   also falls back to 15m. On every site except TradingView, a whole-screen read is 100 bars, not what he sees.
+   Look: clean Apple-style frosted cards, readable on dark (Hyperliquid, Binance) and light (TradingView). Calm, not broken. It reads
+   as frosted glass, not "liquid" glass. The panel's crop thumbnail picked up a pink blur from TradingView's own pop-up.
+
+**Gold 56% on 613 held-out calls: NOT an edge.** Against 50%, p = 0.002. But 531 of the 613 calls were SHORTS, made while gold
+fell (test window Sep-Nov 2026). A random short in the same charts hit 56%, and the base rate for the same mix of sides is 55.1%. Against that,
+p = 0.34: nothing. Shorts hit 307/531 = 57.8%, longs 36/82 = 44%. On old data gold v1 hit 50.9% (p = 0.09 vs its base). Split by halves
+it does not hold: halves 22/36 vs 13/36 (xyz 5m) and 36/53 vs 33/54 (GC 15m), and the 15m GC and xyz feeds are the same days counted twice.
+It is gold going down, not chartread. **Do not make a "call only on gold" mode.** If it is ever tested, the bar is: beats the
+same-side base rate (not 50%), on old AND test, in 2+ separate time blocks, fees included.
+
+**Grades (1-10):** (a) works on his real charts **6**: correct data, exact on TradingView, but the timeframe is wrong off TradingView and there are often 0 matches on XYZ100.
+(b) honest accuracy **8**: the harness is clean and reproduces; it loses points for showing gold 56% as "best asset" without the shorts/beta explanation,
+and for no fees. (c) design **7**. (d) usefulness **4**: it never calls a trade (correctly). Today it is a well-built description plus a
+look-alike gallery, not a signal.
+
+**Top 5 to fix next, in order:**
+1. Timeframe off TradingView: read Binance's active interval (the 1D button), plus Hyperliquid and Kraken Prop. When it is still unknown,
+   ask him in the panel. Never silently read 15m.
+2. Off TradingView, map the rectangle to real candles (read the chart library's visible range where it is exposed: Binance and
+   Hyperliquid use TradingView's charting library with the same `activeChart()` API inside an iframe), not "last N bars".
+3. Memory coverage for his markets: more XYZ100/NQ/GOLD history (Kraken Futures PF_US100USD/PF_XAUUSD charts API, Yahoo NQ=F
+   back-filled) so XYZ100 gets 8+ matches. When there are 0, say "no look-alike" clearly (it does) and show the closest at 0.85, labelled.
+4. Report baselines per side (same-side base rate), not 50%. Add fees per venue to R. Space test charts at least one horizon apart, and count one
+   feed per market, so the "N calls" is real. Rewrite the gold line in this skill and in the panel numbers accordingly.
+5. Remove dead `candlesSVG` + `.proj` CSS. Prove the signed-in Kraken Prop page (Codex, live tab) to check title, URL and price against xyz.
