@@ -1,7 +1,7 @@
 /* chartread shell: capture, page detection, data fetching for the panel, and engine updates.
    The engine (analysis + panel UI) is data the shell hands to the sandboxed panel; a newer engine
    published at UPDATE_BASE/version.json is used from the next read, no re-install. */
-const SHELL_BUILD = 3;
+const SHELL_BUILD = 4;
 const UPDATE_BASE = "https://chartread.gardenbuddystore.workers.dev";
 const HOSTS = ["data-api.binance.vision", "api.binance.com", "query1.finance.yahoo.com", "query2.finance.yahoo.com", "api.hyperliquid.xyz", "api.dexscreener.com", "api.geckoterminal.com", "chartread.gardenbuddystore.workers.dev"];
 const DEFAULT_PROBES = {
@@ -81,6 +81,11 @@ function tvProbe() {
         try { out.price = c.getPanes()[0].getMainSourcePriceScale().getVisiblePriceRange(); } catch (_) {}
         // the empty space right of the last candle, in candles (its clock time can span a closed session: 26 Nov, Thanksgiving)
         try { const ts = c.getTimeScale(); out.rightOffset = ts.rightOffset(); out.barSpacing = ts.barSpacing(); out.scaleWidth = ts.width(); } catch (_) {}
+        // build 4: the chart's OWN time under the pixels (every half candle across the pane) and its last real candle. Exact over
+        // closed sessions and holidays (26 Nov: CME halted 13:00-18:00 NY), so the rectangle needs no counting at all.
+        try { const ts = c.getTimeScale(), bs = ts.barSpacing(), W = ts.width(), step = Math.max(1, bs / 2, W / 2000); out.times = [];
+          for (let x = step / 2; x < W; x += step) { const t = ts.coordinateToTime(x); out.times.push([Math.round(x * 10) / 10, t == null ? null : t]); }
+          if (ts.rightOffset() > 0) { const t = ts.coordinateToTime(W - (ts.rightOffset() + 0.5) * bs); if (t != null) out.lastBar = t; } } catch (_) {}
         const d = w.document, pane = d.querySelector(".chart-markup-table.pane") || d.querySelector(".chart-gui-wrapper");
         if (pane) { const r = pane.getBoundingClientRect(); out.pane = { left: r.left + ox, top: r.top + oy, width: r.width, height: r.height }; }
         found.push(JSON.parse(JSON.stringify(out)));

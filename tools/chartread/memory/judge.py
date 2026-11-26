@@ -20,6 +20,18 @@ def net(r, side):
     if g["res"] == "missed": return None
     return g["R"] - FEE[r["g"]] / max(g["risk"], 1e-9)
 
+def px0(r):
+    c = r["ctx"]; v = c.get("vwap") or c.get("pdh") or (c.get("range") or {}).get("hi"); return v if v and v > 0 else None
+_PX = {}
+for _r in R:
+    if px0(_r): _PX.setdefault(_r["m"], []).append((_r["t"], px0(_r)))
+for _v in _PX.values(): _v.sort()
+def px(r):   # the chart's price (for a fee in dollars per contract): its VWAP / prior day high, else the nearest chart of the same feed
+    v = px0(r)
+    if v: return v
+    import bisect; a = _PX[r["m"]]; i = bisect.bisect_left(a, (r["t"], 0)); c = [a[j] for j in (i - 1, i) if 0 <= j < len(a)]
+    return min(c, key=lambda x: abs(x[0] - r["t"]))[1]
+
 def hit(r, side): return (r["L"] if side == "LONG" else r["S"])["res"] == "tp"
 def filled(r, side): return (r["L"] if side == "LONG" else r["S"])["res"] != "missed"
 
@@ -46,7 +58,10 @@ def base_rates(rows):
     out = {}
     for side in ("LONG", "SHORT"):
         f = [r for r in rows if filled(r, side)]
-        out[side] = dict(hit=sum(hit(r, side) for r in f) / max(1, len(f)), net=float(np.mean([net(r, side) for r in f])) if f else 0.0, n=len(f))
+        gs = [(r["L"] if side == "LONG" else r["S"]) for r in f]
+        out[side] = dict(hit=sum(hit(r, side) for r in f) / max(1, len(f)), net=float(np.mean([net(r, side) for r in f])) if f else 0.0, n=len(f),
+                         gross=float(np.mean([g["R"] for g in gs])) if f else 0.0, m1=float(np.mean([1 / max(g["risk"], 1e-9) for g in gs])) if f else 0.0,
+                         m2=float(np.mean([1 / max(g["risk"] * px(r), 1e-9) for r, g in zip(f, gs)])) if f else 0.0)
     return out
 
 def judge(rows, rule, base):
@@ -57,7 +72,12 @@ def judge(rows, rule, base):
     z = (h - 0.5 - mu) / math.sqrt(var) if var > 0 else 0.0
     p = 0.5 * math.erfc(z / math.sqrt(2))
     nets = [net(r, s) for r, s in calls]
-    return dict(n=n, hit=h / n, base=mu / n, p=p, net=float(np.mean(nets)), base_net=float(np.mean([base[s]["net"] for _, s in calls])), longs=sum(s == "LONG" for _, s in calls))
+    # fee-free parts, so the panel can take off ANY account's fees (v4): gross mean R, mean 1/risk (a % fee), mean 1/(price x risk) (a $ fee)
+    gs = [(r["L"] if s == "LONG" else r["S"]) for r, s in calls]
+    return dict(n=n, hit=h / n, base=mu / n, p=p, net=float(np.mean(nets)), base_net=float(np.mean([base[s]["net"] for _, s in calls])), longs=sum(s == "LONG" for _, s in calls),
+                gross=float(np.mean([g["R"] for g in gs])), m1=float(np.mean([1 / max(g["risk"], 1e-9) for g in gs])),
+                m2=float(np.mean([1 / max(g["risk"] * px(r), 1e-9) for (r, _), g in zip(calls, gs)])),
+                base_gross=float(np.mean([base[s]["gross"] for _, s in calls])), base_m1=float(np.mean([base[s]["m1"] for _, s in calls])), base_m2=float(np.mean([base[s]["m2"] for _, s in calls])))
 
 cells = sorted({(r["g"], r["tf"]) for r in R}, key=lambda x: (["NQ", "GOLD", "BTC"].index(x[0]) if x[0] in ("NQ", "GOLD", "BTC") else 9, ["5m", "15m", "1h", "4h"].index(x[1])))
 report = {"fees": FEE, "cells": {}, "rules": list(RULES), "enabled": []}
@@ -71,7 +91,7 @@ for g, tf in cells:
     for name, rule in RULES.items():
         o = judge(old, rule, bo); t = judge(test, rule, bt)
         passed_old = o["n"] >= 30 and o["p"] < 0.05 and (o["net"] or -1) > 0
-        c["rules"][name] = dict(old=o, test=t, passed_old=passed_old)
+        c["rules"][name] = dict(old=o, test=t, passed_old=passed_old, hit_old=o["n"] >= 30 and o["p"] < 0.05)
         if passed_old: to_test.append((g, tf, name, t))
 # Holm over every rule/cell that reached the test
 k = len(to_test)
