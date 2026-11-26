@@ -60,7 +60,7 @@ fi
 cd "$D"; T2=$(cat /home/user/degen-rec/tourney2-start.txt 2>/dev/null)
 if [ -n "$T2" ] && [ ! -e /tmp/tourney2-status-final.json ]; then
   start tourney2-record "tourney.py --record --start [0-9]+ --feed /home/user/degen-rec/tourney2-feed.jsonl" "python3 -u tourney.py --record --start $T2 --feed /home/user/degen-rec/tourney2-feed.jsonl --coins 3000" /tmp/tourney2-record.log
-  start tourney2 "tourney.py --start [0-9]+ --feed /home/user/degen-rec/tourney2-feed.jsonl" "python3 -u tourney.py --start $T2 --feed /home/user/degen-rec/tourney2-feed.jsonl --journal /home/user/sculps-store/.claude/skills/trading-why/tourney2-journal.jsonl --status-file /tmp/tourney2-status.json --size 0.5 --cost 0.06 --show --chain --coins 3000 --only kol_cluster,kol_15,older_dip,snipe,migration,grok_play,crowd_dip,smart_pb,smart_pb_dev,crowd_dip_safe,crowd_dip_morning,lowcap_pump,final_stretch,final_stretch_sl --dumpgate" /tmp/tourney2.log
+  start tourney2 "tourney.py --start [0-9]+ --feed /home/user/degen-rec/tourney2-feed.jsonl" "python3 -u tourney.py --start $T2 --feed /home/user/degen-rec/tourney2-feed.jsonl --journal /home/user/sculps-store/.claude/skills/trading-why/tourney2-journal.jsonl --status-file /tmp/tourney2-status.json --size 0.5 --cost 0.06 --show --chain --coins 3000 --only kol_cluster,kol_15,older_dip,snipe,migration,grok_play,crowd_dip,smart_pb,smart_pb_dev,crowd_dip_safe,crowd_dip_morning,lowcap_pump,final_stretch,final_stretch_sl,final_stretch_rug --dumpgate" /tmp/tourney2.log
 fi
 # 25 Nov 18:20: meme perp SHORT paper (research/perp-shorts-25nov.md: failed 24 h breakout on 1h, TP/SL 8%, 24 h; test weeks 109 trades 67% win +1.81%). PAPER ONLY.
 cd "$D"; start perp "perp_paper.py" "python3 -u perp_paper.py" /tmp/perp-paper.log

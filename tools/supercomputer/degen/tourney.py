@@ -222,6 +222,7 @@ class Coin:
                 "buyers": len({r[4] for r in x if r[1]}), "px0": x[0][3] if x else s.px}
     def hi(s, t, sec): return max([r[3] for r in s.tr if r[0] >= t - sec] or [s.px or 0])
     def on_holder(s, t, buy, tok, user):
+        s.last_tok = tok or 0.0  # tokens of the trade just appended to s.tr (final_stretch_rug reads it: top-10 seller's share of supply)
         if user is not None and tok:
             b0 = s.bal.get(user, 0.0); b1 = b0 + (tok if buy else -tok); s.bal[user] = b1; s.holders += (b1 > 1) - (b0 > 1)
         s.hh.append((t, s.holders))
@@ -555,6 +556,45 @@ def s_final_stretch_sl(c, t, U, bar):
     st["dead"] = True
     if c._leg1 * c.base < FS_PX and c.w(t, 60)["vol"] >= 10:
         return f"curve 70% with {c.w(t, 60)['vol']:.0f} SOL in 60 s", {"tp": 0.15, "sl": -0.30, "hold": 1800}
+
+# final_stretch_rug (26 Nov, Alex "you put stops always"): final_stretch's entry and TP, NO price stop, out at once only on a rug
+# signal on the trade just printed: the dev wallet selling, a top-10 holder (by its balance before the sell) selling >= X of the
+# supply in one trade, or one sell >= Y SOL. Fields the feed carries per trade: buy/sell, SOL, tokens, price, wallet, creator; pump.fun
+# curves cannot pull liquidity and PumpSwap LP removals are not in the feed, so there is no liquidity signal. The decision fills at
+# the first price >= decision + 9 s like every exit. X and Y: fs_rug_tune.py (research/), see the scalp skill (26 Nov).
+def rug_signal(c, X, Y, dev):
+    if not c.tr: return None
+    tt, buy, sol, px, user = c.tr[-1]
+    if buy or user is None: return None
+    if dev and c.creator and user == c.creator: return "rug: the dev sold"
+    if Y and sol >= Y: return f"rug: one sell of {sol:.1f} SOL"
+    if X:
+        tok = getattr(c, "last_tok", 0.0); pre = c.bal.get(user, 0.0) + tok
+        if tok >= X * ST.supply(c.mayhem) and sum(1 for b in c.bal.values() if b > pre) < 10:
+            return f"rug: a top-10 holder sold {tok / ST.supply(c.mayhem):.1%} of the supply"
+    return None
+def fs_rug(key, X, Y, dev):
+    def f(c, t, U, bar):
+        st = c.__dict__.setdefault(key, {})  # its own one-decision flag, like final_stretch_sl
+        if st.get("dead") or c.mayhem or not c.base or c.px < FS_PX: return None
+        st["dead"] = True
+        if c._leg1 * c.base < FS_PX and c.w(t, 60)["vol"] >= 10:
+            E = {"tp": 0.15, "hold": 1800, "exit_name": "rug signal"}
+            def ex(cc, tt):
+                why = rug_signal(cc, X, Y, dev)
+                if why: E["exit_name"] = why
+                return bool(why)
+            E["exit_fn"] = ex
+            return f"curve 70% with {c.w(t, 60)['vol']:.0f} SOL in 60 s", E
+    return f
+# PRE-REGISTERED 26 Nov 2026 (scalp SKILL "final_stretch_rug"), frozen as found, judged on live signals after 26 Nov 02:40 Athens
+# only. Tune (research/fs_rug_tune.py, the merged tape through this file's own code, 9 s / 6% / 0.5 SOL): 84 cells, dev x X in
+# {off, .5, 1, 2, 3, 5%} x Y in {off, 1, 2, 3, 5, 8, 12 SOL}. Pick rule, set before the test half was read: all three signals on,
+# best TRAIN win %, ties by train net. Train n62: 64.5% win, -2.60 SOL (final_stretch 66.1%, -2.46). Test n46: 76.1% win, +0.46 SOL,
+# -0.49 without its best 3 (final_stretch 76.1%, +0.50, -0.45). Every tighter cell cut the win rate (one sell >= 2 SOL: 35% train).
+FS_RUG = {"X": 0.05, "Y": 12.0, "dev": True}
+system("final_stretch_rug", "PRE-REGISTERED 26 Nov: final_stretch entry, TP +15%, NO price stop, out on a rug signal (dev sells, a top-10 holder sells >= 5% of supply, or one sell >= 12 SOL), out at 30 min")(
+    fs_rug("_fsr", FS_RUG["X"], FS_RUG["Y"], FS_RUG["dev"]))
 
 KOLN = {}
 TAPE = None

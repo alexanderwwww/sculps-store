@@ -365,3 +365,39 @@ At 6% (today's GMGN) every candidate fails in every lag column. Brain: 0 of 20 c
   - **Failed:** funding fade (both sides), BTC-led lag (best: long after a BTC 1% hour, test 52 81% +$134 but only 1 fold positive), range fade (high win, WF negative), failed breakdown long, London/UTC0 fades. Asymmetric TP2/SL12 shapes give 75-88% win on many families but the WF net goes negative - win rate alone proves nothing.
   - **The current paper rule (failbo short TP8/SL8/24h) on the long 1h history: May-4 Sep 1,167 trades 51% win -$304; 4 Sep-26 Nov 689 trades 57% win +$452.** It is below 60% on both halves on 1h exits; its 67% was a 3-week falling-market read.
   - Paper runner proof: the runner's own poll() replayed hour by hour over 52 days of cached 15m data matched the backtest on 178 of 181 trades to <0.002%/trade (3 differ on NOT/HMSTR, where the native 1h open differs from the first 15m open). `perp_paper.py --dry2` ran the signal code on live candles: 2 hits in 3 days (MOODENG 25 Nov 17:00, USELESS 24 Nov 17:00), wrote nothing. The running perp_paper.py picks the new rules up only after a restart; its state gains a "rules" key, journal rows carry rule=<name>.
+
+## Stops vs rug exits on final_stretch, 26 Nov 2026 02:40 Athens (Alex: "you put stops always")
+- **Tonight's tourney2 (from 23:54 Athens, feed replayed through tourney.py's own code = the live journal on all 32 rows, 0 mismatches;
+  worst = lowest print between our fill and our exit fill).** final_stretch 13 closed on the board: 10 won (77%), -0.17 SOL. final_stretch_sl
+  16 closed: 8 won (50%), -1.91 SOL.
+  - **Dips that came back (the stop sold them, no stop won):** 9w6QTJ (worst -47%, then TP: no stop +0.17, stop -0.36), EN9T3c (worst -62%,
+    then TP 11 min later: +0.28 vs -0.44), 2wFZyx (worst -22%, TP after 16 min, both won). GFThBN: stop -0.35 at -37%, no stop still open.
+  - **Real rugs (equal loss with or without the stop, ~-0.95 each):** D4iwkk, 8Uk5mR, GNt1fC = a **bundle dump**: 10-17 different wallets
+    each sell 1-3 SOL / 1-4% of supply in the SAME second, the curve goes from 90% to 15-50% in one slot. The -30% stop "filled" at -89%
+    because the 9 s exit lag lands after the crash. r5QmMe: same dump, then the dev sold 10.8% of supply 40 s later (already at -88%).
+    No single seller was big (largest 2-7 SOL), no dev sale before the crash, no liquidity pull (a pump.fun curve cannot pull liquidity;
+    PumpSwap LP removals are not in our feed).
+  - **Small losers: TP decided, filled under cost** (6xHaYB +2% gross -> -4% net, 45wGzH): the 9 s lag, not a dip.
+  - D4iwkk shows the lag twice: TP +15% decided at +24%, the bundle dumped inside the 9 s, filled at -90%.
+- **final_stretch_rug, PRE-REGISTERED 26 Nov, frozen, judged on live signals after 26 Nov 02:40 Athens only:** final_stretch's entry, TP +15%,
+  out at 30 min, NO price stop; out at once (fills +9 s) when the trade just printed is the dev selling, a top-10 holder (by balance before
+  the sell) selling >= 5% of supply in one trade, or one sell >= 12 SOL. Tune: research/fs_rug_tune.py, merged tape (research/proven/load.py
+  pickle, 3.31M trades) through tourney.py's own code at 9 s / 6% / 0.5 SOL, split at the 60% time quantile (25 Nov 11:49 Athens), 84 cells.
+  Pick rule set before reading the test half: all three signals on, best train win %, ties by train net.
+  | 9 s / 6% / 0.5 SOL | train n62 win | train net | test n46 win | test net | test net w/o best 3 |
+  |---|---|---|---|---|---|
+  | final_stretch (no stop) | 66.1% | -2.46 | **76.1%** | **+0.50** | -0.45 |
+  | final_stretch_sl (-30%) | 54.8% | -2.87 | 71.7% | +0.01 | -0.92 |
+  | **final_stretch_rug** (dev, 5%, 12 SOL) | 64.5% | -2.60 | **76.1%** | **+0.46** | -0.49 |
+  | dev sells only | 66.1% | -2.47 | 76.1% | +0.50 | -0.45 |
+  | one sell >= 2 SOL (best train net) | 35.5% | -1.10 | 47.8% | -0.64 | -1.19 |
+  | top-10 >= 1% | 50.0% | -1.84 | 63.0% | -1.03 | -1.66 |
+- **Verdict: no rug exit beats no-stop on this entry.** Every tighter threshold cuts the win rate (they fire on normal profit taking at the
+  70-90% curve) and loses on test; the loose ones barely fire and equal final_stretch. The rugs that cost money are one-slot bundle dumps:
+  any exit we see on the tape arrives after them at 9 s. A -30% price stop only adds losses (sells recovering dips) and saves nothing on a
+  bundle dump. The only thing that would help is seeing the dump before it lands (a bundle of fresh wallets that bought together in one
+  slot near launch, all still holding) -> an ENTRY filter, not an exit; untested. Tonight's feed with the frozen rule: 15 closed, 67%,
+  -0.64 SOL (r5QmMe closed on the dev sale at -94%; final_stretch still holds it, blind).
+- Wiring: tourney.py `rug_signal()` + `fs_rug()` + `final_stretch_rug` (Coin.on_holder now keeps `last_tok`); in up.sh's tourney2 --only list.
+  final_stretch and final_stretch_sl unchanged. The running tourney2 process picks it up only after a restart; a restart replays the feed
+  from line 1, so its rows before 02:40 Athens are in-sample (seen in this study) and are not part of the judgement.
