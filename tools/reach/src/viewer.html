@@ -11,12 +11,13 @@
   html, body { margin:0; height:100%; background:var(--bg); color:var(--text); overflow:hidden;
     font:13px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
   #screen { position:fixed; inset:0; width:100vw; height:100vh; display:block; outline:none; touch-action:none; cursor:default; }
-  #bar { position:fixed; top:10px; left:0; right:0; margin:0 auto; width:max-content; display:flex; align-items:center; gap:6px;
+  #bar { position:fixed; bottom:10px; right:10px; width:max-content; display:flex; align-items:center; gap:6px;
     padding:6px 6px 6px 12px; background:var(--bar); border:1px solid var(--line); border-radius:12px;
     backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); max-width:calc(100vw - 32px); flex-wrap:wrap;
-    transition:opacity .25s; z-index:2; user-select:none; }
-  #bar.quiet { opacity:.18; pointer-events:none; } /* clicks go to the PC; move to the very top to wake it */
+    transition:opacity .25s, transform .25s; z-index:2; user-select:none; }
+  #bar.quiet { opacity:0; transform:translateY(12px); pointer-events:none; } /* hidden: Alex 26 Nov "why put that there" - it covered his tabs. Move the mouse to the bottom-right corner to show it. */
   #bar:hover { opacity:1; }
+  #peek { position:fixed; right:6px; bottom:6px; width:8px; height:8px; border-radius:50%; background:var(--ok); opacity:.55; z-index:1; pointer-events:none; }
   #dot { width:8px; height:8px; border-radius:50%; background:var(--warn); flex:none; }
   #dot.ok { background:var(--ok); } #dot.bad { background:var(--bad); }
   #status { color:var(--dim); white-space:nowrap; margin-right:4px; font-variant-numeric:tabular-nums; }
@@ -30,6 +31,7 @@
 <body>
 <canvas id="screen" tabindex="0"></canvas>
 <div id="msg">Connecting…</div>
+<div id="peek"></div>
 <div id="bar">
   <span id="dot"></span><span id="status">connecting</span>
   <button id="b-full" title="Fullscreen (also lets Cmd+W, Cmd+T reach the PC)">Fullscreen</button>
@@ -228,8 +230,10 @@
   };
   document.addEventListener("fullscreenchange", () => { $("b-full").textContent = document.fullscreenElement ? "Exit fullscreen" : "Fullscreen"; setTimeout(layout, 50); });
   for (const b of bar.querySelectorAll("button")) b.addEventListener("keydown", (e) => e.stopPropagation(), true);
-  let quietT; const wake = () => { bar.classList.remove("quiet"); clearTimeout(quietT); quietT = setTimeout(() => bar.classList.add("quiet"), 4000); };
-  addEventListener("pointermove", (e) => { if (e.clientY < 14 || !bar.classList.contains("quiet") && e.clientY < 90) wake(); });
+  let quietT; const wake = () => { bar.classList.remove("quiet"); clearTimeout(quietT); quietT = setTimeout(() => bar.classList.add("quiet"), 2500); };
+  const corner = (e) => innerWidth - e.clientX < 60 && innerHeight - e.clientY < 40;
+  addEventListener("pointermove", (e) => { if (corner(e) || !bar.classList.contains("quiet") && bar.contains(e.target)) wake(); });
+  bar.classList.add("quiet");
   wake(); cv.focus();
 })();
 </script>
