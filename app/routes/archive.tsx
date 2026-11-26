@@ -31,7 +31,8 @@ export async function loader({request,context,params}:Route.LoaderArgs){
  const rowsP=legal?Promise.resolve([] as {product:typeof products.$inferSelect;variant:typeof variants.$inferSelect}[]):context.db.select({product:products,variant:variants}).from(products).innerJoin(variants,eq(products.id,variants.productId)).where(and(eq(products.storeId,store.id),eq(products.status,'active'),eq(variants.isDefault,true))).orderBy(asc(products.title));
  const [rows,certs,sess,ownerHere,mcRows]=await Promise.all([rowsP,legal?Promise.resolve({} as any):readCerts(),readSession(context.db,store.id,request).catch(()=>null),readOwner(context.db,store.id,request).catch(()=>false),context.db.select({pixelId:metaConfig.pixelId}).from(metaConfig).where(eq(metaConfig.storeId,store.id)).limit(1).catch(()=>[] as {pixelId:string|null}[])]);
  const visible=rows.filter(r=>!isBag(r.product.title)&&!isClothing(r.product.title));
- const selected=params.handle&&!certificates&&!legal?visible.find(r=>r.product.handle===params.handle):null;
+ // A hidden piece (clothing, bags) opens only by its own link, and only when products.direct_link is on for it; the catalogue never lists it.
+ const selected=params.handle&&!certificates&&!legal?(visible.find(r=>r.product.handle===params.handle)??rows.find(r=>r.product.handle===params.handle&&r.product.directLink)??null):null;
  if(params.handle&&!certificates&&!legal&&!selected) throw new Response('Not found',{status:404});
 let viewerEmail:string|null=sess?.email??null;
  let unread=0;

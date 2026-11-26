@@ -280,6 +280,11 @@ export const products = pgTable(
       .$type<{ url: string; alt: string; kind?: "photo" | "graphic"; thumb?: string }[]>()
       .notNull()
       .default([]),
+    /**
+     * Mysterious Archive: a piece the catalogue hides (clothing, bags) still
+     * opens by its own link when this is true. Off for everything else.
+     */
+    directLink: boolean("direct_link").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("products_store_handle_idx").on(t.storeId, t.handle)],
