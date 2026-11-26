@@ -1,0 +1,48 @@
+trades with a create row: 9877 of 9877; dumps 2081 (21%); msell>=3 in dumps 76% vs others 71%
+
+## Feature terciles vs dump rate (the three systems pooled, n366, dumps 72) and (all systems, n9877)
+n_lb          lo(<=2): n139 dump 22% EV -8.0%  mid(<=6.33): n105 dump 18% EV -3.3%  hi(<=inf): n122 dump 19% EV -4.4%   ||   lo(<=1): n3986 dump 23% EV -14.1%  mid(<=4): n2907 dump 20% EV -11.5%  hi(<=inf): n2984 dump 20% EV -8.5%   || 
+lb_share      lo(<=0.0324): n122 dump 24% EV -6.8%  mid(<=0.156): n122 dump 16% EV -3.7%  hi(<=inf): n122 dump 19% EV -6.0%   ||   lo(<=0.00593): n3295 dump 24% EV -14.2%  mid(<=0.114): n3292 dump 18% EV -10.3%  hi(<=inf): n3290 dump 22% EV -10.4%   || 
+lb_sold       lo(<=0.434): n122 dump 19% EV -7.2%  mid(<=0.836): n122 dump 19% EV -3.8%  hi(<=inf): n122 dump 21% EV -5.4%   ||   lo(<=0.377): n3306 dump 27% EV -16.9%  mid(<=0.836): n3279 dump 20% EV -9.2%  hi(<=inf): n3292 dump 17% EV -8.8%   || 
+lb_any_sold   =0: n26 dump 15% EV -10.9%  =1: n340 dump 20% EV -5.1%   ||   =0: n1258 dump 36% EV -26.2%  =1: n8619 dump 19% EV -9.5%   || 
+n_cl          lo(<=3): n168 dump 16% EV -2.5%  mid(<=7): n89 dump 18% EV -4.3%  hi(<=inf): n109 dump 27% EV -11.0%   ||   lo(<=0): n3976 dump 25% EV -15.7%  mid(<=4): n2857 dump 16% EV -8.8%  hi(<=inf): n3044 dump 21% EV -9.0%   || 
+cl_share      lo(<=0.00729): n122 dump 18% EV -4.8%  mid(<=0.0743): n122 dump 19% EV -4.9%  hi(<=inf): n122 dump 22% EV -6.8%   ||   lo(<=0): n3762 dump 25% EV -16.1%  mid(<=0.0538): n2823 dump 16% EV -8.9%  hi(<=inf): n3292 dump 21% EV -8.9%   || 
+cl_sold       lo(<=0.00486): n122 dump 20% EV -6.7%  mid(<=0.592): n122 dump 22% EV -7.4%  hi(<=inf): n122 dump 16% EV -2.3%   ||   lo(<=0): n4867 dump 24% EV -14.3%  mid(<=0.394): n1718 dump 24% EV -9.2%  hi(<=inf): n3292 dump 15% EV -9.0%   || 
+n_bun         lo(<=7): n130 dump 18% EV -4.1%  mid(<=12): n115 dump 22% EV -8.1%  hi(<=inf): n121 dump 19% EV -4.5%   ||   lo(<=3): n3427 dump 23% EV -17.4%  mid(<=9): n3357 dump 18% EV -9.6%  hi(<=inf): n3093 dump 22% EV -7.4%   || 
+bun_share     lo(<=0.102): n122 dump 22% EV -5.5%  mid(<=0.207): n122 dump 15% EV -2.8%  hi(<=inf): n122 dump 22% EV -8.2%   ||   lo(<=0.0515): n3293 dump 24% EV -16.9%  mid(<=0.167): n3292 dump 18% EV -8.8%  hi(<=inf): n3292 dump 22% EV -9.2%   || 
+bun_sold      lo(<=0.449): n122 dump 19% EV -6.6%  mid(<=0.7): n122 dump 20% EV -5.1%  hi(<=inf): n122 dump 20% EV -4.8%   ||   lo(<=0.367): n3302 dump 27% EV -16.6%  mid(<=0.722): n3283 dump 20% EV -8.6%  hi(<=inf): n3292 dump 16% EV -9.7%   || 
+cs_share      lo(<=0.286): n123 dump 24% EV -12.9%  mid(<=0.441): n123 dump 15% EV -0.6%  hi(<=inf): n120 dump 19% EV -2.9%   ||   lo(<=0.21): n3294 dump 24% EV -17.3%  mid(<=0.351): n3307 dump 18% EV -10.0%  hi(<=inf): n3276 dump 21% EV -7.7%   || 
+dev_share     lo(<=0): n187 dump 16% EV -1.8%  mid(<=0.0203): n57 dump 19% EV -5.5%  hi(<=inf): n122 dump 26% EV -11.1%   ||   lo(<=0): n5414 dump 19% EV -9.5%  mid(<=0.00352): n1200 dump 27% EV -18.7%  hi(<=inf): n3263 dump 22% EV -12.7%   || 
+
+AUC for dump (0.5 = blind): n_lb 0.49/0.46, lb_share 0.48/0.46, lb_sold 0.42/0.52, lb_any_sold 0.44/0.51, n_cl 0.47/0.57, cl_share 0.47/0.53, cl_sold 0.43/0.47, n_bun 0.48/0.53, bun_share 0.48/0.49, bun_sold 0.42/0.52, cs_share 0.46/0.46, dev_share 0.53/0.58 (all / three systems)
+
+## SKIP filter, tuned on the first 60% of time (to 25 Nov 15:42 Athens), judged on the last 40%
+final_stretch: rule skip lb_share < 0.09778 | train n74 p 64% W +16.0% L -52.1% EV -8.8% wo3 -12.3% -> n30 p 63% W +24.1% L -34.0% EV +2.8% wo3 -4.9%
+   TEST no filter n92 p 63% W +18.9% L -51.2% EV -7.0% wo3 -9.2%
+   TEST filtered  n69 p 59% W +15.3% L -51.6% EV -11.9% wo3 -14.1%  | removes 21% of dumps (4/19) vs 29% of winners (17/58)
+older_dip: rule skip cl_sold < 0.5725 | train n32 p 53% W +17.8% L -49.6% EV -13.8% wo3 -18.1% -> n15 p 67% W +18.7% L -32.8% EV +1.5% wo3 -4.6%
+   TEST no filter n57 p 58% W +23.2% L -39.9% EV -3.4% wo3 -8.0%
+   TEST filtered  n22 p 64% W +17.4% L -34.7% EV -1.6% wo3 -6.4%  | removes 62% of dumps (5/8) vs 58% of winners (19/33)
+crowd_dip_safe: rule skip cs_share < 0.2734 | train n64 p 73% W +17.5% L -39.1% EV +2.5% wo3 -0.1% -> n37 p 76% W +20.8% L -23.9% EV +9.9% wo3 +5.9%
+   TEST no filter n47 p 64% W +19.2% L -47.3% EV -4.8% wo3 -9.2%
+   TEST filtered  n28 p 82% W +20.3% L -39.9% EV +9.5% wo3 +3.6%  | removes 75% of dumps (9/12) vs 23% of winners (7/30)
+ALL3: rule skip n_cl > 5 | train n170 p 65% W +16.9% L -47.7% EV -5.5% wo3 -7.0% -> n88 p 69% W +17.4% L -39.5% EV -0.1% wo3 -2.9%
+   TEST no filter n196 p 62% W +20.1% L -46.7% EV -5.4% wo3 -7.2%
+   TEST filtered  n119 p 65% W +20.5% L -49.7% EV -4.2% wo3 -7.1%  | removes 46% of dumps (18/39) vs 36% of winners (44/121)
+   ALL3 rule on final_stretch TEST: n92 p 63% W +18.9% L -51.2% EV -7.0% wo3 -9.2% -> n67 p 64% W +18.6% L -51.0% EV -6.4% wo3 -9.4%
+   ALL3 rule on older_dip TEST: n57 p 58% W +23.2% L -39.9% EV -3.4% wo3 -8.0% -> n24 p 62% W +25.6% L -47.2% EV -1.7% wo3 -12.7%
+   ALL3 rule on crowd_dip_safe TEST: n47 p 64% W +19.2% L -47.3% EV -4.8% wo3 -9.2% -> n28 p 68% W +21.0% L -48.7% EV -1.4% wo3 -8.2%
+
+## 3-fold walk-forward (quarters of time; train on all earlier quarters, tune, judge the next)
+final_stretch: rules ['lb_sold>0.637', 'lb_sold>0.637', 'n_lb<5']
+   OOS no filter n140 p 64% W +18.5% L -53.6% EV -7.3% wo3 -9.3%
+   OOS filtered  n85 p 62% W +19.2% L -53.9% EV -8.3% wo3 -11.3%  dumps removed 38%, winners removed 41%
+older_dip: rules ['cl_share<0.0427', 'cl_share<0.0427', 'dev_share>2e-11']
+   OOS no filter n75 p 55% W +22.2% L -41.8% EV -6.8% wo3 -10.4%
+   OOS filtered  n32 p 56% W +17.7% L -40.3% EV -7.6% wo3 -11.6%  dumps removed 46%, winners removed 56%
+crowd_dip_safe: rules ['cs_share<0.282', 'lb_sold>1', 'cs_share<0.281']
+   OOS no filter n96 p 70% W +18.5% L -46.0% EV -1.0% wo3 -3.0%
+   OOS filtered  n72 p 74% W +19.0% L -43.8% EV +2.4% wo3 -0.1%  dumps removed 39%, winners removed 21%
+ALL3: rules ['cl_share>0.00191', 'cl_share>0.0127', 'n_lb<5']
+   OOS no filter n311 p 64% W +19.3% L -48.1% EV -5.2% wo3 -6.4%
+   OOS filtered  n124 p 61% W +19.1% L -49.8% EV -7.6% wo3 -10.3%  dumps removed 60%, winners removed 62%

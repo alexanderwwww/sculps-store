@@ -639,3 +639,29 @@ bigger than the whole 6% fee.** Speed (+1-2 pts) and the fee floor (+2.4-3.4 pts
 the dumps coming. The one untested lever left is the bundle itself: wallets that bought in the same slot(s) near launch and still hold (needs the
 creation-slot buyers per coin from the feed; the tape has slot per trade, so it can be built). Rerun: cd <tape dir> && python3 research/smartwf/load.py .
 && EQ_LAG=9 python3 research/eq/replay.py && python3 research/eq/eq.py eq-9.pkl && python3 research/eq/mm.py eq-9.pkl
+
+## BUNDLE HOLDERS AT ENTRY, 26 Nov 2026 12:40 Athens (the last untested lever from THE EQUATION): FAILS, nothing frozen, tourney2 untouched
+Script degen/research/eq/bundle.py (reads eq-9.pkl from replay.py + the merged tape), result research/eq/result-bundle-26nov.txt. Tape rebuilt
+to 26 Nov 12:19 Athens (5.30M trades, 23,224 creates), replayed through the real tourney.py at 9 s / 6% / 0.8 SOL / --dumpgate (10,075 trades).
+Per trade, the coin's tape up to the signal: launch bundle = wallets (not the dev) whose first buy is in the creation slot or the next 2 slots;
+cluster = >= 3 wallets buying in ONE slot with the same size (+-5%), any time; features n still holding, share of supply they hold now, share
+they already sold, any sold yet, share of supply bought in the creation slot (cs_share), dev share. Label = eq.py's rug crash (21% of trades;
+76% of them have >= 3 wallets selling in one slot while we hold, but so do 71% of the others: the "bundle dump" is just how these coins trade).
+- **Blind on the three systems.** AUC for the dump 0.46-0.58 on every feature (0.5 = coin flip); dump rate 15-27% in every tercile.
+- **The bundle idea is real, but only on young coins, and it points the other way from the three systems:** all systems pooled, a launch bundle
+  that has NOT sold yet means dumps 43% (<= 2 min old, n703) vs 21%; 36% at 2-5 min. The three systems enter older coins where the bundle has
+  almost always sold already (26 of 366 trades unsold), so the filter has nothing to bite on there; skipped trades even dumped less.
+- Skip filter, threshold tuned on the first 60% of time (to 25 Nov 15:42 Athens), judged on the last 40% and a 3-fold walk-forward (quarters):
+  | system | rule picked on train | TEST no filter | TEST filtered | dumps / winners removed | walk-forward no filter -> filtered |
+  |---|---|---|---|---|---|
+  | final_stretch | lb_share < 0.098 | n92 63% W+18.9 L-51.2 EV -7.0% (wo3 -9.2) | n69 59% EV -11.9% | 21% / 29% | n140 -7.3% -> n85 -8.3% |
+  | older_dip | cl_sold < 0.57 | n57 58% W+23.2 L-39.9 EV -3.4% | n22 64% EV -1.6% | 62% / 58% | n75 -6.8% -> n32 -7.6% |
+  | crowd_dip_safe | cs_share < 0.273 | n47 64% W+19.2 L-47.3 EV -4.8% (wo3 -9.2) | n28 82% W+20.3 L-39.9 EV +9.5% (wo3 +3.6) | 75% / 23% | n96 -1.0% -> n72 +2.4% (wo3 -0.1%) |
+  | three pooled | n_cl > 5 | n196 62% EV -5.4% | n119 65% EV -4.2% | 46% / 36% | n311 -5.2% -> n124 -7.6% |
+- The only near miss is crowd_dip_safe skipping coins with a SMALL creation-slot buy (< 27% of supply): kept EV by Athens day +8.7 / +12.9 /
+  +4.1% (n11 / 36 / 18) vs +1.6 / +3.7 / -9.1% unfiltered, and the same direction on crowd_dip. It FAILS step 4: 28 test trades (< 30) and the
+  walk-forward is -0.1% without its best 3; it is the opposite of the bundle hypothesis and has no mechanism yet. Watch it, do not trade it:
+  re-judge with tomorrow's tape (rerun bundle.py; it needs no code change in tourney.py to test).
+**Nothing frozen as <system>_nobundle; tourney.py and up.sh unchanged; tourney2 needs no restart.** The dump term L is still unseen at entry by
+every feature tried (tercile table, kNN memory, bundle holders). Rerun: cd <tape dir> && python3 research/smartwf/load.py . && EQ_LAG=9 python3
+research/eq/replay.py && python3 research/eq/bundle.py eq-9.pkl
