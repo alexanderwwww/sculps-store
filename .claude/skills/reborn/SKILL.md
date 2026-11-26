@@ -51,3 +51,4 @@ Results first, in money, Athens time. A loss gets one line of why and one line o
 | 18:30-19:00 | Wrap up: take profits, no new entries | |
 | 22:00-01:00 | Second crypto window | half size |
 | Sat, Sun | No real-money trades (40% less volume, fake breaks) | 0 |
+- 26 Nov 16:40 Athens: Alex "don't do anything on Hyperliquid, just open it": /tmp/hl-stop created (blocks X live HL orders incl. orb_btc). Remove only when Alex says.
