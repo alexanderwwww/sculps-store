@@ -1,0 +1,36 @@
+smart_pb_dev_wf (n151, test from 25 Nov 20:20 Athens) pick 45/flow/-3 | ALL base n151 62% -5.90 (-12.52) pick n151 58% -3.01 (-9.63)
+   TRAIN base n90 64% -0.92 (-7.35) pick n90 61% +2.33 (-4.09)
+   TEST  base n61 57% -4.98 (-6.48) pick n61 54% -5.34 (-6.85)
+   WF3 picks ['45/share/0.5', '45/share/0.55', '30/share/0.55'] base n114 62% -7.00 (-9.69) early n114 44% -5.40 (-7.97)  -> fail
+   share30 (base): 40-55 n41 56% -4.96 (-6.22) | <40 n29 34% -7.40 (-7.98) | >=55 n20 65% -1.10 (-1.97) | none n2 50% +3.74 (+nan)
+   (hindsight, not a pick) best on TEST: 20/share/0.35 n61 56% -3.56 (-5.06) | 30/share/0.4 n61 54% -3.81 (-5.32) | 30/share/0.35 n61 56% -3.86 (-5.37)
+smart_pb_wf (n231, test from 25 Nov 20:26 Athens) pick 30/share/0.55 | ALL base n231 53% -20.38 (-26.99) pick n231 38% -12.42 (-18.96)
+   TRAIN base n138 56% -6.84 (-13.38) pick n138 43% -1.88 (-8.42)
+   TEST  base n93 48% -13.53 (-15.04) pick n93 30% -10.54 (-11.93)
+   WF3 picks ['45/share/0.5', '30/share/0.55', '30/share/0.55'] base n174 52% -20.22 (-22.91) early n174 36% -14.49 (-17.07)  -> fail
+   share30 (base): 40-55 n63 51% -9.25 (-10.51) | <40 n47 26% -14.24 (-14.87) | >=55 n28 57% -2.75 (-3.63) | none n2 50% +3.74 (+nan)
+   (hindsight, not a pick) best on TEST: 20/share/0.45 n93 38% -10.50 (-11.58) | 30/share/0.55 n93 30% -10.54 (-11.93) | 30/flow/0.5 n93 33% -10.56 (-12.06)
+crowd_dip_safe (n95, test from 25 Nov 14:52 Athens) pick 45/share/0.4 | ALL base n95 69% -0.84 (-2.51) pick n95 69% +0.73 (-0.94)
+   TRAIN base n57 74% +1.55 (+0.22) pick n57 74% +2.76 (+1.42)
+   TEST  base n38 63% -2.39 (-3.73) pick n38 63% -2.03 (-3.36)
+   WF3 picks ['20/share/0.55', '45/share/0.4', '45/share/0.4'] base n72 69% -1.02 (-2.47) early n72 65% -0.93 (-2.38)  -> fail
+   share30 (base): 40-55 n23 70% -2.02 (-2.60) | <40 n11 27% -3.64 (-4.38) | >=55 n13 69% -0.58 (-1.16) | none n1 0% -0.03 (+nan)
+   (hindsight, not a pick) best on TEST: 20/share/0.5 n38 47% -1.71 (-2.58) | 20/flow/0 n38 47% -1.71 (-2.58) | 20/flow/0.5 n38 47% -1.71 (-2.58)
+crowd_dip (n295, test from 25 Nov 20:36 Athens) pick 45/flow/-0.5 | ALL base n295 58% -17.02 (-19.14) pick n295 47% -16.79 (-18.73)
+   TRAIN base n177 61% -7.24 (-9.18) pick n177 50% -5.29 (-7.23)
+   TEST  base n118 53% -9.79 (-11.19) pick n118 42% -11.50 (-12.53)
+   WF3 picks ['45/flow/-3', '45/flow/-0.5', '45/flow/-0.5'] base n222 56% -16.10 (-18.16) early n222 45% -16.97 (-18.75)  -> fail
+   share30 (base): 40-55 n83 55% -12.72 (-13.65) | <40 n59 42% -9.29 (-11.07) | >=55 n29 52% -2.57 (-3.25) | none n5 0% -0.40 (-0.19)
+   (hindsight, not a pick) best on TEST: 20/flow/1 n118 35% -7.22 (-8.25) | 30/share/0.3 n118 50% -7.25 (-8.65) | 30/share/0.35 n118 48% -7.72 (-9.13)
+final_stretch (n152, test from 25 Nov 19:41 Athens) pick 20/share/0.5 | ALL base n152 64% -9.24 (-10.97) pick n152 45% -10.16 (-11.35)
+   TRAIN base n91 63% -5.64 (-7.37) pick n91 48% -4.85 (-6.04)
+   TEST  base n61 66% -3.60 (-4.57) pick n61 41% -5.31 (-6.21)
+   WF3 picks ['45/flow/-0.5', '45/flow/-0.5', '45/share/0.3'] base n114 63% -6.48 (-8.17) early n114 52% -5.57 (-6.72)  -> fail
+   share30 (base): 40-55 n47 60% -4.57 (-6.30) | <40 n25 60% -2.02 (-2.69) | >=55 n21 71% -1.58 (-1.90) | none n1 0% -0.56 (+nan)
+   (hindsight, not a pick) best on TEST: 30/share/0.3 n61 64% -1.91 (-2.89) | 45/share/0.3 n61 66% -2.11 (-3.09) | 45/share/0.35 n61 62% -2.46 (-3.43)
+older_dip (n80, test from 25 Nov 20:28 Athens) pick 45/share/0.35 | ALL base n80 56% -6.16 (-7.25) pick n80 54% -5.00 (-6.09)
+   TRAIN base n48 58% -3.45 (-4.25) pick n48 58% -2.13 (-2.94)
+   TEST  base n32 53% -2.71 (-3.78) pick n32 47% -2.86 (-3.91)
+   WF3 picks ['45/share/0.35', '45/share/0.35', '20/share/0.5'] base n60 57% -4.08 (-5.16) early n60 43% -4.91 (-5.94)  -> fail
+   share30 (base): 40-55 n29 66% -0.42 (-1.07) | <40 n16 56% -1.97 (-2.70) | >=55 n17 59% -1.10 (-1.84)
+   (hindsight, not a pick) best on TEST: 20/flow/-3 n32 44% -2.56 (-3.63) | 20/share/0.3 n32 47% -2.59 (-3.63) | 20/share/0.35 n32 44% -2.70 (-3.66)

@@ -554,3 +554,24 @@ tourney.py with today's fills, 0.8 SOL / 6% / 9 s / --dumpgate; ev.py; result-26
   **Buys 30 s AFTER entry is the real split** (same as the forensic review): < 40% of SOL = 37% win (16 of 27 big losers), >= 55% = 83%. It is known only after
   the fill: an early-exit idea for a future pre-registered test, not an entry filter. None of the entry cuts above was tested out of sample (all found by looking).
 - Verdict: smart_pb_dev's edge was the in-sample list plus one +5x coin. Rules unchanged, it stays in tourney2 as a forward test; no restart needed.
+
+## x30 early exit (buyer share after entry): 26 Nov 2026, REJECTED on all six entries. Nothing frozen, tourney2 untouched
+Rule tested: at entry + C s (C 20/30/45), sell at once (decision then, fill at the price in effect 9 s later, measured slippage, 6%) when buyers were < X of the SOL
+since entry (X .30-.55) or net SOL flow < Y (Y -3..+1); else the entry's normal exit. 36 variants per trade, as shadow copies inside the REAL tourney.py (fixed
+chain-clock fills, 0.8 SOL, --dumpgate, min age 60 s) on the merged tape (24 Nov 08:44 - 26 Nov 08:09 Athens). smart_pb* on the WALK-FORWARD list (smartwf/lists.json),
+never smartwallets.json. Pick = best TRAIN net (first 60% of each entry's trades), judged on the last 40% and a 3-fold walk-forward (4 blocks). Scripts:
+degen/research/x30/ (replay.py, eval.py, result-26nov.txt). Format: n, win %, net SOL at 0.8 (net without best 3).
+| entry | base TEST | x30 pick TEST | WF3 base | WF3 early |
+|---|---|---|---|---|
+| smart_pb_dev (wf list) | n61 57% -4.98 (-6.48) | 45/flow/-3: 54% -5.34 (-6.85) | n114 62% -7.00 | 44% -5.40 (-7.97) |
+| smart_pb (wf list) | n93 48% -13.53 | 30/share/.55: 30% -10.54 | n174 52% -20.22 | 36% -14.49 |
+| crowd_dip_safe | n38 63% -2.39 (-3.73) | 45/share/.40: 63% -2.03 (-3.36) | n72 69% -1.02 | 65% -0.93 (-2.38) |
+| crowd_dip | n118 53% -9.79 | 45/flow/-.5: 42% -11.50 | n222 56% -16.10 | 45% -16.97 |
+| final_stretch | n61 66% -3.60 (-4.57) | 20/share/.50: 41% -5.31 | n114 63% -6.48 | 52% -5.57 |
+| older_dip | n32 53% -2.71 | 45/share/.35: 47% -2.86 | n60 57% -4.08 | 43% -4.91 |
+- **Why it fails:** the split is real (share30 < 40% wins 27-42%, >= 55% wins 52-71%) but cutting early only turns a later, sometimes-recovering loss into a
+  certain one: every early exit pays the 6% + slippage + the 9 s slide, so the win rate DROPS (each cut trade is booked as a loser) and net moves by cents.
+  Even the >= 55% bucket alone is negative net for every entry. Best variant on the TEST part with hindsight is still negative for all six.
+- **Bigger finding:** with today's fixed fills and the full tape, NO base entry is net positive out of sample (crowd_dip_safe closest: 63%, -2.39 SOL test).
+  The money problem is the payoff shape (TP +15% vs fills that slip 10-50% on the downside), not the exit timing. Don't retest x30 variants; next lever is
+  the entry price itself (feed delay < 2 s gate) or a bigger TP than the 6% + slide.
