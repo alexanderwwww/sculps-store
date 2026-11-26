@@ -407,3 +407,108 @@ At 6% (today's GMGN) every candidate fails in every lag column. Brain: 0 of 20 c
 - Wiring: tourney.py `rug_signal()` + `fs_rug()` + `final_stretch_rug` (Coin.on_holder now keeps `last_tok`); in up.sh's tourney2 --only list.
   final_stretch and final_stretch_sl unchanged. The running tourney2 process picks it up only after a restart; a restart replays the feed
   from line 1, so its rows before 02:40 Athens are in-sample (seen in this study) and are not part of the judgement.
+
+## Dynamic exits + LEECH re-entry, 26 Nov 2026 (02:15-03:30 Athens): REJECTED, nothing added to tourney.py or up.sh
+Alex: "you work with take profit / stop loss always, test your system, don't stop until it's done" and "scalp more than one dip in a coin, like a leech, suck it dry".
+Scripts: degen/research/dyn/ (load.py = the proven/ merge + every newer file: 4.11M trades, 24 Nov 08:44 - 26 Nov 02:12 Athens; core.py = signals, exit
+components, fills; build.py; brain_sigs.py; run.py; results result-rules-26nov.json, result-brain-26nov.json, run-26nov.log).
+- Entries exactly as tourney.py decides them (checked against tourney2's own rows tonight: final_stretch 14/14 coins matched, median |net diff| 1.8%;
+  crowd_dip_safe 20/24, smart_pb_dev 51/55; the rest of the diff is the merged tape's earlier timestamps). final_stretch_rug not touched.
+  Brain = research/brain/build.py pictures (720K) scored walk-forward in 5% blocks by a model trained only on earlier blocks, top 1% / 0.2%, first pick per coin.
+- Fills as tourney.Trade: 9 s in, 9 s out, own impact at 0.5 SOL, 6% curve / PumpSwap table, coin ends at rug (no lag) / 15-min stall / 3 h.
+- Exit components (each alone and combined, 28,544 variants per family): TP 10-40% / SL -20/-35% / 5-30 min as the frame; momentum fade (buy share
+  15/30 s < 30/40/50%; net SOL flow 15/30/60 s < 0 or < -1 SOL); volume dry-up (30 s volume < 10/25/50% of the 30 s before entry); structure (break of
+  the last confirmed swing low on 10/20 s bars, 0/3% buffer); ATR trail (1.5/2.5/4 x the coin's own 15 s true range from the peak); profit lock (from
+  +8/12/20%, never below cost+1%); rug exits (dev sell, a 2%+ holder sells, one sell >= 2/5 SOL); partial (half at +10/15%, rest on any of the above,
+  optional back-to-entry stop).
+- LEECH: after each exit, the same coin is bought again on the next dip (12-35% under the 5-min high, buys >= 55%), momentum return (at the 5-min high,
+  +5%/60 s, buys >= 60%), higher low (2-min low above the 2-min low before, at the 30 s high), any of them, or crowd dip's own signal; only while alive
+  (60 s volume >= 3/10 SOL, not mayhem, dev not sold out, no dev sell 120 s, no 5 SOL sell 60 s, < 2.5 h old, > 10% of peak); cooldown 30/120 s; max 2/3/5.
+- Method, declared before any test number: train = before the 60% trade quantile (25 Nov 17:02 Athens), test = after; walk-forward 3 folds (test 55-70,
+  70-85, 85-100%, re-picked each fold). Pick per family and exit type on train only (n >= 30): best net without its best 3 among 60%+ win & net > 0,
+  else the best net without best 3. STRICT = test n >= 30, 60%+ win, net > 0, net without best 3 > 0, the same on the pooled walk-forward, 2 of 3 folds > 0.
+- **Result: 0 of 33 picks (11 exit types x 3 judgeable families) and 0 of 33 leech picks pass. Not one is positive on test.** Every type's pick
+  wins 30-56% on test at -4..-15%/trade. The dynamic exits cut winners early more often than they cut losers: at 9 s the signal is already old.
+  Even HINDSIGHT (best test cell of 28,544, never a pick): final_stretch tp25/5 min/atr1.5 66% +1.4% +0.48 SOL but -0.23 without best 3 (its train 49%
+  -2.0 SOL); smart_pb_dev 64% -1.65 SOL; brain top 1% 60% -4.82 SOL; crowd_dip_safe (test n27): no 60% cell at all.
+- The frozen rules on the whole tape: final_stretch train 70% -2.32 SOL / test 65% -1.40 (n74/68, the 75% tonight is the same 65-70% win rate, losers
+  -40..-90% eat it); crowd_dip_safe train 77% +1.75 / test 52% -1.92 (n27, too few); smart_pb_dev train 74% +2.66 / test 64% -2.30 (wallet list trained
+  before 25 Nov 11:39, so its train is in-sample); brain top 1% 62% -13.8%/trade (n101; the 0.2% cut leaves 10 trades).
+- crowd_dip_morning CANNOT be judged on this tape: no 08-16 Athens hour after the split (train only: n55 67% +1.71). Its frozen forward test stands.
+- **Leech answer: the 2nd and later entries in a coin win LESS and lose MORE than the first, on every family and setup** (all data, frozen exit):
+  final_stretch #1 68% -5.2% (n142), #2 52-65% -10..-20%, #3+ 49-59% -14..-21%; crowd_dip_safe #1 70% -0.4%, #2 53-71% -3..-24%, #3+ 51-61% -14..-20%;
+  smart_pb_dev #1 70% +0.5%, #2 54-65% -7..-9%, #3+ 53-58% -7..-11%; crowd_dip_morning #1 67% +6.2%, #2 41-53% -2..-12%. The only exception, brain #2
+  (67-70%, -5..-7%) is still negative. The first dip is the trade; a coin bought back after an exit is a coin whose move is spent. No <entry>_leech.
+- Verdict: no <entry>_dyn and no <entry>_leech registered; tourney2 untouched (no restart needed). Exits were never the missing piece: at 9 s / 6% the
+  entries carry no edge that any exit can keep. Rerun unchanged on new days: python3 load.py DIR; build.py DIR; run.py DIR OUT.json.
+
+### Full table (TEST = after 25 Nov 17:02 Athens; each cell: win%, net %/trade, net SOL at 0.5 SOL, (net without best 3), n; leech cfg = setup/floor SOL/cooldown s/max entries)
+
+| exit (pick on train) | final_stretch | crowd_dip_safe | smart_pb_dev |
+|---|---|---|---|
+| frozen rule, TEST | 65% -4.1% -1.40 (-2.10) n68 | 52% -14.2% -1.92 (-2.77) n27 | 64% -8.8% -2.30 (-3.04) n52 |
+| fixed: TEST | 46% -13.1% -4.44 (-5.44) n68 | 41% -10.1% -1.36 (-1.90) n27 | 48% -9.2% -2.40 (-4.21) n52 |
+| fixed: walk-forward | 60% -6.0% -2.20 (-2.96) n73 | 47% -11.9% -2.02 (-2.56) n34 | 50% -11.6% -3.37 (-4.10) n58 |
+| fixed: LEECH TEST | 45% -12.5% -6.05 (-7.04) n97 mom/3/120/2 | 36% -13.8% -2.48 (-3.02) n36 mom/3/120/2 | 41% -14.1% -5.13 (-6.94) n73 mom/10/120/2 |
+| momentum_share: TEST | 41% -10.7% -3.62 (-4.62) n68 | 33% -11.7% -1.58 (-2.00) n27 | 46% -9.1% -2.36 (-3.10) n52 |
+| momentum_share: walk-forward | 49% -6.0% -2.20 (-3.20) n73 | 38% -12.9% -2.20 (-2.69) n34 | 47% -8.1% -2.35 (-3.14) n58 |
+| momentum_share: LEECH TEST | 41% -9.9% -4.94 (-5.93) n100 mom/3/30/2 | 42% -7.3% -1.38 (-1.89) n38 mom/10/30/2 | 47% -10.1% -3.82 (-4.57) n76 mom/10/120/2 |
+| momentum_flow: TEST | 37% -6.6% -2.24 (-3.42) n68 | 30% -11.7% -1.58 (-2.00) n27 | 42% -9.6% -2.48 (-3.24) n52 |
+| momentum_flow: walk-forward | 37% -9.6% -3.50 (-4.26) n73 | 24% -15.7% -2.66 (-3.14) n34 | 38% -8.8% -2.57 (-3.27) n58 |
+| momentum_flow: LEECH TEST | 32% -8.1% -4.02 (-5.21) n99 dip/10/120/2 | 37% -7.8% -1.49 (-1.99) n38 mom/10/30/2 | 42% -8.8% -3.48 (-4.24) n79 mom/10/30/2 |
+| volume_dryup: TEST | 43% -9.8% -3.31 (-4.12) n68 | 33% -11.6% -1.56 (-1.99) n27 | 54% -12.5% -3.24 (-4.00) n52 |
+| volume_dryup: walk-forward | 47% -7.7% -2.83 (-3.59) n73 | 35% -12.7% -2.17 (-2.66) n34 | 47% -11.2% -3.23 (-3.97) n58 |
+| volume_dryup: LEECH TEST | 39% -10.3% -4.73 (-5.54) n92 mom/10/120/2 | 40% -9.2% -1.75 (-2.26) n38 mom/10/30/2 | 57% -8.2% -3.22 (-4.02) n79 mom/3/30/2 |
+| structure: TEST | 41% -12.4% -4.22 (-5.21) n68 | 37% -11.1% -1.50 (-1.94) n27 | 42% -9.5% -2.48 (-3.24) n52 |
+| structure: walk-forward | 47% -7.8% -2.86 (-3.85) n73 | 41% -16.0% -2.73 (-3.22) n34 | 47% -7.5% -2.18 (-2.91) n58 |
+| structure: LEECH TEST | 39% -12.6% -5.86 (-6.85) n93 mom/10/30/2 | 42% -7.1% -1.35 (-1.86) n38 mom/3/30/2 | 42% -8.6% -3.40 (-4.20) n79 mom/10/30/2 |
+| atr_trail: TEST | 43% -11.9% -4.06 (-5.05) n68 | 52% -14.7% -1.98 (-2.52) n27 | 56% -10.3% -2.69 (-3.44) n52 |
+| atr_trail: walk-forward | 52% -8.7% -3.17 (-4.16) n73 | 50% -13.8% -2.35 (-2.89) n34 | 62% -7.9% -2.30 (-3.05) n58 |
+| atr_trail: LEECH TEST | 42% -11.5% -5.59 (-6.58) n97 mom/3/120/2 | 47% -16.1% -2.91 (-3.45) n36 mom/3/120/2 | 54% -11.7% -4.58 (-5.32) n78 mom/10/30/2 |
+| lock: TEST | 44% -11.7% -3.99 (-4.91) n68 | 44% -11.2% -1.51 (-1.96) n27 | 56% -11.4% -2.98 (-3.72) n52 |
+| lock: walk-forward | 51% -8.6% -3.15 (-4.15) n73 | 41% -7.4% -1.26 (-1.74) n34 | 53% -10.4% -3.01 (-3.76) n58 |
+| lock: LEECH TEST | 40% -12.1% -5.97 (-6.89) n99 mom/3/30/2 | 39% -14.6% -2.63 (-3.10) n36 mom/3/120/2 | 55% -12.3% -4.80 (-5.54) n78 mom/10/30/2 |
+| rug: TEST | 46% -13.1% -4.44 (-5.44) n68 | 56% -14.1% -1.90 (-2.76) n27 | 46% -10.2% -2.65 (-4.46) n52 |
+| rug: walk-forward | 60% -6.0% -2.20 (-2.96) n73 | 47% -11.8% -2.01 (-2.55) n34 | 48% -12.1% -3.52 (-4.25) n58 |
+| rug: LEECH TEST | 45% -12.5% -6.05 (-7.04) n97 mom/3/120/2 | 47% -21.2% -3.82 (-4.68) n36 mom/3/120/2 | 40% -14.7% -5.38 (-7.19) n73 mom/10/120/2 |
+| partial: TEST | 53% -4.4% -1.50 (-2.17) n68 | 41% -6.3% -0.86 (-1.37) n27 | 46% -10.9% -2.84 (-4.05) n52 |
+| partial: walk-forward | 49% -6.2% -2.27 (-2.93) n73 | 41% -6.4% -1.08 (-1.62) n34 | 55% -9.1% -2.65 (-3.50) n58 |
+| partial: LEECH TEST | 48% -6.7% -3.05 (-3.71) n91 mom/10/120/2 | 35% -6.7% -1.24 (-1.89) n37 mom/3/120/2 | 41% -13.1% -4.78 (-6.00) n73 mom/10/120/2 |
+| combo: TEST | 41% -10.7% -3.62 (-4.62) n68 | 44% -11.2% -1.51 (-1.96) n27 | 42% -9.5% -2.48 (-3.24) n52 |
+| combo: walk-forward | 49% -7.7% -2.83 (-3.82) n73 | 50% -14.8% -2.51 (-3.00) n34 | 47% -7.4% -2.15 (-2.88) n58 |
+| combo: LEECH TEST | 41% -9.9% -4.94 (-5.93) n100 mom/3/30/2 | 39% -14.7% -2.65 (-3.10) n36 mom/3/120/2 | 42% -8.6% -3.40 (-4.20) n79 mom/10/30/2 |
+| ALL: TEST | 41% -10.7% -3.62 (-4.62) n68 | 44% -11.2% -1.51 (-1.96) n27 | 46% -10.2% -2.65 (-4.46) n52 |
+| ALL: walk-forward | 49% -7.7% -2.83 (-3.82) n73 | 50% -14.8% -2.51 (-3.00) n34 | 48% -6.9% -2.00 (-2.73) n58 |
+| ALL: LEECH TEST | 41% -9.9% -4.94 (-5.93) n100 mom/3/30/2 | 39% -14.6% -2.63 (-3.10) n36 mom/3/120/2 | 40% -14.7% -5.38 (-7.19) n73 mom/10/120/2 |
+
+| leech diagnostic, ALL data, frozen exit, floor 3 SOL, cooldown 30 s, up to 5 | entry #1 | #2 | #3+ |
+|---|---|---|---|
+| final_stretch dip | 68% -5.2% -3.71 (-4.71) n142 | 59% -14.1% -4.43 (-5.03) n63 | 58% -14.4% -5.92 (-6.70) n82 |
+| final_stretch mom | 68% -5.2% -3.71 (-4.71) n142 | 65% -10.2% -3.31 (-3.97) n65 | 49% -19.3% -6.86 (-7.20) n71 |
+| final_stretch hl | 68% -5.2% -3.71 (-4.71) n142 | 52% -20.2% -8.18 (-8.75) n81 | 52% -21.1% -10.33 (-10.89) n98 |
+| final_stretch any | 68% -5.2% -3.71 (-4.71) n142 | 54% -17.2% -6.96 (-7.74) n81 | 59% -16.4% -9.02 (-10.03) n110 |
+| crowd_dip_safe dip | 70% -0.4% -0.17 (-1.29) n89 | 69% -13.3% -2.59 (-3.00) n39 | 51% -18.8% -4.79 (-5.14) n51 |
+| crowd_dip_safe mom | 70% -0.4% -0.17 (-1.29) n89 | 63% -2.6% -0.35 (-0.74) n27 | 61% -14.2% -2.20 (-2.48) n31 |
+| crowd_dip_safe hl | 70% -0.4% -0.17 (-1.29) n89 | 71% -9.1% -1.73 (-2.19) n38 | 53% -19.9% -4.67 (-5.04) n47 |
+| crowd_dip_safe any | 70% -0.4% -0.17 (-1.29) n89 | 70% -10.6% -2.12 (-2.53) n40 | 56% -17.1% -4.70 (-5.15) n55 |
+| crowd_dip_safe own | 70% -0.4% -0.17 (-1.29) n89 | 53% -24.0% -4.08 (-4.45) n34 | 58% -16.4% -1.96 (-2.46) n24 |
+| smart_pb_dev dip | 70% +0.5% +0.36 (-2.29) n142 | 54% -8.4% -3.97 (-5.89) n94 | 58% -7.3% -5.21 (-6.40) n142 |
+| smart_pb_dev mom | 70% +0.5% +0.36 (-2.29) n142 | 65% -6.7% -2.66 (-3.58) n79 | 53% -11.1% -6.32 (-7.01) n114 |
+| smart_pb_dev hl | 70% +0.5% +0.36 (-2.29) n142 | 61% -9.0% -4.73 (-6.76) n105 | 56% -9.9% -7.69 (-9.36) n156 |
+| smart_pb_dev any | 70% +0.5% +0.36 (-2.29) n142 | 58% -9.3% -5.09 (-7.09) n110 | 57% -9.6% -8.60 (-10.28) n180 |
+| crowd_dip_morning dip | 67% +6.2% +1.71 (+0.86) n55 | 46% -11.1% -1.34 (-1.75) n24 | 48% -11.3% -3.04 (-3.46) n54 |
+| crowd_dip_morning mom | 67% +6.2% +1.71 (+0.86) n55 | 53% -2.3% -0.20 (-0.47) n17 | 50% -12.3% -1.73 (-2.04) n28 |
+| crowd_dip_morning hl | 67% +6.2% +1.71 (+0.86) n55 | 44% -11.5% -1.32 (-1.76) n23 | 49% -12.7% -2.98 (-3.33) n47 |
+| crowd_dip_morning any | 67% +6.2% +1.71 (+0.86) n55 | 44% -11.9% -1.49 (-1.91) n25 | 50% -9.9% -2.87 (-3.30) n58 |
+| crowd_dip_morning own | 67% +6.2% +1.71 (+0.86) n55 | 41% -11.4% -1.26 (-1.70) n22 | 55% -7.5% -0.83 (-1.16) n22 |
+| brain_q0.01 dip | 62% -13.8% -6.94 (-8.96) n101 | 68% -5.3% -0.83 (-1.27) n31 | 65% -13.8% -2.55 (-2.90) n37 |
+| brain_q0.01 mom | 62% -13.8% -6.94 (-8.96) n101 | 70% -7.1% -1.42 (-1.89) n40 | 62% -11.7% -2.92 (-3.46) n50 |
+| brain_q0.01 hl | 62% -13.8% -6.94 (-8.96) n101 | 67% -6.7% -1.70 (-2.37) n51 | 67% -14.7% -4.71 (-5.18) n64 |
+| brain_q0.01 any | 62% -13.8% -6.94 (-8.96) n101 | 67% -5.2% -1.34 (-2.04) n52 | 64% -15.7% -5.98 (-6.52) n76 |
+
+- final_stretch: hindsight best TEST cell of 28544 variants with 60%+ wins: tp0.25+time300+atr1.5 66% +1.4% +0.48 (-0.23) n68 (its train 49% -5.5% -2.03 (-2.80) n74)
+- crowd_dip_safe: hindsight best TEST cell of 28544 variants with 60%+ wins: none
+- crowd_dip_morning: hindsight best TEST cell of 28544 variants with 60%+ wins: none
+- smart_pb_dev: hindsight best TEST cell of 28544 variants with 60%+ wins: tp0.15+time300+atr4 64% -6.3% -1.65 (-2.39) n52 (its train 68% +5.1% +2.31 (-0.34) n90)
+- brain_q0.002: hindsight best TEST cell of 28544 variants with 60%+ wins: none
+- brain_q0.01: hindsight best TEST cell of 28544 variants with 60%+ wins: tp0.15+time1800+lock0.12+dev 60% -11.6% -4.82 (-6.84) n83 (its train 61% -17.8% -1.60 (-2.15) n18)
