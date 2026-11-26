@@ -38,8 +38,20 @@ REC = "/home/user/degen-rec"
 JOURNAL = arg("--journal", f"{REC}/cupsey-paper.jsonl")
 STATE = arg("--state", f"{REC}/cupsey-paper-state.json")
 STATUS = arg("--status", "/tmp/cupsey-status.json")
+if "--replay" in A or WALLETS != set(CUPSEY):  # a replay or a test on other wallets never writes the live book (inspector 26 Nov:
+    # the default paths were the live journal/state/board, so a test run would have mixed into Cupsey's book)
+    if os.path.abspath(JOURNAL) == f"{REC}/cupsey-paper.jsonl": JOURNAL = "/tmp/cupsey-replay.jsonl"
+    if os.path.abspath(STATE) == f"{REC}/cupsey-paper-state.json": STATE = "/tmp/cupsey-replay-state.json"
+    if os.path.abspath(STATUS) == "/tmp/cupsey-status.json": STATUS = "/tmp/cupsey-replay-status.json"
 REPLAY = "--replay" in A
 SHOW = "--show" in A and not REPLAY
+# Inspector 26 Nov 05:00: the 150 s "live" test on three OTHER wallets (--wallets, scratchpad journal) popped "CUPSEY COPY" toasts on
+# Alex's screen, and Book.toast never read SHOW (a live run without --show toasted too). Fake toasts mislead Alex, so a toast needs
+# ALL of: the live() loop is running (TOASTS_ON, set only there), --show, no --replay, the real Cupsey wallet only, the real journal.
+LIVE_JOURNAL = f"{REC}/cupsey-paper.jsonl"; LIVE_STATE = f"{REC}/cupsey-paper-state.json"
+TOASTS_ON = False
+def may_toast():
+    return TOASTS_ON and SHOW and not REPLAY and WALLETS == set(CUPSEY) and os.path.abspath(JOURNAL) == LIVE_JOURNAL
 try:
     from zoneinfo import ZoneInfo; ATH = ZoneInfo("Europe/Athens")
 except Exception: ATH = None
@@ -182,6 +194,7 @@ class Book:
         return None
     # ---------- out ----------
     def toast(s, t, col, sub):
+        if not may_toast(): log(f"(no toast, not the live Cupsey book) {t} | {sub}"); return
         def go():
             try:
                 sys.path.insert(0, os.path.dirname(HERE)); import toast; r = toast.toast(t, col, sub)
@@ -234,6 +247,10 @@ def replay(files):
     print(json.dumps(B.status({"mode": "replay", "files": [os.path.basename(f) for f in files]}), indent=1))
 
 def live():
+    global TOASTS_ON
+    if WALLETS != set(CUPSEY) or os.path.abspath(JOURNAL) != LIVE_JOURNAL or os.path.abspath(STATE) != LIVE_STATE:
+        log(f"test run (wallets {sorted(WALLETS)}, journal {JOURNAL}): no toasts")
+    else: TOASTS_ON = True
     B = Book(JOURNAL, STATE, STATUS, time.time())
     feed = {"node": ST.RPC_NAME, "reconnects": 0}
     log(f"CUPSEY COPY live, PAPER, wallets {sorted(WALLETS)}, {SIZE:g} SOL, lag {LAG:g} s, node {ST.RPC_NAME}, journal {JOURNAL}")

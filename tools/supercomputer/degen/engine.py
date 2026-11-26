@@ -548,7 +548,9 @@ class Engine:
         R = list(c.recent)[-51:]; K = []
         for a, b in zip(R, R[1:]):
             if b[2] >= 0.02 and a[4] and b[4]: K.append(abs(math.log(b[4] / a[4])) / b[2])
-        if not K: return 1.0
+        # inspector 26 Nov 05:00: no print of >= 0.02 SOL in the last 5 min (a coin restored after a restart is an empty stub, a
+        # quiet coin) booked 0.0% for 0.8 SOL: 3 of the first 30 slipped fills. None here; _close then uses the other leg's slip.
+        if not K: return None
         k = sorted(K)[len(K) // 2]
         return math.exp(min(k * size / 2, 1.0))
     def _paper_fill(s, p, c, now, px=None):
@@ -623,6 +625,9 @@ class Engine:
         s.pos.pop(q.mint, None); s._save_open()
         if getattr(q, "restored", False): q.exit_reason += " (held across a restart)"
         psi, pso = getattr(q, "pslip_in", None), getattr(q, "pslip_out", None)  # paper only: our own slippage on both legs
+        if not s.hands:  # paper: a leg with no measured impact pays the other leg's (same coin, same size: the two agree within 0.1-0.5%)
+            if psi is None and pso: psi = q.pslip_in = pso
+            if pso is None and psi: pso = q.pslip_out = psi
         gross = (q.exit_px / (pso or 1.0)) / (q.px * (psi or 1.0)) - 1; net = gross - s.S["cost_round_trip"]; pnl = q.size * net
         src = "stream prices - slippage - cost" if psi or pso else "stream prices - cost"
         bu, su = getattr(q, "buy_usd", None), getattr(q, "sell_usd", None)
