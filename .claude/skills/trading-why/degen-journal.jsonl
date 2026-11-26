@@ -325,3 +325,4 @@
 {"event": "refused", "at": "2026-11-26 16:03:05", "mint": "DCRBawVJ7NAGPaFgPmd12Htwez2SJBqJLW4NC9tUpump", "sym": null, "why": "price ran +9.2% since the signal (max 3%): not chasing", "mode": "dry"}
 {"event": "refused", "at": "2026-11-26 16:03:40", "mint": "5pswAegKUrQF3yLfBAm35p7xHnBU8vtvi262mWtupump", "sym": null, "why": "price ran +4.4% since the signal (max 3%): not chasing", "mode": "dry"}
 {"event": "refused", "at": "2026-11-26 16:04:33", "mint": "HCgRicDtiKd67V7Fg1T23fqiQ36SGSsGpBXX7w7BE3MW", "sym": "Irochan", "why": "price ran +50.0% since the signal (max 3%): not chasing", "mode": "dry"}
+{"event": "refused", "at": "2026-11-26 16:13:22", "mint": "B5aqaiWPaFyQWMg3p3mB6aAfakEW2RMD42VyXFi1ppXp", "sym": null, "why": "price ran +9.0% since the signal (max 3%): not chasing", "mode": "dry"}
