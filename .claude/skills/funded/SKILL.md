@@ -46,3 +46,4 @@ A third-party guide says the add-on is paid; FundedNext's article does not say: 
 - Gold on Bulenox/Ninja: trade MGC FEB27 (front month, most volume). Not DEC26: first notice ~end Nov. Futures sit above spot (FEB27 ~ +$26 over Kraken GOLD on 26 Nov) = carry, normal.
 - Bulenox pays out by ACH, wire, PayPal (maybe Wise), no crypto (third-party, 26 Nov). Min $1,000, weekly on Wednesdays. For Alex in Greece: Wise or PayPal (ACH does not reach a Greek bank).
 - 26 Nov ~11:10 Athens: first Bulenox trade, MNQ DEC26 on BX113938-01, +$378 in seconds. Balance $50,378. Target $53,000. Trailing loss line now ~$47,878.
+- MNQ math: $2/point/contract, $0.50/tick. Alex trades 10 MNQ = $20/point. Bulenox max is "7 contracts": confirm whether micros count 10:1 (ask Helpdesk) before sizing above 7.
