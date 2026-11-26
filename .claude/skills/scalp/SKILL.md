@@ -577,3 +577,65 @@ degen/research/x30/ (replay.py, eval.py, result-26nov.txt). Format: n, win %, ne
   the entry price itself (feed delay < 2 s gate) or a bigger TP than the 6% + slide.
 
 - Alex 26 Nov 09:45 Athens: "Keep Hyperliquid for Nasdaq." No meme-perp scalping research or trading on Hyperliquid. (The paper-only perp_paper.py job was left running; ask before removing it.)
+
+## THE EQUATION, 26 Nov 2026 12:00 Athens (Alex: "look at it as a mathematical equation, find the gaps, use muscle memory"): NO system flips, nothing frozen, tourney2 untouched
+EV per trade = p·W − (1−p)·L (W, L net of cost) = E[I] − C, with I = the ideal move (last print at the signal -> price when the exit was decided)
+and C = fee 6% − (entry lag drift + exit lag drift + own impact). Exactly additive per trade. Scripts: degen/research/eq/ (replay.py = the merged
+tape, 5.12M trades, 24 Nov 08:44 - 26 Nov 11:44 Athens, through the REAL tourney.py, EVERY system, today's chain-clock fills, 0.8 SOL / 6% /
+--dumpgate, EQ_LAG = 9 or 2 s with every decision re-made; eq.py = the tables; mm.py = muscle memory). Results: result-9s-26nov.txt, result-2s-26nov.txt.
+Three trades with gross > +1000% (non-SOL pool prices) dropped. smart_pb/_dev use smartwallets.json (in-sample before 25 Nov 11:39).
+
+| 9 s, fee 6% | n | p | W | L | EV/trade | break-even p | E[I] | lag drift (in+out) | impact | rug-crash drag | kills it | EV w/o best 3 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| crowd_dip_safe | 106 | 70% | +18.4% | -43.9% | -0.4% | 71% | +7.8% | +0.3% | -2.5% | -12.2% | rug crashes | -2.5% |
+| smart_pb_dev | 169 | 66% | +21.8% | -45.0% | -0.7% | 67% | +6.0% | +1.8% | -2.5% | -14.3% | rug crashes | -5.5% |
+| final_stretch | 163 | 64% | +17.7% | -51.7% | -7.4% | 74% | +17.4% | -17.0% | -1.8% | -16.9% | lag drift + rugs | -9.1% |
+| crowd_dip_morning | 68 | 63% | +18.7% | -32.1% | +0.0% | 63% | +11.0% | -2.4% | -2.6% | -8.0% | fee/rugs | -2.6% |
+| final_stretch_rug | 164 | 62% | +17.8% | -50.0% | -7.8% | 74% | +21.3% | -21.2% | -1.8% | -17.4% | lag drift + rugs | -9.6% |
+| crowd_dip | 319 | 58% | +17.4% | -39.4% | -6.6% | 69% | -4.6% | +6.5% | -2.5% | -14.7% | rug crashes | -7.5% |
+| smart_pb | 261 | 57% | +20.5% | -43.6% | -6.8% | 68% | +1.0% | +0.7% | -2.5% | -16.9% | rug crashes | -9.9% |
+| older_dip | 86 | 57% | +21.6% | -45.4% | -7.2% | 68% | +6.6% | -6.2% | -1.6% | -12.4% | rug crashes | -10.3% |
+| final_stretch_sl | 166 | 54% | +17.7% | -41.4% | -9.4% | 70% | +21.9% | -23.5% | -1.8% | -12.5% | lag drift | -11.1% |
+| snipe | 38 | 39% | +59.1% | -51.2% | -7.6% | 46% | +0.6% | 0 (ladder) | -2.2% | -2.4% | fee | -18.8% |
+| r4 / breakout / second_leg* / kol* / cupsey / crt / lowcap_pump / xscalper / migration / dip / *_half | 210-1,113 each | 15-39% | | | -7..-23% | 38-59% | -6..+10% | | -2..-19% | -4..-30% | fee (kol*, lowcap, xscalper), rugs (the rest), impact (dip) | -9..-24% |
+Pattern: the high-p systems carry W ~+18% (TP +15% plus some gap) against L ~-45..-52%, so break-even p is 68-74%; they sit 1-11 pts under it.
+The low-p systems have E[I] of only +2..+5% (or negative) against a C of 11-17%: the fee kills them before L does.
+
+**Live tourney2 since 08:00 Athens 26 Nov (journal, 160 trades, n is tiny):** older_dip 4 75% +37.1%/trade, final_stretch 7 71% +19.9%,
+final_stretch_sl 8 62% +14.4%, smart_pb_dev 10 60% +3.3%, crowd_dip 17 53% +1.2%, crowd_dip_safe 8 38% -0.5%, smart_pb 17 53% -3.0%, migration 10
+-0.7%, lowcap_pump 20 30% -6.0%, kol_15 22 27% -10.2%, kol_cluster 20 25% -20.7%, crowd_dip_morning 10 20% -20.6%. C measured 7.6-9.4% (6% + impact).
+The same hours inside the replay: final_stretch 26 Nov n49 57% -12.1%; this morning's +19.9% is 7 trades.
+
+**The gaps (L and W split, 9 s, all data):**
+- final_stretch: rug crashes (a 10 s drop >= 30% or a -50% low or a rug end) 21% of trades at -80.8% each = -27.5 of the -30.5 stake units lost (90% of L);
+  "TP decided, the 9 s lag ate it" 11% at -9.2%; slow bleeds 4%. Wins: 104 TP at +17.7%. The entry lag is real: entry fills a median +3% but p90 +76%
+  over the signal print (the coin at 70% curve runs for graduation inside the 9 s).
+- older_dip: rug crashes 19% at -66.7% (-10.7 units), stop hits 15% at -42.5% (the -35% stop books -48.6% gross), tp-but-lost 5%. Wins 53% TP +22.2%.
+- crowd_dip_safe: rug crashes 18% at -68.1% (-12.9 of -14.0 units = 92% of L), tp-but-lost 10% at -6.8%. Wins 70% TP +18.4%.
+- One term alone that flips EV: final_stretch p 64 -> 74% or L -52 -> -31% or C -7.4 pts; older_dip p 57 -> 68% or L -45 -> -29%;
+  crowd_dip_safe p +1 pt or C -0.4 pt. Achievable moves, measured:
+  - **Speed 9 s -> 2 s (real replay, every decision re-made):** final_stretch -7.4 -> -5.2%, crowd_dip_safe -0.4 -> +0.3% (w/o best 3 -1.5%), older_dip
+    -7.2 -> -8.1%. Speed buys +0.7..+2.2 pts, not more (the "zero drift" bound of +9.6% on final_stretch is not reachable: the TP is anchored on the fill).
+  - **Fee 6% -> 3.6% (PumpPortal Local) / 2.6% (own signer, the curve floor):** +2.4 / +3.4 pts. final_stretch stays -2.8 / -1.8% even at 2 s.
+  - **A perfect rug filter** (never buy the rug crashes): final_stretch +11.9%, older_dip +6.4%, crowd_dip_safe +14.3% (all positive w/o best 3).
+    THIS is the term. But it is not seeable at entry: by feature tercile (top-10 share, dev share, dev sold, feed delay, 5-min vol/cap, age, holders,
+    holder growth, buy share, run-in, cap, buyers, impact) the rug rate is 14-28% everywhere (pooled 355 trades, 69 rugs).
+  - Best realistic stack, crowd_dip_safe at 2 s and 3.6%: +2.7%/trade over all data, but by day 24 Nov +13.1%, 25 Nov +6.3%, **26 Nov (fresh) -10.6%**
+    (n28, w/o best 3 -20.8%). The rule was picked on 24-25 Nov; the fresh day fails it. Not a recipe.
+
+**Muscle memory (memory.py's kNN, k 15, rebuilt from honest-fill replay trades only; walk-forward by Athens day: memory from earlier days, judged
+on 25 + 26 Nov; SKIP when the 15 nearest lost on average):**
+| out of sample | no filter | NET (all systems' memory) | NET + extra features | SELF (own system) | RUG kNN, thr picked on 25 Nov, read on 26 Nov |
+|---|---|---|---|---|---|
+| final_stretch | n137 65% -6.7% (wo3 -8.8%) | n34 65% -3.1% | n27 81% +3.0% (wo3 -0.8%) | n12 58% -8.1% | 26 Nov n34 56% -9.3% vs -12.1% unfiltered |
+| older_dip | n72 56% -6.9% | n29 41% -16.6% | n28 57% -8.6% | n49 49% -11.5% | 26 Nov n19 68% +2.8% (wo3 -8.9%) vs +2.6% |
+| crowd_dip_safe | n91 70% -0.8% | n33 64% -1.1% | n27 56% -10.0% | n71 70% -0.8% | 26 Nov n26 50% -15.9% vs -9.8% |
+The rug kNN cannot see rugs: at thr 0.25 it skipped 10 of 28 final_stretch rug crashes and 36 of 109 other trades (36% vs 33%), crowd_dip_safe 3 of 17
+vs 27 of 74. The only positive cell (final_stretch NET_X) has 27 trades and is negative without its best 3: fails step 4 (30+ OOS AND > 0 w/o best 3).
+**Nothing frozen as <system>_mm, up.sh and tourney.py unchanged, tourney2 needs no restart.**
+
+**Verdict: the term that kills us is L's tail: one-slot bundle dumps, ~1 trade in 5 at -65..-80%, ~-12..-17% per trade on the three best systems,
+bigger than the whole 6% fee.** Speed (+1-2 pts) and the fee floor (+2.4-3.4 pts) together are about half of it, and no entry feature or memory sees
+the dumps coming. The one untested lever left is the bundle itself: wallets that bought in the same slot(s) near launch and still hold (needs the
+creation-slot buyers per coin from the feed; the tape has slot per trade, so it can be built). Rerun: cd <tape dir> && python3 research/smartwf/load.py .
+&& EQ_LAG=9 python3 research/eq/replay.py && python3 research/eq/eq.py eq-9.pkl && python3 research/eq/mm.py eq-9.pkl
