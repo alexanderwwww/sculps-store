@@ -4,9 +4,9 @@
    Pure functions are exported for the Node tests (test/*.test.mjs). */
 (function (root) {
 "use strict";
-const ENGINE_BUILD = 1;
+const ENGINE_BUILD = 3;
 
-/* ------------------------------------------------------------------ indicators (mirror memory/build.py) */
+/* ------------------------------------------------------------------ indicators */
 function ema(x, n) {
   const out = new Array(x.length).fill(NaN); if (x.length < n) return out;
   const a = 2 / (n + 1); let s = 0; for (let i = 0; i < n; i++) s += x[i];
@@ -41,23 +41,6 @@ function macd(c) {
   const e12 = ema(c, 12), e26 = ema(c, 26), m = c.map((_, i) => e12[i] - e26[i]);
   const s = emaFrom(m, 9, 25); return { macd: m, signal: s, hist: m.map((v, i) => v - s[i]) };
 }
-const LAGS = [1, 2, 3, 5, 8, 13, 21, 34];
-/* the 25 raw shape features of the window ending at bar i (scale-free: ATR units) */
-function shapeVector(bars, i, pre) {
-  const o = bars.map(b => b.o), h = bars.map(b => b.h), l = bars.map(b => b.l), c = bars.map(b => b.c), v = bars.map(b => b.v);
-  const P = pre || { A: atr(h, l, c), e20: ema(c, 20), e50: ema(c, 50), e200: ema(c, 200), R: rsi(c), M: macd(c).hist };
-  const A = P.A[i], f = [];
-  for (const k of LAGS) f.push((c[i] - c[i - k]) / A);
-  let lo = Infinity, hi = -Infinity; for (let j = i - 49; j <= i; j++) { lo = Math.min(lo, l[j]); hi = Math.max(hi, h[j]); }
-  f.push(hi - lo > 0 ? (c[i] - lo) / (hi - lo) : 0.5);
-  f.push((c[i] - P.e20[i]) / A, (c[i] - P.e50[i]) / A, (c[i] - P.e200[i]) / A, (P.e20[i] - P.e20[i - 5]) / A, (P.R[i] - 50) / 50, P.M[i] / A);
-  const x = v.map(q => Math.log1p(Math.max(q, 0))); let mu = 0; for (let j = i - 20; j < i; j++) mu += x[j]; mu /= 20;
-  let sd = 0; for (let j = i - 20; j < i; j++) sd += (x[j] - mu) ** 2; sd = Math.sqrt(sd / 20);
-  f.push(sd > 1e-9 ? Math.max(-4, Math.min(4, (x[i] - mu) / sd)) : 0);
-  for (let j = 0; j < 3; j++) { const k = i - j; f.push((c[k] - o[k]) / A, (h[k] - Math.max(o[k], c[k])) / A, (Math.min(o[k], c[k]) - l[k]) / A); }
-  return f.map(q => Math.max(-6, Math.min(6, q)));
-}
-
 /* swing points: a bar whose high (low) is the highest (lowest) of k bars each side */
 function pivots(bars, k = 3, upto = bars.length - 1) {
   const hi = [], lo = [];
@@ -133,7 +116,7 @@ function htfBias(bars) {
 }
 
 /* everything except data fetching: bars (oldest first), the higher-timeframe bars, and the memory answer */
-function analyze({ bars, tf, htf = [], memory = null, now = Date.now(), instrument = {} }) {
+function analyze({ bars, tf, htf = [], now = Date.now(), instrument = {} }) {
   const all = bars, closed = closedBars(bars, tf, now);
   const c = all.map(b => b.c), h = all.map(b => b.h), l = all.map(b => b.l);
   const i = all.length - 1, price = c[i];
@@ -191,20 +174,13 @@ function analyze({ bars, tf, htf = [], memory = null, now = Date.now(), instrume
   add("htf", "Higher timeframes", hb.length ? hsum / hb.length * 9 : 0, 9,
     hb.length ? hb.map(x => `${x.tf} ${x.text}`).join(", ") + "." : "Not available.");
 
-  // 8. pattern memory: counted only as strongly as the honest test allows
-  if (memory && memory.ok) {
-    const rel = memory.reliability;
-    add("memory", "Pattern memory", (memory.pUp - 0.5) * 2 * 3 * rel * 2, 3,
-      `${Math.round(memory.pUp * 100)}% of the ${memory.k} closest past charts went up next ${memory.h} bars.` + (rel <= 0.01 ? " Not counted: no edge in the test." : rel < 1 ? " Counted lightly: weak in the test." : ""));
-  } else add("memory", "Pattern memory", 0, 3, memory && memory.error ? memory.error : "Not loaded.");
-
   const sum = factors.reduce((s, f) => s + f.pts, 0);
   const score = Math.round(clamp(50 + sum, 0, 100));
   const label = score >= 80 ? "Strong bullish" : score >= 60 ? "Bullish" : score > 40 ? "Neutral" : score > 20 ? "Bearish" : "Strong bearish";
   const ctx = { price, atr: a, e20: e20[i], sup, res, htf: hb, hsum, st, rsi: r, tf, instrument };
   const call = makeCall(score, ctx);
   return { score, label, factors, price, atr: a, rsi: r, structure: st, support: sup.slice(0, 2), resistance: res.slice(0, 2), patterns: pats,
-    htf: hb, call, summary: summary(score, ctx, call), lastBarT: all[i].t };
+    htf: hb, hsum, locPts, macdDir: sgn(mh), lx: ctx, call, summary: summary(score, ctx, call), lastBarT: all[i].t };
 }
 
 function makeCall(score, x) {
@@ -216,6 +192,10 @@ function makeCall(score, x) {
   else if (score <= 35) reason = `Score ${score} is bearish but the higher timeframes do not agree.`;
   else reason = `Score ${score} is not one-sided enough (needs 65+ for long, 35 or less for short).`;
   if (!side) return { side: "NO TRADE", reason };
+  return levelsFor(side, x);
+}
+/* entry, stop and targets for a side (the v1 rules; the model decides IF there is a trade, these say where) */
+function levelsFor(side, x) {
   const L = side === "LONG", a = x.atr, p = x.price;
   let entry = p, entryNote = "at market";
   if (L && p - x.e20 > a) { entry = x.e20; entryNote = "limit at the 20 EMA pullback"; }
@@ -230,7 +210,8 @@ function makeCall(score, x) {
   const tp2 = next !== undefined ? next : (L ? entry + 2 * R : entry - 2 * R);
   const out = { side, entry, entryNote, stop, stopNote, tp1, tp2, tp2Note: next !== undefined ? "next swing level" : "2R", rr: Math.abs(tp2 - entry) / R, risk: R };
   const inst = x.instrument || {};
-  if (inst.kind === "nq") out.dollar = { per: "1 MNQ", usd: R * 2, rate: "$2 per point" };
+  if (inst.prop) out.dollar = { per: "1 " + inst.prop, usd: R, rate: "$1 per point, Kraken Prop" };
+  else if (inst.kind === "nq") out.dollar = { per: "1 MNQ", usd: R * 2, rate: "$2 per point" };
   if (inst.kind === "gold") out.dollar = { per: "1 MGC", usd: R * 10, rate: "$10 per $1" };
   return out;
 }
@@ -257,9 +238,12 @@ function gradeCall(call, bars, tf) {
   let filled = call.entryNote === "at market", n = 0;
   for (const b of after) {
     n++;
-    if (!filled) { if (L ? b.l <= call.entry : b.h >= call.entry) filled = true; else { if (n >= 20) return "missed"; continue; } }
+    let fillBar = false;
+    if (!filled) { if (L ? b.l <= call.entry : b.h >= call.entry) filled = fillBar = true; else { if (n >= 20) return "missed"; continue; } }
     const hitSL = L ? b.l <= call.stop : b.h >= call.stop, hitTP = L ? b.h >= call.tp1 : b.l <= call.tp1;
-    if (hitSL) return "sl"; if (hitTP) return "tp";
+    // on the candle that fills a limit, the target may have printed BEFORE the fill (price came down to the limit from above):
+    // that candle can only count against the call, never for it
+    if (hitSL) return "sl"; if (hitTP && !fillBar) return "tp";
   }
   return "open";
 }
@@ -268,61 +252,201 @@ function record(calls) {
   return { tp: graded.filter(c => c.result === "tp").length, graded: graded.length, open: calls.filter(c => !c.result || c.result === "open").length };
 }
 
-/* ------------------------------------------------------------------ pattern memory (kNN over the shipped windows) */
-function memViews(mem) {
-  const meta = mem.meta, n = meta.n, D = meta.dims, nh = meta.horizons.length;
-  return { meta, n, D, nh, X: new Int8Array(mem.bin, 0, n * D), fwd: new Int8Array(mem.bin, n * D, nh * n), hit: new Int8Array(mem.bin, n * D + nh * n, n),
-    ser: new Uint8Array(mem.bin, n * D + nh * n + n, n), tEnd: new Uint32Array(mem.bin, meta.offT, n) };
+/* ------------------------------------------------------------------ pattern memory v2: real candles, aligned matches
+   The memory is raw OHLC of 1.25M candles (blocks from every series). His exact selection (N bars) slides over every
+   position: z-normalised ln(close) path, PAA prefilter (16 segments, prefix sums), exact rerank on the top 2,000 with the
+   close path plus the high/low envelope. A match is kept only if its close path correlates >= 0.9 with his. */
+function memIndex(mem) {
+  if (mem.ix) return mem.ix;
+  const m = mem.meta, n = m.n, b = mem.bin;
+  const ix = { meta: m, n, t: new Uint32Array(b, 0, n), c: new Float32Array(b, 4 * n, n), o: new Int16Array(b, 8 * n, n), h: new Int16Array(b, 10 * n, n), l: new Int16Array(b, 12 * n, n),
+    P1: new Float64Array(n + 1), P2: new Float64Array(n + 1), sc: m.scale || 1e4 };
+  for (const [, st, len] of m.blocks) { const base = ix.c[st];
+    for (let k = st; k < st + len; k++) { const x = ix.c[k] - base; ix.P1[k + 1] = ix.P1[k] + x; ix.P2[k + 1] = ix.P2[k] + x * x; } }
+  mem.ix = ix; return ix;
 }
-function memoryLookup(mem, bars, self) {
-  const M = memViews(mem), { meta, n, D, nh, X, fwd, hit, ser, tEnd } = M;
-  if (bars.length < meta.warm + 1) return { ok: false, error: "Not enough candles for the pattern memory." };
-  const i = bars.length - 1, f = shapeVector(bars, i);
-  if (f.some(v => !isFinite(v))) return { ok: false, error: "This chart has gaps the memory cannot read." };
-  const q = new Int32Array(D);
-  for (let d = 0; d < D; d++) { let s = 0; for (let j = 0; j < f.length; j++) s += (f[j] - meta.mu[j]) / meta.sd[j] * meta.V[j][d]; q[d] = clamp(Math.round(s / meta.q), -127, 127); }
-  const dist = new Int32Array(n); let maxd = 0;
-  for (let r = 0, o = 0; r < n; r++, o += D) { let s = 0; for (let d = 0; d < D; d++) { const z = X[o + d] - q[d]; s += z * z; } dist[r] = s; if (s > maxd) maxd = s; }
-  // never match the chart against itself (same market, same moment)
-  const selfSer = self ? meta.series.findIndex(s => s.src === self.src && s.id === self.id && s.tf === self.tf) : -1, selfT = self ? self.t / 1000 : 0, tfs = self ? TF_MS[self.tf] / 1000 : 0;
-  if (selfSer >= 0) for (let r = 0; r < n; r++) if (ser[r] === selfSer && Math.abs(tEnd[r] - selfT) < 70 * tfs) dist[r] = maxd + 1;
-  const hist = new Uint32Array(maxd + 3); for (let r = 0; r < n; r++) hist[dist[r]]++;
-  const k = meta.k; let thr = 0, cum = 0; while (cum + hist[thr] < k) { cum += hist[thr]; thr++; }
-  let idx = []; let eq = k - cum;
-  for (let r = 0; r < n && idx.length < k; r++) { if (dist[r] < thr) idx.push(r); else if (dist[r] === thr && eq > 0) { idx.push(r); eq--; } }
-  idx.sort((a, b) => dist[a] - dist[b]);
-  const H = meta.horizons, i10 = H.indexOf(10), out = H.map((_, j) => idx.map(r => fwd[j * n + r] * meta.fwdScale).sort((a, b) => a - b));
-  const qtl = (arr, p) => arr[Math.min(arr.length - 1, Math.floor(p * arr.length))];
-  const h10 = out[i10], up = h10.filter(x => x > 0).length, dn = h10.filter(x => x < 0).length;
-  const hits = idx.map(r => hit[r]), hu = hits.filter(x => x > 0).length, hd = hits.filter(x => x < 0).length;
-  // the best distinct matches: one per market and moment
-  const matches = [];
-  for (const r of idx) {
-    const s = meta.series[ser[r]], t = tEnd[r] * 1000;
-    if (matches.some(m => m.ser === ser[r] && Math.abs(m.t - t) < 40 * TF_MS[s.tf])) continue;
-    matches.push({ r, ser: ser[r], series: s, t, match: clamp(Math.round(100 * (1 - Math.sqrt(dist[r] / meta.dref))), 0, 99), fwd10: fwd[i10 * n + r] * meta.fwdScale });
-    if (matches.length >= 6) break;
-  }
-  const rep = meta.holdout, edge = rep.edge_pts;
-  return { ok: true, k: idx.length, n, h: 10, pUp: up / Math.max(up + dn, 1), meanAtr: h10.reduce((s, x) => s + x, 0) / h10.length,
-    fan: H.map((h, j) => ({ h, p10: qtl(out[j], .1), p25: qtl(out[j], .25), p50: qtl(out[j], .5), p75: qtl(out[j], .75), p90: qtl(out[j], .9) })),
-    atrFirst: hu / Math.max(hu + hd, 1), reliability: clamp(edge / 3, 0, 1), report: rep, matches };
+function quickselect(a, k) {   // the k-th smallest value of a (a is reordered)
+  let lo = 0, hi = a.length - 1;
+  while (lo < hi) { const p = a[(lo + hi) >> 1]; let i = lo, j = hi;
+    while (i <= j) { while (a[i] < p) i++; while (a[j] > p) j--; if (i <= j) { const t = a[i]; a[i] = a[j]; a[j] = t; i++; j--; } }
+    if (k <= j) hi = j; else if (k >= i) lo = i; else return a[k]; }
+  return a[k];
 }
-/* the real candles of a matched window: 50 bars up to it, 20 after (what happened next) */
-const HIST_BASE = "https://chartread.gardenbuddystore.workers.dev/hist/";
-const histCache = {};
-async function matchBars(rpc, m) {
-  const s = m.series, tf = TF_MS[s.tf];
-  if (s.src === "binance") {
-    const j = await rpc("fetch", { url: `https://data-api.binance.vision/api/v3/klines?symbol=${s.id}&interval=${s.tf}&startTime=${m.t - 49 * tf}&limit=70` });
-    const bars = j.map(r => ({ t: r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4] }));
-    return { bars, split: bars.findIndex(b => b.t === m.t) };
+/* q: the selection, bars oldest first (o,h,l,c,t ms). tq: only windows whose outcome (H bars after) ended before this time (ms). */
+function alignMatches(ix, q, { tq = Infinity, H = 50, minCorr = 0.9, K = 40, pre = 2000 } = {}) {
+  const N = q.length; if (N < 12) return { matches: [], scanned: 0 };
+  const qc = q.map(b => Math.log(b.c)); let mu = 0; for (const x of qc) mu += x; mu /= N;
+  let sd = 0; for (const x of qc) sd += (x - mu) ** 2; sd = Math.sqrt(sd / N); if (!(sd > 0)) return { matches: [], scanned: 0 };
+  const qz = qc.map(x => (x - mu) / sd), qh = q.map(b => (Math.log(b.h) - mu) / sd), ql = q.map(b => (Math.log(b.l) - mu) / sd);
+  const S = Math.min(16, N), bd = Array.from({ length: S + 1 }, (_, k) => Math.round(k * N / S)), qp = new Float64Array(S), sl = new Float64Array(S);
+  for (let k = 0; k < S; k++) { let s = 0; for (let j = bd[k]; j < bd[k + 1]; j++) s += qz[j]; sl[k] = bd[k + 1] - bd[k]; qp[k] = s / sl[k]; }
+  const { t, P1, P2 } = ix, tqs = tq / 1000, dist = new Float32Array(ix.n), pos = new Int32Array(ix.n), blk = new Int32Array(ix.n); let cnt = 0;
+  ix.meta.blocks.forEach(([, st, len], bi) => {
+    for (let s = st; s <= st + len - N - H; s++) {
+      if (t[s + N - 1 + H] >= tqs) break;   // causal: the match and what came after it are history at the moment he selected
+      const a = P1[s], m = (P1[s + N] - a) / N, v = (P2[s + N] - P2[s]) / N - m * m; if (v <= 1e-14) continue;
+      const isd = 1 / Math.sqrt(v); let d = 0;
+      for (let k = 0; k < S; k++) { const z = ((P1[s + bd[k + 1]] - P1[s + bd[k]]) / sl[k] - m) * isd - qp[k]; d += z * z * sl[k]; }
+      dist[cnt] = d; pos[cnt] = s; blk[cnt] = bi; cnt++;
+    }
+  });
+  if (!cnt) return { matches: [], scanned: 0 };
+  const take = Math.min(pre, cnt), thr = take < cnt ? quickselect(dist.slice(0, cnt), take - 1) : Infinity, cand = [];
+  for (let r = 0; r < cnt && cand.length < take * 1.2; r++) if (dist[r] <= thr) cand.push(r);
+  const sc = 1 / ix.sc, scored = [];
+  for (const r of cand) {
+    const s = pos[r]; let m = 0; for (let j = 0; j < N; j++) m += ix.c[s + j]; m /= N;
+    let v = 0; for (let j = 0; j < N; j++) v += (ix.c[s + j] - m) ** 2; const msd = Math.sqrt(v / N); if (!(msd > 0)) continue;
+    let dc = 0, de = 0;
+    for (let j = 0; j < N; j++) { const cc = ix.c[s + j], z = (cc - m) / msd; dc += (z - qz[j]) ** 2;
+      de += ((cc + ix.h[s + j] * sc - m) / msd - qh[j]) ** 2 + ((cc + ix.l[s + j] * sc - m) / msd - ql[j]) ** 2; }
+    const corr = 1 - dc / (2 * N); if (corr < minCorr) continue;
+    scored.push({ s, block: blk[r], corr, env: de / (2 * N), D: dc + 0.5 * de, m, msd });
   }
-  if (!histCache[s.name]) histCache[s.name] = fetch(HIST_BASE + s.name + ".bin").then(r => { if (!r.ok) throw new Error("history " + r.status); return r.arrayBuffer(); });
-  const dv = new DataView(await histCache[s.name]), N = dv.byteLength / 20, T = m.t / 1000;
-  let lo = 0, hi = N - 1; while (lo < hi) { const mid = (lo + hi) >> 1; if (dv.getUint32(mid * 20, true) < T) lo = mid + 1; else hi = mid; }
-  const bars = []; for (let k = Math.max(0, lo - 49); k <= Math.min(N - 1, lo + 20); k++) { const o = k * 20; bars.push({ t: dv.getUint32(o, true) * 1000, o: dv.getFloat32(o + 4, true), h: dv.getFloat32(o + 8, true), l: dv.getFloat32(o + 12, true), c: dv.getFloat32(o + 16, true) }); }
-  return { bars, split: bars.findIndex(b => b.t === m.t) };
+  scored.sort((a, b) => a.D - b.D);
+  const out = [];
+  for (const x of scored) {
+    const [si] = ix.meta.blocks[x.block]; x.series = ix.meta.series[si]; x.tEnd = t[x.s + N - 1] * 1000;
+    // one vote per moment: the same stretch of time on BTC and ETH (or two feeds of gold) is one past chart, not two
+    const span = N / 2 * TF_MS[x.series.tf];
+    if (out.some(y => (y.block === x.block && Math.abs(y.s - x.s) < N / 2) || (y.series.tf === x.series.tf && Math.abs(y.tEnd - x.tEnd) < span))) continue;
+    out.push(x);
+    if (out.length >= K) break;
+  }
+  return { matches: out, scanned: cnt, N, qmu: mu, qsd: sd };
+}
+/* the candles of a match in price, from the memory: N bars, plus `after` bars that followed */
+function memBars(ix, s, N, after = 0) {
+  const out = [], sc = 1 / ix.sc;
+  for (let j = s; j < s + N + after; j++) { const c = ix.c[j]; out.push({ t: ix.t[j] * 1000, o: Math.exp(c + ix.o[j] * sc), h: Math.exp(c + ix.h[j] * sc), l: Math.exp(c + ix.l[j] * sc), c: Math.exp(c) }); }
+  return out;
+}
+/* what each match did next for a call of `side` whose stop is rAtr of its own ATR away: TP1 (1R) first = 1, stop first = -1 */
+function matchOutcome(ix, x, N, rAtr, H = 50) {
+  const b = memBars(ix, x.s, N, H), e = N - 1; let tr = 0;
+  for (let j = e - 13; j <= e; j++) tr += Math.max(b[j].h - b[j].l, Math.abs(b[j].h - b[j - 1].c), Math.abs(b[j].l - b[j - 1].c));
+  const A = tr / 14, C = b[e].c, R = rAtr * A, res = {};
+  for (const d of [1, -1]) {
+    let r = 0;
+    for (let j = e + 1; j < b.length; j++) { const sl = d > 0 ? b[j].l <= C - R : b[j].h >= C + R, tp = d > 0 ? b[j].h >= C + R : b[j].l <= C - R;
+      if (sl) { r = -1; break; } if (tp) { r = 1; break; } }
+    res[d > 0 ? "long" : "short"] = r;
+  }
+  res.fwd10 = (b[Math.min(e + 10, b.length - 1)].c - C) / A;
+  return res;
+}
+function matchVotes(ix, res, N, rLong, rShort) {
+  let lt = 0, ls = 0, st = 0, ss = 0, f = 0;
+  for (const x of res.matches) {
+    const o1 = matchOutcome(ix, x, N, rLong), o2 = rShort === rLong ? o1 : matchOutcome(ix, x, N, rShort);
+    x.out = { long: o1.long, short: o2.short, fwd10: o1.fwd10 };
+    if (o1.long > 0) lt++; else if (o1.long < 0) ls++;
+    if (o2.short > 0) st++; else if (o2.short < 0) ss++;
+    f += o1.fwd10;
+  }
+  const n = res.matches.length;
+  return { n, pLong: lt + ls ? lt / (lt + ls) : 0.5, pShort: st + ss ? st / (st + ss) : 0.5, fwd: n ? f / n : 0, lt, ls, st, ss };
+}
+
+/* ------------------------------------------------------------------ the analysis behind the call (Alex: "you need calculations there") */
+const SWEEP_REF = { "1m": "1h", "3m": "1h", "5m": "4h", "15m": "4h", "30m": "4h", "1h": "4h", "2h": "1d", "4h": "1d", "1d": "1w", "1w": "1w" };
+function context(bars, tf, a) {
+  // bars: closed bars (oldest first), a = the analysis of them. Everything is measured, nothing is drawn.
+  const n = bars.length, last = bars[n - 1], p = last.c, A = a.atr, tfm = TF_MS[tf], day = 864e5;
+  const out = {};
+  // prior day high/low and today's open + VWAP (UTC day; Kraken/Hyperliquid days start 02:00 Athens)
+  const d0 = Math.floor(last.t / day) * day, today = bars.filter(b => b.t >= d0), prev = bars.filter(b => b.t >= d0 - day && b.t < d0);
+  if (tfm < day && prev.length && today.length) {
+    const pdh = Math.max(...prev.map(b => b.h)), pdl = Math.min(...prev.map(b => b.l)), mid = (pdh + pdl) / 2, half = (pdh - pdl) / 2 || A;
+    out.pdh = pdh; out.pdl = pdl; out.pdPos = clamp((p - mid) / half, -2, 2);
+    out.dayOpen = today[0].o; out.openDist = clamp((p - today[0].o) / A, -4, 4);
+    let pv = 0, vv = 0; for (const b of today) { const ty = (b.h + b.l + b.c) / 3, v = b.v > 0 ? b.v : 1; pv += ty * v; vv += v; }
+    out.vwap = pv / vv; out.vwapDist = clamp((p - out.vwap) / A, -4, 4);
+  } else { out.pdPos = 0; out.openDist = 0; out.vwapDist = 0; }
+  // CRT: the previous range candle was swept, then price closed back inside it
+  const rms = TF_MS[SWEEP_REF[tf]], r0 = Math.floor(last.t / rms) * rms;
+  const prevR = bars.filter(b => b.t >= r0 - rms && b.t < r0), curR = bars.filter(b => b.t >= r0);
+  out.sweep = 0;
+  if (prevR.length && curR.length && rms > tfm) {
+    const ph = Math.max(...prevR.map(b => b.h)), pl = Math.min(...prevR.map(b => b.l)), ch = Math.max(...curR.map(b => b.h)), cl = Math.min(...curR.map(b => b.l));
+    const inside = p < ph && p > pl, up = ch > ph, dn = cl < pl;
+    if (inside && up && !dn) out.sweep = -1; else if (inside && dn && !up) out.sweep = 1;
+    out.range = { hi: ph, lo: pl, tf: SWEEP_REF[tf] };
+  }
+  // failed breakout of the last swing high / low in the last 3 candles
+  const piv = pivots(bars.slice(0, n - 3), 3), rh = piv.hi[piv.hi.length - 1], rl = piv.lo[piv.lo.length - 1], l3 = bars.slice(-3);
+  out.failed = 0;
+  if (rh && l3.some(b => b.h > rh.p) && p < rh.p) out.failed = -1;
+  else if (rl && l3.some(b => b.l < rl.p) && p > rl.p) out.failed = 1;
+  // break of structure, and whether it is a change of character (the break goes against the trend before it)
+  const st = a.structure; out.bos = 0; out.choch = 0;
+  if (st.bos && st.bos.i >= n - 12) {
+    out.bos = st.bos.dir === "up" ? 1 : -1;
+    const pb = pivots(bars.slice(0, st.bos.i), 3), before = structure(bars.slice(0, st.bos.i), pb).trend;
+    if ((before === "down" && out.bos > 0) || (before === "up" && out.bos < 0)) out.choch = out.bos;
+  }
+  out.trend = st.trend === "up" ? 1 : st.trend === "down" ? -1 : 0;
+  // volatility regime: where today's ATR sits among the last 500 bars
+  const h = bars.map(b => b.h), l = bars.map(b => b.l), c = bars.map(b => b.c), AT = atr(h, l, c).slice(-500).filter(x => isFinite(x));
+  out.atrPct = AT.length ? AT.filter(x => x <= A).length / AT.length : 0.5;
+  // session (UTC hour of the next candle)
+  const hr = new Date(last.t + tfm).getUTCHours();
+  out.hour = hr; out.session = hr < 7 ? "asia" : hr < 13 ? "london" : hr < 21 ? "ny" : "late";
+  return out;
+}
+
+/* The call model: measured on history (test/evaluate.mjs -> memory/fit.py), tuned on the older 80%, judged on the newest 20%.
+   Each factor is aligned with the side (+ = helps that side). Only factors that earned their place are in it. */
+/*MODEL*/const MODEL = {"edge":false,"bias":-0.04627030408961685,"weights":[["bos",-0.03644237998901863,-0.09230578230236816,0.8330945030178306]],"gate":{"p":1.01,"trend":false,"minMatches":0.0,"agree":0.0},"lift":{"htf":[0.5051,0.4754,13739],"trend":[0.4797,0.4936,9209],"bos":[0.4638,0.4988,11177],"choch":[0.4525,0.4925,3039],"prevDay":[0.5021,0.4764,12587],"dayOpen":[0.4976,0.4825,12024],"vwap":[0.4949,0.4835,9462],"levels":[0.4981,0.4769,7629],"sweep":[0.4659,0.515,4224],"failed":[0.4926,0.4663,3580],"score":[0.4918,0.4868,12900],"rsi":[0.4676,0.4979,10368],"macd":[0.4771,0.497,15675],"match":[0.4934,0.4644,5501],"matchFwd":[0.5041,0.4634,6089],"volPct":[0.4848,0.494,12787],"asia":[0.4904,null,3479],"london":[0.5018,null,3041],"ny":[0.4834,null,8144]},"dropped":["htf","trend","choch","prevDay","dayOpen","vwap","levels","sweep","failed","score","rsi","macd","match","matchFwd","volPct","asia","london","ny"],"test":{"hit":0,"calls":0,"ev":0,"rate":0.0,"coin":0.48834354404529845,"long":0.4680451127819549,"v1":0.4829672078955747,"v1_ev":-0.031200254695956702,"charts":8788},"built":"evaluate.mjs + fit.py"};/*/MODEL*/
+function modelFeatures(x, side) {
+  const d = side === "LONG" ? 1 : -1, c = x.ctx, v = x.votes || { n: 0, pLong: .5, pShort: .5, fwd: 0 };
+  const okm = v.n >= 8;
+  return {
+    htf: d * x.hsum / Math.max(1, x.htfN), trend: d * c.trend, bos: d * c.bos, choch: d * c.choch,
+    prevDay: d * c.pdPos / 2, dayOpen: d * c.openDist / 4, vwap: d * c.vwapDist / 4, levels: d * x.locPts / 5,
+    sweep: d * c.sweep, failed: d * c.failed, score: d * (x.score - 50) / 50, rsi: d * (x.rsi - 50) / 50, macd: d * x.macdDir,
+    match: okm ? ((d > 0 ? v.pLong : v.pShort) - 0.5) * 2 : 0, matchFwd: okm ? clamp(d * v.fwd / 2, -1, 1) : 0,
+    volPct: c.atrPct - 0.5, asia: c.session === "asia" ? 1 : 0, london: c.session === "london" ? 1 : 0, ny: c.session === "ny" ? 1 : 0,
+  };
+}
+const sigmoid = z => 1 / (1 + Math.exp(-z));
+function modelP(model, f) {
+  let z = model.bias; const parts = [];
+  for (const [k, w, mu, sdv] of model.weights) { const q = ((f[k] || 0) - mu) / sdv * w; z += q; parts.push({ k, w, pts: q }); }
+  return { p: sigmoid(z), parts };
+}
+
+/* ------------------------------------------------------------------ one chart, end to end (the panel and test/evaluate.mjs both run this) */
+function decide(a, c, votes, model) {
+  const x = { ctx: c, votes, hsum: a.hsum, htfN: Math.max(1, a.htf.length), locPts: a.locPts, score: a.score, rsi: a.rsi, macdDir: a.macdDir };
+  if (!model) return { side: "NO TRADE", reason: "This engine has no tested call model." };
+  if (model.edge === false) {   // measured: nothing beat a coin flip on unseen charts, so no call is made (the lean is still shown)
+    const lean = votes.n >= 8 ? (votes.pLong >= votes.pShort ? "LONG" : "SHORT") : sgn(a.hsum) >= 0 ? "LONG" : "SHORT";
+    return { side: "NO TRADE", lean, agree: lean === "LONG" ? votes.pLong : votes.pShort, noEdge: true,
+      reason: `No call. Tested on ${model.test.charts.toLocaleString("en-US")} unseen charts, no factor and no pattern beat a coin flip at hitting TP1 before the stop (coin flip ${(model.test.coin * 100).toFixed(1)}%, v1's calls ${(model.test.v1 * 100).toFixed(1)}%).` };
+  }
+  const L = modelP(model, modelFeatures(x, "LONG")), S = modelP(model, modelFeatures(x, "SHORT"));
+  const side = L.p >= S.p ? "LONG" : "SHORT", best = side === "LONG" ? L : S, d = side === "LONG" ? 1 : -1, g = model.gate || {}, why = [];
+  const agree = d > 0 ? votes.pLong : votes.pShort;
+  if (best.p < g.p) why.push(`the tested odds for a ${side.toLowerCase()} are ${Math.round(best.p * 100)}%, a call needs ${Math.round(g.p * 100)}%`);
+  if (g.trend && sgn(a.hsum) !== d) why.push(`the higher timeframes do not point ${d > 0 ? "up" : "down"}`);
+  if (g.minMatches && votes.n < g.minMatches) why.push(`only ${votes.n} past charts align with yours (needs ${g.minMatches})`);
+  if (g.agree && agree < g.agree) why.push(`only ${Math.round(agree * 100)}% of the aligned charts hit a ${side.toLowerCase()} target first (needs ${Math.round(g.agree * 100)}%)`);
+  const base = { pL: L.p, pS: S.p, p: best.p, lean: side, parts: best.parts, agree };
+  if (why.length) return { ...base, side: "NO TRADE", reason: why[0].charAt(0).toUpperCase() + why[0].slice(1) + "." };
+  return { ...base, ...levelsFor(side, a.lx) };
+}
+/* bars: the candles up to his selection's end (the forming one last when live); closed: only finished candles.
+   sel: how many of the last closed candles he selected. */
+function evaluateChart({ bars, closed, tf, htf, ix, selN = 60, instrument = {}, now, model = MODEL }) {
+  const analysis = analyze({ bars, tf, htf, now, instrument });
+  const ctxA = context(closed, tf, analysis);
+  const N = clamp(Math.min(selN, closed.length - 20), 20, 200), sel = closed.slice(-N);
+  const rLong = levelsFor("LONG", analysis.lx).risk / analysis.atr, rShort = levelsFor("SHORT", analysis.lx).risk / analysis.atr;
+  let found = { matches: [], scanned: 0 }, votes = { n: 0, pLong: .5, pShort: .5, fwd: 0 };
+  if (ix) { found = alignMatches(ix, sel, { tq: sel[sel.length - 1].t }); votes = matchVotes(ix, found, N, rLong, rShort); }
+  analysis.call = decide(analysis, ctxA, votes, model);
+  return { analysis, ctx: ctxA, found, votes, sel, N, rLong, rShort };
 }
 
 /* ------------------------------------------------------------------ symbols and data */
@@ -340,6 +464,13 @@ function candidates(raw, venue) {
   const text = String(raw || "").trim();
   if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(text)) return [{ src: "gecko", id: text, name: text.slice(0, 4) + "…" + text.slice(-4) }];
   if (venue === "hyperliquid" && text) return [{ src: "hl", id: text, name: text, kind: /XYZ100/i.test(text) ? "nq" : /GOLD/i.test(text) ? "gold" : "" }];
+  if (venue === "kraken-prop" && text) {
+    // try Hyperliquid's xyz market of the same name first (that is Kraken Prop's price source); a crypto pair falls through to Binance
+    // Kraken Prop's own route format (its app code, 26 Nov 2026): /trade/<base>-<quote>, or margin-<base>-<quote> with leverage
+    const base = decodeURIComponent(text).replace(/^margin[-_]/i, "").split(/[-_/]/)[0].replace(/[^a-z0-9]/gi, "").toUpperCase();
+    const kind = /^(XYZ100|US100|NAS100)$/.test(base) ? "nq" : base === "GOLD" ? "gold" : base === "SP500" ? "es" : "";
+    return [{ src: "hl", id: "xyz:" + base, name: base + " (Kraken Prop)", short: base, kind, prop: base }, ...candidates(base, "")];
+  }
   let s = clean(text);
   for (const [re, y, kind, name] of FUT) if (re.test(s)) return [{ src: "yahoo", id: y, name, kind, short: y.replace("=F", "") }];
   s = s.replace(/(PERP|\.P)$/, "").replace(/[-_/]/g, "");
@@ -448,7 +579,12 @@ function fromPage(p) {
   } else if (/binance\.com$/.test(host)) {
     out.venue = "binance"; const m = path.match(/\/(?:trade|futures)\/([A-Z0-9_]+)/i); out.symbol = m ? m[1] : null; out.tf = normTf(tfs[0]);
   } else if (/kraken\.com$/.test(host)) {
-    out.venue = "kraken"; const m = path.match(/\/trade\/([a-z0-9-]+)/i); out.symbol = m ? m[1] : null; out.tf = normTf(tfs[0]);
+    // Kraken Pro spot: /app/trade/btc-usd. Kraken Prop: /prop/account/<id>/trade/<market>, title "26,018 | XYZ100 Kraken Prop".
+    // Prop indices and commodities (XYZ100, S&P500, GOLD, SILVER, CL...) are priced from Hyperliquid's xyz markets (Kraken support, "xyz100").
+    const prop = /\/prop\//.test(path) || /Kraken Prop/i.test(p.title || "");
+    out.venue = prop ? "kraken-prop" : "kraken"; const m = path.match(/\/trade\/([^/?#]+)/i); out.symbol = m ? m[1] : null; out.tf = normTf(tfs[0]);
+    const tm = String(p.title || "").match(/\|\s*([A-Za-z0-9&.\/ -]+?)\s+Kraken Prop/i);
+    if (!out.symbol && tm) out.symbol = tm[1];
   } else if (/dexscreener\.com$/.test(host)) {
     out.venue = "dexscreener"; const m = path.match(/\/solana\/([1-9A-HJ-NP-Za-km-z]{32,44})/); out.symbol = m ? m[1] : null;
   }
@@ -514,26 +650,22 @@ function candlesSVG(bars, split, W, H, opts = {}) {
   });
   return `<svg width="100%" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s}</svg>`;
 }
-/* the predicted chart: the last real candles, then the median path of the most similar past charts with its 25-75% band */
-function projectionSVG(bars, fan, a, call, after) {
-  const W = 396, H = 190, N = 40, F = 20, past = bars.slice(-N), p0 = past[past.length - 1].c;
-  const pts = [{ h: 0, p25: 0, p50: 0, p75: 0, p10: 0, p90: 0 }, ...fan].map(f => ({ h: f.h, lo: p0 + f.p25 * a, md: p0 + f.p50 * a, hi: p0 + f.p75 * a, lo2: p0 + f.p10 * a, hi2: p0 + f.p90 * a }));
-  const lines = call && call.side !== "NO TRADE" ? [[call.entry, "#0a84ff", "Entry"], [call.stop, "#e5484d", "SL"], [call.tp1, "#1fae5b", "TP1"], [call.tp2, "#1fae5b", "TP2"]] : [];
-  const vals = [...past.flatMap(b => [b.h, b.l]), ...pts.flatMap(p => [p.lo2, p.hi2]), ...lines.map(l => l[0]), ...(after || []).flatMap(b => [b.h, b.l])];
-  const lo = Math.min(...vals), hi = Math.max(...vals), padT = 10, padB = 18, right = 44;
-  const slot = (W - right - 6) / (N + F), X = i => 6 + (i + 0.5) * slot, Y = v => padT + (hi - v) / (hi - lo || 1) * (H - padT - padB), bw = slot * 0.6;
-  let s = `<rect x="${X(N - 0.5)}" y="0" width="${W - right - X(N - 0.5)}" height="${H - padB + 4}" fill="rgba(10,132,255,.05)" rx="6"/>`;
-  past.forEach((b, i) => { const c = b.c >= b.o ? "#1fae5b" : "#e5484d"; s += `<line x1="${X(i)}" x2="${X(i)}" y1="${Y(b.h)}" y2="${Y(b.l)}" stroke="${c}" stroke-width=".9"/><rect x="${X(i) - bw / 2}" y="${Math.min(Y(b.o), Y(b.c))}" width="${bw}" height="${Math.max(.8, Math.abs(Y(b.o) - Y(b.c)))}" fill="${c}"/>`; });
-  (after || []).slice(0, F).forEach((b, i) => { s += `<line x1="${X(N + i)}" x2="${X(N + i)}" y1="${Y(b.h)}" y2="${Y(b.l)}" stroke="rgba(60,60,67,.45)" stroke-width=".9"/><rect x="${X(N + i) - bw / 2}" y="${Math.min(Y(b.o), Y(b.c))}" width="${bw}" height="${Math.max(.8, Math.abs(Y(b.o) - Y(b.c)))}" fill="rgba(60,60,67,.38)"/>`; });
-  const px = h => X(N - 1 + h);
-  const band = (k1, k2) => `M${pts.map(p => `${px(p.h)},${Y(p[k1])}`).join(" L")} L${[...pts].reverse().map(p => `${px(p.h)},${Y(p[k2])}`).join(" L")}Z`;
-  s += `<path class="band" d="${band("lo2", "hi2")}" fill="rgba(10,132,255,.10)"/><path class="band" d="${band("lo", "hi")}" fill="rgba(10,132,255,.22)"/>`;
-  s += `<path class="draw" pathLength="1" d="M${pts.map(p => `${px(p.h)},${Y(p.md)}`).join(" L")}" fill="none" stroke="#0a84ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>`;
-  lines.forEach(([v, c, t], k) => { s += `<line class="lvl" style="animation-delay:${0.9 + k * 0.12}s" x1="6" x2="${W - right}" y1="${Y(v)}" y2="${Y(v)}" stroke="${c}" stroke-width="1.2" stroke-dasharray="${t === "Entry" ? "0" : "4 3"}"/><text class="lvl" style="animation-delay:${0.9 + k * 0.12}s" x="${W - right + 4}" y="${Y(v) + 3.5}" font-size="9.5" font-weight="600" fill="${c}">${t}</text>`; });
-  const last = pts[pts.length - 1];
-  s += `<text x="${X(N - 1)}" y="${H - 4}" font-size="9.5" fill="#86868b" text-anchor="middle">now</text><text x="${px(20)}" y="${H - 4}" font-size="9.5" fill="#86868b" text-anchor="middle">+20 bars</text>`;
-  s += `<text class="lvl" style="animation-delay:1.3s" x="${px(20) - 4}" y="${Y(last.md) - 7}" font-size="10" font-weight="700" fill="#0a84ff" text-anchor="end">${fmt(last.md)}</text>`;
-  return `<svg class="proj" width="100%" viewBox="0 0 ${W} ${H}">${s}</svg>`;
+/* a past chart laid over his selection: same length, same scale (its ln prices mapped onto his by mean and spread).
+   His candles underneath, the match as the blue line with its high-low band. Nothing after the selection is drawn. */
+function overlaySVG(sel, mb, W, H, opts = {}) {
+  const N = sel.length; if (!N || mb.length < N) return "";
+  const ln = x => Math.log(x), qc = sel.map(b => ln(b.c)), mc = mb.slice(0, N).map(b => ln(b.c));
+  const mean = a => a.reduce((s, x) => s + x, 0) / a.length, sdv = (a, m) => Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / a.length) || 1;
+  const qm = mean(qc), qs = sdv(qc, qm), mm = mean(mc), ms = sdv(mc, mm), map = x => Math.exp(qm + (ln(x) - mm) / ms * qs);
+  const M = mb.slice(0, N).map(b => ({ h: map(b.h), l: map(b.l), c: map(b.c) }));
+  const lo = Math.min(...sel.map(b => b.l), ...M.map(b => b.l)), hi = Math.max(...sel.map(b => b.h), ...M.map(b => b.h)), pad = 4;
+  const X = i => pad + (i + 0.5) * (W - 2 * pad) / N, Y = v => pad + (hi - v) / (hi - lo || 1) * (H - 2 * pad), bw = Math.max(1, (W - 2 * pad) / N * 0.6);
+  let s = "";
+  sel.forEach((b, i) => { const col = b.c >= b.o ? "rgba(31,174,91,.55)" : "rgba(229,72,77,.55)";
+    s += `<line x1="${X(i)}" x2="${X(i)}" y1="${Y(b.h)}" y2="${Y(b.l)}" stroke="${col}" stroke-width="${opts.big ? 1.1 : .8}"/><rect x="${X(i) - bw / 2}" y="${Math.min(Y(b.o), Y(b.c))}" width="${bw}" height="${Math.max(.8, Math.abs(Y(b.o) - Y(b.c)))}" fill="${col}"/>`; });
+  s += `<path d="M${M.map((b, i) => `${X(i)},${Y(b.h)}`).join(" L")} L${M.map((b, i) => `${X(i)},${Y(b.l)}`).reverse().join(" L")}Z" fill="rgba(10,132,255,.13)"/>`;
+  s += `<path d="M${M.map((b, i) => `${X(i)},${Y(b.c)}`).join(" L")}" fill="none" stroke="#0a84ff" stroke-width="${opts.big ? 2.2 : 1.6}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  return `<svg width="100%" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${s}</svg>`;
 }
 /* entry / stop / targets drawn straight onto his cropped screenshot when TradingView told us its price scale */
 function cropLinesSVG(sm, call) {
@@ -668,31 +800,22 @@ function mount(ctx) {
   async function run() {
     if (!state.text) { out.innerHTML = `<div class="card glass">Type a symbol above to read its chart.</div>`; state.last = { empty: true }; return; }
     const my = Symbol(); state.token = my; state.last = null;
-    const n = ctx.mem && ctx.mem.meta ? ctx.mem.meta.n.toLocaleString("en-US") : "";
     out.innerHTML = `<div class="card glass in"><div class="search-anim"><div class="scan"></div><span class="msg">Reading ${esc(state.text)} ${state.tf} from live candles…</span></div>
       <div class="matches">${Array.from({ length: 6 }, () => `<div class="m sk"></div>`).join("")}</div></div>`;
     const msg = out.querySelector(".msg");
     try {
-      const res = await read(ctx, state, () => { if (n) msg.textContent = `Searching ${n} past charts for this shape…`; });
+      const res = await read(ctx, state, n => { msg.textContent = `Sliding your ${n} candles over every past chart in the memory…`; });
       if (state.token !== my) return;
-      // the matches: real past windows from the memory, one by one, each with what happened after
-      if (res.memory && res.memory.ok) {
-        msg.textContent = `Found the closest of ${res.memory.n.toLocaleString("en-US")} past charts. Drawing them…`;
-        const tiles = [...out.querySelectorAll(".m")];
-        const loads = res.memory.matches.map(m => matchBars(ctx.rpc, m).then(x => (m.bars = x, x)).catch(() => null));
-        for (let k = 0; k < tiles.length; k++) {
-          const m = res.memory.matches[k], tile = tiles[k];
-          if (!m) { tile.remove(); continue; }
-          await Promise.race([loads[k], sleep(5000)]); await sleep(170);
-          if (state.token !== my) return;
-          tile.className = "m pop"; tile.innerHTML = matchTile(m);
-          tile.onclick = () => showMatch(m);
-        }
-        msg.textContent = `${res.memory.matches.length} closest of ${res.memory.n.toLocaleString("en-US")} past charts (tap one to see it big)`;
-        out.querySelector(".scan").style.display = "none";
-        await sleep(250);
-      } else out.querySelector(".card").remove();
-      if (state.token !== my) return;
+      const ms = res.found.matches.slice(0, 6), tiles = [...out.querySelectorAll(".m")];
+      msg.textContent = ms.length ? `Laying the closest past charts over yours…` : `No past chart lines up with yours at 90% or better.`;
+      for (let k = 0; k < tiles.length; k++) {
+        const m = ms[k], tile = tiles[k]; if (!m) { tile.remove(); continue; }
+        await sleep(150); if (state.token !== my) return;
+        tile.className = "m pop"; tile.innerHTML = matchTile(res, m); tile.onclick = () => showMatch(res, m);
+      }
+      msg.textContent = ms.length ? `${res.votes.n} past charts line up with your ${res.N} candles (90%+). The closest ${ms.length}, laid over yours:` : msg.textContent;
+      out.querySelector(".scan").style.display = "none";
+      await sleep(200); if (state.token !== my) return;
       render(res); state.last = res;
     } catch (e) {
       if (state.token !== my) return;
@@ -700,46 +823,64 @@ function mount(ctx) {
       out.innerHTML = `<div class="err">${esc(e.message || e)}</div><div class="card glass">Type the symbol in the box above (NQ, GOLD, BTC, SOL or a Solana mint) and press Enter.</div>`;
     }
   }
-  function matchTile(m) {
-    const s = m.series, b = m.bars;
-    // "then up/down" is what the drawn candles did over the 20 bars shown (falls back to the stored 10-bar outcome)
-    const aft = b && b.split >= 0 ? b.bars.slice(b.split + 1) : [];
-    const wentUp = aft.length ? aft[aft.length - 1].c >= b.bars[b.split].c : m.fwd10 >= 0;
-    const label = `<b>${esc(s.label)} ${s.tf}</b> · ${athensDay(m.t)}<br>${m.match}% match · then <span class="${wentUp ? "pos" : "neg"}">${wentUp ? "up" : "down"}</span>`;
-    return (b && b.bars.length ? candlesSVG(b.bars, b.split, 180, 58) : `<div style="height:58px;display:grid;place-items:center;color:#86868b;font-size:11px">chart unavailable</div>`) + `<div class="l">${label}</div>`;
+  function outcomeWord(m, lean) {
+    const o = m.out || {}; const r = lean === "SHORT" ? o.short : o.long;
+    return r > 0 ? `<span class="pos">then ${lean === "SHORT" ? "short" : "long"} hit TP1</span>` : r < 0 ? `<span class="neg">then ${lean === "SHORT" ? "short" : "long"} hit SL</span>` : `<span class="zero">then flat</span>`;
   }
-  function showMatch(m) {
-    const b = m.bars, s = m.series, md = doc.createElement("div"); md.className = "modal";
-    const after = b && b.split >= 0 ? b.bars.slice(b.split + 1) : [], ch = after.length ? (after[after.length - 1].c / b.bars[b.split].c - 1) * 100 : null;
-    md.innerHTML = `<div class="box glass"><h3>${esc(s.label)} ${s.tf} · ${athensDay(m.t)}</h3>${b ? candlesSVG(b.bars, b.split, 380, 200, { big: true }) : ""}
-      <div class="small">${m.match}% shape match to your chart. Left of the line: the pattern. Right, faded: what happened next${ch != null ? ` (${ch >= 0 ? "+" : ""}${ch.toFixed(2)}% over ${after.length} bars)` : ""}. Data: ${esc(s.src === "binance" ? "Binance " + s.id : s.src === "yahoo" ? "Yahoo " + s.id : "Hyperliquid " + s.id)}.</div>
+  function matchTile(res, m) {
+    const s = m.series, mb = memBars(res.ix, m.s, res.N);
+    return overlaySVG(res.sel, mb, 180, 64) + `<div class="l"><b>${esc(s.label)} ${s.tf}</b> · ${athensDay(m.tEnd)}<br><b>${Math.round(m.corr * 100)}%</b> aligned · ${outcomeWord(m, res.analysis.call.lean || res.analysis.call.side)}</div>`;
+  }
+  function showMatch(res, m) {
+    const s = m.series, mb = memBars(res.ix, m.s, res.N), md = doc.createElement("div"); md.className = "modal";
+    md.innerHTML = `<div class="box glass"><h3>${esc(s.label)} ${s.tf} · ${athensDay(m.tEnd)} · ${Math.round(m.corr * 100)}% aligned</h3>${overlaySVG(res.sel, mb, 380, 210, { big: true })}
+      <div class="small">Your ${res.N} candles underneath; the blue line and band are this past chart's closes and high-low range, laid on the same scale.
+      Close-path correlation ${m.corr.toFixed(3)}. After it: long ${m.out.long > 0 ? "hit TP1 first" : m.out.long < 0 ? "hit the stop first" : "neither"}, short ${m.out.short > 0 ? "hit TP1 first" : m.out.short < 0 ? "hit the stop first" : "neither"} (same stop distance in ATR as your call).</div>
       <div class="small" style="text-align:center;margin-top:10px">tap anywhere to close</div></div>`;
     md.onclick = () => md.remove(); doc.body.appendChild(md);
   }
 
   function render(r) {
-    const a = r.analysis, c = a.call, m = r.memory, atrPct = a.atr / a.price * 100;
+    const a = r.analysis, c = a.call, v = r.votes, M = MODEL;
     const col = v => v > 0.05 ? "pos" : v < -0.05 ? "neg" : "zero";
-    const bar = f => { const w = Math.abs(f.pts) / f.max * 50; return `<div class="bar"><i style="left:${f.pts >= 0 ? 50 : 50 - w}%;width:${w}%;background:${f.pts >= 0 ? "var(--green)" : "var(--red)"}"></i></div>`; };
+    const bar = (pts, max) => { const w = Math.min(50, Math.abs(pts) / max * 50); return `<div class="bar"><i style="left:${pts >= 0 ? 50 : 50 - w}%;width:${w}%;background:${pts >= 0 ? "var(--green)" : "var(--red)"}"></i></div>`; };
     root.querySelector(".cropw").innerHTML = cropLinesSVG(r.sm, c);
-    const past = !r.live;
+    const past = !r.live, T = M && M.test;
+    const tested = T ? `Tested on unseen history (newest 20%): calls like this hit TP1 before the stop <b>${(T.hit * 100).toFixed(1)}%</b> of ${T.calls.toLocaleString("en-US")} times, ${T.ev >= 0 ? "+" : ""}${T.ev.toFixed(2)}R each (coin flip ${(T.coin * 100).toFixed(1)}%, always long ${(T.long * 100).toFixed(1)}%).` : "";
     const callHTML = c.side === "NO TRADE"
-      ? `<div class="call none in"><div class="side">NO TRADE</div><div class="why">${esc(c.reason)}</div></div>`
+      ? `<div class="call none in"><div class="side">NO TRADE</div><div class="why">${esc(c.reason)}</div>${c.p != null ? `<div class="why" style="opacity:.85;margin-top:6px">Leaning ${c.lean.toLowerCase()}: ${Math.round(c.p * 100)}% tested odds. Charts pass only ${T ? (T.rate * 100).toFixed(1) + "% of the time" : "rarely"}.</div>` : c.noEdge && v.n >= 8 ? `<div class="why" style="opacity:.85;margin-top:6px">Lean only: ${Math.round(c.agree * 100)}% of ${v.n} aligned past charts went ${c.lean === "LONG" ? "up to a long TP1" : "down to a short TP1"} first.</div>` : ""}</div>`
       : `<div class="call ${c.side === "LONG" ? "long" : "short"} in"><div class="side">${c.side}${past ? `<span style="font-size:14px;font-weight:600;opacity:.9"> · back-test</span>` : ""}</div>
-         <div class="why">${past ? `What it would have called at ${athens(a.lastBarT, true)} Athens. Result: <b>${r.backtest === "tp" ? "hit TP1" : r.backtest === "sl" ? "hit the stop" : r.backtest === "missed" ? "entry never filled" : "still open"}</b>.` : `Score ${a.score} with the higher timeframes. R:R ${c.rr.toFixed(1)} to TP2.`}</div>
+         <div class="why">${past ? `What it would have called at ${athens(a.lastBarT, true)} Athens. Result: <b>${r.backtest === "tp" ? "hit TP1" : r.backtest === "sl" ? "hit the stop" : r.backtest === "missed" ? "entry never filled" : "still open"}</b>.` : `${Math.round(c.p * 100)}% tested odds of TP1 before the stop · ${Math.round(c.agree * 100)}% of ${v.n} aligned past charts agree.`}</div>
          <div class="grid"><div><small>Entry</small><b>${fmt(c.entry)}</b><i>${esc(c.entryNote)}</i></div><div><small>Stop loss</small><b>${fmt(c.stop)}</b><i>${esc(c.stopNote)}</i></div>
          <div><small>TP1 · 1R</small><b>${fmt(c.tp1)}</b><i>${fmt(c.risk)} away</i></div><div><small>TP2 · ${esc(c.tp2Note)}</small><b>${fmt(c.tp2)}</b><i>R:R ${c.rr.toFixed(1)}</i></div>
-         ${c.dollar ? `<div style="grid-column:1/3"><small>Risk per ${c.dollar.per}</small><b>$${c.dollar.usd.toFixed(0)}</b><i>${c.dollar.rate} · ${fmt(c.risk)} points to the stop</i></div>` : ""}</div></div>`;
-    const rec = r.record, rep = m && m.ok ? m.report : null;
-    const projHTML = m && m.ok ? `<div class="card glass in"><h3>Projected path · next 20 bars</h3>${projectionSVG(r.used, m.fan, a.atr, c, past ? r.after : null)}
-       <div class="small">A projection from the ${m.k} most similar past charts, not a certainty: blue line = their middle outcome, dark band = middle half, light band = 80%.${past ? " Grey candles = what really happened." : ""}
-       Honest test on unseen history: right <b>${(rep.acc_up10 * 100).toFixed(1)}%</b> of the time (coin flip 50%, "always ${rep.always_up >= .5 ? "up" : "down"}" ${(Math.max(rep.always_up, 1 - rep.always_up) * 100).toFixed(1)}%) <span class="badge ${rep.verdict}">${rep.verdict === "weak" ? "weak signal" : rep.verdict === "some" ? "small edge" : "tested edge"}</span></div></div>` : "";
+         ${c.dollar ? `<div style="grid-column:1/3"><small>Risk per ${c.dollar.per}</small><b>$${c.dollar.usd.toFixed(0)}</b><i>${c.dollar.rate} · ${fmt(c.risk)} points to the stop</i></div>` : ""}</div>
+         ${tested ? `<div class="why" style="margin-top:10px;font-size:12px">${tested}</div>` : ""}</div>`;
+    const rec = r.record;
+    // the call's own factors: each one's measured weight, and what it adds for this chart (toward the side it leans)
+    const parts = (c.parts || []).filter(p => p.w !== 0).sort((x, y) => Math.abs(y.pts) - Math.abs(x.pts));
+    const NAMES = { htf: "Higher timeframes", trend: "Structure (HH/HL)", bos: "Break of structure", choch: "Change of character", prevDay: "Prior day high/low", dayOpen: "Day open", vwap: "VWAP",
+      levels: "Swing support/resistance", sweep: "Range sweep (CRT)", failed: "Failed breakout", score: "Indicator score", rsi: "RSI", macd: "MACD", match: "Aligned past charts", matchFwd: "Aligned charts' move",
+      volPct: "Volatility (ATR percentile)", asia: "Asia session", london: "London session", ny: "New York session" };
+    const liftHTML = M && M.lift ? `<div class="card glass in"><h3>Measured on unseen charts: TP1 before the stop</h3>
+       <div class="small" style="margin:0 0 6px">When each factor favours the trade vs when it is against it (${M.test.charts.toLocaleString("en-US")} charts, newest 20% of each market). Coin flip ${(M.test.coin * 100).toFixed(1)}%.</div>
+       ${Object.entries(M.lift).filter(([, v]) => v[0] != null && v[1] != null).sort((x, y) => Math.abs(y[1][0] - y[1][1]) - Math.abs(x[1][0] - x[1][1])).map(([k, v]) => `<div class="lv"><span>${esc(NAMES[k] || k)}</span><span><b class="${v[0] - v[1] > 0.02 ? "pos" : v[0] - v[1] < -0.02 ? "neg" : ""}">${(v[0] * 100).toFixed(1)}%</b> with · ${(v[1] * 100).toFixed(1)}% against</span></div>`).join("")}
+       <div class="small">No row moves the hit rate enough to trade on, so chartread makes no call. It will call again only when a factor beats chance on unseen data.</div></div>` : "";
+    const modelHTML = M && M.edge !== false ? `<div class="card glass in"><h3>The call: measured factors (toward ${esc((c.lean || c.side).toLowerCase())})</h3>
+       ${parts.map(p => `<div class="f"><div><div class="n">${esc(NAMES[p.k] || p.k)}</div><div class="t">weight ${p.w >= 0 ? "+" : ""}${p.w.toFixed(2)} per spread, learned on old data</div></div>${bar(p.pts, 0.5)}<div class="pts ${col(p.pts)}">${p.pts > 0 ? "+" : ""}${p.pts.toFixed(2)}</div></div>`).join("")}
+       <div class="small">Only factors that raised the hit rate on held-out history are kept${M.dropped && M.dropped.length ? ` (dropped: ${esc(M.dropped.map(k => NAMES[k] || k).join(", "))})` : ""}. Odds ${Math.round((c.p || 0) * 100)}% = sum of these on the log-odds scale.</div></div>` : "";
+    const ctxc = r.ctx;
+    const lvHTML = `<div class="card glass in"><h3>Levels</h3>
+       ${ctxc.pdh ? `<div class="lv"><span>Prior day high / low</span><span>${fmt(ctxc.pdh)} / ${fmt(ctxc.pdl)}</span></div><div class="lv"><span>Day open · VWAP</span><span>${fmt(ctxc.dayOpen)} · ${fmt(ctxc.vwap)}</span></div>` : ""}
+       ${ctxc.range ? `<div class="lv"><span>Previous ${ctxc.range.tf} range</span><span>${fmt(ctxc.range.hi)} / ${fmt(ctxc.range.lo)}${ctxc.sweep ? ` · <b class="${ctxc.sweep > 0 ? "pos" : "neg"}">swept ${ctxc.sweep > 0 ? "low" : "high"}, back inside</b>` : ""}</span></div>` : ""}
+       ${a.resistance.map(x => `<div class="lv"><span>Resistance ${fmt(x)}</span><span>+${((x / a.price - 1) * 100).toFixed(2)}% · ${r1((x - a.price) / a.atr)} ATR</span></div>`).join("")}
+       ${a.support.map(x => `<div class="lv"><span>Support ${fmt(x)}</span><span>${((x / a.price - 1) * 100).toFixed(2)}% · ${r1((a.price - x) / a.atr)} ATR</span></div>`).join("")}
+       <div class="lv"><span>Volatility</span><span>ATR at the ${Math.round(ctxc.atrPct * 100)}th percentile · ${ctxc.session} session</span></div></div>`;
     const sel = r.selection;
     const selHTML = sel ? `<div class="card glass in"><h3>Your selection${r.sm.mode === "estimated" ? " (time range estimated)" : r.sm.mode === "whole" ? " (whole screen: last 100 candles)" : ""}</h3>
        <div class="lv"><span>${sel.n} candles</span><span>${athens(sel.t0, true)} → ${athens(sel.t1, true)} Athens</span></div>
        <div class="lv"><span>Move</span><span class="${col(sel.change)}">${sel.change >= 0 ? "+" : ""}${sel.change.toFixed(2)}%</span></div>
-       <div class="lv"><span>High / low</span><span>${fmt(sel.hi)} / ${fmt(sel.lo)} · ${r1(sel.rangeAtr)} ATR</span></div>
-       <div class="lv"><span>Inside it</span><span>${sel.ups} green of ${sel.n} · ${sel.trend === "up" ? "higher highs and lows" : sel.trend === "down" ? "lower highs and lows" : "no clean trend"}</span></div></div>` : "";
+       <div class="lv"><span>High / low</span><span>${fmt(sel.hi)} / ${fmt(sel.lo)} · ${r1(sel.rangeAtr)} ATR</span></div></div>` : "";
+    const memHTML = `<div class="card glass in"><h3>Aligned past charts</h3><div style="font-size:13.5px;line-height:1.45">${v.n ? `<b>${v.n}</b> past charts line up with your ${r.N} candles at 90%+ correlation (searched ${r.found.scanned.toLocaleString("en-US")} positions). After them, a long hit TP1 first <b>${Math.round(v.pLong * 100)}%</b>, a short <b>${Math.round(v.pShort * 100)}%</b> (stop at your call's distance).` : `No past chart lines up with your ${r.N} candles at 90% or better, so the call has no pattern evidence.`}</div></div>`;
     const html = `
      ${past ? `<div class="warn in">You selected an older part of the chart, so this is the read <b>as of ${athens(a.lastBarT, true)} Athens</b>, compared with what really happened after. It is not logged in your calls.</div>` : ""}
      ${r.stale ? `<div class="warn in">Candles are stale: the feed stops at ${athens(r.stale.since, true)} Athens${r.stale.live ? `, live price ${fmt(r.stale.live)}` : ""}. The read below is of the last candles the source has.</div>` : ""}
@@ -748,22 +889,32 @@ function mount(ctx) {
        <div class="sum">${a.summary.map(s => `<p>${esc(s)}</p>`).join("")}</div></div>
      ${callHTML}
      <div class="rec glass">${rec.graded ? `Your calls: <b>${rec.tp} of ${rec.graded}</b> hit TP` : "Your calls: none graded yet"}${rec.open ? ` · ${rec.open} still open` : ""}.</div>
-     ${projHTML}
-     <div class="card glass in"><h3>Why: each factor's points (50 = neutral)</h3>${a.factors.map(f => `<div class="f"><div><div class="n">${esc(f.name)}</div><div class="t">${esc(f.text)}</div></div>${bar(f)}<div class="pts ${col(f.pts)}">${f.pts > 0 ? "+" : ""}${f.pts}</div></div>`).join("")}
+     ${modelHTML}${liftHTML}
+     ${memHTML}
+     <div class="card glass in"><h3>Indicator score: each factor's points (50 = neutral)</h3>${a.factors.map(f => `<div class="f"><div><div class="n">${esc(f.name)}</div><div class="t">${esc(f.text)}</div></div>${bar(f.pts, f.max)}<div class="pts ${col(f.pts)}">${f.pts > 0 ? "+" : ""}${f.pts}</div></div>`).join("")}
        <div class="small">50 + ${a.factors.reduce((s, f) => s + f.pts, 0).toFixed(1)} points = ${a.score}.</div></div>
      ${selHTML}
      <div class="card glass in"><h3>Timeframes</h3><div class="chips"><span class="chip ${a.structure.trend === "up" ? "up" : a.structure.trend === "down" ? "down" : ""}">${r.tf} ${a.structure.trend === "up" ? "▲ up" : a.structure.trend === "down" ? "▼ down" : "◆ range"}</span>${a.htf.map(h => `<span class="chip ${h.dir > 0 ? "up" : h.dir < 0 ? "down" : ""}">${h.tf} ${h.dir > 0 ? "▲ up" : h.dir < 0 ? "▼ down" : "◆ sideways"}</span>`).join("")}</div></div>
-     <div class="card glass in"><h3>Levels</h3>
-       ${a.resistance.map(x => `<div class="lv"><span>Resistance ${fmt(x)}</span><span>+${((x / a.price - 1) * 100).toFixed(2)}% · ${r1((x - a.price) / a.atr)} ATR</span></div>`).join("") || `<div class="lv"><span>No resistance in view</span><span></span></div>`}
-       ${a.support.map(x => `<div class="lv"><span>Support ${fmt(x)}</span><span>${((x / a.price - 1) * 100).toFixed(2)}% · ${r1((a.price - x) / a.atr)} ATR</span></div>`).join("") || `<div class="lv"><span>No support in view</span><span></span></div>`}</div>
-     <div class="card glass in"><h3>Candles</h3>${a.patterns.length ? a.patterns.map(p => `<div class="pat"><b class="${col(p.bias)}">${esc(p.name)}</b><div>${esc(p.text)}</div></div>`).join("") : `<div class="small" style="margin:0">Nothing notable on the last three candles.</div>`}</div>
-     ${m && m.ok ? `<div class="card glass in"><h3>Pattern memory</h3><div style="font-size:13.5px;line-height:1.45">In <b>${m.n.toLocaleString("en-US")}</b> past charts, the <b>${m.k}</b> most similar went <b class="${m.pUp >= .5 ? "pos" : "neg"}">${m.pUp >= .5 ? "UP" : "DOWN"} ${Math.round((m.pUp >= .5 ? m.pUp : 1 - m.pUp) * 100)}%</b> of the time over the next ${m.h} bars (avg ${(m.meanAtr * atrPct >= 0 ? "+" : "") + (m.meanAtr * atrPct).toFixed(2)}%).</div>
-       <div class="small">Tested on the newest 20% of history (after ${rep.cut_utc}), which the memory never saw: ${rep.scored.toLocaleString("en-US")} charts, right ${(rep.acc_up10 * 100).toFixed(1)}% vs 50% coin flip. ${rep.verdict === "weak" ? "That is no real edge, so it barely moves the score." : rep.verdict === "some" ? "A small edge: counted lightly." : ""}</div></div>`
-      : `<div class="card glass"><h3>Pattern memory</h3><div class="small">${esc((m && m.error) || "Not available.")}</div></div>`}`;
+     ${lvHTML}
+     <div class="card glass in"><h3>Candles</h3>${a.patterns.length ? a.patterns.map(p => `<div class="pat"><b class="${col(p.bias)}">${esc(p.name)}</b><div>${esc(p.text)}</div></div>`).join("") : `<div class="small" style="margin:0">Nothing notable on the last three candles.</div>`}</div>`;
     const holder = doc.createElement("div"); holder.innerHTML = html;
     [...holder.children].forEach((el, k) => { el.style.animationDelay = (k * 0.06) + "s"; out.appendChild(el); });
     requestAnimationFrame(() => requestAnimationFrame(() => { const nd = out.querySelector(".needle"); if (nd) nd.style.transform = `rotate(${nd.dataset.rot}deg)`; }));
   }
+}
+
+/* memory v2: bundled with shell build 2+; older installs (v1 memory inside) download it once from the chartread worker */
+const MEM_BASE = "https://chartread.gardenbuddystore.workers.dev";
+let memCache = null;
+async function loadMem(ctx) {
+  if (ctx.mem && ctx.mem.meta && ctx.mem.meta.v === 2) return ctx.mem;
+  if (!memCache) memCache = (async () => {
+    const v = await (await fetch(MEM_BASE + "/version.json?ts=" + Date.now(), { cache: "no-store" })).json();
+    const base = MEM_BASE + (v.mem || "/mem2/");
+    const [bin, meta] = await Promise.all([fetch(base + "mem.bin").then(r => { if (!r.ok) throw new Error("memory " + r.status); return r.arrayBuffer(); }), fetch(base + "mem.json").then(r => r.json())]);
+    return { bin, meta };
+  })().catch(e => { memCache = null; throw e; });
+  return memCache;
 }
 
 async function read(ctx, state, onSearch) {
@@ -791,18 +942,20 @@ async function read(ctx, state, onSearch) {
   if (!live) main.stale = null;
   const htfTfs = [...new Set(HTF[tf] || [])].filter(t => t !== tf);
   const htf = await Promise.all(htfTfs.map(t => fetchBars(ctx.rpc, { ...spec }, t, 500).then(x => ({ tf: t, bars: x.bars.filter(b => b.t + TF_MS[t] <= asOf || live) })).catch(() => ({ tf: t, bars: null }))));
-  if (onSearch) onSearch();
-  await sleep(30);
-  let memory = null;
   const closedUsed = closedBars(used, tf, asOf);
-  try {
-    if (ctx.mem && ctx.mem.bin) memory = memoryLookup(ctx.mem, closedUsed, { src: spec.src, id: spec.id, tf, t: closedUsed[closedUsed.length - 1].t });
-    else memory = { ok: false, error: "Pattern memory not loaded." };
-  } catch (e) { memory = { ok: false, error: "Pattern memory failed: " + e.message }; }
-  const instrument = { kind: spec.kind || (/^(NQ|MNQ|XYZ100)/.test(clean(state.text)) ? "nq" : /^(GC|MGC|XAU|GOLD)/.test(clean(state.text)) ? "gold" : "") };
-  const analysis = analyze({ bars: used, tf, htf, memory, instrument, now: asOf });
-  if (main.stale) analysis.call = { side: "NO TRADE", reason: `No call on stale candles: ${main.label} stops at ${athens(main.stale.since, true)} Athens` + (main.stale.live ? ` while the market traded at ${athens(main.stale.liveAt)} (live ${fmt(main.stale.live)}).` : ".") };
-  const selection = selectionStats(used, startIdx, used.length - 1, analysis.atr);
+  // his selection, exactly: the closed candles inside the rectangle (TradingView time mapping, else the last N visible bars)
+  const selN = clamp(closedUsed.length - Math.min(startIdx, closedUsed.length - 20), 20, 200);
+  if (onSearch) onSearch(selN);
+  await sleep(30);
+  let mem = null, memErr = null;
+  try { mem = await loadMem(ctx); } catch (e) { memErr = "Pattern memory did not load: " + e.message; }
+  const ix = mem ? memIndex(mem) : null;
+  const instrument = { prop: spec.prop, kind: spec.kind || (/^(NQ|MNQ|XYZ100)/.test(clean(state.text)) ? "nq" : /^(GC|MGC|XAU|GOLD)/.test(clean(state.text)) ? "gold" : "") };
+  const ev = evaluateChart({ bars: used, closed: closedUsed, tf, htf, ix, selN, instrument, now: asOf });
+  const analysis = ev.analysis;
+  if (main.stale) analysis.call = { ...analysis.call, side: "NO TRADE", reason: `No call on stale candles: ${main.label} stops at ${athens(main.stale.since, true)} Athens` + (main.stale.live ? ` while the market traded at ${athens(main.stale.liveAt)} (live ${fmt(main.stale.live)}).` : ".") };
+  if (!ix && analysis.call.side !== "NO TRADE") analysis.call = { ...analysis.call, side: "NO TRADE", reason: memErr };
+  const selection = selectionStats(used, used.length - ev.N, used.length - 1, analysis.atr);
   const name = spec.short || spec.name;
   let backtest = null;
   if (!live && analysis.call.side !== "NO TRADE") backtest = gradeCall({ ...analysis.call, t: used[used.length - 1].t + TF_MS[tf] }, after, tf);
@@ -819,15 +972,16 @@ async function read(ctx, state, onSearch) {
   }
   if (live && analysis.call.side !== "NO TRADE" && !calls.some(c => c.key === key && c.side === analysis.call.side && (!c.result || c.result === "open"))) {
     const cl = analysis.call;
-    calls.push({ key, spec: { src: spec.src, id: spec.id, name: spec.name, pool: spec.pool }, name, tf, side: cl.side, entry: cl.entry, entryNote: cl.entryNote, stop: cl.stop, tp1: cl.tp1, tp2: cl.tp2, score: analysis.score, t: analysis.lastBarT + TF_MS[tf], made: Date.now(), result: "open" });
+    calls.push({ key, spec: { src: spec.src, id: spec.id, name: spec.name, pool: spec.pool, prop: spec.prop, kind: spec.kind }, name, tf, side: cl.side, entry: cl.entry, entryNote: cl.entryNote, stop: cl.stop, tp1: cl.tp1, tp2: cl.tp2, score: analysis.score, p: cl.p, t: analysis.lastBarT + TF_MS[tf], made: Date.now(), result: "open" });
   }
   calls = calls.slice(-300);
   await ctx.rpc("set", { key: "calls", value: calls }).catch(() => {});
-  return { analysis, memory, spec, name, tf, label: main.label, stale: main.stale, record: record(calls), live, used, after, selection, sm, backtest };
+  return { analysis, ctx: ev.ctx, found: ev.found, votes: ev.votes, sel: ev.sel, N: ev.N, ix, memErr, spec, name, tf, label: main.label, stale: main.stale, record: record(calls), live, used, after, selection, sm, backtest };
 }
 
-const API = { ENGINE_BUILD, ema, emaFrom, atr, rsi, macd, shapeVector, pivots, structure, candles, analyze, makeCall, gradeCall, record,
-  memoryLookup, memViews, matchBars, mapSelection, slotTimes, selectionStats, projectionSVG, candlesSVG, candidates, fetchBars, fromPage, normTf, snapTf, aggregate, fmt, mount, read, TF_MS };
+const API = { ENGINE_BUILD, ema, emaFrom, atr, rsi, macd, pivots, structure, candles, analyze, makeCall, levelsFor, gradeCall, record,
+  memIndex, alignMatches, memBars, matchOutcome, matchVotes, context, modelFeatures, modelP, decide, evaluateChart, MODEL, HTF,
+  mapSelection, slotTimes, selectionStats, candlesSVG, overlaySVG, candidates, fetchBars, fromPage, normTf, snapTf, aggregate, fmt, mount, read, TF_MS };
 root.ChartRead = API;
 if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof globalThis !== "undefined" ? globalThis : this);

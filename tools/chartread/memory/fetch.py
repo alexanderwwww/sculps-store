@@ -62,6 +62,12 @@ def hl(coin, iv):
 import urllib.parse
 if __name__ == "__main__":
     only = sys.argv[2] if len(sys.argv) > 2 else ""
+    if only == "5m":   # v2: the 5-minute charts Alex trades (Binance since 2025, Hyperliquid 5000 bars, Yahoo 60 days)
+        BIN_START = 1735689600000
+        with cf.ThreadPoolExecutor(3) as ex: list(ex.map(lambda p: binance(p, "5m"), ["BTCUSDT", "ETHUSDT", "SOLUSDT"]))
+        for c in ["BTC", "ETH", "SOL", "xyz:XYZ100", "xyz:GOLD"]: hl(c, "5m")
+        for s in ["NQ=F", "GC=F", "ES=F", "SPY", "QQQ", "AAPL", "NVDA", "TSLA", "MSFT"]: yahoo(s, "5m", "60d")
+        print("DONE", flush=True); sys.exit(0)
     pairs = [] if only.startswith("yahoo") else ["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT","XRPUSDT","DOGEUSDT","ADAUSDT","AVAXUSDT","LINKUSDT","LTCUSDT","DOTUSDT","TRXUSDT","BCHUSDT","ATOMUSDT","PAXGUSDT","NEARUSDT"]
     jobs = [(p, iv) for p in pairs for iv in ("15m", "1h", "4h", "1d")]
     with cf.ThreadPoolExecutor(6) as ex: list(ex.map(lambda a: binance(*a), jobs))

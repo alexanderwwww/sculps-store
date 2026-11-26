@@ -1,0 +1,569 @@
+{
+ "selection_steps": [
+  [
+   "bos",
+   0.6925910630629168
+  ]
+ ],
+ "baseline_logloss": 0.6928382026718977,
+ "gate": {
+  "p": 1.01,
+  "trend": false,
+  "minMatches": 0.0,
+  "agree": 0.0
+ },
+ "inner_validation": {
+  "calls": 0,
+  "hit": null,
+  "ev": null,
+  "rate": 0.0
+ },
+ "reached60_on_old": false,
+ "old": {
+  "calls": 0,
+  "hit": null,
+  "ev": null,
+  "rate": 0.0
+ },
+ "test": {
+  "calls": 0,
+  "hit": null,
+  "ev": null,
+  "rate": 0.0
+ },
+ "test_baselines": {
+  "coin": 0.48834354404529845,
+  "coin_ev": -0.022352176738141653,
+  "long": 0.4680451127819549,
+  "long_ev": -0.06315789473684211,
+  "v1_hit": 0.4829672078955747,
+  "v1_ev": -0.031200254695956702,
+  "v1_calls": 3141,
+  "v1_rate": 0.35741920801092397
+ },
+ "by_group": {
+  "BTC": {
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0,
+   "charts": 880,
+   "base_coin": 0.4873166606258306,
+   "base_long": 0.4868913857677903
+  },
+  "ETH": {
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0,
+   "charts": 880,
+   "base_coin": 0.4996706450038177,
+   "base_long": 0.5012376237623762
+  },
+  "GOLD": {
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0,
+   "charts": 1760,
+   "base_coin": 0.5007982138519025,
+   "base_long": 0.4328632740649908
+  },
+  "NQ": {
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0,
+   "charts": 1760,
+   "base_coin": 0.4981640969212624,
+   "base_long": 0.4611076540136901
+  },
+  "SOL": {
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0,
+   "charts": 880,
+   "base_coin": 0.49252334409294307,
+   "base_long": 0.48692403486924035
+  },
+  "STOCKS": {
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0,
+   "charts": 2628,
+   "base_coin": 0.4700432135538952,
+   "base_long": 0.47296137339055794
+  }
+ },
+ "by_tf": {
+  "15m": {
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0,
+   "charts": 2200,
+   "base_coin": 0.4753824136783896,
+   "base_long": 0.44597249508840864
+  },
+  "1h": {
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0,
+   "charts": 2200,
+   "base_coin": 0.48390118253131953,
+   "base_long": 0.4672754946727549
+  },
+  "4h": {
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0,
+   "charts": 2188,
+   "base_coin": 0.4973430548374047,
+   "base_long": 0.5055611729019212
+  },
+  "5m": {
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0,
+   "charts": 2200,
+   "base_coin": 0.49715005846232474,
+   "base_long": 0.45413533834586467
+  }
+ },
+ "by_market": {
+  "binance_BTCUSDT": {
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0,
+   "charts": 880,
+   "base_coin": 0.4873166606258306,
+   "base_long": 0.4868913857677903
+  },
+  "binance_ETHUSDT": {
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0,
+   "charts": 880,
+   "base_coin": 0.4996706450038177,
+   "base_long": 0.5012376237623762
+  },
+  "binance_SOLUSDT": {
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0,
+   "charts": 880,
+   "base_coin": 0.49252334409294307,
+   "base_long": 0.48692403486924035
+  },
+  "hl_xyz-GOLD": {
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0,
+   "charts": 880,
+   "base_coin": 0.5021802325581395,
+   "base_long": 0.44485294117647056
+  },
+  "hl_xyz-XYZ100": {
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0,
+   "charts": 880,
+   "base_coin": 0.49170427507479614,
+   "base_long": 0.46384039900249374
+  },
+  "yahoo_AAPL": {
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0,
+   "charts": 876,
+   "base_coin": 0.4788225399495374,
+   "base_long": 0.5186206896551724
+  },
+  "yahoo_GCF": {
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0,
+   "charts": 880,
+   "base_coin": 0.499274069366705,
+   "base_long": 0.4208588957055215
+  },
+  "yahoo_NQF": {
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0,
+   "charts": 880,
+   "base_coin": 0.504256813936036,
+   "base_long": 0.4583850931677019
+  },
+  "yahoo_NVDA": {
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0,
+   "charts": 876,
+   "base_coin": 0.46789856537721713,
+   "base_long": 0.43370508054522927
+  },
+  "yahoo_TSLA": {
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0,
+   "charts": 876,
+   "base_coin": 0.4678674534437359,
+   "base_long": 0.47117794486215536
+  }
+ },
+ "curve_test": [
+  {
+   "p": 0.5,
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0
+  },
+  {
+   "p": 0.52,
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0
+  },
+  {
+   "p": 0.54,
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0
+  },
+  {
+   "p": 0.56,
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0
+  },
+  {
+   "p": 0.58,
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0
+  },
+  {
+   "p": 0.6,
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0
+  },
+  {
+   "p": 0.62,
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0
+  },
+  {
+   "p": 0.64,
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0
+  },
+  {
+   "p": 0.66,
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0
+  },
+  {
+   "p": 0.68,
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0
+  },
+  {
+   "p": 0.7,
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0
+  },
+  {
+   "p": 0.72,
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0
+  },
+  {
+   "p": 0.74,
+   "calls": 0,
+   "hit": null,
+   "ev": null,
+   "rate": 0.0
+  }
+ ],
+ "factor_lift": {
+  "old": {
+   "htf": {
+    "favours": 0.489,
+    "n_f": 12986,
+    "opposes": 0.4895,
+    "n_o": 14506
+   },
+   "trend": {
+    "favours": 0.481,
+    "n_f": 8808,
+    "opposes": 0.4884,
+    "n_o": 10053
+   },
+   "bos": {
+    "favours": 0.4761,
+    "n_f": 9831,
+    "opposes": 0.4981,
+    "n_o": 12805
+   },
+   "choch": {
+    "favours": 0.47,
+    "n_f": 2983,
+    "opposes": 0.4964,
+    "n_o": 3590
+   },
+   "prevDay": {
+    "favours": 0.4972,
+    "n_f": 11618,
+    "opposes": 0.4821,
+    "n_o": 14331
+   },
+   "dayOpen": {
+    "favours": 0.5009,
+    "n_f": 11220,
+    "opposes": 0.479,
+    "n_o": 13613
+   },
+   "vwap": {
+    "favours": 0.4892,
+    "n_f": 8539,
+    "opposes": 0.4862,
+    "n_o": 10930
+   },
+   "levels": {
+    "favours": 0.4881,
+    "n_f": 7710,
+    "opposes": 0.4833,
+    "n_o": 7461
+   },
+   "sweep": {
+    "favours": 0.4831,
+    "n_f": 4165,
+    "opposes": 0.4968,
+    "n_o": 3911
+   },
+   "failed": {
+    "favours": 0.5035,
+    "n_f": 3662,
+    "opposes": 0.4875,
+    "n_o": 3561
+   },
+   "score": {
+    "favours": 0.4859,
+    "n_f": 11566,
+    "opposes": 0.4889,
+    "n_o": 14652
+   },
+   "rsi": {
+    "favours": 0.4766,
+    "n_f": 8860,
+    "opposes": 0.4919,
+    "n_o": 12637
+   },
+   "macd": {
+    "favours": 0.4802,
+    "n_f": 14656,
+    "opposes": 0.4953,
+    "n_o": 17563
+   },
+   "match": {
+    "favours": 0.4957,
+    "n_f": 5945,
+    "opposes": 0.4825,
+    "n_o": 5123
+   },
+   "matchFwd": {
+    "favours": 0.5016,
+    "n_f": 6117,
+    "opposes": 0.4786,
+    "n_o": 6275
+   },
+   "volPct": {
+    "favours": 0.4949,
+    "n_f": 13195,
+    "opposes": 0.4847,
+    "n_o": 13242
+   },
+   "asia": {
+    "favours": 0.4875,
+    "n_f": 7105,
+    "opposes": null,
+    "n_o": 0
+   },
+   "london": {
+    "favours": 0.4891,
+    "n_f": 6222,
+    "opposes": null,
+    "n_o": 0
+   },
+   "ny": {
+    "favours": 0.4889,
+    "n_f": 16810,
+    "opposes": null,
+    "n_o": 0
+   }
+  },
+  "test": {
+   "htf": {
+    "favours": 0.5051,
+    "n_f": 6454,
+    "opposes": 0.4754,
+    "n_o": 7285
+   },
+   "trend": {
+    "favours": 0.4797,
+    "n_f": 4278,
+    "opposes": 0.4936,
+    "n_o": 4931
+   },
+   "bos": {
+    "favours": 0.4638,
+    "n_f": 4806,
+    "opposes": 0.4988,
+    "n_o": 6371
+   },
+   "choch": {
+    "favours": 0.4525,
+    "n_f": 1368,
+    "opposes": 0.4925,
+    "n_o": 1671
+   },
+   "prevDay": {
+    "favours": 0.5021,
+    "n_f": 5650,
+    "opposes": 0.4764,
+    "n_o": 6937
+   },
+   "dayOpen": {
+    "favours": 0.4976,
+    "n_f": 5402,
+    "opposes": 0.4825,
+    "n_o": 6622
+   },
+   "vwap": {
+    "favours": 0.4949,
+    "n_f": 4132,
+    "opposes": 0.4835,
+    "n_o": 5330
+   },
+   "levels": {
+    "favours": 0.4981,
+    "n_f": 3861,
+    "opposes": 0.4769,
+    "n_o": 3768
+   },
+   "sweep": {
+    "favours": 0.4659,
+    "n_f": 2185,
+    "opposes": 0.515,
+    "n_o": 2039
+   },
+   "failed": {
+    "favours": 0.4926,
+    "n_f": 1815,
+    "opposes": 0.4663,
+    "n_o": 1765
+   },
+   "score": {
+    "favours": 0.4918,
+    "n_f": 5651,
+    "opposes": 0.4868,
+    "n_o": 7249
+   },
+   "rsi": {
+    "favours": 0.4676,
+    "n_f": 4234,
+    "opposes": 0.4979,
+    "n_o": 6134
+   },
+   "macd": {
+    "favours": 0.4771,
+    "n_f": 7089,
+    "opposes": 0.497,
+    "n_o": 8586
+   },
+   "match": {
+    "favours": 0.4934,
+    "n_f": 2943,
+    "opposes": 0.4644,
+    "n_o": 2558
+   },
+   "matchFwd": {
+    "favours": 0.5041,
+    "n_f": 3033,
+    "opposes": 0.4634,
+    "n_o": 3056
+   },
+   "volPct": {
+    "favours": 0.4848,
+    "n_f": 6953,
+    "opposes": 0.494,
+    "n_o": 5834
+   },
+   "asia": {
+    "favours": 0.4904,
+    "n_f": 3479,
+    "opposes": null,
+    "n_o": 0
+   },
+   "london": {
+    "favours": 0.5018,
+    "n_f": 3041,
+    "opposes": null,
+    "n_o": 0
+   },
+   "ny": {
+    "favours": 0.4834,
+    "n_f": 8144,
+    "opposes": null,
+    "n_o": 0
+   }
+  }
+ },
+ "charts": {
+  "old": 18000,
+  "test": 8788
+ },
+ "weights": [
+  [
+   "bos",
+   -0.03644237998901863,
+   -0.09230578230236816,
+   0.8330945030178306
+  ]
+ ]
+}

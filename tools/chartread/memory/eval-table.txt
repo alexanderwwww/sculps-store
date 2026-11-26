@@ -1,0 +1,12 @@
+ALL     charts  8788 | coin  48.8% | long  46.8% -0.06R | v1 calls 3141 (35.7%)  48.3% -0.03R | match-majority 4714  49.3% -0.01R
+BTC     charts   880 | coin  48.7% | long  48.7% -0.03R | v1 calls  279 (31.7%)  44.8% -0.10R | match-majority  434  47.9% -0.04R
+ETH     charts   880 | coin  50.0% | long  50.1% +0.00R | v1 calls  298 (33.9%)  47.7% -0.04R | match-majority  424  51.4% +0.03R
+GOLD    charts  1760 | coin  50.1% | long  43.3% -0.13R | v1 calls  613 (34.8%)  56.0% +0.12R | match-majority  932  51.3% +0.03R
+NQ      charts  1760 | coin  49.8% | long  46.1% -0.08R | v1 calls  622 (35.3%)  49.7% +0.00R | match-majority 1000  51.8% +0.04R
+SOL     charts   880 | coin  49.3% | long  48.7% -0.02R | v1 calls  290 (33.0%)  49.7% +0.00R | match-majority  445  47.0% -0.05R
+STOCKS  charts  2628 | coin  47.0% | long  47.3% -0.05R | v1 calls 1039 (39.5%)  43.7% -0.13R | match-majority 1479  46.9% -0.06R
+5m      charts  2200 | coin  49.7% | long  45.4% -0.09R | v1 calls  847 (38.5%)  51.1% +0.03R | match-majority 1101  51.8% +0.04R
+15m     charts  2200 | coin  47.5% | long  44.6% -0.11R | v1 calls  834 (37.9%)  49.0% -0.02R | match-majority 1187  47.1% -0.06R
+1h      charts  2200 | coin  48.4% | long  46.7% -0.07R | v1 calls  739 (33.6%)  46.1% -0.08R | match-majority 1261  49.5% -0.01R
+4h      charts  2188 | coin  49.7% | long  50.6% +0.01R | v1 calls  721 (33.0%)  46.3% -0.07R | match-majority 1165  49.1% -0.02R
+matches per chart: median 40 share with >=8: 0.603 mean corr 0.934

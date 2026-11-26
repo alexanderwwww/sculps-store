@@ -7,3 +7,6 @@
 /hist/*
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=86400
+/mem2/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=604800, immutable

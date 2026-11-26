@@ -1,7 +1,7 @@
 /* chartread shell: capture, page detection, data fetching for the panel, and engine updates.
    The engine (analysis + panel UI) is data the shell hands to the sandboxed panel; a newer engine
    published at UPDATE_BASE/version.json is used from the next read, no re-install. */
-const SHELL_BUILD = 1;
+const SHELL_BUILD = 2;
 const UPDATE_BASE = "https://chartread.gardenbuddystore.workers.dev";
 const HOSTS = ["data-api.binance.vision", "api.binance.com", "query1.finance.yahoo.com", "query2.finance.yahoo.com", "api.hyperliquid.xyz", "api.dexscreener.com", "api.geckoterminal.com", "chartread.gardenbuddystore.workers.dev"];
 const DEFAULT_PROBES = {

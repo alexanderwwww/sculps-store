@@ -1,4 +1,4 @@
-// Indicator math against known values, the call rules, the grader, symbol detection, and the Python parity.
+// Indicator math against known values, the call rules, the grader, symbol detection (Kraken Prop too), aligned matching, context, the call model.
 import test from "node:test"; import assert from "node:assert/strict"; import { createRequire } from "node:module"; import fs from "node:fs";
 const require = createRequire(import.meta.url); const CR = require("../ext/engine.js");
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg}: ${a} vs ${b}`);
@@ -52,6 +52,10 @@ test("grading: TP first, SL first, same bar = SL, missed limit", () => {
   assert.equal(CR.gradeCall(call, [bar(1000, 101, 97.9)]), "sl");
   assert.equal(CR.gradeCall(call, [bar(1000, 103, 97)]), "sl");
   assert.equal(CR.gradeCall({ ...call, entryNote: "limit", entry: 95 }, Array.from({ length: 21 }, (_, i) => bar(1000 + i, 101, 99))), "missed");
+  // a limit long at 99 whose fill candle also printed the target (102.5) is not a win: the high came first
+  const lim = { side: "LONG", entry: 99, entryNote: "limit at the 20 EMA pullback", stop: 97, tp1: 101, t: 1000 };
+  assert.equal(CR.gradeCall(lim, [bar(1000, 102.5, 98.5), bar(2000, 100, 98)]), "open");
+  assert.equal(CR.gradeCall(lim, [bar(1000, 102.5, 98.5), bar(2000, 101.2, 98)]), "tp");
   assert.deepEqual(CR.record([{ result: "tp" }, { result: "sl" }, { result: "tp" }, { result: "open" }]), { tp: 2, graded: 3, open: 1 });
 });
 test("page detection and symbol routing", () => {
@@ -66,20 +70,68 @@ test("page detection and symbol routing", () => {
   p = CR.fromPage({ url: "https://www.binance.com/en/trade/SOL_USDT?type=spot", title: "" });
   assert.equal(CR.candidates(p.symbol, p.venue)[0].id, "SOLUSDT");
   p = CR.fromPage({ url: "https://pro.kraken.com/app/trade/btc-usd", title: "" }); assert.equal(CR.candidates(p.symbol, p.venue)[0].id, "BTCUSDT");
-  p = CR.fromPage({ url: "https://pro.kraken.com/prop/account/9/trade/gold-usd", title: "" }); assert.equal(CR.candidates(p.symbol, p.venue)[0].id, "GC=F");
+  // Kraken Prop: indices and commodities are priced from Hyperliquid's xyz markets (Kraken support article "xyz100")
+  p = CR.fromPage({ url: "https://pro.kraken.com/prop/account/9/trade/gold-usd", title: "3,513.4 | GOLD Kraken Prop" });
+  assert.equal(p.venue, "kraken-prop"); assert.equal(CR.candidates(p.symbol, p.venue)[0].id, "xyz:GOLD"); assert.equal(CR.candidates(p.symbol, p.venue)[0].kind, "gold");
+  p = CR.fromPage({ url: "https://pro.kraken.com/prop/account/AB12cd/trade/xyz100-usd", title: "26,018 | XYZ100 Kraken Prop" });
+  assert.deepEqual([p.venue, CR.candidates(p.symbol, p.venue)[0].id, CR.candidates(p.symbol, p.venue)[0].kind], ["kraken-prop", "xyz:XYZ100", "nq"]);
+  p = CR.fromPage({ url: "https://pro.kraken.com/prop/account/AB12cd/trade/margin-xyz100-usd", title: "" }); assert.equal(CR.candidates(p.symbol, p.venue)[0].id, "xyz:XYZ100");
+  p = CR.fromPage({ url: "https://pro.kraken.com/prop/account/AB12cd/trade/xyz100", title: "" }); assert.equal(CR.candidates(p.symbol, p.venue)[0].id, "xyz:XYZ100");
+  p = CR.fromPage({ url: "https://pro.kraken.com/prop/account/AB12cd", title: "26,018 | XYZ100 Kraken Prop" }); assert.equal(CR.candidates(p.symbol, p.venue)[0].id, "xyz:XYZ100");
+  p = CR.fromPage({ url: "https://pro.kraken.com/prop/account/AB12cd/trade/s%26p500-usd", title: "" }); assert.equal(CR.candidates(p.symbol, p.venue)[0].id, "xyz:SP500");
+  const btcProp = CR.candidates(CR.fromPage({ url: "https://pro.kraken.com/prop/account/1/trade/btc-usd", title: "" }).symbol, "kraken-prop");
+  assert.deepEqual(btcProp.slice(0, 2).map(c => c.id), ["xyz:BTC", "BTCUSDT"]);   // not an xyz market: Hyperliquid refuses it, Binance answers
   p = CR.fromPage({ url: "https://trader.ninjatrader.com/", title: "MNQ DEC25 - NinjaTrader" }); assert.equal(p.venue, "ninjatrader"); assert.equal(CR.candidates(p.symbol)[0].id, "NQ=F");
   for (const [t, want] of [["1", "1m"], ["60", "1h"], ["240", "4h"], ["D", "1d"], ["1D", "1d"], ["W", "1w"], ["15m", "15m"], ["4h", "4h"]]) assert.equal(CR.snapTf(CR.normTf(t)), want, t);
   assert.equal(CR.candidates("NQ")[0].id, "NQ=F"); assert.equal(CR.candidates("gold")[0].id, "GC=F"); assert.equal(CR.candidates("btc")[0].id, "BTCUSDT"); assert.equal(CR.candidates("SOL")[0].id, "SOLUSDT");
 });
-const PAR = process.env.CR_MEM_DIR ? process.env.CR_MEM_DIR + "/parity.json" : new URL("../ext/memory/parity.json", import.meta.url).pathname;
-test("shape vector and projection match the Python builder exactly", { skip: !fs.existsSync(PAR) && "no parity.json" }, () => {
-  const P = JSON.parse(fs.readFileSync(PAR)), bars = P.ohlcv.map(([o, h, l, c, v], i) => ({ t: i, o, h, l, c, v }));
-  const meta = JSON.parse(fs.readFileSync(PAR.replace("parity.json", "mem.json")));
-  for (const [i, want] of Object.entries(P.rows)) {
-    const f = CR.shapeVector(bars, +i); want.forEach((w, d) => near(f[d], w, 1e-6, `row ${i} dim ${d}`));
-    const q = []; for (let d = 0; d < meta.dims; d++) { let s = 0; for (let j = 0; j < f.length; j++) s += (f[j] - meta.mu[j]) / meta.sd[j] * meta.V[j][d]; q.push(Math.max(-127, Math.min(127, Math.round(s / meta.q)))); }
-    P.proj[i].forEach((w, d) => assert.ok(Math.abs(q[d] - w) <= 1, `proj row ${i} dim ${d}: ${q[d]} vs ${w}`));
-  }
+/* a small memory in the v2 layout, built in the test */
+function makeMem(series) {
+  const n = series.reduce((s, x) => s + x.length, 0), buf = new ArrayBuffer(14 * n), t = new Uint32Array(buf, 0, n), c = new Float32Array(buf, 4 * n, n);
+  const o = new Int16Array(buf, 8 * n, n), h = new Int16Array(buf, 10 * n, n), l = new Int16Array(buf, 12 * n, n), blocks = []; let k = 0;
+  series.forEach((bars, si) => { blocks.push([si, k, bars.length]); for (const b of bars) { const lc = Math.log(b.c); t[k] = b.t / 1000; c[k] = lc;
+    o[k] = Math.round((Math.log(b.o) - lc) * 1e4); h[k] = Math.round((Math.log(b.h) - lc) * 1e4); l[k] = Math.round((Math.log(b.l) - lc) * 1e4); k++; } });
+  return { bin: buf, meta: { v: 2, n, scale: 1e4, blocks, series: series.map((_, i) => ({ name: "s" + i, src: "test", id: "S" + i, tf: "1h", label: "S" + i })) } };
+}
+function walk(n, seed, t0 = 0, p0 = 100) { let x = seed, p = p0; const out = [];
+  for (let i = 0; i < n; i++) { x = (x * 1103515245 + 12345) % 2147483648; const r = (x / 2147483648 - 0.5) * 0.02, o = p; p = p * Math.exp(r);
+    out.push({ t: t0 + i * 36e5, o, h: Math.max(o, p) * 1.002, l: Math.min(o, p) * 0.998, c: p, v: 1 }); } return out; }
+test("aligned matches: a planted copy of the selection is found at 100%, overlaid, and only the past counts", () => {
+  const noise = walk(3000, 7), sel = walk(60, 99, 5e12, 2500);              // his chart: another price level, another time
+  const planted = noise.slice(0, 1000).concat(sel.map((b, i) => ({ ...b, t: noise[1000 + i].t, o: b.o * 0.04, h: b.h * 0.04, l: b.l * 0.04, c: b.c * 0.04 })), noise.slice(1060));
+  const ix = CR.memIndex(makeMem([planted]));
+  const r = CR.alignMatches(ix, sel, { tq: 9e12, minCorr: 0.9 });
+  assert.ok(r.matches.length >= 1); assert.equal(r.matches[0].s, 1000); assert.ok(r.matches[0].corr > 0.9999, "corr " + r.matches[0].corr);
+  assert.ok(r.matches.every(m => m.corr >= 0.9));
+  // causal: when he reads a moment before the planted chart's outcome ended, it is not allowed
+  assert.ok(!CR.alignMatches(ix, sel, { tq: noise[1100].t, minCorr: 0.9 }).matches.some(m => m.s === 1000));
+  // the drawing maps the match onto his price scale: same closes, so the blue path sits on his closes
+  const svg = CR.overlaySVG(sel, CR.memBars(ix, 1000, 60), 180, 64); assert.ok(/stroke="#0a84ff"/.test(svg));
+  const mb = CR.memBars(ix, 1000, 60); near(mb[59].c / mb[0].c, sel[59].c / sel[0].c, 1e-4, "same shape back out of the memory");
+  // what it did next, graded for a 1 ATR stop both ways
+  const v = CR.matchVotes(ix, r, 60, 1, 1); assert.equal(v.n, r.matches.length); assert.ok(v.pLong >= 0 && v.pLong <= 1);
+});
+test("context: prior day, VWAP, CRT sweep back inside, failed breakout, session", () => {
+  const day = 864e5, T = 36e5, bars = [];
+  for (let i = 0; i < 24; i++) bars.push({ t: i * T, o: 100, h: 101, l: 99, c: 100, v: 10 });                 // yesterday 99-101
+  for (let i = 24; i < 44; i++) bars.push({ t: i * T, o: 100, h: 100.6, l: 99.6, c: 100.2, v: 10 });
+  // 4h range 40-43 (16:00-20:00 UTC day 2) = 99.6-100.6; the next 4h candle sweeps above it and closes back inside
+  bars.push({ t: 44 * T, o: 100.2, h: 101.5, l: 100.1, c: 100.3, v: 50 });
+  const a = CR.analyze({ bars, tf: "1h", now: 45 * T });
+  const c = CR.context(bars, "1h", a);
+  near(c.pdh, 101, 1e-9, "prior day high"); near(c.pdl, 99, 1e-9, "prior day low"); assert.equal(c.sweep, -1); assert.equal(c.range.tf, "4h");
+  assert.equal(c.session, "late"); assert.equal(c.hour, 21); assert.ok(c.atrPct >= 0 && c.atrPct <= 1); assert.ok(isFinite(c.vwapDist));
+});
+test("the call model: side-aligned factors, and the gate says NO TRADE below its odds", () => {
+  const x = { ctx: { trend: 1, bos: 1, choch: 0, pdPos: 1, openDist: 1, vwapDist: 1, sweep: 1, failed: 0, atrPct: .5, session: "ny" }, votes: { n: 30, pLong: .8, pShort: .3, fwd: 1 }, hsum: 2, htfN: 2, locPts: 3, score: 70, rsi: 60, macdDir: 1 };
+  const L = CR.modelFeatures(x, "LONG"), S = CR.modelFeatures(x, "SHORT");
+  assert.equal(L.htf, 1); assert.equal(S.htf, -1); near(L.match, 0.6, 1e-9, "match"); near(S.match, -0.4, 1e-9, "match short"); assert.equal(L.ny, 1); assert.equal(S.ny, 1);
+  const model = { bias: 0, weights: [["htf", 0.5, 0, 1], ["match", 1, 0, 1]], gate: { p: 0.6, trend: true, minMatches: 8, agree: 0.7 } };
+  const a = { hsum: 2, htf: [{}, {}], locPts: 3, score: 70, rsi: 60, macdDir: 1, lx: { price: 100, atr: 2, e20: 99.5, sup: [97.5], res: [106], instrument: {} } };
+  const c = CR.decide(a, x.ctx, x.votes, model); assert.equal(c.side, "LONG"); assert.ok(c.p > 0.6); near(c.stop, 97.2, 1e-9, "stop");
+  assert.equal(CR.decide({ ...a, hsum: -2 }, x.ctx, x.votes, model).side, "NO TRADE");                       // trend disagrees
+  assert.equal(CR.decide(a, x.ctx, { ...x.votes, pLong: .65 }, model).side, "NO TRADE");                      // matches do not agree enough
+  assert.equal(CR.decide(a, x.ctx, x.votes, { ...model, gate: { ...model.gate, p: 0.95 } }).side, "NO TRADE"); // odds too low
 });
 
 test("selection maps to candle slots, not clock time (a closed hour is skipped)", () => {
