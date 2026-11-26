@@ -840,8 +840,8 @@ def run_paper(S, hours=0):
     while not hours or time.time() - t0 < hours * 3600:
         now = time.time()
         if now - last_sol > 600:
-            u = ST.sol_usd(); last_sol = now
-            if u: sn.tape.sol_usd = u
+            u = ST.sol_usd(); last_sol = now if u else now - 570  # bug hunt 26 Nov: a failed read kept the $140 default (SOL ~$71,
+            if u: sn.tape.sol_usd = u  # every candidate cap 2x) for 10 min: asked again in 30 s
         try:
             k, o = q.get(timeout=0.2)
             if k == "trade": o["t"] = time.time()

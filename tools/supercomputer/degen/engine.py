@@ -755,8 +755,8 @@ def run_live(S, hands, mode, hours):
     log(f"degen {mode}: {'chain' if isinstance(src, ST.ChainStream) else 'pumpportal'} stream, ${S['mc_min_usd']:,}-${S['mc_max_usd']:,}, max {S['max_concurrent']} at once, daily stop {S['daily_loss_sol']} SOL")
     while not hours or time.time() - t0 < hours * 3600:
         if time.time() - last_sol > 600:
-            u = ST.sol_usd(); last_sol = time.time()
-            if u: E.book.sol_usd = u
+            u = ST.sol_usd(); last_sol = time.time() if u else time.time() - 570  # bug hunt 26 Nov: a failed read left the
+            if u: E.book.sol_usd = u  # default $140 (SOL is ~$71) on every mc filter and $ figure for 10 min; it is asked again in 30 s
         try:
             k, o = q.get(timeout=0.2); o["t"] = time.time() if k == "trade" else o.get("t", time.time())
             E.on_event(k, o)

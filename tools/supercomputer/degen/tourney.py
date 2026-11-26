@@ -156,7 +156,7 @@ def record():
             while True:
                 await asyncio.sleep(10)
                 if time.time() - last_sol > 600:
-                    u = await asyncio.to_thread(ST.sol_usd); last_sol = time.time()
+                    u = await asyncio.to_thread(ST.sol_usd); last_sol = time.time() if u else time.time() - 570  # failed: again in 30 s
                     if u: w(ST.pack("sol", {"t": time.time(), "usd": u}))
                 if cs.pending: threading.Thread(target=cs.resolve_pools, daemon=True).start()
                 w(["H", round(time.time(), 3), {k: (round(v, 1) if isinstance(v, float) else v) for k, v in st.items() if k != "last_ev"}, len(enrolled)])

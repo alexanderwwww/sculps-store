@@ -426,7 +426,7 @@ if __name__ == "__main__":
                 try: f.flush(); f.buffer.flush(zlib.Z_FULL_FLUSH); os.fsync(f.buffer.fileobj.fileno())
                 except (OSError, ValueError, AttributeError) as e: log(f"sync: {e}")
             if time.time() - last_sol[0] > 600:
-                u = sol_usd(); last_sol[0] = time.time()
+                u = sol_usd(); last_sol[0] = time.time() if u else time.time() - 570  # failed: no S line, a replay ran on the $140 default; again in 30 s
                 if u: f.write(json.dumps(pack("sol", {"t": time.time(), "usd": u})) + "\n")
                 f.flush(); log(f"recorded {n[0]:,} lines, skipped {n[1]:,} small, {st.n}")
             if time.time() - t0[0] > hours * 3600: return (not rotate()) if ROT else True
