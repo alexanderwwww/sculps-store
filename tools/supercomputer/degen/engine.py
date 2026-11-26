@@ -677,7 +677,9 @@ class Engine:
             import toast
             book = arg("--variant") or ("r4" if s.mode == "dry" else "LIVE")
             r = toast.toast(f"{sg}{abs(sol):.4f} SOL · {sg}${abs(u):,.2f}", "#5fd35f" if u >= 0 else "#ff4d5e", ("PAID · " if u >= 0 else "STOPPED · ") + name
-                + f" · {book} · total {'+' if s.day_pnl >= 0 else '−'}{abs(s.day_pnl):.3f} SOL")
+                # bug hunt 26 Nov: the toast runs as a background job, so s.day_pnl read here already held the closes made since
+                # (5 positions at once in the night books) or was reset by the Athens day turn: the total of THIS close is in rec
+                + f" · {book} · total {'+' if rec['day_pnl_sol'] >= 0 else '−'}{abs(rec['day_pnl_sol']):.3f} SOL")
             if isinstance(r, str) and r.startswith("toast failed"): log(r)
             if isinstance(r, str) and r.startswith("popup failed"): log(r)
         except Exception as e: log(f"popup: {e}")
@@ -695,6 +697,9 @@ class Engine:
     def busy(s):
         with s._jl: s.jobs = [j for j in s.jobs if j.is_alive()]; return bool(s.jobs)
     def status(s, extra=None):
+        with s.lock: return s._status(extra)  # bug hunt 26 Nov: live, the buy/sell threads change s.pos under the lock while this
+        # iterated it bare ("dictionary changed size during iteration"); status() is outside run_live's try, so that ended the engine
+    def _status(s, extra=None):
         st = {"at": athens(time.time()), "mode": s.mode, "coins": len(s.book.coins), "in_range": sum(1 for c in s.book.coins.values() if s.S["mc_min_usd"] <= s.book.usd(c.mc_sol) <= s.S["mc_max_usd"]),
               "open": [{"sym": q.sym, "mint": q.mint, "entry": q.px, "now": (s.book.coins.get(q.mint).px if s.book.coins.get(q.mint) else None), "state": q.state} for q in s.pos.values()],
               "closed": len(s.closed), "day_pnl_sol": round(s.day_pnl, 5), "refusals": s.refusals, "sol_usd": s.book.sol_usd, **(extra or {})}
