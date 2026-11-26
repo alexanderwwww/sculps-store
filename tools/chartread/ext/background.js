@@ -79,6 +79,8 @@ function tvProbe() {
       try {
         const c = api.activeChart(), out = { symbol: c.symbol(), resolution: c.resolution(), range: c.getVisibleRange() };
         try { out.price = c.getPanes()[0].getMainSourcePriceScale().getVisiblePriceRange(); } catch (_) {}
+        // the empty space right of the last candle, in candles (its clock time can span a closed session: 26 Nov, Thanksgiving)
+        try { const ts = c.getTimeScale(); out.rightOffset = ts.rightOffset(); out.barSpacing = ts.barSpacing(); out.scaleWidth = ts.width(); } catch (_) {}
         const d = w.document, pane = d.querySelector(".chart-markup-table.pane") || d.querySelector(".chart-gui-wrapper");
         if (pane) { const r = pane.getBoundingClientRect(); out.pane = { left: r.left + ox, top: r.top + oy, width: r.width, height: r.height }; }
         found.push(JSON.parse(JSON.stringify(out)));

@@ -167,3 +167,54 @@ look-alike gallery, not a signal.
 4. Report baselines per side (same-side base rate), not 50%. Add fees per venue to R. Space test charts at least one horizon apart, and count one
    feed per market, so the "N calls" is real. Rewrite the gold line in this skill and in the panel numbers accordingly.
 5. Remove dead `candlesSVG` + `.proj` CSS. Prove the signed-in Kraken Prop page (Codex, live tab) to check title, URL and price against xyz.
+
+## Inspector grade v3 (independent inspector, 26 Nov 2026, ~20:30 Athens; no build published)
+Checked with my own runs (Playwright Chromium + the unpacked extension, live pages), not the builder's claims.
+1. **Timeframe off TradingView: TRUE.** Binance read 1D and 15m (builder's runs), and ALSO 1h and 1D after a page reload with no
+   click first (its saved setting); Hyperliquid xyz:XYZ100 15m from the chart object; Kraken Prop stand-in 15m. Once Hyperliquid's
+   chart had not loaded yet: the panel ASKED (right behaviour, the e2e marks it FAIL).
+2. **Rectangle → exact candles: TRUE on Hyperliquid/Kraken/TradingView BTC, was WRONG on TradingView NQ (fixed, not published).**
+   The empty space right of the last candle was counted in clock time; on NQ1! it spanned the Thanksgiving halt, so 7.5 h = 30
+   "slots" instead of the chart's 10 and the rectangle landed 3 h late (seen as soon as Yahoo was stale). Builder's own NQ run was
+   5 candles late at the start and only "right" at the end because Yahoo's data stopped there. Fix: the shell reads the chart's
+   own `getTimeScale()` (barSpacing, rightOffset, width: present on tradingview.com AND in Hyperliquid's charting library) and the
+   engine uses width/barSpacing as the slot count. Re-run: drag x 300-640 → 25 Nov 13:45 → 26 Nov 05:00 UTC, matching the axis.
+   Binance screen-candles: BTC 1D fit 99.7% (exact); **ETH 1h with Binance's 3 MA lines did not fit → "estimated"** (said on screen).
+3. **8+ aligned matches on XYZ100 15m: NOT in live use.** Live Hyperliquid xyz:XYZ100 15m, 79-candle drag: **0 matches, twice**
+   (closest 86-88%, labelled, not counted: honest). Kraken Prop stand-in (87 candles): 9. coverage.mjs reproduces 25-35 of 40
+   windows with 8+. The e2e check named "minMatches: 8" passes on 0: it does not test the claim.
+4. **Evaluation: reproduced exactly** (7,082 charts, 569 s, table identical byte for byte). No leakage found: one feed per cell,
+   charts ≥ 100 candles apart, 1,430 matches spot-checked all ended (with their 50-candle outcome) before the chart; TP = exactly
+   1R; same-side base rates and the Poisson-binomial p are right; Holm over the 1 rule that reached test. Gross mean R is ~0 in
+   every cell, so "no call" does not depend on fees. **Flaw:** the fee line ("a random 1R 5m trade costs ~1.3R") is Kraken Futures
+   taker 0.05%×2 + 0.02% slip. On his FundedNext MNQ (CME) the cost is ~0.004% = ~0.05R on 5m: the statement is wrong for that
+   account; say which venue. Power is low (NQ/gold 5m-15m: 87-274 test charts; 4h: ~40), so "nothing passed" is "nothing big".
+5. **Real-life bug found and fixed (not published): TradingView NQ on stale Yahoo.** Today Yahoo's NQ=F candles stopped at
+   06:45 Athens while the quote was live (26,226): the panel showed a stale-warning but every level, the CRT (02:00-06:00 range)
+   and the price (26,389) were 13 hours old. Fix: when Yahoo is stale, the fresh Hyperliquid xyz market stands in, scaled to
+   Yahoo's live futures quote (basis ~0.2%: ×1.0017-1.0020) and cut to CME hours (Sun 18:00-Fri 17:00 NY, 17:00 break) so the
+   candle slots match NQ1!. Label says so. Unit test + live re-run: levels now from 26,1xx with distances right.
+   **To publish:** run `pack.sh --publish` with ENGINE_BUILD 5 and SHELL_BUILD 4 (background.js changed: new zip for Alex).
+6. **Look:** frosted cards, readable on dark Binance/Hyperliquid and light TradingView, rim refraction visible. But the panel is
+   ~3,600 px tall and opens with the crop + the look-alike gallery; Levels, Sweep and Trend (what he actually uses) are below the
+   fold.
+
+**Grades (1-10):** (a) works in real life **6** as found (7 once the two fixes ship): exact on Hyperliquid/Kraken, timeframe
+right everywhere I tried, but TradingView NQ was stale and mis-mapped today, and XYZ100 live gets 0 look-alikes.
+(b) honesty **8**: clean, reproducible, no leakage, says "no call" and why; loses for the venue-less fee claim and e2e checks
+whose names claim more than they test. (c) design **7**: good glass, wrong order for his job. (d) usefulness **6** (up from 4):
+levels with distances in points/%/ATR, the CRT sweep state with Athens times, and the trend row are what he asked for.
+
+**Satisfying and gets the job done in real life?** On Hyperliquid / Kraken Prop XYZ100 and gold: **yes** for reading levels,
+the sweep state and the trend quickly (after one scroll). On TradingView NQ: **not until the fixed build ships** (today it gave
+13-hour-old levels). It makes no calls, correctly.
+
+**Top 5 next fixes, in order:**
+1. Ship the two fixes above (engine 5, shell 4), full `pack.sh` first.
+2. Put Levels, Range sweep and Trend directly under the symbol line; crop and look-alikes below. One screen = the read.
+3. CRT range = the VENUE's own 4h candle (crt-945 rule): on TradingView NQ1!/GC1! the CME 4h candles start 18:00 NY, not UTC
+   blocks; also CME holidays (today's 13:00 NY halt) for the xyz stand-in.
+4. Fees per his venue (MNQ/MGC on CME for FundedNext, Kraken Prop when known) in the tested table and the skill text; space test
+   charts by trade length, not 100 candles, to get power.
+5. Make the e2e test the claims: fail on 0 matches where 8+ is claimed, compare mapped times with the chart's
+   `coordinateToTime`, and make Binance screen-candles ignore the MA lines (ETH 1h fell to "estimated").

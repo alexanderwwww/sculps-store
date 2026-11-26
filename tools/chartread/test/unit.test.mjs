@@ -201,4 +201,36 @@ test("selection maps to candle slots, not clock time (a closed hour is skipped)"
   // 80 candles + 6 empty slots on the right = 86 slots; the middle of the pane is slot 43 -> candle 43 -> the one at 47*T
   const st = CR.slotTimes(sm, bars, "15m"); assert.equal(st.t0, 0); assert.equal(st.t1, 47 * T);
   const right = CR.slotTimes({ ...sm, f1: 0.99 }, bars, "15m"); assert.equal(right.t1, Infinity);
+  // the empty space on the right crosses a closed session: 30 candles of clock time, but the chart says 6 slots (its rightOffset)
+  const sm2 = CR.mapSelection({ range: { from: 0, to: 113 * T / 1000 }, rightOffset: 6, pane: { left: 0, top: 0, width: 850, height: 100 } }, { x: 0, y: 0, w: 425, vw: 1000 });
+  assert.equal(CR.slotTimes(sm2, bars, "15m").t1, 47 * T);
+  assert.notEqual(CR.slotTimes({ ...sm2, ro: undefined }, bars, "15m").t1, 47 * T);   // the clock-time margin lands late
+  // the chart gives its slot count (width / bar spacing): right even when the feed stops early (the last 30 candles missing)
+  const sm3 = CR.mapSelection({ range: { from: 0, to: 113 * T / 1000 }, rightOffset: 6, barSpacing: 10, scaleWidth: 860, pane: { left: 0, top: 0, width: 850, height: 100 } }, { x: 0, y: 0, w: 425, vw: 1000 });
+  assert.equal(CR.slotTimes(sm3, bars.slice(0, 50), "15m").t1, 47 * T);
+});
+test("stale Yahoo futures: the fresh xyz market stands in, scaled to the live futures quote and cut to CME hours", async () => {
+  const now = Date.now(), M = 9e5, t0 = Math.floor(now / M) * M - 999 * M;
+  const stale = Array.from({ length: 400 }, (_, i) => t0 - 2000 * M + i * M);   // Yahoo: candles stop long before now
+  const rpc = async (_, req) => {
+    if (/yahoo/.test(req.url)) return { chart: { result: [{ timestamp: stale.map(t => t / 1000), meta: { regularMarketTime: now / 1000, regularMarketPrice: 26226 },
+      indicators: { quote: [{ open: stale.map(() => 26300), high: stale.map(() => 26310), low: stale.map(() => 26290), close: stale.map(() => 26300), volume: stale.map(() => 1) }] } }] } };
+    const body = JSON.parse(req.body); assert.equal(body.req.coin, "xyz:XYZ100");
+    return Array.from({ length: 1000 }, (_, i) => ({ t: t0 + i * M, o: "26100", h: "26110", l: "26090", c: i === 999 ? "26167.5" : "26100", v: "5" }));
+  };
+  const { spec, main } = await CR.fetchFirst({ rpc }, "NQ1!", "tradingview", "15m", 1000);
+  assert.equal(spec.src, "hl"); assert.equal(spec.kind, "nq"); assert.ok(!main.stale);
+  const lastHl = main.bars[main.bars.length - 1]; if (lastHl.t === t0 + 999 * M) near(lastHl.c, 26226, 1e-6, "last close = the live futures quote");
+  near(main.bars[0].c / 26100, 26226 / 26167.5, 1e-9, "every candle scaled by the basis");
+  assert.ok(main.bars.every(b => CR.cmeOpen(b.t)), "no candles outside CME hours");
+  assert.ok(/stale/.test(main.label));
+  // CME hours (New York): Sunday 18:00 open, daily 17:00 break, Friday 17:00 close
+  assert.equal(CR.cmeOpen(Date.parse("2026-11-22T22:30:00Z")), false);   // Sun 17:30 NY
+  assert.equal(CR.cmeOpen(Date.parse("2026-11-22T23:15:00Z")), true);    // Sun 18:15 NY
+  assert.equal(CR.cmeOpen(Date.parse("2026-11-24T22:15:00Z")), false);   // Tue 17:15 NY
+  assert.equal(CR.cmeOpen(Date.parse("2026-11-27T22:30:00Z")), false);   // Fri 17:30 NY
+  assert.equal(CR.cmeOpen(Date.parse("2026-11-25T05:00:00Z")), true);    // Wed 00:00 NY
+  // fresh Yahoo: used as it is
+  const rpc2 = async (_, req) => { const r = await rpc(_, req); if (r.chart) { r.chart.result[0].meta.regularMarketTime = stale[stale.length - 1] / 1000 + 900; } return r; };
+  assert.equal((await CR.fetchFirst({ rpc: rpc2 }, "NQ1!", "tradingview", "15m", 1000)).spec.src, "yahoo");
 });

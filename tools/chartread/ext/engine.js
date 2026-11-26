@@ -531,7 +531,12 @@ async function fetchBars(rpc, spec, tf, limit = 500) {
   if (spec.src === "hl") {
     const j = await rpc("fetch", { url: "https://api.hyperliquid.xyz/info", method: "POST", body: JSON.stringify({ type: "candleSnapshot", req: { coin: spec.id, interval: tf, startTime: now - limit * TF_MS[tf] } }) });
     if (!Array.isArray(j) || j.length < 30) throw new Error("Hyperliquid has no " + spec.id);
-    return { bars: j.map(c => ({ t: c.t, o: +c.o, h: +c.h, l: +c.l, c: +c.c, v: +c.v })), label: "Hyperliquid " + spec.id };
+    let bars = j.map(c => ({ t: c.t, o: +c.o, h: +c.h, l: +c.l, c: +c.c, v: +c.v }));
+    if (spec.scale) {   // standing in for a stale CME future (see fetchFirst): its price level, and only the hours CME trades
+      const k = spec.scale; bars = bars.map(b => ({ ...b, o: b.o * k, h: b.h * k, l: b.l * k, c: b.c * k }));
+      if (TF_MS[tf] <= 36e5) bars = bars.filter(b => cmeOpen(b.t));
+    }
+    return { bars, label: "Hyperliquid " + spec.id + (spec.scale ? ` ×${spec.scale.toFixed(4)} (to ${spec.for}'s live price; its own candles are stale)` : "") };
   }
   if (spec.src === "yahoo") {
     const [iv, range, agg] = YAHOO[tf]; let j;
@@ -650,6 +655,8 @@ function mapSelection(tv, sel, plot) {
     // TradingView spaces candles evenly and skips closed hours, so x maps to a candle slot, not to clock time (see slotTimes)
     const f = x => clamp((x - tv.pane.left) / tv.pane.width, 0, 1), whole = !sel || sel.whole;
     const out = { mode: "mapped", whole, f0: whole ? 0 : f(sel.x), f1: whole ? 1 : f(sel.x + sel.w), from: tv.range.from * 1000, to: tv.range.to * 1000 };
+    if (isFinite(tv.rightOffset)) out.ro = tv.rightOffset;
+    if (tv.barSpacing > 0 && tv.scaleWidth > 0) out.slots = tv.scaleWidth / tv.barSpacing;   // candle slots across the pane, exact
     if (!whole && tv.price && tv.pane.height > 0) { const g = y => tv.price.to - (y - tv.pane.top) / tv.pane.height * (tv.price.to - tv.price.from); out.price = { top: g(sel.y), bottom: g(sel.y + sel.h) }; }
     return out;
   }
@@ -670,14 +677,25 @@ function selectionStats(bars, s, e, a) {
 
 function slotTimes(sm, bars, tf) {
   const vis = bars.filter(b => b.t >= sm.from && b.t <= sm.to); if (vis.length < 5) return null;
-  const margin = Math.max(0, Math.round((sm.to - vis[vis.length - 1].t) / TF_MS[tf]));   // empty space right of the last candle
-  const slots = vis.length + margin, pick = fr => { const k = Math.floor(fr * slots); return k >= vis.length ? Infinity : vis[clamp(k, 0, vis.length - 1)].t; };
+  // empty space right of the last candle: the chart's own count when it gives one (build 4+ shell); clock time is wrong when that
+  // space covers a closed session (TradingView NQ1! on Thanksgiving: 7.5 h of clock time = 10 candle slots, the rectangle landed 3 h late)
+  const margin = isFinite(sm.ro) ? Math.max(0, Math.round(sm.ro)) : Math.max(0, Math.round((sm.to - vis[vis.length - 1].t) / TF_MS[tf]));
+  // the chart's own slot count when it gives one: right even when the data stops before the chart does (a stale feed)
+  const slots = sm.slots > 0 ? Math.round(sm.slots) : vis.length + margin, pick = fr => { const k = Math.floor(fr * slots); return k >= vis.length ? Infinity : vis[clamp(k, 0, vis.length - 1)].t; };
   return { t0: pick(sm.f0), t1: pick(sm.f1) };
 }
 
 /* ------------------------------------------------------------------ what he should watch (Alex: "usefulness 4")
    All measured on the candles, nothing predicted. Times in Athens. */
 const tzParts = (t, tz) => { const p = {}; for (const x of new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(new Date(t))) p[x.type] = +x.value || x.value; return p; };
+/* CME Globex hours (NQ, GC): Sunday 18:00 to Friday 17:00 New York, closed 17:00-18:00 every day */
+function cmeOpen(t) {
+  const p = tzParts(t, "America/New_York"), dow = new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay(), h = p.hour;
+  if (dow === 6 || h === 17) return false;
+  if (dow === 5 && h >= 17) return false;
+  if (dow === 0 && h < 18) return false;
+  return true;
+}
 /* the first bar at or after hh:mm local time in tz, on the same local day as the last bar */
 function sessionOpen(bars, tz, hh, mm) {
   const last = bars[bars.length - 1], d = tzParts(last.t, tz);
@@ -1176,7 +1194,24 @@ async function loadMem(ctx) {
 
 async function fetchFirst(ctx, text, venue, tf, limit = 1000) {
   const specs = candidates(text, venue === "typed" ? "" : venue), errs = [];
-  for (const s of specs) { try { return { spec: s, main: await fetchBars(ctx.rpc, s, tf, limit) }; } catch (e) { errs.push(e.message); } }
+  for (let i = 0; i < specs.length; i++) {
+    const s = specs[i]; let main;
+    try { main = await fetchBars(ctx.rpc, s, tf, limit); } catch (e) { errs.push(e.message); continue; }
+    // Yahoo's futures candles can stop for hours while its quote stays live (26 Nov 2026: NQ=F candles ended 06:45 Athens, 160 points
+    // away from the live price). Then the levels, sweep and trend would all be of a stale chart. The same market on Hyperliquid's xyz
+    // (24/7, the cash index) is scaled to Yahoo's live futures quote (the basis, ~0.2%) and cut to CME hours so the candle slots match.
+    const alt = specs[i + 1];
+    if (main.stale && main.stale.live && s.src === "yahoo" && alt && alt.src === "hl") {
+      try {
+        const raw = await fetchBars(ctx.rpc, alt, tf, limit), last = raw.bars[raw.bars.length - 1];
+        if (Date.now() - last.t <= TF_MS[tf] + Math.max(2 * TF_MS[tf], 30 * 60e3)) {
+          const sp = { ...alt, name: s.name, short: s.short, scale: main.stale.live / last.c, for: s.id };
+          return { spec: sp, main: await fetchBars(ctx.rpc, sp, tf, limit) };
+        }
+      } catch (_) {}
+    }
+    return { spec: s, main };
+  }
   throw new Error(`Could not find candles for "${text}". ${errs[0] || ""}`);
 }
 /* the timeframe off the screen: each timeframe's real bars against the candles in his screenshot; the one that lines up wins */
@@ -1272,7 +1307,7 @@ async function read(ctx, state, onSearch) {
 
 const API = { ENGINE_BUILD, ema, emaFrom, atr, rsi, macd, pivots, structure, candles, analyze, makeCall, levelsFor, gradeCall, gradeR, record,
   memIndex, alignMatches, alignAll, memBars, matchOutcome, matchVotes, context, decide, evaluateChart, EVAL, RULES, marketGroup, HTF,
-  mapSelection, slotTimes, selectionStats, keyLevels, crtState, matchFacts, sessionOpen, overlaySVG, rgbClass, candlesFromRGBA, gridCandles, alignPixels, pixelIndex, pixelPrice, plotCandles, candidates, fetchBars, fromPage, normTf, snapTf, aggregate, fmt, mount, read, tfFromPixels, TF_MS };
+  mapSelection, slotTimes, selectionStats, keyLevels, crtState, matchFacts, sessionOpen, overlaySVG, rgbClass, candlesFromRGBA, gridCandles, alignPixels, pixelIndex, pixelPrice, plotCandles, candidates, fetchBars, fetchFirst, cmeOpen, fromPage, normTf, snapTf, aggregate, fmt, mount, read, tfFromPixels, TF_MS };
 root.ChartRead = API;
 if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof globalThis !== "undefined" ? globalThis : this);
