@@ -762,6 +762,22 @@ export async function unreadCount(db: DB, storeId: string, who: { owner: true } 
   return rows.length;
 }
 
+/** Rename a Stripe product behind a Payment Link (owner tool). The link URL stays the same. */
+export async function renameStripeProduct(db: DB, env: Env, storeId: string, productId: string, name: string): Promise<Record<string, unknown>> {
+  if (!/^prod_[A-Za-z0-9]+$/.test(productId) || !name) return { ok: false, reason: "Product id and name needed." };
+  const [row] = await db.select().from(paymentProviders).where(and(eq(paymentProviders.storeId, storeId), eq(paymentProviders.provider, "stripe"))).limit(1);
+  if (!row) return { ok: false, reason: "No Stripe provider on this store." };
+  const key = await decryptSecret(env, row.secretKeyEnc);
+  if (!key) return { ok: false, reason: "The Stripe secret key could not be read." };
+  const res = await fetch(`https://api.stripe.com/v1/products/${productId}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams([["name", name]]).toString(),
+  });
+  const body = (await res.json()) as any;
+  return res.ok ? { ok: true, product: body.id, name: body.name } : { ok: false, reason: (body?.error?.message as string) ?? `HTTP ${res.status}` };
+}
+
 /** One-off Stripe Payment Link for a piece (owner tool). Creates product + price + link; sells once; collects shipping and phone. */
 export async function createPaymentLink(db: DB, env: Env, storeId: string, name: string, cents: number, image: string): Promise<Record<string, unknown>> {
   if (!name || !Number.isFinite(cents) || cents < 100) return { ok: false, reason: "Name and amount needed." };
