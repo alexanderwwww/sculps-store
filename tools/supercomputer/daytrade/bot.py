@@ -119,11 +119,67 @@ class Engine:
             if b.tf == 1: s._bar1(b, live)
         s.last_px, s.last_t = px, t
         if not live: return
-        for bk in s.books.values():
-            if s.sess and t >= s.sess.flat and (bk.pos or bk.pending):
-                for ev in bk.flat(t, px, f"session flat at {P.athens(s.sess.flat).strftime('%H:%M')} Athens (US close {P.athens(s.sess.close).strftime('%H:%M')})"): s._emit(ev)
+        for bk in s.books.values(): s._book_print(bk, t, px)
+
+    def _book_print(s, bk, t, px, tag=None):
+        """One print (real, or a synthetic one walked along a backfilled candle: tag says so) into one book."""
+        if s.sess and t >= s.sess.flat and (bk.pos or bk.pending):
+            evs = bk.flat(t, px, f"session flat at {P.athens(s.sess.flat).strftime('%H:%M')} Athens (US close {P.athens(s.sess.close).strftime('%H:%M')})")
+        else: evs = bk.on_print(t, px)
+        for ev in evs:
+            if tag and ev.get("event") == "exit":
+                ev["backfill"] = tag; ev["why_out"] = ev["why_out"] + f" [{tag}]"  # the same dict sits in bk.trades: the record says it too
+            s._emit(ev)
+
+    # -- feed gaps (27 Nov 2026: 16:42-16:50 Athens had no prints) --
+    def backfill(s, candles, now, why, live=True):
+        """Fill the minutes the feed missed with Hyperliquid 1m candles (dicts t,o,h,l,c,v; t = the minute's open ms), marked
+        candle-only (no footprint). Context, radar touches and the session clock move through them; no system fires on them.
+        live: an open paper position is walked through each candle (open, the extreme against it, the extreme for it, close:
+        stop first if both are inside one candle) with the normal stop / target / time / session-flat rules, and a pending entry
+        whose next print never came is dropped. Returns the info row (None when nothing was missing)."""
+        if s.last_t is None: return None
+        gap_from = s.last_t; last_min = gap_from - gap_from % 60_000
+        tag = f"feed gap {P.ahm(gap_from)[:8]}-{P.ahm(now)[:8]} Athens: checked on the Hyperliquid 1m candle, no prints"
+        cs = sorted((c for c in candles if c["t"] >= last_min and c["t"] + 60_000 <= now), key=lambda c: c["t"])
+        if live:
+            for n, bk in s.books.items():
+                if bk.pending:
+                    bk.pending = None; s._emit(dict(event="skip", system=n, why=f"signal not filled: {tag}"))
+        part = s.fb.cur[1]
+        done = []
+        for c in cs:
+            if part is not None and c["t"] == part.t0:  # the minute the drop happened in: its prints are partial, take the true range
+                part.h = max(part.h, float(c["h"])); part.l = min(part.l, float(c["l"])); part.c = float(c["c"])
+                if live: s._walk(c, gap_from, tag, only_open_before=c["t"])
                 continue
-            for ev in bk.on_print(t, px): s._emit(ev)
+            closed = s.fb.closed[1]
+            if c["t"] <= gap_from or (closed and c["t"] < closed[-1].t1) or (s.fb.cur[1] and c["t"] < s.fb.cur[1].t1): continue
+            s._session(c["t"], live)
+            for b in s.fb.tick(c["t"]):
+                if b.tf == 1: s._bar1(b, False)
+            b = F.CandleBar(c["t"], 1, float(c["o"]), float(c["h"]), float(c["l"]), float(c["c"]), c.get("v", 0))
+            s.fb.closed[1].append(b); s._bar1(b, False); done.append(b)
+            if live: s._walk(c, None, tag)
+            s.last_px, s.last_t = b.c, b.t1 - 1
+        if not done and not cs: return None
+        return dict(event="feed_gap", gap_from_athens=P.ahm(gap_from), gap_to_athens=P.ahm(now), gap_min=round((now - gap_from) / 60_000, 2),
+                    candles=len(done), candle_minutes_athens=[P.ahm(b.t0)[:5] for b in done], why=why,
+                    note="backfilled minutes are candle-only (Hyperliquid candleSnapshot o/h/l/c/v): no footprint, delta 0, no system signal on them")
+
+    def _walk(s, c, after, tag, only_open_before=None):
+        o, h, l, cl = (float(c[k]) for k in ("o", "h", "l", "c")); t0 = c["t"]
+        for bk in s.books.values():
+            if not bk.pos: continue
+            if only_open_before is not None and bk.pos["t_in"] >= only_open_before: continue  # the extreme may predate the entry
+            side = bk.pos["side"]; st = bk.pos["stop"]
+            adv = l if side > 0 else h
+            if side * (adv - st) < 0 and side * (o - st) > 0: adv = st  # traded THROUGH the stop: filled at the stop (1 tick worse), not the extreme
+            path = [(t0 + 1, o), (t0 + 15_000, adv), (t0 + 30_000, h if side > 0 else l), (t0 + 59_000, cl)]
+            for t, px in path:
+                if after is not None and t <= after: t = after + 1
+                if not bk.pos: break
+                s._book_print(bk, t, px, tag)
 
     def tick(s, now, live=True):
         for b in s.fb.tick(now):
@@ -156,20 +212,69 @@ class Engine:
 # ---------------- live plumbing ----------------
 class Feed:
     """Hyperliquid public websocket trades for one coin (SDK WebsocketManager, subscription {"type": "trades", "coin": ...} as in
-    hyperliquid/websocket_manager.py + utils/types.py). Reconnects itself after 90 s of silence. Dedupes by tid."""
+    hyperliquid/websocket_manager.py + utils/types.py). Dedupes by tid.
 
-    def __init__(s, coin):
-        s.coin = coin; s.q = queue.Queue(); s.ws = None; s.alive = time.time(); s.seen = set(); s.order = []; s.reconnects = 0
-        s.connect()
+    Bug 27 Nov 2026: the SDK's WebsocketManager.run() is ws.run_forever() with no reconnect: when the socket drops, the thread just
+    ends ("Connection to remote host was lost. - goodbye") and nothing comes again. The old Feed only noticed after 90 s with no
+    callback, while minutes with no print are normal for XYZ100. Now a supervisor thread watches the socket itself: the thread
+    ending, or 65 s without ANY frame (the SDK pings every 50 s, so pongs count), is a drop; it reconnects after 1, 2, 4, 8, 8 ... s,
+    the subscription is sent again on open, and a ("gap", down_ms, up_ms, reason, attempts) marker goes into the queue BEFORE the
+    first new frame so the main loop backfills the missed minutes first."""
 
-    def connect(s):
-        from hyperliquid.websocket_manager import WebsocketManager
-        from hyperliquid.utils.constants import MAINNET_API_URL
-        if s.ws:
-            try: s.ws.stop()
-            except Exception: pass
-        s.ws = WebsocketManager(MAINNET_API_URL); s.ws.start()
-        s.ws.subscribe({"type": "trades", "coin": s.coin}, s._on); s.alive = time.time()
+    def __init__(s, coin, url=None, backoff=(1, 2, 4, 8), silence=65.0, mk=None):
+        s.coin = coin; s.q = queue.Queue(); s.ws = None; s.alive = time.time(); s.frame = time.time(); s.seen = set(); s.order = []
+        s.reconnects = 0; s.url = url; s.backoff = backoff; s.silence = silence; s.mk = mk; s.connected = False
+        s.down_since = None; s.down_reason = None; s.attempts = 0; s.stopped = False; s.last_up_s = None
+        threading.Thread(target=s._supervise, daemon=True).start()
+
+    def _open(s):
+        if s.mk: m = s.mk(s.url)
+        else:
+            from hyperliquid.websocket_manager import WebsocketManager
+            from hyperliquid.utils.constants import MAINNET_API_URL
+            m = WebsocketManager(s.url or MAINNET_API_URL)
+        on_msg, on_open = m.ws.on_message, m.ws.on_open
+        def _msg(ws, msg): s.frame = time.time(); on_msg(ws, msg)
+        def _opn(ws):
+            s.frame = time.time()
+            if s.down_since is not None:  # queued before the subscription is re-sent, so before any new print
+                up = time.time(); s.last_up_s = round(up - s.down_since, 2)
+                s.q.put(("gap", int(s.down_since * 1000), int(up * 1000), s.down_reason, s.attempts))
+                log(f"feed back after {s.last_up_s:.1f} s ({s.attempts} attempt(s)): resubscribed {s.coin} trades")
+                s.down_since = None
+            s.attempts = 0; s.connected = True
+            on_open(ws)
+        m.ws.on_message, m.ws.on_open = _msg, _opn
+        m.subscribe({"type": "trades", "coin": s.coin}, s._on)  # not ready yet: queued, sent by on_open on every new socket
+        s.ws = m; m.daemon = True; m.ping_sender.daemon = True; m.start()
+        return m
+
+    def _supervise(s):
+        while not s.stopped:
+            try: m = s._open()
+            except Exception as e: m = None; why = f"connect failed: {type(e).__name__}: {e}"[:160]
+            else:
+                t0 = time.time()
+                while not s.stopped and m.is_alive() and not m.ws_ready and time.time() - t0 < 10: time.sleep(0.05)
+                why = "connect timed out" if m.is_alive() and not m.ws_ready else "socket closed before open"
+                if m.ws_ready:
+                    while not s.stopped and m.is_alive() and time.time() - s.frame < s.silence: time.sleep(0.1)
+                    why = "socket closed (Connection lost)" if not m.is_alive() else f"no frame for {time.time() - s.frame:.0f} s"
+            if s.stopped: break
+            s.connected = False
+            if s.down_since is None:
+                s.down_since = time.time(); s.down_reason = why; s.reconnects += 1
+                log(f"feed DROPPED: {why}; last print {P.ahm(int(s.alive * 1000))} Athens; reconnecting (drop {s.reconnects})")
+            if m is not None:
+                try: m.stop()
+                except Exception: pass
+            d = s.backoff[min(s.attempts, len(s.backoff) - 1)]; s.attempts += 1
+            time.sleep(d)
+
+    def stop(s):
+        s.stopped = True
+        try: s.ws and s.ws.stop()
+        except Exception: pass
 
     def _on(s, m):
         s.alive = time.time()
@@ -182,10 +287,40 @@ class Feed:
 
     def get(s, timeout=1.0):
         try: return s.q.get(timeout=timeout)
-        except queue.Empty:
-            if time.time() - s.alive > 90:
-                s.reconnects += 1; log(f"feed silent {time.time() - s.alive:.0f} s: reconnecting ({s.reconnects})"); s.connect()
-            return None
+        except queue.Empty: return None
+
+    def status(s):
+        return dict(connected=s.connected, last_print_age_s=round(time.time() - s.alive, 1), last_frame_age_s=round(time.time() - s.frame, 1),
+                    reconnects=s.reconnects, down_for_s=round(time.time() - s.down_since, 1) if s.down_since else None,
+                    down_reason=s.down_reason if s.down_since else None, last_reconnect_s=s.last_up_s)
+
+
+def candles_1m(start_ms, end_ms, url="https://api.hyperliquid.xyz/info"):
+    """Hyperliquid candleSnapshot 1m for COIN: [{t, T, o, h, l, c, v, n}] (strings for prices), t = minute open ms."""
+    req = urllib.request.Request(url, json.dumps({"type": "candleSnapshot", "req": {"coin": COIN, "interval": "1m", "startTime": int(start_ms), "endTime": int(end_ms)}}).encode(), {"content-type": "application/json"})
+    return [dict(t=int(x["t"]), o=float(x["o"]), h=float(x["h"]), l=float(x["l"]), c=float(x["c"]), v=float(x["v"])) for x in json.load(urllib.request.urlopen(req, timeout=15))]
+
+
+def gap_path(t): return os.path.join(REC_DIR, time.strftime("xyz100-gapcandles-%Y%m%d.jsonl", time.gmtime(t / 1000)))
+
+
+def fill_gap(eng, now, why, journal, fetch=candles_1m):
+    """The main loop's answer to a gap (a reconnect, or a restart): candles since the last print, into the engine, logged."""
+    if eng.last_t is None: return None
+    if now - eng.last_t < 2_000: return None
+    try: cs = fetch(eng.last_t - eng.last_t % 60_000, now)
+    except Exception as e:
+        row = dict(event="feed_gap", gap_from_athens=P.ahm(eng.last_t), gap_to_athens=P.ahm(now), why=why, error=f"candleSnapshot failed: {type(e).__name__}: {e}"[:200])
+        journal(row); log("feed gap NOT backfilled:", row["error"]); return row
+    row = eng.backfill(cs, now, why) or dict(event="feed_gap", gap_from_athens=P.ahm(eng.last_t), gap_to_athens=P.ahm(now), gap_min=round((now - eng.last_t) / 60_000, 2), candles=0, why=why, note="no whole minute missed")
+    journal(row)
+    try:
+        with open(gap_path(now), "a") as f:
+            for c in cs:
+                if row.get("candle_minutes_athens") and P.ahm(c["t"])[:5] in row["candle_minutes_athens"]: f.write(json.dumps([c["t"], c["o"], c["h"], c["l"], c["c"], c["v"]]) + "\n")
+    except Exception: pass
+    log(f"feed gap {row['gap_from_athens']}-{row['gap_to_athens']} Athens ({row.get('gap_min')} min, {why}): {row.get('candles', 0)} 1m candle(s) backfilled, candle-only")
+    return row
 
 
 class Basis:
@@ -255,15 +390,21 @@ class TVBridge:
 def rec_path(t): return os.path.join(REC_DIR, time.strftime("xyz100-trades-%Y%m%d.jsonl", time.gmtime(t / 1000)))
 
 
-def warm(eng):
-    """After a restart: rebuild today's candles from the prints recorded since the session's New York date began (no signals)."""
-    n = 0; now = int(time.time() * 1000)
-    for p in sorted({rec_path(now - 86_400_000), rec_path(now)}):
-        if not os.path.exists(p): continue
-        for line in open(p):
-            try: t, px, sz, side, _ = json.loads(line)
-            except Exception: continue
-            if now - t < 12 * 3600_000: eng.process(t, px, sz, side, live=False); n += 1
+def warm(eng, now=None):
+    """After a restart: rebuild today's candles from the prints recorded since the session's New York date began (no signals),
+    with the candle-only minutes earlier gaps were backfilled with (xyz100-gapcandles-*.jsonl) put back in their place."""
+    n = 0; now = now or int(time.time() * 1000); ev = []
+    for day in sorted({now - 86_400_000, now}):
+        for p, kind in ((rec_path(day), 0), (gap_path(day), 1)):
+            if not os.path.exists(p): continue
+            for line in open(p):
+                try: r = json.loads(line)
+                except Exception: continue
+                if now - r[0] < 12 * 3600_000: ev.append((r[0], -kind, r))  # a candle sorts before the prints of its own minute
+    for t, k, r in sorted(set((t, k, json.dumps(r)) for t, k, r in ev)):
+        r = json.loads(r)
+        if k: eng.backfill([dict(t=r[0], o=r[1], h=r[2], l=r[3], c=r[4], v=r[5])], r[0] + 60_000, "warm", live=False)
+        else: eng.process(r[0], r[1], r[2], r[3], live=False); n += 1
     return n
 
 
@@ -304,11 +445,15 @@ def live(tv=False):
         if eng.restore(json.load(open(STATE))): log("books restored from", STATE)
     except Exception: pass
     if tv: bridge[0] = TVBridge(journal); log("TradingView paper mirror on", "(HALTED: " + open("/tmp/daytrade-tv-halt").read()[:160] + ")" if os.path.exists("/tmp/daytrade-tv-halt") else "")
+    # a restart (the container went down: 27 Nov 16:42-16:50 Athens) is a gap too: the restored paper position is walked through it
+    fill_gap(eng, int(time.time() * 1000), "process restart (prints stopped while the bot was down)", journal)
     feed = Feed(COIN); basis = Basis(eng); log(f"live: {COIN} trades websocket, systems {list(S.SYSTEMS)} frozen {S.FROZEN_AT}")
     rf = None; rfp = None; last_status = 0; last_state = ""
     while True:
         if os.path.exists("/tmp/daytrade-off"): log("off by request"); break
         x = feed.get(1.0); now = int(time.time() * 1000)
+        if x and x[0] == "gap":
+            fill_gap(eng, x[2], f"websocket drop ({x[3]}), back after {(x[2] - x[1]) / 1000:.1f} s", journal); continue
         if x:
             t, px, sz, side, tid = x
             p = rec_path(t)
@@ -321,7 +466,7 @@ def live(tv=False):
             st = dict(updated_athens=P.athens(now).strftime("%Y-%m-%d %H:%M:%S"), paper_only=True, coin=COIN, frozen_at=S.FROZEN_AT,
                       rules=dict(target_R=S.TARGET_R, stop_pts=[S.MIN_STOP, S.MAX_STOP], time_exit_min=S.TIME_EXIT_MIN, slip_pts=S.SLIP,
                                  commission_rt=S.COMMISSION_RT, day_stop_usd_per_system=S.DAY_STOP_USD, max_contracts=S.MAX_CONTRACTS),
-                      feed=dict(last_print_age_s=round(time.time() - feed.alive, 1), reconnects=feed.reconnects),
+                      feed=feed.status(),
                       basis_nq_minus_xyz100=basis.v, tradingview=bridge[0].status() if bridge[0] else "off", **eng.status())
             tmp = STATUS + ".tmp"; json.dump(st, open(tmp, "w"), indent=1, default=str); os.replace(tmp, STATUS)
             d = json.dumps(eng.dump(), default=str)

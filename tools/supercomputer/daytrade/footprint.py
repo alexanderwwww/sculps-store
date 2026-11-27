@@ -107,3 +107,28 @@ class Builder:
             s.cur[tf].add(px, sz, side)
         s.cvd += sz if side == "B" else -sz; s.last = (t, px)
         return out
+
+
+class CandleBar(Bar):
+    """A 1m (or 5m) candle backfilled from Hyperliquid candleSnapshot after a feed gap: real o/h/l/c and total volume, NO footprint
+    (no per-price split, delta 0, no imbalances). Added 27 Nov 2026 after the 16:42-16:50 Athens gap. It keeps the context (session
+    high/low, 15-min range, volume average, radar touches) honest across the gap; no system ever fires on it."""
+    __slots__ = ("v",)
+    candle_only = True
+
+    def __init__(s, t0, tf, o, h, l, c, v):
+        super().__init__(t0, tf); s.o, s.h, s.l, s.c, s.v = o, h, l, c, float(v)
+
+    @property
+    def vol(s): return s.v
+    @property
+    def bvol(s): return 0.0
+    @property
+    def svol(s): return 0.0
+    @property
+    def delta(s): return 0.0
+
+    def summary(s, full=False):
+        d = dict(t0=s.t0, tf=s.tf, o=s.o, h=s.h, l=s.l, c=s.c, vol=round(s.v, 4), candle_only=True, note="backfilled from candleSnapshot, no footprint")
+        if full: d["levels"] = []
+        return d

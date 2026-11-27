@@ -14,6 +14,9 @@ scalps". PAPER ONLY: no exchange order, no signing, /tmp/hl-stop untouched.
 - Journal: `.claude/skills/trading-why/daytrade-journal.jsonl` — `session`, `entry`, `exit` (why in, why out, pts, usd_1, usd_2, R,
   the signal candle's full footprint), `skip`, `day`, `tv_*`. Log `/tmp/daytrade.log`.
 - Raw prints: `/home/user/degen-rec/xyz100-trades-YYYYMMDD.jsonl` ([t, px, sz, side, tid]); `python3 bot.py --replay FILE` reruns a day.
+- Feed gaps (fix 27 Nov 17:07): websocket drop -> reconnect 1/2/4/8 s + resubscribe; missed minutes (drop or restart) backfilled
+  from candleSnapshot as candle-only bars (journal `feed_gap`, degen-rec/xyz100-gapcandles-*.jsonl), open paper positions checked on
+  them (stop first in a candle), exits tagged `backfill`. A container restart still stops it until the SessionStart hook runs up.sh.
 - Off: `touch /tmp/daytrade-off` then kill it. Tests: `python3 -m unittest discover -s tools/supercomputer/daytrade/test`.
 
 ## Data (read from the code, then checked live)
