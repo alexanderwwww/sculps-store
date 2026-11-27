@@ -49,3 +49,9 @@ A third-party guide says the add-on is paid; FundedNext's article does not say: 
 - MNQ math: $2/point/contract, $0.50/tick. Alex trades 10 MNQ = $20/point. Bulenox max is "7 contracts": confirm whether micros count 10:1 (ask Helpdesk) before sizing above 7.
 - 26 Nov 14:42 Athens: Bulenox net liq $48,034.78, realized -$1,872.50 today (peak ~$50,462 -> line ~$47,962): about $70 from failing. Told Alex to stop for the day.
 - 26 Nov: Alex chose FundedNext Flex 50K over a new Bulenox (cheaper if he passes, TradingView works). Advised: start it Monday 1 Dec (Thanksgiving + half day thin), 2 MNQ max.
+
+## Lucid Flex 50K (27 Nov 2026, Alex asked "cheapest best payouts"; third-party sources, confirm on lucidtrading.com)
+- Pick Lucid over FundedNext if checkout is <= $85 (advertised code VIBES). Target $3,000, max loss $2,000 EOD trailing, 50% consistency.
+- TradingView: yes, via Tradovate (Trading Panel -> Tradovate -> the Lucid Tradovate login). Flex has no Rithmic. TradingView does not show Lucid's loss floor: watch the Lucid dashboard.
+- Payout: 5 days of $150+ profit each (not consecutive; red days do not reset), cycle net positive, min request $500, about 50% of profit per payout (50K cap unconfirmed), the 5 days restart after each payout. Paid within ~2 business days.
+- FundedNext comparison: $1,500 per payout, 5 payouts then the account ends. Kraken Prop: no payout cap, no TradingView.
