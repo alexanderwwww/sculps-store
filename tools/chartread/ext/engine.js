@@ -1480,8 +1480,9 @@ async function read(ctx, state, onSearch) {
   const want = [...new Set(["5m", "15m", "1h", "4h", "1d", ...(HTF[tf] || [])])].filter(t => t !== tf);
   const got = {}; got[tf] = bars;
   const htfErr = {};
-  // one retry: Hyperliquid answers 429 for a moment when many reads come at once (seen in the e2e: 2 of 5 trend chips went missing)
-  const again = t => fetchBars(ctx.rpc, { ...spec }, t, 500).catch(() => sleep(900).then(() => fetchBars(ctx.rpc, { ...spec }, t, 500)));
+  // two retries: Hyperliquid answers 429 for a moment when many reads come at once (seen in the e2e: 2 of 5 trend chips went missing)
+  const again = t => fetchBars(ctx.rpc, { ...spec }, t, 500).catch(() => sleep(900).then(() => fetchBars(ctx.rpc, { ...spec }, t, 500)))
+    .catch(() => sleep(2500).then(() => fetchBars(ctx.rpc, { ...spec }, t, 500)));
   await Promise.all(want.map(t => again(t).then(x => { got[t] = x.bars.filter(b => b.t + TF_MS[t] <= asOf || live); }).catch(e => { htfErr[t] = String(e.message || e).slice(0, 80); })));
   // the higher timeframes up to 4h built from the chart's own candles on its clock (the feed only before the chart's first candle)
   const ownHtf = {};

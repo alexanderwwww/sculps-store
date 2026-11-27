@@ -33,7 +33,7 @@ Way back (rule 17): build 3 zip `chartread-3-e9a96d98b4e93d28.zip` still in R2; 
 6. **Typed GOLD:** a later source records `fallback {from, why}` and says it in the label ("Gold futures did not answer: ... 429",
    or "GC=F candles stop ..." for the stale stand-in). e2e accepts GC=F, or xyz:GOLD only with that declared fallback, and fails if
    the source on screen differs from the source used (checked on every case).
-Also: the higher-timeframe fetch retries once (Hyperliquid 429 dropped 2 trend chips once in a run); fetch errors are kept (`htfErr`).
+Also: the higher-timeframe fetch retries twice (0.9 s, 2.5 s) (Hyperliquid 429 dropped 2 trend chips once in a run); fetch errors are kept (`htfErr`).
 
 ## v4: the inspector's top 5 and what was done (27 Nov 2026)
 1. **Both v3 fixes shipped + a better one.** Shell 4 probe walks the chart's `getTimeScale().coordinateToTime()` pixel by pixel
