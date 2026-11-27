@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "tri",
+  "description": "A liquid-glass isosceles triangle over any chart: move, resize, rotate, flip, and draw lines inside with their angles.",
+  "version": "1.0.1",
+  "version_name": "build 1",
+  "minimum_chrome_version": "116",
+  "action": { "default_title": "tri: show / hide the triangle (Alt+Shift+T)", "default_icon": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" } },
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "commands": { "_execute_action": { "suggested_key": { "default": "Alt+Shift+T", "mac": "Alt+Shift+T" }, "description": "Show / hide the triangle" } },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["activeTab", "scripting", "storage"]
+}
