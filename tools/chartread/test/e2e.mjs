@@ -260,7 +260,8 @@ for (const [name, url, want] of cases) {
     await page.waitForTimeout(1500); r = { ...r, ...(await (async () => { const x = await readOnAgain(r.fr); return x; })()) };
     ok(r.last && r.last.acct && r.last.acct.id === want.account && /Kraken Prop fees/.test(r.ui.cards.join()), `account switched to ${want.account}: fee line "${r.top && r.top.fee}", table "${r.ui.cards.find(c => /Tested/.test(c))}"`);
   }
-  if (r.state && r.state.sm && r.state.sm.pane && want.drag) r.chartT = await chartTimes(page, r.state.sm.pane, [want.drag[0], want.drag[2]]);
+  // the chart can be mid-reload for a moment (Hyperliquid refreshes its bars): ask again before calling the edge unknown
+  if (r.state && r.state.sm && r.state.sm.pane && want.drag) for (let k = 0; k < 4 && !(r.chartT && r.chartT[0] != null); k++) { if (k) await page.waitForTimeout(1500); r.chartT = await chartTimes(page, r.state.sm.pane, [want.drag[0], want.drag[2]]); }
   if (want.coin && r.last && r.last.crt) r.own4h = await hl4h(want.coin, r.last.crt.t0);
   if (want.own && r.last) { r.chart = await chartBars(page); if (r.last.crt) r.real4h = await tv4h(url); }
   if (want.either && r.state && !r.state.tf) want.ask = true; else if (want.either) delete want.tf;
