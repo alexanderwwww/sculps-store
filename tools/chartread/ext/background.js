@@ -1,7 +1,7 @@
 /* chartread shell: capture, page detection, data fetching for the panel, and engine updates.
    The engine (analysis + panel UI) is data the shell hands to the sandboxed panel; a newer engine
    published at UPDATE_BASE/version.json is used from the next read, no re-install. */
-const SHELL_BUILD = 5;
+const SHELL_BUILD = 6;
 const UPDATE_BASE = "https://chartread.gardenbuddystore.workers.dev";
 const HOSTS = ["data-api.binance.vision", "api.binance.com", "query1.finance.yahoo.com", "query2.finance.yahoo.com", "api.hyperliquid.xyz", "api.dexscreener.com", "api.geckoterminal.com", "chartread.gardenbuddystore.workers.dev"];
 const DEFAULT_PROBES = {
@@ -69,9 +69,31 @@ function probe(sel) {
 /* runs in the page's own world, every frame: a TradingView chart object (tradingview.com's TradingViewApi, or the charting library's
    tradingViewApi that Hyperliquid, Kraken Pro/Prop, Binance's "TradingView" tab and GMGN embed in an iframe) knows the exact symbol,
    timeframe, visible time and price range. Same-origin child frames (about:blank, blob:) are read from here too. */
-function tvProbe() {
+async function tvProbe() {
   const found = [];
-  const one = (w, ox, oy) => {
+  /* build 6: TradingView's OWN bars of another resolution, asked of tradingview.com's own chart connection in a separate chart session
+     (probed live 27 Nov: chartModel().chartApi()._chartApi.createSession / chartCreateSession / resolveSymbol / createSeries; a logged-out
+     session takes ONE series, so one session per request). His chart is not touched: own session, removed after. Answers
+     [t s, o, h, l, c, v] sorted, or {err}. 1D = TradingView's daily candles exactly as it draws them (holidays and half days folded its way). */
+  const tvBars = (c, res, count) => new Promise(done => {
+    let api = null, sid = "", timer = 0, over = false; const got = new Map();
+    const fin = err => { if (over) return; over = true; clearTimeout(timer); try { api.chartDeleteSession(sid); } catch (_) {} try { api.removeSession(sid); } catch (_) {}
+      done({ bars: [...got.values()].sort((a, b) => a[0] - b[0]), err: err || null }); };
+    try {
+      const ms = c.chartModel().mainSeries(); api = c.chartModel().chartApi()._chartApi;
+      if (!api || typeof api.createSession !== "function" || typeof api.createSeries !== "function") return done({ bars: [], err: "no chart connection on this page" });
+      sid = "cs_cr" + Math.random().toString(36).slice(2, 12);
+      const on = m => { if (!m || over) return;
+        if (m.method === "data_update") { for (const p of (m.params && m.params.plots) || []) { const v = p && p.value; if (v && v[0] > 0 && v[4] > 0) got.set(v[0], [v[0], +v[1], +v[2], +v[3], +v[4], +v[5] || 0]); } }
+        else if (m.method === "series_completed") fin(null);
+        else if (/error/.test(m.method)) fin(m.method + ": " + JSON.stringify(m.params).slice(0, 120)); };
+      timer = setTimeout(() => fin("no answer in 6 s"), 6000);
+      api.createSession(sid, { onMessage: on }); api.chartCreateSession(sid, true);
+      api.resolveSymbol(sid, "sds_sym_1", "=" + JSON.stringify(ms._getResolvingSymbolObject()), on);
+      api.createSeries(sid, "sds_1", "s1", "sds_sym_1", res, count, null, on);
+    } catch (e) { fin(String(e && e.message || e)); }
+  });
+  const one = async (w, ox, oy) => {
     // tradingview.com: window.TradingViewApi; the charting library: window.tradingViewApi (its frame ALSO has a TradingViewApi
     // without activeChart, seen on Hyperliquid 26 Nov), so take whichever one can give the chart
     let api = null; try { api = [w.TradingViewApi, w.tradingViewApi].find(x => x && typeof x.activeChart === "function"); } catch (_) { return; }
@@ -93,18 +115,37 @@ function tvProbe() {
         // he scrolls back). Yahoo's NQ=F/GC=F 15m stopped for a day on 26-27 Nov while TradingView kept drawing: these come first.
         try { const bars = []; c.getSeries().data().each((i, v) => { if (v && v[0] > 0 && v[4] > 0) bars.push([v[0], v[1], v[2], v[3], v[4], v[5] || 0]); return false; });
           if (bars.length) out.bars = bars.slice(-3000); } catch (_) {}
+        // build 6: the feed's delay (CME on a logged-out chart: 600 s), whether the market is open now, the exchange's time zone
+        try { const x = c.symbolExt(); if (x) { out.delay = +x.delay || 0; out.type = x.type || null; } } catch (_) {}
+        try { const m = c.marketStatus(); out.market = m && typeof m.value === "function" ? m.value() : null; if (m && m.release) m.release(); } catch (_) {}
+        try { out.tz = c.chartModel().mainSeries().symbolInfo().timezone || null; } catch (_) {}
+        // build 6: TradingView's own daily candles (prior day, day open), and on 1m-10m more of the chart's own timeframe (the chart loads
+        // 300 = 5 h on 1m, too short for the day): both from TradingView itself, never from another feed
+        const res = String(out.resolution || ""), mins = /^\d+$/.test(res) ? +res : 0;
+        if (mins > 0 && mins < 1440) {
+          const need = Math.min(3000, Math.ceil(52 * 60 / mins)), have = out.bars ? out.bars.length : 0;
+          const [d, x] = await Promise.all([tvBars(c, "1D", 15), need > have ? tvBars(c, res, need) : Promise.resolve(null)]);
+          if (d.bars.length) out.daily = d.bars; if (d.err) out.dailyErr = d.err;
+          if (x && x.bars.length && out.bars && out.bars.length) {
+            // the chart's own bars win; the longer request must agree with them on every CLOSED bar both have, or it is not used
+            const mine = new Map(out.bars.map(v => [v[0], v])), lastT = out.bars[out.bars.length - 1][0]; let diff = 0, both = 0;
+            for (const v of x.bars) { const m = mine.get(v[0]); if (m && v[0] < lastT) { both++; if ([1, 2, 3, 4].some(k => m[k] !== v[k])) diff++; } }
+            out.more = { n: x.bars.length, both, diff, err: x.err };
+            if (!diff && both >= Math.min(20, have - 1)) out.bars = [...x.bars.filter(v => v[0] < out.bars[0][0]), ...out.bars];
+          } else if (x) out.more = { n: 0, err: x.err };
+        }
         const d = w.document, pane = d.querySelector(".chart-markup-table.pane") || d.querySelector(".chart-gui-wrapper");
         if (pane) { const r = pane.getBoundingClientRect(); out.pane = { left: r.left + ox, top: r.top + oy, width: r.width, height: r.height }; }
         found.push(JSON.parse(JSON.stringify(out)));
       } catch (e) { found.push({ error: String(e.message || e) }); }
     }
     let frames = []; try { frames = [...w.document.querySelectorAll("iframe")]; } catch (_) {}
-    for (const f of frames) { try { const r = f.getBoundingClientRect(); if (f.contentWindow && f.contentWindow.document) one(f.contentWindow, ox + r.left + f.clientLeft, oy + r.top + f.clientTop); } catch (_) {} }
+    for (const f of frames) { try { const r = f.getBoundingClientRect(); if (f.contentWindow && f.contentWindow.document) await one(f.contentWindow, ox + r.left + f.clientLeft, oy + r.top + f.clientTop); } catch (_) {} }
   };
   let ox = 0, oy = 0, reach = true;
   try { for (let w = window; w !== w.top; w = w.parent) { const fe = w.frameElement; if (!fe) { reach = false; break; } const r = fe.getBoundingClientRect(); ox += r.left + fe.clientLeft; oy += r.top + fe.clientTop; } } catch (_) { reach = false; }
   if (window !== window.top && reach) return [];   // the top frame already walked into this one
-  one(window, ox, oy);
+  await one(window, ox, oy);
   if (!reach) found.forEach(x => { delete x.pane; });   // cannot place a cross-origin frame's pane on the screen
   return found;
 }

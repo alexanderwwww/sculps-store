@@ -4,7 +4,7 @@
    Pure functions are exported for the Node tests (test/*.test.mjs). */
 (function (root) {
 "use strict";
-const ENGINE_BUILD = 6;
+const ENGINE_BUILD = 8;
 
 /* ------------------------------------------------------------------ indicators */
 function ema(x, n) {
@@ -399,16 +399,52 @@ function prevBucket(bars, r0, ms, clock) {
   return null;
 }
 const SWEEP_REF = { "1m": "1h", "3m": "1h", "5m": "4h", "15m": "4h", "30m": "4h", "1h": "4h", "2h": "1d", "4h": "1d", "1d": "1w", "1w": "1w" };
-function context(bars, tf, a, clock = "legacy") {
+/* the calendar date (UTC midnight ms) of t in tz */
+const ymd = (t, tz) => { const p = tzParts(t, tz); return Date.UTC(p.year, p.month - 1, +p.day); };
+const dayName = d => new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(d));
+/* a daily candle's trading date and the weekday sessions it folds in, TradingView's way: CME's candle starts 17:00 Chicago the evening
+   before (so its first trading date is the next day) and runs to its last bar; on Thanksgiving week TradingView's 27 Nov candle opens
+   Wed 25 Nov 17:00 and holds the 26 Nov half session too (seen live 27 Nov: 1D bars 1795561200, 1795647600). end: a time inside its last bar */
+function dailyDates(t0, end, tz) {
+  const p = tzParts(t0, tz), first = ymd(t0, tz) + (+p.hour >= 12 ? 864e5 : 0), last = Math.max(first, ymd(end, tz)), fold = [];
+  for (let d = first; d < last; d += 864e5) { const w = new Date(d).getUTCDay(); if (w && w !== 6) fold.push(d); }
+  return { date: last, fold };
+}
+function context(bars, tf, a, clock = "legacy", day = null) {
   // bars: closed bars (oldest first), a = the analysis of them. Everything is measured, nothing is drawn.
   // clock: whose candles: "utc" (Hyperliquid, Kraken, Binance: days and 4h blocks start 00:00 UTC) or "cme" (TradingView NQ1!/GC1!:
   // the session opens 18:00 New York, so its 4h candles are 18-22-02-06-10-14 New York and its day is 18:00 to 17:00).
   // "legacy" (the default, what test/evaluate.mjs measured for EVAL): UTC blocks, the previous one = the block right before (empty after a gap)
-  const n = bars.length, last = bars[n - 1], p = last.c, A = a.atr, tfm = TF_MS[tf], day = 864e5;
+  const n = bars.length, last = bars[n - 1], p = last.c, A = a.atr, tfm = TF_MS[tf], DAY = 864e5, dayIn = day;
   const out = {};
   // prior day high/low and today's open + VWAP (the venue's day)
-  const d0 = bucketStart(last.t, day, clock), pd = prevBucket(bars, d0, day, clock), today = bars.filter(b => b.t >= d0), prev = pd != null ? bars.filter(b => b.t >= pd && b.t < d0) : [];
-  if (tfm < day && prev.length && today.length) {
+  const d0 = bucketStart(last.t, DAY, clock), pd = prevBucket(bars, d0, DAY, clock), today = bars.filter(b => b.t >= d0), prev = pd != null ? bars.filter(b => b.t >= pd && b.t < d0) : [];
+  // dd: TradingView's OWN daily candles (build 6 shell, chart on TradingView): prior day = its previous daily candle, day open = its
+  // current one's open, exactly. VWAP only when the chart's own candles reach back to that open (never from another feed).
+  const dd = dayIn && Array.isArray(dayIn.daily) && dayIn.daily.length >= 2 ? dayIn.daily : null, ownT0 = dayIn && dayIn.ownT0 != null ? dayIn.ownT0 : null;
+  let k = -1; if (dd) for (let i = 0; i < dd.length; i++) if (dd[i].t <= last.t) k = i;
+  out.dayDrop = [];
+  if (tfm < DAY && dd && k >= 1) {
+    const D = dd[k], P = dd[k - 1], tz = dayIn.tz || (clock === "cme" ? "America/Chicago" : "UTC");
+    out.pdh = P.h; out.pdl = P.l; const mid = (P.h + P.l) / 2, half = (P.h - P.l) / 2 || A; out.pdPos = clamp((p - mid) / half, -2, 2);
+    out.dayOpen = D.o; out.openDist = clamp((p - D.o) / A, -4, 4);
+    const td = bars.filter(b => b.t >= D.t);
+    if (td.length && bars[0].t < D.t && (ownT0 == null || ownT0 <= D.t)) {
+      let pv = 0, vv = 0; for (const b of td) { const ty = (b.h + b.l + b.c) / 3, v = b.v > 0 ? b.v : 1; pv += ty * v; vv += v; }
+      out.vwap = pv / vv; out.vwapDist = clamp((p - out.vwap) / A, -4, 4);
+    } else { out.vwapDist = 0; out.dayDrop.push("VWAP"); }
+    out.dayDef = { src: "tradingview", P: P.t, D: D.t, p: dailyDates(P.t, D.t - 60e3, tz), d: dailyDates(D.t, dd[k + 1] ? dd[k + 1].t - 60e3 : Math.max(last.t, dayIn.endT || 0), tz) };
+  } else if (tfm < DAY && ownT0 != null && !(prev.length && today.length && pd >= ownT0)) {
+    // TradingView without its daily candles (a build-5 shell, or the request failed) and the chart's own candles do not reach the prior
+    // day (1m/5m load 300): that level is dropped, never filled from another feed (v5 did, from Hyperliquid xyz scaled to the chart:
+    // 122-213 points off TradingView's own day on NQ1! 1m). Today's open and VWAP stay only when the chart's own candles hold the open.
+    out.pdPos = 0; out.dayDrop.push("prior day");
+    if (prev.length && today.length && d0 >= ownT0) {
+      out.dayOpen = today[0].o; out.openDist = clamp((p - today[0].o) / A, -4, 4);
+      let pv = 0, vv = 0; for (const b of today) { const ty = (b.h + b.l + b.c) / 3, v = b.v > 0 ? b.v : 1; pv += ty * v; vv += v; }
+      out.vwap = pv / vv; out.vwapDist = clamp((p - out.vwap) / A, -4, 4);
+    } else { out.openDist = 0; out.vwapDist = 0; out.dayDrop.push("day open", "VWAP"); }
+  } else if (tfm < DAY && prev.length && today.length) {
     const pdh = Math.max(...prev.map(b => b.h)), pdl = Math.min(...prev.map(b => b.l)), mid = (pdh + pdl) / 2, half = (pdh - pdl) / 2 || A;
     out.pdh = pdh; out.pdl = pdl; out.pdPos = clamp((p - mid) / half, -2, 2);
     out.dayOpen = today[0].o; out.openDist = clamp((p - today[0].o) / A, -4, 4);
@@ -554,9 +590,9 @@ function decide(a, c, votes, ev, where = {}) {
 }
 /* bars: the candles up to his selection's end (the forming one last when live); closed: only finished candles.
    sel: how many of the last closed candles he selected. */
-function evaluateChart({ bars, closed, tf, htf, ix, selN = 60, instrument = {}, now, ev = EVAL, g = null, clock = "legacy", acct = null }) {
+function evaluateChart({ bars, closed, tf, htf, ix, selN = 60, instrument = {}, now, ev = EVAL, g = null, clock = "legacy", acct = null, day = null }) {
   const analysis = analyze({ bars, tf, htf, now, instrument });
-  const ctxA = context(closed, tf, analysis, clock);
+  const ctxA = context(closed, tf, analysis, clock, day);
   const N = clamp(Math.min(selN, closed.length - 20), 20, 200), sel = closed.slice(-N);
   const rLong = levelsFor("LONG", analysis.lx).risk / analysis.atr, rShort = levelsFor("SHORT", analysis.lx).risk / analysis.atr;
   let found = { matches: [], scanned: 0 }, votes = { n: 0, pLong: .5, pShort: .5, fwd: 0 };
@@ -762,6 +798,12 @@ function mapSelection(tv, sel, plot) {
     if (tv.lastClose > 0) out.lastClose = tv.lastClose;
     // build 5 shell: the chart's own candles (what he sees, to the tick); used first on TradingView, at the chart's own timeframe only
     if (Array.isArray(tv.bars) && tv.bars.length >= 20) out.own = { tf: snapTf(normTf(tv.resolution)), sym: tv.symbol, bars: tv.bars.map(v => ({ t: v[0] * 1000, o: +v[1], h: +v[2], l: +v[3], c: +v[4], v: +v[5] || 0 })) };
+    // build 6 shell: TradingView's own daily candles, the feed's delay (s), market open now, the exchange's time zone
+    if (Array.isArray(tv.daily) && tv.daily.length >= 2) out.daily = tv.daily.map(v => ({ t: v[0] * 1000, o: +v[1], h: +v[2], l: +v[3], c: +v[4] }));
+    if (tv.delay > 0) out.delay = +tv.delay;
+    if (typeof tv.market === "string") out.market = tv.market;
+    if (tv.tz) out.tz = tv.tz;
+    if (tv.more) out.more = tv.more; if (tv.dailyErr) out.dailyErr = tv.dailyErr;
     if (tv.barSpacing > 0 && tv.scaleWidth > 0) out.slots = tv.scaleWidth / tv.barSpacing;   // candle slots across the pane, exact
     if (!whole && tv.price && tv.pane.height > 0) { const g = y => tv.price.to - (y - tv.pane.top) / tv.pane.height * (tv.price.to - tv.price.from); out.price = { top: g(sel.y), bottom: g(sel.y + sel.h) }; }
     return out;
@@ -823,8 +865,15 @@ function keyLevels(bars, tf, a, c, inst = {}, clock = "utc", crt = null) {
   if (TF_MS[tf] < 864e5) {
     const dn = clock === "cme" ? "CME session, from 18:00 New York" : "UTC day";
     const d0 = bucketStart(bars[bars.length - 1].t, 864e5, clock === "cme" ? "cme" : "utc");
-    add("Prior day high", c.pdh, `yesterday's top (${dn})`); add("Prior day low", c.pdl, `yesterday's bottom (${dn})`);
-    add("Day open", c.dayOpen, clock === "cme" ? `${athens(d0)} Athens (18:00 New York, CME open)` : "02:00 Athens (00:00 UTC)"); add("VWAP", c.vwap, "volume-weighted average since the day open");
+    const dd = c.dayDef, folds = x => x.fold.length ? `, with the ${x.fold.map(dayName).join(", ")} half session folded in` : "";
+    if (dd) {
+      add("Prior day high", c.pdh, `TradingView's ${dayName(dd.p.date)} daily candle${folds(dd.p)}`); add("Prior day low", c.pdl, `TradingView's ${dayName(dd.p.date)} daily candle${folds(dd.p)}`);
+      add("Day open", c.dayOpen, `TradingView's ${dayName(dd.d.date)} daily candle, opened ${athens(dd.D, true)} Athens${folds(dd.d)}`);
+    } else {
+      add("Prior day high", c.pdh, `yesterday's top (${dn})`); add("Prior day low", c.pdl, `yesterday's bottom (${dn})`);
+      add("Day open", c.dayOpen, clock === "cme" ? `${athens(d0)} Athens (18:00 New York, CME open)` : "02:00 Athens (00:00 UTC)");
+    }
+    add("VWAP", c.vwap, "volume-weighted average since the day open");
     if (TF_MS[tf] <= 36e5) {
       const ny = sessionOpen(bars, "America/New_York", 9, 30); if (ny) add("New York open", ny.o, `09:30 New York = ${athens(ny.t)} Athens`);
       const ld = sessionOpen(bars, "Europe/London", 8, 0); if (ld) add("London open", ld.o, `08:00 London = ${athens(ld.t)} Athens`);
@@ -1143,7 +1192,7 @@ h3{font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.06em;
 .read:after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,transparent 30%,rgba(255,255,255,.13) 50%,transparent 70%);background-size:300% 300%;animation:sheen 2.6s cubic-bezier(.45,0,.55,1) .3s both;pointer-events:none}
 .read .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .read .id{min-width:0}.read .nm{font-size:17px;font-weight:700;letter-spacing:-.02em}.read .tfb{font-size:12px;font-weight:700;padding:2px 7px;border-radius:7px;background:rgba(10,132,255,.13);color:#0060c7;vertical-align:2px}
-.read .how{font-size:10.5px;color:var(--ink3);margin-top:2px;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.read .how{font-size:10.5px;color:var(--ink3);margin-top:2px;line-height:1.3;overflow-wrap:anywhere}
 .read .px{font-size:26px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;text-align:right;line-height:1.05;white-space:nowrap}.read .px i{display:block;font-style:normal;font-size:10.5px;font-weight:500;color:var(--ink3);letter-spacing:0}
 .read .tr{margin:9px 0 2px;align-items:center}.read .tr .chip{padding:4px 9px}.read .agr{font-size:11.5px;color:var(--ink2);font-weight:600;margin-left:2px}
 .read .sw{margin-top:8px;padding:8px 10px 18px;border-radius:14px;background:rgba(118,118,128,.08);font-size:13px;line-height:1.4}
@@ -1293,7 +1342,7 @@ function mount(ctx) {
     const row = l => `<div class="lv2"><span><b>${esc(l.name)}</b><i>${esc(l.note)}</i></span><span><b>${fmt(l.price)}</b><i class="${l.dist > 0 ? "pos" : "neg"}">${l.dist > 0 ? "+" : ""}${fmtLike(l.dist, a.price)}${per ? ` · ${usd(l.dist)}/${per.sym}` : ""} · ${l.pct >= 0 ? "+" : ""}${l.pct.toFixed(2)}% · ${r1(Math.abs(l.atr))} ATR</i></span></div>`;
     const levelsHTML = `<div class="card glass in"><h3>All levels</h3>${above.map(row).join("")}
        <div class="now"><span>Price now</span><b>${fmt(a.price)}</b></div>${below.map(row).join("")}
-       <div class="small">Distances from ${fmt(a.price)}. ATR ${fmt(a.atr)} (${r.tf}). ${r.clock === "cme" ? "Days are CME sessions (18:00 New York = 01:00 Athens), as TradingView draws NQ1! / GC1!." : "Days are UTC days (02:00 Athens), as Kraken and Hyperliquid cut them."}</div></div>`;
+       <div class="small">Distances from ${fmt(a.price)}. ATR ${fmt(a.atr)} (${r.tf}). ${r.ctx && r.ctx.dayDef ? `Prior day and day open are TradingView's own daily candles, its definition${r.ctx.dayDef.d.fold.length || r.ctx.dayDef.p.fold.length ? " (a half session is folded into the next day's candle)" : ""}. ` : ""}${r.ctx && r.ctx.dayDrop && r.ctx.dayDrop.length ? `Not shown: ${r.ctx.dayDrop.join(", ")} (TradingView's own candles do not reach it; never filled from another feed). ` : ""}${r.clock === "cme" ? "Days are CME sessions (18:00 New York = 01:00 Athens), as TradingView draws NQ1! / GC1!." : "Days are UTC days (02:00 Athens), as Kraken and Hyperliquid cut them."}</div></div>`;
     // 2. CRT in words
     const crtHTML = crt ? `<div class="card glass in"><h3>Range sweep (CRT, previous ${crt.ref} candle)</h3><div class="crt ${/swept/.test(crt.state) ? "hot" : ""}">${esc(crt.text)}</div>
        <div class="small">Range: ${esc(crt.clockName)}; high and low from ${esc(crt.src)}.</div></div>` : "";
@@ -1322,7 +1371,8 @@ function mount(ctx) {
     const rec = r.record;
     const html = `
      ${past ? `<div class="warn in">You selected an older part of the chart, so this is the read <b>as of ${athens(a.lastBarT, true)} Athens</b>, compared with what really happened after. It is not logged in your calls.</div>` : ""}
-     ${r.stale ? `<div class="warn in">Candles are stale: the feed stops at ${athens(r.stale.since, true)} Athens${r.stale.chart ? `, your chart already shows ${athens(r.stale.liveAt, true)}` : r.stale.live ? `, live price ${fmt(r.stale.live)}` : ""}. The read below is of the last candles the source has.</div>` : ""}
+     ${r.stale && r.stale.own ? `<div class="warn in">Your TradingView chart stopped updating: its last candle is ${athens(r.stale.since, true)} Athens, ${Math.round(r.stale.lagMin)} min ago${r.stale.delayMin ? ` (beyond its ${r.stale.delayMin} min delay)` : ""}, while the market is open. Reload the chart; no call on stale candles.</div>` : ""}
+     ${r.stale && !r.stale.own ? `<div class="warn in">Candles are stale: the feed stops at ${athens(r.stale.since, true)} Athens${r.stale.chart ? `, your chart already shows ${athens(r.stale.liveAt, true)}` : r.stale.live ? `, live price ${fmt(r.stale.live)}` : ""}. The read below is of the last candles the source has.</div>` : ""}
      ${r.pxNote ? `<div class="warn in">${esc(r.pxNote)}</div>` : ""}
      ${topHTML}
      ${callHTML}
@@ -1412,6 +1462,13 @@ function ownHigher(own, tfOwn, t, clock) {
   const agg = aggregate(own, ms, clock); if (agg.length && agg[0].t < own[0].t) agg.shift();
   return agg.length ? agg : null;
 }
+/* is the market open now? TradingView says so itself (build 6 shell: marketStatus "market"); else 24/7 crypto, or the CME clock */
+function marketOpenNow(sm, clock, spec, t = Date.now()) {
+  if (sm && typeof sm.market === "string") return sm.market === "market";
+  if (spec && (spec.src === "binance" || spec.src === "gecko" || (spec.src === "hl" && !/^xyz:/.test(spec.id || "")))) return true;
+  if (clock === "cme") return cmeOpen(t);
+  return null;
+}
 async function read(ctx, state, onSearch) {
   const tf = state.tf;
   const sm0 = state.sm || {};
@@ -1441,7 +1498,7 @@ async function read(ctx, state, onSearch) {
       if (r.length >= 5) { const k = r[r.length >> 1]; main.bars = main.bars.map(b => ({ ...b, o: b.o * k, h: b.h * k, l: b.l * k, c: b.c * k })); } }
     main.bars = spliceOwn(main.bars, own); main.cut = false; main.stale = null;
     main.own = { n: own.length, t0: own[0].t, feed: feedLabel };
-    main.label = `TradingView's own ${own.length} ${tf} candles from ${athens(own[0].t, true).replace(",", "")} Athens; older from ${feedLabel}`;
+    main.label = `TradingView's own ${own.length} ${tf} candles${sm0.delay > 0 ? ` (its feed is ${Math.round(sm0.delay / 60)} min delayed)` : ""} from ${athens(own[0].t, true).replace(",", "")} Athens; older from ${feedLabel}`;
   }
   if (main.bars.length < 120) throw new Error(`Only ${main.bars.length} candles for ${spec.name} on ${tf}: too few to read.`);
   const bars = main.bars;
@@ -1473,12 +1530,22 @@ async function read(ctx, state, onSearch) {
   if (endIdx < 230) throw new Error("Your selection is older than the candles this source gives. Select a more recent part of the chart.");
   const live = endIdx >= bars.length - 3;
   const used = live ? bars : bars.slice(0, endIdx + 1), after = live ? [] : bars.slice(endIdx + 1, endIdx + 21);
-  const asOf = live ? Date.now() : used[used.length - 1].t + TF_MS[tf];
+  // a delayed TradingView feed (CME logged out: 10 min) draws the market as it was 10 min ago: its last candle is still forming until
+  // the feed's clock passes its end, so "closed" is judged on that clock (one NQ1! 1m candle was read 2.25 pts off as if closed)
+  const delayMs = own && sm0.delay > 0 ? sm0.delay * 1000 : 0;
+  const asOf = live ? Date.now() - delayMs : used[used.length - 1].t + TF_MS[tf];
   if (live && !main.stale && !own && spec.src !== "yahoo" && Date.now() - bars[bars.length - 1].t > Math.max(3 * TF_MS[tf], 2 * 36e5))
     main.stale = { since: bars[bars.length - 1].t, live: null, liveAt: Date.now() };
   // the chart on his screen has newer candles than the data: stale, whatever the source says (build 4 shell gives the chart's last candle)
   if (live && !main.stale && sm.lastBar && sm.lastBar - bars[bars.length - 1].t >= TF_MS[tf] && state.tfHow === "the chart's own setting")
     main.stale = { since: bars[bars.length - 1].t, live: null, liveAt: sm.lastBar, chart: true };
+  // TradingView's own chart that stopped updating (lost connection, a sleeping tab): its last candle far behind the feed's clock while
+  // the market is open = stale, no call. Allowance: 3 candles or 10 min (a quiet minute draws no 1m candle).
+  if (live && own && !main.stale) {
+    const lastT = own[own.length - 1].t, lag = Date.now() - delayMs - (lastT + TF_MS[tf]);
+    if (marketOpenNow(sm0, clock, spec) === true && lag > Math.max(3 * TF_MS[tf], 10 * 60e3))
+      main.stale = { since: lastT, live: null, liveAt: Date.now(), own: true, lagMin: (Date.now() - lastT) / 60e3, delayMin: delayMs / 60e3 };
+  }
   if (!live) main.stale = null;
   // every timeframe from 5m to 1D: the higher ones feed the score, all of them the trend-agreement row
   const want = [...new Set(["5m", "15m", "1h", "4h", "1d", ...(HTF[tf] || [])])].filter(t => t !== tf);
@@ -1507,13 +1574,19 @@ async function read(ctx, state, onSearch) {
   const set = await ctx.rpc("get", { key: "acct" }).catch(() => null);
   let acct = account(set);
   if (acct.id === "hyperliquid") { try { const lt = await liveHlTaker(ctx.rpc); acct = { ...acct, taker: { NQ: lt.NQ, GOLD: lt.GOLD, BTC: lt.BTC }, live: true }; } catch (_) { acct.live = false; } }
-  const ev = evaluateChart({ bars: used, closed: closedUsed, tf, htf, ix, selN, instrument, now: asOf, g: group, clock, acct });
+  // day levels on TradingView: its own daily candles (build 6 shell) and the chart's own first candle (nothing older is a day level)
+  // endT: the chart's newest candle, so a past selection inside today's candle still names it as TradingView does (27 Nov, not 26 Nov)
+  const day = own ? { daily: sm0.daily || null, ownT0: own[0].t, tz: sm0.tz || null, endT: bars[bars.length - 1].t } : null;
+  const ev = evaluateChart({ bars: used, closed: closedUsed, tf, htf, ix, selN, instrument, now: asOf, g: group, clock, acct, day });
   const analysis = ev.analysis;
-  if (main.stale) analysis.call = { ...analysis.call, side: "NO TRADE", reason: `No call on stale candles: ${main.label} stops at ${athens(main.stale.since, true)} Athens` + (main.stale.live ? ` while the market traded at ${athens(main.stale.liveAt)} (live ${fmt(main.stale.live)}).` : ".") };
+  if (main.stale && main.stale.own) analysis.call = { ...analysis.call, side: "NO TRADE", reason: `No call on stale candles: your TradingView chart stopped at ${athens(main.stale.since, true)} Athens while the market is open.` };
+  else if (main.stale) analysis.call = { ...analysis.call, side: "NO TRADE", reason: `No call on stale candles: ${main.label} stops at ${athens(main.stale.since, true)} Athens` + (main.stale.live ? ` while the market traded at ${athens(main.stale.liveAt)} (live ${fmt(main.stale.live)}).` : ".") };
   if (!ix && analysis.call.side !== "NO TRADE") analysis.call = { ...analysis.call, side: "NO TRADE", reason: memErr };
   // what he selected, as he sees it (the forming candle included when he dragged over it); the matching above uses closed candles only
   const selection = selectionStats(used, Math.max(Math.min(startIdx, used.length - 1), used.length - 200), used.length - 1, analysis.atr);
-  const name = spec.short || spec.name;
+  // the chart's own symbol names the card: MNQ1! is MNQ, not the NQ its history is fetched as
+  const ownSym = own && sm0.own && sm0.own.sym ? String(sm0.own.sym).replace(/^.*:/, "") : "";
+  const name = /\d!$/.test(ownSym) ? ownSym.replace(/\d+!$/, "") : spec.short || spec.name;
   let backtest = null;
   if (!live && analysis.call.side !== "NO TRADE") backtest = gradeCall({ ...analysis.call, t: used[used.length - 1].t + TF_MS[tf] }, after, tf);
   // the call record: log live calls, grade the open ones with the candles that came after
@@ -1542,12 +1615,12 @@ async function read(ctx, state, onSearch) {
   if (crt && state.venue === "kraken" && srcName) { crt.clockName = `${srcName}'s own ${crt.ref} (UTC), standing in for Kraken's chart`; if (/own/.test(crt.src)) crt.src = `${srcName}'s own ${crt.ref} candle`; }
   const levels = keyLevels(closedUsed, tf, analysis, ev.ctx, instrument, clock, crt), facts = matchFacts(ev.found);
   return { analysis, ctx: ev.ctx, found: ev.found, votes: ev.votes, sel: ev.sel, N: ev.N, ix, memErr, spec, name, tf, label: main.label + (main.cut ? ", cut to the chart's own candles" : ""), stale: main.stale, record: record(calls),
-    live, used, after, selection, sm, backtest, levels, crt, trends, facts, group, pxNote, truncated: want0 > 200 ? want0 : 0, acct, clock, lastT: bars[bars.length - 1].t, own: main.own || null, fallback: main.fallback || null, htfErr };
+    live, used, after, selection, sm, backtest, levels, crt, trends, facts, group, pxNote, truncated: want0 > 200 ? want0 : 0, acct, clock, lastT: bars[bars.length - 1].t, own: main.own || null, fallback: main.fallback || null, htfErr, asOf, delayMs };
 }
 
 const API = { ENGINE_BUILD, ema, emaFrom, atr, rsi, macd, pivots, structure, candles, analyze, makeCall, levelsFor, gradeCall, gradeR, record,
   memIndex, alignMatches, alignAll, memBars, matchOutcome, matchVotes, context, decide, evaluateChart, EVAL, RULES, marketGroup, HTF,
-  mapSelection, spliceOwn, ownHigher, slotTimes, chartTimeAt, bucketStart, bucketEnd, prevBucket, cmeSpec, ACCOUNTS, account, feeR, netR, feeText, judgeFor, liveHlTaker, CONTRACT, selectionStats, keyLevels, crtState, matchFacts, sessionOpen, overlaySVG, rgbClass, candlesFromRGBA, gridCandles, alignPixels, pixelIndex, pixelPrice, plotCandles, candidates, fetchBars, fetchFirst, cmeOpen, fromPage, normTf, snapTf, aggregate, fmt, mount, read, tfFromPixels, TF_MS };
+  mapSelection, spliceOwn, marketOpenNow, dailyDates, ownHigher, slotTimes, chartTimeAt, bucketStart, bucketEnd, prevBucket, cmeSpec, ACCOUNTS, account, feeR, netR, feeText, judgeFor, liveHlTaker, CONTRACT, selectionStats, keyLevels, crtState, matchFacts, sessionOpen, overlaySVG, rgbClass, candlesFromRGBA, gridCandles, alignPixels, pixelIndex, pixelPrice, plotCandles, candidates, fetchBars, fetchFirst, cmeOpen, fromPage, normTf, snapTf, aggregate, fmt, mount, read, tfFromPixels, TF_MS };
 root.ChartRead = API;
 if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof globalThis !== "undefined" ? globalThis : this);

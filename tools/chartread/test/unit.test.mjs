@@ -389,3 +389,44 @@ test("v5 a 429 from the source is asked again (twice) before the read gives up; 
   let c2 = 0; const bad = async (m) => { if (m === "get") return null; c2++; throw new Error("api.hyperliquid.xyz answered 500"); };
   await assert.rejects(CR.fetchFirst({ rpc: bad }, "xyz:XYZ100", "hyperliquid", "15m", 500)); assert.ok(c2 <= 3, "a 500 is not retried: " + c2);
 });
+test("v6 TradingView day levels from its OWN daily candles (folded half day labelled), forming candle on a delayed feed, stale chart, MNQ name", async () => {
+  // TradingView's daily candle dates, read live 27 Nov 2026 off NQ1! 1D: 1795561200 = 25 Nov (Tue 17:00 Chicago start), 1795647600 = the
+  // 27 Nov candle that opened Wed 25 Nov 17:00 and holds the 26 Nov Thanksgiving half session
+  const tz = "America/Chicago", d25 = CR.dailyDates(1795561200e3, 1795647600e3 - 60e3, tz), d27 = CR.dailyDates(1795647600e3, Date.UTC(2026, 10, 27, 15), tz);
+  assert.equal(d25.date, Date.UTC(2026, 10, 25)); assert.deepEqual(d25.fold, []);
+  assert.equal(d27.date, Date.UTC(2026, 10, 27)); assert.deepEqual(d27.fold, [Date.UTC(2026, 10, 26)]);
+  // a past selection on Thu 26 Nov inside that candle: the chart's newest candle (Fri) names it, as TradingView does
+  const b26 = Array.from({ length: 300 }, (_, i) => { const x = 2 + Math.sin(i / 6) * 0.3; return { t: Date.UTC(2026, 10, 26, 10) + i * 6e4, o: x, h: x + 0.2, l: x - 0.2, c: x + 0.05, v: 1 }; });
+  const ctx26 = CR.context(b26, "1m", CR.analyze({ bars: b26, tf: "1m" }), "cme",
+    { daily: [{ t: 1795561200e3, o: 1, h: 3, l: 0, c: 1 }, { t: 1795647600e3, o: 1.2, h: 3, l: 0, c: 1 }], ownT0: 0, tz, endT: Date.UTC(2026, 10, 27, 15) });
+  assert.equal(ctx26.dayDef.d.date, Date.UTC(2026, 10, 27)); assert.deepEqual(ctx26.dayDef.d.fold, [Date.UTC(2026, 10, 26)]); assert.equal(ctx26.dayOpen, 1.2);
+  assert.deepEqual(CR.dailyDates(Date.UTC(2026, 10, 22, 23), Date.UTC(2026, 10, 23, 15), tz).fold, [], "Sunday 17:00 start = Monday's candle, nothing folded");
+  assert.equal(CR.dailyDates(Date.UTC(2026, 10, 26), Date.UTC(2026, 10, 26, 13), "Etc/UTC").date, Date.UTC(2026, 10, 26), "BTC: the UTC day");
+  const M = 6e4, H = 36e5, now = Date.now(), delay = 600, fT = Math.floor((now - delay * 1000) / M) * M - M;   // the forming 1m candle on a 10 min delayed feed
+  const hl = iv => { const ms = CR.TF_MS[iv], e = Math.floor(now / ms) * ms; return Array.from({ length: 1000 }, (_, i) => { const t = e - (999 - i) * ms, x = 25000 + Math.cos(i / 7) * 30; return { t, o: String(x), h: String(x + 4), l: String(x - 4), c: String(x + 1), v: "3" }; }); };
+  const rpc = async (m, req) => { if (m === "get") return null; if (m === "set") return true; if (/yahoo/.test(req.url)) throw new Error("query1.finance.yahoo.com answered 429");
+    const b = JSON.parse(req.body); if (b.type !== "candleSnapshot") throw new Error("not needed"); return hl(b.req.interval); };
+  const mk = (n, lastT) => Array.from({ length: n }, (_, k) => { const x = 26100 + Math.sin(k / 9) * 20 + k * 0.05; return [(lastT - (n - 1 - k) * M) / 1000, x, x + 1.25, x - 1, x + 0.25, 50 + k]; });
+  const run = async (own, extra) => {
+    const last = own[own.length - 1][0] * 1000, times = own.map((v, k) => [k * 4, v[0]]); times.push([1200, null]);
+    const tv = { symbol: "CME_MINI:MNQ1!", resolution: "1", range: { from: own[0][0], to: own[own.length - 1][0] + 600 }, rightOffset: 5, barSpacing: 4, scaleWidth: 1220, times, lastBar: own[own.length - 1][0], lastClose: own[own.length - 1][4], bars: own, pane: { left: 100, top: 50, width: 1220, height: 700 }, ...extra };
+    return CR.read({ rpc, mem: null }, { text: "CME_MINI:MNQ1!", venue: "tradingview", tf: "1m", tfHow: "the chart's own setting", sm: CR.mapSelection(tv, { whole: true }, null) });
+  };
+  const own = mk(300, fT); own[299][2] = own[299][1] + 500;   // the forming candle spikes: nothing closed may carry it
+  const D = Math.floor(fT / H) * H - 8 * H, daily = [[(D - 48 * H) / 1000, 25500, 25900, 25400, 25800, 1], [(D - 24 * H) / 1000, 25800, 26436, 25997.5, 26300, 1], [D / 1000, 26068.5, 26700, 26000, 26100, 1]];
+  const r = await run(own, { daily, delay, market: "market", tz });
+  const lv = n => r.levels.find(l => l.name === n);
+  assert.equal(lv("Prior day high").price, 26436); assert.equal(lv("Prior day low").price, 25997.5); assert.equal(lv("Day open").price, 26068.5);
+  assert.ok(/TradingView's \d+ [A-Z][a-z]+ daily candle/.test(lv("Prior day high").note), lv("Prior day high").note);
+  assert.ok(!lv("VWAP") && r.ctx.dayDrop.includes("VWAP"), "VWAP dropped: the chart's own 300 candles start after the day's open");
+  assert.equal(r.name, "MNQ"); assert.ok(/10 min delayed/.test(r.label), r.label);
+  assert.equal(r.delayMs, 600e3); assert.ok(!r.levels.some(l => l.price >= own[299][2] - 1), "the forming candle's spike is in no level");
+  assert.ok(r.crt == null || r.crt.hi < own[299][2] - 1, "nor in the CRT range"); assert.ok(!r.stale);
+  // the same chart stopped 2 h ago while the market is open: stale, no call; with the market shut it is just the last session
+  const old = mk(300, fT - 2 * H), rs = await run(old, { daily, delay, market: "market", tz });
+  assert.ok(rs.stale && rs.stale.own && rs.analysis.call.side === "NO TRADE" && /stopped/.test(rs.analysis.call.reason), JSON.stringify(rs.stale));
+  assert.ok(!(await run(old, { daily, delay, market: "out_of_session", tz })).stale, "closed market: not stale");
+  // no daily candles (a build 5 shell): the prior day is not on the chart's own 1m candles -> dropped, never filled from Hyperliquid
+  const r5 = await run(own, { delay, market: "market" });
+  assert.ok(!r5.levels.some(l => /Prior day/.test(l.name)) && r5.ctx.dayDrop.includes("prior day"), r5.levels.map(l => l.name).join());
+});
