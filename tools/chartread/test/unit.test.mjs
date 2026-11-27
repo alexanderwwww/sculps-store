@@ -380,3 +380,12 @@ test("v5 labels: Kraken Pro's range names Binance (where the candles come from),
   const r = await CR.read({ rpc, mem: null }, { text: "btc-usd", venue: "kraken", tf: "15m", tfHow: "the chart's own setting", sm: { mode: "whole" } });
   assert.ok(/^Binance/.test(r.label)); assert.ok(r.crt && /^Binance/.test(r.crt.clockName) && !/Kraken's own/.test(r.crt.clockName + r.crt.src), r.crt && r.crt.clockName + " | " + r.crt.src);
 });
+test("v5 a 429 from the source is asked again (twice) before the read gives up; other errors are not retried", async () => {
+  const now = Date.now(), ms = CR.TF_MS["15m"], e = Math.floor(now / ms) * ms; let calls = 0;
+  const bars = Array.from({ length: 500 }, (_, i) => ({ t: e - (499 - i) * ms, o: "100", h: "101", l: "99", c: "100.5", v: "1" }));
+  const rpc = async (m, req) => { if (m === "get") return null; if (m === "set") return true; calls++; if (calls <= 2) throw new Error("api.hyperliquid.xyz answered 429"); return bars; };
+  const r = await CR.fetchFirst({ rpc }, "xyz:XYZ100", "hyperliquid", "15m", 500);
+  assert.equal(calls, 3, "two 429s, then the candles"); assert.equal(r.main.bars.length, 500); assert.ok(!r.main.fallback, "same source, no fallback");
+  let c2 = 0; const bad = async (m) => { if (m === "get") return null; c2++; throw new Error("api.hyperliquid.xyz answered 500"); };
+  await assert.rejects(CR.fetchFirst({ rpc: bad }, "xyz:XYZ100", "hyperliquid", "15m", 500)); assert.ok(c2 <= 3, "a 500 is not retried: " + c2);
+});

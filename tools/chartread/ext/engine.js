@@ -1359,18 +1359,22 @@ async function loadMem(ctx) {
   return memCache;
 }
 
+/* the same request again when the source says 429 (too many requests for a moment): Hyperliquid did it to the main candles once in
+   the 27 Nov release run, which ended the read; two retries, 0.9 s and 2.5 s, like the higher timeframes */
+const fetch429 = (rpc, s, tf, limit) => fetchBars(rpc, s, tf, limit).catch(e => /429/.test(String(e && e.message)) ? sleep(900).then(() => fetchBars(rpc, s, tf, limit)) : Promise.reject(e))
+  .catch(e => /429/.test(String(e && e.message)) ? sleep(2500).then(() => fetchBars(rpc, s, tf, limit)) : Promise.reject(e));
 async function fetchFirst(ctx, text, venue, tf, limit = 1000) {
   const specs = candidates(text, venue === "typed" ? "" : venue), errs = [];
   for (let i = 0; i < specs.length; i++) {
     const s = specs[i]; let main;
-    try { main = await fetchBars(ctx.rpc, s, tf, limit); } catch (e) { errs.push(e.message); continue; }
+    try { main = await fetch429(ctx.rpc, s, tf, limit); } catch (e) { errs.push(e.message); continue; }
     // Yahoo's futures candles can stop for hours while its quote stays live (26 Nov 2026: NQ=F candles ended 06:45 Athens, 160 points
     // away from the live price). Then the levels, sweep and trend would all be of a stale chart. The same market on Hyperliquid's xyz
     // (24/7, the cash index) is scaled to Yahoo's live futures quote (the basis, ~0.2%) and cut to CME hours so the candle slots match.
     const alt = specs[i + 1];
     if (main.stale && main.stale.live && s.src === "yahoo" && alt && alt.src === "hl") {
       try {
-        const raw = await fetchBars(ctx.rpc, alt, tf, limit), last = raw.bars[raw.bars.length - 1];
+        const raw = await fetch429(ctx.rpc, alt, tf, limit), last = raw.bars[raw.bars.length - 1];
         if (Date.now() - last.t <= TF_MS[tf] + Math.max(2 * TF_MS[tf], 30 * 60e3)) {
           const sp = { ...alt, name: s.name, short: s.short, scale: main.stale.live / last.c, for: s.id };
           const m2 = await fetchBars(ctx.rpc, sp, tf, limit); m2.fallback = { from: s.id, why: `${s.id} candles stop ${athens(main.stale.since, true)} Athens` };

@@ -2,11 +2,18 @@
 name: chartread
 description: chartread — Alex's Chrome extension that works like a screenshot tool on any chart (TradingView, Hyperliquid, Kraken Pro and Kraken Prop, Binance, GMGN, NinjaTrader web): drag a rectangle, it reads the real candles, scores bearish→bullish 0-100, lays the past charts that ALIGN with his selection (90%+ correlation) over it, and gives LONG / SHORT / NO TRADE with entry, stop, TP1, TP2 — calling only what beat chance on held-out history. Load when the work touches chartread, "the chart extension", "the screenshot that reads the chart", the pattern memory, the call accuracy, or an update to it.
 ---
-# chartread (v4 built 27 Nov 2026, ~07:50 Athens: shell build 4, engine 5)
-Live: `https://chartread.gardenbuddystore.workers.dev/version.json` → shell 4, engine 5, mem `/mem3/485e537816dd/`.
-Zip (build 4): `https://kerberos.gardenbuddystore.workers.dev/media/chartread-4-1ccf7322e76bde8a.zip` (16 MB, sha256 1ccf7322…), published 07:51 Athens 27 Nov after pack.sh: unit 20/20, coverage 6/6, e2e 322 ALL OK, unzipped release read OK. Build-3 installs switch to engine 5 by themselves and show
-"New chartread build 4: download". On build 3 the engine works but has no chart-time samples (falls back to slot counting).
-Way back (rule 17): build 3 zip `chartread-3-e9a96d98b4e93d28.zip` still in R2; engine 4 = git history of `ext/engine.js` (637cb882).
+# chartread (v5 published 27 Nov 2026, 11:06 Athens: shell build 5, engine 6)
+Live: `https://chartread.gardenbuddystore.workers.dev/version.json` → shell 5, engine 6, mem `/mem3/485e537816dd/`.
+Zip (build 5): `https://kerberos.gardenbuddystore.workers.dev/media/chartread-5-55cfe2b584ae7513.zip` (16 MB, sha256 55cfe2b5…), published
+after pack.sh: unit 23/23, coverage 6/6, e2e 355 checks ALL OK, unzipped release read OK, real-permissions (activeTab press) e2e on the
+unzipped release 191 checks ALL OK; downloaded back byte-identical (HTTP 200). Build-4 installs switch to engine 6 by themselves and show
+"New chartread build 5: download" (the chart's own candles need shell 5's probe; on build 4 engine 6 reads as v4 did).
+**Measured in the release runs (unzipped zip, live tradingview.com): every read candle vs TradingView's own bar, NQ1! 15m 269 closed
+candles, GC1! 15m 299, BTCUSDT 1h 299: max point error 0, mean 0; CRT range = TradingView's real 4h candle, error 0.** Looked at:
+GC1! card price 3,678.00 = the chart's C 3,678.0; Kraken Pro card says "Binance's own 4h (UTC), standing in for Kraken's chart".
+Way back (rule 17): build 4 zip `chartread-4-1ccf7322e76bde8a.zip` still in R2; engine 5 = git history of `ext/engine.js` (76eb51d1).
+Known flake: Binance 1D screen-candle read fell to "estimated" once (frame captured mid-redraw: ghost price labels over the MA legend);
+alone it fit 99.8%. It degrades honestly (said on screen); a retry press fixes it.
 
 ## v5: the inspector's v4 FAIL and what was done (27 Nov 2026, shell 5, engine 6)
 1. **TradingView: the chart's OWN candles first.** Shell 5's `tvProbe` reads `activeChart().getSeries().data().each()` → `[t s, o, h,
@@ -34,6 +41,8 @@ Way back (rule 17): build 3 zip `chartread-3-e9a96d98b4e93d28.zip` still in R2; 
    or "GC=F candles stop ..." for the stale stand-in). e2e accepts GC=F, or xyz:GOLD only with that declared fallback, and fails if
    the source on screen differs from the source used (checked on every case).
 Also: the higher-timeframe fetch retries twice (0.9 s, 2.5 s) (Hyperliquid 429 dropped 2 trend chips once in a run); fetch errors are kept (`htfErr`).
+The main candle fetch now retries a 429 twice too (`fetch429`, 0.9 s + 2.5 s; other errors fail at once): Hyperliquid answered 429 to
+xyz:XYZ100 15m in the first release run and the whole read died ("Could not find candles"). Unit test drives it (two 429s, then candles).
 
 ## v4: the inspector's top 5 and what was done (27 Nov 2026)
 1. **Both v3 fixes shipped + a better one.** Shell 4 probe walks the chart's `getTimeScale().coordinateToTime()` pixel by pixel
