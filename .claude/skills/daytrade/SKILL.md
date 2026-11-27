@@ -1,6 +1,6 @@
 ---
 name: daytrade
-description: The PAPER Nasdaq footprint day-trader (tools/supercomputer/daytrade, job "daytrade" in degen/up.sh) built 27 Nov 2026 for the FundedNext MNQ evaluation. Order flow from Hyperliquid xyz:XYZ100 public trades, 1m/5m footprint candles, seven frozen scalp systems each with its own paper book, and the TradingView paper mirror. Load before touching the daytrade bot, its rules, its journal or status, or anything "footprint", "order flow", "delta", "imbalance", "absorption".
+description: The PAPER Nasdaq footprint day-trader (tools/supercomputer/daytrade, job "daytrade" in degen/up.sh) built 27 Nov 2026 for the FundedNext MNQ evaluation. Order flow from Hyperliquid xyz:XYZ100 public trades, 1m/5m footprint candles, seven frozen scalp systems each with its own paper book, the level radar (touch odds of yesterday/overnight/opening-range highs and lows, system "radar"), and the TradingView paper mirror. Load before touching the daytrade bot, its rules, its journal or status, or anything "footprint", "order flow", "delta", "imbalance", "absorption", "level radar", "touch odds".
 ---
 # daytrade (27 Nov 2026, Athens)
 
@@ -43,6 +43,36 @@ No entries from the 16:30 candle (US open spike), entries 16:31 until close-30 m
 | sweep_stack | a low (high) swept and reclaimed in the last 10 min, then a stacked buy (sell) imbalance candle -> with it |
 A changed rule is a NEW system name with a new FROZEN_AT, never an edit, so the record stays honest. None of these is a reborn
 break + retest (check 2): paper research only, never real money until a rule earns it (edge-lab: both halves positive, 40+ trades).
+
+## Level radar (system "radar", added 27 Nov 2026 from reel trading-lab/reels/DgNE988KyeK.md) — radar.py, radar_fit.py
+- Levels: yesterday's RTH high/low (YH/YL, the prior CME session: 27 Nov -> 25 Nov, Thanksgiving skipped), overnight high/low (ONH/ONL,
+  every candle from the prior close to 09:30 NY), opening range high/low (ORH/ORL, first 15 min = 16:30-16:45 Athens). Live prices are
+  XYZ100 (Hyperliquid 1m candleSnapshot for history + the bot's own footprint candles). ATR = mean RTH range of the last 14 sessions,
+  Yahoo NQ=F 5m (738 pts on 27 Nov: NQ fell ~30,600 -> ~26,400 Sep-Nov, ranges are huge).
+- Odds = P(price touches the level after now and before the close), logistic model on: distance in ATR units, z = distance /
+  (ATR x sqrt(minutes left / 390)), above/below, already touched today, level family, 30-min bucket. FROZEN in `radar_model.json`
+  2026-11-27 14:46 Athens. Never edit it in place: `python3 radar_fit.py --refit` is a new freeze, say so here.
+- Data, honestly: Yahoo NQ=F 1h 730 days (549 sessions 2024-07-08..2026-09-16, APPROXIMATE: the 09:00 hourly bar straddles the open,
+  no opening range; training only) + 5m 60 days (exact; first 22 sessions train, last 23 = 26 Oct..25 Nov held out) + 1m 30 days
+  (fetched 7 days per request with period1/period2; 19 sessions 30 Oct..25 Nov, all held out). Cache /home/user/degen-rec/radar/.
+  Hyperliquid serves only 3.5 days of 1m / 17 of 5m: used live, not for the fit. No footprint history exists anywhere.
+- Calibration on the held-out 23 days (radar_report.json; predicted -> actual): 0-10% .02->.04, 20-30% .25->.18, 40-50% .45->.41,
+  60-70% .65->.56, 70-80% .75->.75 (n 658), 80-90% .84->.86, 90%+ .91->.91. Brier .107 vs .175 for the base rate. Untouched levels
+  only: 70-80% -> .75, 80-90% -> .97. Mid-range is over-confident by 4-9 pts after the first hour; >= 70% held up.
+- The SIGNAL rule, FROZEN 2026-11-27 14:44 Athens (written before the backtest, unchanged by it): `radar.rule_text()`. Untouched level
+  with odds >= 70%, highest first; 1m candle closes toward it (green for long) past the prior close; 1m delta AND last-5-min delta agree;
+  the extreme of the last 10 1m bars sits in the last 5 (fresh pullback). Entry next print + 0.25, stop = swing -/+ 1 pt (fills 0.25
+  worse), target = the level (fills 0.25 before it on the first print at it), risk 2-30 pts, $ reward/risk after $1.80/contract and
+  slippage >= 1.5, max 2 MNQ and <= $150 risk, one trade at a time, each level once a day, entries open+15 .. close-30 (16:45-19:45
+  Athens on 27 Nov), flat close-5 (20:10). Never mirrored to TradingView (its target is not 1.5R).
+- Backtest of the frozen rule on held-out CANDLES (no footprint: candle colour stands in for delta, so this is a weaker filter than
+  live): 1m, 19 days: 5 trades, 0 wins, 5 stops, -90.5 pts, -5.0 R, -$380 at 2 MNQ (4 of 5 on opening-range levels). 5m candles: 0
+  trades (a 10 x 5m swing is wider than 30 pts). Read: the >= 70% magnet is real as a probability but did not pay as an entry with a
+  tight swing stop in this sample. It runs as paper research only; 40+ trades and both halves positive before any trust (edge-lab).
+- Live: `/tmp/daytrade-status.json` -> "radar" (levels, odds, touched time, magnet flag, ATR, rule), refreshed on every closed 1m
+  candle from 16:45; every signal (time Athens, side, entry, stop, target, odds, R, $ win/loss at 1 and 2 MNQ, taken or why not) and
+  the radar's entries/exits go to `/tmp/daytrade-signals.jsonl` for relaying to Alex; the journal gets `radar_signal` rows + the usual
+  entry/exit rows with system "radar". Tests: test/test_radar.py drives a tape through signal -> entry -> target / stop / flat.
 
 ## 27 Nov 2026 is a half day
 CME's 2026 Thanksgiving settlement-times file lists Friday 27 Nov (equity settlement 12:00 CT): equity futures close 13:15 New York

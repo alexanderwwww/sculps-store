@@ -78,4 +78,5 @@ cd "$D"; start perp "perp_paper.py$" "python3 -u perp_paper.py" /tmp/perp-paper.
 # systems, each its own paper book). Status /tmp/daytrade-status.json, journal .claude/skills/trading-why/daytrade-journal.jsonl,
 # log /tmp/daytrade.log, prints recorded to /home/user/degen-rec/xyz100-trades-YYYYMMDD.jsonl. --tv = the TradingView PAPER
 # mirror (1 MNQZ2026), blocked while /tmp/daytrade-tv-halt exists. No exchange order, no signing. Skill: .claude/skills/daytrade.
+# + the level radar (system "radar", radar.py, frozen model radar_model.json), signals to /tmp/daytrade-signals.jsonl.
 cd "$D/.."; start daytrade "daytrade/bot.py --tv$" "python3 -u /home/user/sculps-store/tools/supercomputer/daytrade/bot.py --tv" /tmp/daytrade.log
