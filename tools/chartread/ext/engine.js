@@ -4,7 +4,7 @@
    Pure functions are exported for the Node tests (test/*.test.mjs). */
 (function (root) {
 "use strict";
-const ENGINE_BUILD = 8;
+const ENGINE_BUILD = 9;
 
 /* ------------------------------------------------------------------ indicators */
 function ema(x, n) {
@@ -884,13 +884,17 @@ function keyLevels(bars, tf, a, c, inst = {}, clock = "utc", crt = null) {
   a.resistance.forEach((x, k) => add(k ? "Swing high 2" : "Swing high", x, "last swing top above price"));
   a.support.forEach((x, k) => add(k ? "Swing low 2" : "Swing low", x, "last swing bottom below price"));
   // the same price twice (a swing that is also the prior day high) is one line: keep the first name
-  const seen = []; const uniq = out.filter(l => { if (seen.some(x => Math.abs(x - l.price) < 0.05 * A)) return false; seen.push(l.price); return true; });
+  // VWAP merged into another line stays named on it ("Day open / VWAP"): the v6 inspector saw VWAP vanish next to the day open
+  const kept = []; const uniq = out.filter(l => { const k = kept.find(x => Math.abs(x.price - l.price) < 0.05 * A);
+    if (k) { if (l.name === "VWAP") k.also = [...(k.also || []), "VWAP"]; return false; } kept.push(l); return true; });
   return uniq.map(l => ({ ...l, dist: l.price - p, pct: (l.price / p - 1) * 100, atr: (l.price - p) / A })).sort((x, y) => y.price - x.price);
 }
 /* CRT: the previous range candle (4h for 5m-1h charts) ON THE VENUE'S OWN CLOCK, and what price did to it since.
    clock "cme" = TradingView NQ1!/GC1! (session 4h from 18:00 New York); "utc" = Hyperliquid / Kraken / Binance's own 4h.
    own: the venue's own candles of the range timeframe (when given, the range high/low is THEIR candle's, not rebuilt). */
-const CLOCK_NAME = { cme: "CME session 4h, as TradingView draws NQ1! / GC1!", utc: "the venue's own 4h (UTC)" };
+const refWord = ref => ref === "1d" ? "day" : ref === "1w" ? "week" : ref;
+// the range's OWN timeframe in the name: on 1m the range is the 1h (the v6 inspector found "CME session 4h" under a 1h range)
+const CLOCK_NAME = { cme: ref => `CME session ${refWord(ref)}, as TradingView draws NQ1! / GC1!`, utc: ref => `the venue's own ${refWord(ref)} (UTC)` };
 function crtState(bars, tf, clock = "utc", own = null, venue = "", srcName = "") {
   const ref = SWEEP_REF[tf], rms = TF_MS[ref]; if (!rms || rms <= TF_MS[tf] || bars.length < 3) return null;
   const last = bars[bars.length - 1], r0 = bucketStart(last.t, rms, clock), rp = prevBucket(bars, r0, rms, clock);
@@ -911,7 +915,16 @@ function crtState(bars, tf, clock = "utc", own = null, venue = "", srcName = "")
   else if (up.length) { side = "high"; ext = peak.h; at = peak.t; state = p < hi ? "swept-high" : "broke-high"; text = p < hi ? `Swept above the ${rng} high ${fmt(hi)} (to ${fmt(peak.h)} at ${athens(peak.t)}), back inside now.` : `Broke above the ${rng} high ${fmt(hi)} and is holding above it.`; }
   else if (dn.length) { side = "low"; ext = low.l; at = low.t; state = p > lo ? "swept-low" : "broke-low"; text = p > lo ? `Swept below the ${rng} low ${fmt(lo)} (to ${fmt(low.l)} at ${athens(low.t)}), back inside now.` : `Broke below the ${rng} low ${fmt(lo)} and is holding below it.`; }
   else { state = "inside"; text = `Inside the ${rng} range (${fmt(lo)} - ${fmt(hi)}): neither side swept yet.`; }
-  return { ref, hi, lo, t0: rp, t1, state, text, side, ext, at, inside, rng, clock, src, clockName: clock === "cme" ? CLOCK_NAME.cme : venue ? `${venue}'s own ${ref} (UTC)` : CLOCK_NAME.utc, pos: (p - lo) / (hi - lo || 1) };
+  return { ref, hi, lo, t0: rp, t1, state, text, side, ext, at, inside, rng, clock, src, clockName: clock === "cme" ? CLOCK_NAME.cme(ref) : venue ? `${venue}'s own ${refWord(ref)} (UTC)` : CLOCK_NAME.utc(ref), pos: (p - lo) / (hi - lo || 1) };
+}
+const lvName = l => l.name + (l.also && l.also.length ? " / " + l.also.join(" / ") : "");
+/* the source line under the name: at most 2 lines (the v6 inspector counted 6 on 1m); every fact stays one tap away (and in the
+   tooltip): the full wording and how the timeframe was found */
+function shortSource(main, tf) {
+  const cut = s => String(s || "").replace(/ \(.*$/, "").replace(/, .*$/, "");
+  if (main.own) { const d = /its feed is (\d+) min delayed/.exec(main.label);
+    return `TradingView's own ${main.own.n} ${tf} candles${d ? ` · ${d[1]} min delayed` : ""} · older: ${cut(main.own.feed)}${/\(saved \d/.test(main.own.feed) ? " (saved copy)" : ""}`; }
+  return cut(main.label) + (main.fallback ? ` · standing in for ${main.fallback.from}` : "") + (main.cached ? ` · saved copy, ${athens(main.cached.at)} Athens` : "");
 }
 /* what the aligned past charts did after they ended: plain counts, no forecast */
 function matchFacts(found) {
@@ -1192,7 +1205,8 @@ h3{font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.06em;
 .read:after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,transparent 30%,rgba(255,255,255,.13) 50%,transparent 70%);background-size:300% 300%;animation:sheen 2.6s cubic-bezier(.45,0,.55,1) .3s both;pointer-events:none}
 .read .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .read .id{min-width:0}.read .nm{font-size:17px;font-weight:700;letter-spacing:-.02em}.read .tfb{font-size:12px;font-weight:700;padding:2px 7px;border-radius:7px;background:rgba(10,132,255,.13);color:#0060c7;vertical-align:2px}
-.read .how{font-size:10.5px;color:var(--ink3);margin-top:2px;line-height:1.3;overflow-wrap:anywhere}
+.read .how{font-size:10.5px;color:var(--ink3);margin-top:5px;line-height:1.3;overflow-wrap:anywhere}.read .how summary{list-style:none;cursor:pointer}.read .how summary::-webkit-details-marker{display:none}
+.read .how .more{font-style:normal;font-weight:600;color:#0060c7;margin-left:5px}.read .how[open] .more{display:none}.read .how .full{margin-top:3px;color:var(--ink2)}
 .read .px{font-size:26px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;text-align:right;line-height:1.05;white-space:nowrap}.read .px i{display:block;font-style:normal;font-size:10.5px;font-weight:500;color:var(--ink3);letter-spacing:0}
 .read .tr{margin:9px 0 2px;align-items:center}.read .tr .chip{padding:4px 9px}.read .agr{font-size:11.5px;color:var(--ink2);font-weight:600;margin-left:2px}
 .read .sw{margin-top:8px;padding:8px 10px 18px;border-radius:14px;background:rgba(118,118,128,.08);font-size:13px;line-height:1.4}
@@ -1242,7 +1256,7 @@ function mount(ctx) {
   const saveAcct = async () => { await ctx.rpc("set", { key: "acct", value: state.acctSet }).catch(() => {}); paintAcct(); if (state.last && state.last.analysis) run(); };
   sel.onchange = () => { state.acctSet = { ...(state.acctSet || {}), id: sel.value }; saveAcct(); };
   com.onchange = () => { const v = +com.value, id = sel.value; if (v > 0 && v < 50) { state.acctSet = { ...(state.acctSet || {}), com: { ...((state.acctSet || {}).com || {}), [id]: v } }; saveAcct(); } else paintAcct(); };
-  const api = { state, run, get last() { return state.last; } };
+  const api = { state, run, ctx, get last() { return state.last; } };
   root.__chartread = api; (ctx.window || window).__chartread = api;
   run();
 
@@ -1329,17 +1343,18 @@ function mount(ctx) {
     const sweepWord = !crt ? "" : crt.side === "high" ? (crt.inside ? `Swept the <b>high</b>` : `Swept and <b>broke the high</b>`) : crt.side === "low" ? (crt.inside ? `Swept the <b>low</b>` : `Swept and <b>broke the low</b>`) : crt.side === "both" ? `Swept <b>both sides</b>` : `<b>No sweep</b> yet`;
     const back = !crt ? "" : crt.side ? (crt.inside ? `<span class="yes">back inside: yes</span>` : `<span class="no">back inside: no</span>`) : `price inside the range`;
     const topHTML = `<div class="read glass in">
-       <div class="hd"><div class="id"><b class="nm">${esc(r.name)}</b> <span class="tfb">${r.tf === "1d" ? "1D" : r.tf}</span><div class="how">${esc(state.tfHow || "")} · ${esc(r.label)}</div></div>
+       <div class="hd"><div class="id"><b class="nm">${esc(r.name)}</b> <span class="tfb">${r.tf === "1d" ? "1D" : r.tf}</span></div>
          <div class="px">${fmt(a.price)}<i>last candle ${past || athensDay(a.lastBarT) !== athensDay(Date.now()) ? athens(a.lastBarT, true).replace(",", "") : athens(a.lastBarT)} Athens</i></div></div>
+       <details class="how" title="${esc(`Timeframe: ${state.tfHow || "-"}. Candles: ${r.label}`)}"><summary>${esc(r.labelShort || r.label)}<i class="more">details</i></summary><div class="full">Timeframe: ${esc(state.tfHow || "-")}. Candles: ${esc(r.label)}.</div></details>
        <div class="chips tr">${tr.map(t => `<span class="chip ${t.dir > 0 ? "up" : t.dir < 0 ? "down" : ""}${t.tf === r.tf ? " me" : ""}">${t.tf === "1d" ? "1D" : t.tf} ${t.dir > 0 ? "▲" : t.dir < 0 ? "▼" : "◆"}</span>`).join("")}<span class="agr">${ups === tr.length && tr.length ? "all up" : dns === tr.length && tr.length ? "all down" : `${ups} up · ${dns} down`}</span></div>
        ${crt ? `<div class="sw ${/swept/.test(crt.state) ? "hot" : ""}"><div>${sweepWord} of the <b>${esc(crt.rng)}</b> · ${back}${crt.at ? ` · ${athens(crt.at)} Athens` : ""}</div>
          <div class="rangebar"><i style="left:${clamp(crt.pos, -0.15, 1.15) * 100 / 1.3 + 11.5}%"></i><span style="left:11.5%">${fmt(crt.lo)}</span><span style="left:88.5%">${fmt(crt.hi)}</span></div>
          <div class="src">${esc(crt.clockName)}</div></div>` : ""}
-       <div class="n3">${near3.map(l => `<div><span>${esc(l.name)}<i>${fmt(l.price)}</i></span><span class="${l.dist > 0 ? "pos" : "neg"}">${l.dist > 0 ? "+" : "−"}${fmtLike(Math.abs(l.dist), a.price)} pts${per ? `<i>${usd(l.dist)} per 1 ${per.sym}</i>` : ""}</span></div>`).join("")}</div>
+       <div class="n3">${near3.map(l => `<div><span>${esc(lvName(l))}<i>${fmt(l.price)}</i></span><span class="${l.dist > 0 ? "pos" : "neg"}">${l.dist > 0 ? "+" : "−"}${fmtLike(Math.abs(l.dist), a.price)} pts${per ? `<i>${usd(l.dist)} per 1 ${per.sym}</i>` : ""}</span></div>`).join("")}</div>
        <div class="fee">${esc(acct.name)}${G ? ` · ${esc(feeText(acct, G, a.price))}` : ""}${acct.live ? " (read live)" : ""}</div></div>`;
     // 1. the levels to watch, highest first, with the price in between
     const above = lv.filter(l => l.dist > 0), below = lv.filter(l => l.dist <= 0);
-    const row = l => `<div class="lv2"><span><b>${esc(l.name)}</b><i>${esc(l.note)}</i></span><span><b>${fmt(l.price)}</b><i class="${l.dist > 0 ? "pos" : "neg"}">${l.dist > 0 ? "+" : ""}${fmtLike(l.dist, a.price)}${per ? ` · ${usd(l.dist)}/${per.sym}` : ""} · ${l.pct >= 0 ? "+" : ""}${l.pct.toFixed(2)}% · ${r1(Math.abs(l.atr))} ATR</i></span></div>`;
+    const row = l => `<div class="lv2"><span><b>${esc(lvName(l))}</b><i>${esc(l.note)}</i></span><span><b>${fmt(l.price)}</b><i class="${l.dist > 0 ? "pos" : "neg"}">${l.dist > 0 ? "+" : ""}${fmtLike(l.dist, a.price)}${per ? ` · ${usd(l.dist)}/${per.sym}` : ""} · ${l.pct >= 0 ? "+" : ""}${l.pct.toFixed(2)}% · ${r1(Math.abs(l.atr))} ATR</i></span></div>`;
     const levelsHTML = `<div class="card glass in"><h3>All levels</h3>${above.map(row).join("")}
        <div class="now"><span>Price now</span><b>${fmt(a.price)}</b></div>${below.map(row).join("")}
        <div class="small">Distances from ${fmt(a.price)}. ATR ${fmt(a.atr)} (${r.tf}). ${r.ctx && r.ctx.dayDef ? `Prior day and day open are TradingView's own daily candles, its definition${r.ctx.dayDef.d.fold.length || r.ctx.dayDef.p.fold.length ? " (a half session is folded into the next day's candle)" : ""}. ` : ""}${r.ctx && r.ctx.dayDrop && r.ctx.dayDrop.length ? `Not shown: ${r.ctx.dayDrop.join(", ")} (TradingView's own candles do not reach it; never filled from another feed). ` : ""}${r.clock === "cme" ? "Days are CME sessions (18:00 New York = 01:00 Athens), as TradingView draws NQ1! / GC1!." : "Days are UTC days (02:00 Athens), as Kraken and Hyperliquid cut them."}</div></div>`;
@@ -1372,7 +1387,8 @@ function mount(ctx) {
     const html = `
      ${past ? `<div class="warn in">You selected an older part of the chart, so this is the read <b>as of ${athens(a.lastBarT, true)} Athens</b>, compared with what really happened after. It is not logged in your calls.</div>` : ""}
      ${r.stale && r.stale.own ? `<div class="warn in">Your TradingView chart stopped updating: its last candle is ${athens(r.stale.since, true)} Athens, ${Math.round(r.stale.lagMin)} min ago${r.stale.delayMin ? ` (beyond its ${r.stale.delayMin} min delay)` : ""}, while the market is open. Reload the chart; no call on stale candles.</div>` : ""}
-     ${r.stale && !r.stale.own ? `<div class="warn in">Candles are stale: the feed stops at ${athens(r.stale.since, true)} Athens${r.stale.chart ? `, your chart already shows ${athens(r.stale.liveAt, true)}` : r.stale.live ? `, live price ${fmt(r.stale.live)}` : ""}. The read below is of the last candles the source has.</div>` : ""}
+     ${r.stale && r.cached ? `<div class="warn in">${esc(r.cached.src)} did not answer just now (${esc(r.cached.why || "no candles")}, retried for ~8 s): this read is from the candles saved at ${athens(r.cached.at, true)} Athens, the last one ${athens(r.stale.since, true)} Athens. No call on saved candles; read again in a moment.</div>` : ""}
+     ${r.stale && !r.stale.own && !r.cached ? `<div class="warn in">Candles are stale: the feed stops at ${athens(r.stale.since, true)} Athens${r.stale.chart ? `, your chart already shows ${athens(r.stale.liveAt, true)}` : r.stale.live ? `, live price ${fmt(r.stale.live)}` : ""}. The read below is of the last candles the source has.</div>` : ""}
      ${r.pxNote ? `<div class="warn in">${esc(r.pxNote)}</div>` : ""}
      ${topHTML}
      ${callHTML}
@@ -1409,10 +1425,41 @@ async function loadMem(ctx) {
   return memCache;
 }
 
-/* the same request again when the source says 429 (too many requests for a moment): Hyperliquid did it to the main candles once in
-   the 27 Nov release run, which ended the read; two retries, 0.9 s and 2.5 s, like the higher timeframes */
-const fetch429 = (rpc, s, tf, limit) => fetchBars(rpc, s, tf, limit).catch(e => /429/.test(String(e && e.message)) ? sleep(900).then(() => fetchBars(rpc, s, tf, limit)) : Promise.reject(e))
-  .catch(e => /429/.test(String(e && e.message)) ? sleep(2500).then(() => fetchBars(rpc, s, tf, limit)) : Promise.reject(e));
+/* the same request again when the source says 429 (too many requests for a moment). Two retries (0.9 + 2.5 s) were not enough: the
+   v6 inspector saw Hyperliquid answer 429 to every try for ~3.5 s and the whole XYZ100 read died. Backoff 0.5, 1, 2, 4 s, each plus
+   0-250 ms of jitter so parallel requests do not retry in step: at most ~8.5 s of waiting. Other errors fail at once. */
+const RETRY429 = { waits: [500, 1000, 2000, 4000], jitter: 250 };
+const is429 = e => /429/.test(String(e && e.message || e));
+async function fetch429(rpc, s, tf, limit) {
+  for (let k = 0; ; k++) {
+    try { return await fetchBars(rpc, s, tf, limit); }
+    catch (e) { if (!is429(e) || k >= RETRY429.waits.length) throw e; await sleep(RETRY429.waits[k] + Math.random() * RETRY429.jitter); }
+  }
+}
+/* the last good candles of each market and timeframe, kept by the shell (chrome.storage, newest 6) and in memory: when every source
+   still refuses after the backoff, the read goes on from them, marked stale (NO TRADE, the saved time on screen), instead of no read */
+const CANDLE_KEEP = 6, candleMem = new Map();
+const candleId = (state, tf) => `${state.venue || "typed"}|${String(state.text || "").trim().toUpperCase()}|${tf}`;
+async function saveCandles(rpc, id, spec, main) {
+  if (main.cached || !main.bars || main.bars.length < 120) return;
+  const at = Date.now(), entry = { at, spec, label: main.label, fallback: main.fallback || null, bars: main.bars.map(b => [b.t, b.o, b.h, b.l, b.c, b.v]) };
+  candleMem.set(id, entry);
+  try {
+    const idx = [[id, at], ...((await rpc("get", { key: "cand.index" })) || []).filter(x => x[0] !== id)]; idx.sort((x, y) => y[1] - x[1]);   // stable: this one first among equal times
+    await rpc("set", { key: "cand." + id, value: entry });
+    for (const [old] of idx.slice(CANDLE_KEEP)) await rpc("set", { key: "cand." + old, value: null });
+    await rpc("set", { key: "cand.index", value: idx.slice(0, CANDLE_KEEP) });
+  } catch (_) { /* storage unavailable: the in-memory copy still serves re-reads in this panel */ }
+}
+async function cachedCandles(rpc, id, err) {
+  let c = candleMem.get(id) || null;
+  if (!c) try { c = await rpc("get", { key: "cand." + id }); } catch (_) { c = null; }
+  if (!c || !Array.isArray(c.bars) || c.bars.length < 120) return null;
+  const bars = c.bars.map(v => ({ t: v[0], o: v[1], h: v[2], l: v[3], c: v[4], v: v[5] })), why = String(err && err.message || err || "").replace(/^Could not find candles for "[^"]*"\. ?/, "").slice(0, 80);
+  const src = c.label.replace(/ \(.*$/, "").replace(/, .*$/, "");
+  return { spec: c.spec, main: { bars, label: `${c.label} (saved ${athens(c.at, true).replace(",", "")} Athens: ${src} did not answer now${why ? ", " + why : ""})`,
+    fallback: c.fallback, cached: { at: c.at, why, src }, stale: { since: bars[bars.length - 1].t, live: null, liveAt: Date.now(), cached: true } } };
+}
 async function fetchFirst(ctx, text, venue, tf, limit = 1000) {
   const specs = candidates(text, venue === "typed" ? "" : venue), errs = [];
   for (let i = 0; i < specs.length; i++) {
@@ -1474,12 +1521,12 @@ async function read(ctx, state, onSearch) {
   const sm0 = state.sm || {};
   // TradingView: the chart's own candles at the timeframe it shows (not when he typed another symbol or tapped another timeframe)
   const own = state.venue === "tradingview" && sm0.own && sm0.own.tf === tf && TF_MS[tf] < 864e5 && sm0.own.bars.length >= 20 ? sm0.own.bars : null;
-  let spec, main;
-  try { ({ spec, main } = await fetchFirst(ctx, state.text, state.venue, tf, 1000)); }
-  catch (e) { if (!own) throw e; spec = { ...candidates(state.text, state.venue)[0], why: "own" }; main = { bars: [], label: "no older history (" + e.message.replace(/^Could not find candles for "[^"]*"\. ?/, "") + ")" }; }
+  let spec, main; const cid = candleId(state, tf);
+  try { ({ spec, main } = await fetchFirst(ctx, state.text, state.venue, tf, 1000)); await saveCandles(ctx.rpc, cid, spec, main); }
+  catch (e) { const c = await cachedCandles(ctx.rpc, cid, e); if (c) ({ spec, main } = c); else { if (!own) throw e; spec = { ...candidates(state.text, state.venue)[0], why: "own" }; main = { bars: [], label: "no older history (" + e.message.replace(/^Could not find candles for "[^"]*"\. ?/, "") + ")" }; } }
   // TradingView NQ1!/GC1! and Yahoo refused (429 seen 27 Nov): Hyperliquid's xyz market stands in, on CME hours and the CME clock,
   // priced to the chart's OWN last close (build 4 shell) so levels read in his chart's numbers
-  if (state.venue === "tradingview" && spec.src === "hl" && /^(nq|gold|es|silver)$/.test(spec.kind || "") && !spec.scale && main.bars.length) {
+  if (state.venue === "tradingview" && spec.src === "hl" && /^(nq|gold|es|silver)$/.test(spec.kind || "") && !spec.scale && main.bars.length && !main.cached) {
     const at = sm0.lastBar ? main.bars.find(b => b.t === sm0.lastBar) : null, ref = at || main.bars[main.bars.length - 1];
     const k = sm0.lastClose > 0 && ref ? sm0.lastClose / ref.c : 1;
     spec = { ...spec, name: spec.name.replace(/ \(Hyperliquid, Yahoo did not answer\)/, ""), short: clean(state.text), scale: k, for: clean(state.text), why: sm0.lastClose > 0 ? "own last price; Yahoo did not answer" : "hours; Yahoo did not answer, price not adjusted" };
@@ -1551,9 +1598,11 @@ async function read(ctx, state, onSearch) {
   const want = [...new Set(["5m", "15m", "1h", "4h", "1d", ...(HTF[tf] || [])])].filter(t => t !== tf);
   const got = {}; got[tf] = bars;
   const htfErr = {};
-  // two retries: Hyperliquid answers 429 for a moment when many reads come at once (seen in the e2e: 2 of 5 trend chips went missing)
-  const again = t => fetchBars(ctx.rpc, { ...spec }, t, 500).catch(() => sleep(900).then(() => fetchBars(ctx.rpc, { ...spec }, t, 500)))
-    .catch(() => sleep(2500).then(() => fetchBars(ctx.rpc, { ...spec }, t, 500)));
+  // Hyperliquid answers 429 for a moment when many reads come at once (seen in the e2e: 2 of 5 trend chips went missing): a 429 gets
+  // the same backoff as the main candles, other errors two retries (0.9 s, 2.5 s). Main candles from the saved copy (the source refused
+  // through the whole backoff just now): one try each, no second wait
+  const again = main.cached ? t => fetchBars(ctx.rpc, { ...spec }, t, 500) : t => fetch429(ctx.rpc, { ...spec }, t, 500).catch(e => is429(e) ? Promise.reject(e) : sleep(900).then(() => fetchBars(ctx.rpc, { ...spec }, t, 500)))
+    .catch(e => is429(e) ? Promise.reject(e) : sleep(2500).then(() => fetchBars(ctx.rpc, { ...spec }, t, 500)));
   await Promise.all(want.map(t => again(t).then(x => { got[t] = x.bars.filter(b => b.t + TF_MS[t] <= asOf || live); }).catch(e => { htfErr[t] = String(e.message || e).slice(0, 80); })));
   // the higher timeframes up to 4h built from the chart's own candles on its clock (the feed only before the chart's first candle)
   const ownHtf = {};
@@ -1580,6 +1629,7 @@ async function read(ctx, state, onSearch) {
   const ev = evaluateChart({ bars: used, closed: closedUsed, tf, htf, ix, selN, instrument, now: asOf, g: group, clock, acct, day });
   const analysis = ev.analysis;
   if (main.stale && main.stale.own) analysis.call = { ...analysis.call, side: "NO TRADE", reason: `No call on stale candles: your TradingView chart stopped at ${athens(main.stale.since, true)} Athens while the market is open.` };
+  else if (main.stale && main.cached) analysis.call = { ...analysis.call, side: "NO TRADE", reason: `No call on saved candles: ${main.cached.src} did not answer now; the saved copy ends ${athens(main.stale.since, true)} Athens.` };
   else if (main.stale) analysis.call = { ...analysis.call, side: "NO TRADE", reason: `No call on stale candles: ${main.label} stops at ${athens(main.stale.since, true)} Athens` + (main.stale.live ? ` while the market traded at ${athens(main.stale.liveAt)} (live ${fmt(main.stale.live)}).` : ".") };
   if (!ix && analysis.call.side !== "NO TRADE") analysis.call = { ...analysis.call, side: "NO TRADE", reason: memErr };
   // what he selected, as he sees it (the forming candle included when he dragged over it); the matching above uses closed candles only
@@ -1615,12 +1665,12 @@ async function read(ctx, state, onSearch) {
   if (crt && state.venue === "kraken" && srcName) { crt.clockName = `${srcName}'s own ${crt.ref} (UTC), standing in for Kraken's chart`; if (/own/.test(crt.src)) crt.src = `${srcName}'s own ${crt.ref} candle`; }
   const levels = keyLevels(closedUsed, tf, analysis, ev.ctx, instrument, clock, crt), facts = matchFacts(ev.found);
   return { analysis, ctx: ev.ctx, found: ev.found, votes: ev.votes, sel: ev.sel, N: ev.N, ix, memErr, spec, name, tf, label: main.label + (main.cut ? ", cut to the chart's own candles" : ""), stale: main.stale, record: record(calls),
-    live, used, after, selection, sm, backtest, levels, crt, trends, facts, group, pxNote, truncated: want0 > 200 ? want0 : 0, acct, clock, lastT: bars[bars.length - 1].t, own: main.own || null, fallback: main.fallback || null, htfErr, asOf, delayMs };
+    live, used, after, selection, sm, backtest, levels, crt, trends, facts, group, pxNote, truncated: want0 > 200 ? want0 : 0, acct, clock, lastT: bars[bars.length - 1].t, own: main.own || null, fallback: main.fallback || null, cached: main.cached || null, htfErr, asOf, delayMs, labelShort: shortSource(main, tf) };
 }
 
 const API = { ENGINE_BUILD, ema, emaFrom, atr, rsi, macd, pivots, structure, candles, analyze, makeCall, levelsFor, gradeCall, gradeR, record,
   memIndex, alignMatches, alignAll, memBars, matchOutcome, matchVotes, context, decide, evaluateChart, EVAL, RULES, marketGroup, HTF,
-  mapSelection, spliceOwn, marketOpenNow, dailyDates, ownHigher, slotTimes, chartTimeAt, bucketStart, bucketEnd, prevBucket, cmeSpec, ACCOUNTS, account, feeR, netR, feeText, judgeFor, liveHlTaker, CONTRACT, selectionStats, keyLevels, crtState, matchFacts, sessionOpen, overlaySVG, rgbClass, candlesFromRGBA, gridCandles, alignPixels, pixelIndex, pixelPrice, plotCandles, candidates, fetchBars, fetchFirst, cmeOpen, fromPage, normTf, snapTf, aggregate, fmt, mount, read, tfFromPixels, TF_MS };
+  mapSelection, spliceOwn, RETRY429, fetch429, saveCandles, cachedCandles, candleId, shortSource, lvName, marketOpenNow, dailyDates, ownHigher, slotTimes, chartTimeAt, bucketStart, bucketEnd, prevBucket, cmeSpec, ACCOUNTS, account, feeR, netR, feeText, judgeFor, liveHlTaker, CONTRACT, selectionStats, keyLevels, crtState, matchFacts, sessionOpen, overlaySVG, rgbClass, candlesFromRGBA, gridCandles, alignPixels, pixelIndex, pixelPrice, plotCandles, candidates, fetchBars, fetchFirst, cmeOpen, fromPage, normTf, snapTf, aggregate, fmt, mount, read, tfFromPixels, TF_MS };
 root.ChartRead = API;
 if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof globalThis !== "undefined" ? globalThis : this);

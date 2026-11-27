@@ -2,13 +2,32 @@
 name: chartread
 description: chartread — Alex's Chrome extension that works like a screenshot tool on any chart (TradingView, Hyperliquid, Kraken Pro and Kraken Prop, Binance, GMGN, NinjaTrader web): drag a rectangle, it reads the real candles, scores bearish→bullish 0-100, lays the past charts that ALIGN with his selection (90%+ correlation) over it, and gives LONG / SHORT / NO TRADE with entry, stop, TP1, TP2 — calling only what beat chance on held-out history. Load when the work touches chartread, "the chart extension", "the screenshot that reads the chart", the pattern memory, the call accuracy, or an update to it.
 ---
-# chartread (v6 published 27 Nov 2026, 11:51 Athens: shell build 6, engine 7; engine 8 at 11:55)
-Live: `https://chartread.gardenbuddystore.workers.dev/version.json` → shell 6, engine 8, mem `/mem3/485e537816dd/`.
+# chartread (v6 published 27 Nov 2026, 11:51 Athens: shell build 6, engine 7; engine 8 at 11:55; engine 9 at 12:50)
+Live: `https://chartread.gardenbuddystore.workers.dev/version.json` → shell 6, engine 9, mem `/mem3/485e537816dd/`.
 Zip (build 6): `https://kerberos.gardenbuddystore.workers.dev/media/chartread-6-3e69acd2e4a5324d.zip` (16 MB, sha256 3e69acd2…), published
 after pack.sh: unit 24/24, coverage 6/6, e2e 489 checks ALL OK, unzipped release read OK, real-permissions (activeTab press) 240 checks
 ALL OK; downloaded back byte-identical (HTTP 200). Engine 8 (label fix below) went up with `pack.sh --engine`; installs pick it up alone.
-Way back (rule 17): build 5 zip `chartread-5-55cfe2b584ae7513.zip` and build 4 still in R2; engine 6/7 = git history of `ext/engine.js`.
+Way back (rule 17): engine 8 = `git show 052d0e84:tools/chartread/ext/engine.js` (publish it as engine 10 to roll back); build 5 zip `chartread-5-55cfe2b584ae7513.zip` and build 4 still in R2; engine 6/7 = git history of `ext/engine.js`.
 Known flake: Binance 1D screen-candle read fell to "estimated" once (frame captured mid-redraw). It degrades honestly; a retry fixes it.
+
+## Engine 9: the v6 inspector's minor defects (27 Nov 2026, 12:50 Athens, engine-only, no new zip; shell 6 installs self-update)
+1. **429 storm.** `fetch429` backoff 0.5/1/2/4 s + 0-250 ms jitter each (`RETRY429`, ≤ ~8.5 s; unit test asserts < 10 s); the
+   higher timeframes get the same backoff on 429. Every good read saves its candles (`saveCandles`: chrome.storage `data.cand.<venue|SYMBOL|tf>`,
+   newest 6 in `data.cand.index`, older ones nulled; plus in memory). If the source still refuses after the backoff, `read()` goes on
+   from the saved copy: label "(saved HH:MM Athens: <source> did not answer now, ...)", warning card, `stale.cached`, **NO TRADE**
+   ("No call on saved candles ..."), higher timeframes one try each (no second 8 s wait). No saved copy → the honest error as before.
+   e2e (default and real permissions) on live Hyperliquid XYZ100 15m wraps the panel's rpc: 429 for 3.5 s → fresh read in ~6 s;
+   429 forever → saved-copy read, stale, NO TRADE, in ~9.5 s.
+2. **Range label = its timeframe:** `CLOCK_NAME.cme(ref)` → 1m says "CME session 1h, as TradingView draws NQ1! / GC1!".
+3. **Tests:** VWAP within 0.05 ATR of another line is merged and shown on it ("Day open / VWAP", `level.also`); e2e accepts it.
+   `CR_DAY=1 CR_PERMS=real` now runs the 9 day cases (was 0), and a run with 0 chart cases FAILS.
+4. **Source line ≤ 2 lines:** full card width under the name, short form (`shortSource`: "TradingView's own 3000 1m candles · 10 min
+   delayed · older: Hyperliquid xyz:XYZ100 ×1.0008"); tap "details" (or hover, tooltip) for the full wording + how the timeframe was found.
+   e2e checks ≤ 2 rendered lines, not clipped, full label in the expander.
+Runs before publish (27 Nov ~12:00-12:45 Athens, real Chromium): unit 26/26, coverage 6/6, full e2e 14 cases 492 ok ALL OK, real
+permissions 6 cases 243 ok ALL OK, `CR_DAY=1 CR_PERMS=real` 9 cases 369 ok ALL OK (day levels error 0 on all 9), `pack.sh --engine`
+published; live engine.js byte-identical; the PUBLISHED build-6 zip (bundled engine 7), unzipped, real permissions, read Hyperliquid
+with "engine 9" on screen and passed both 429 simulations. Screenshots looked at (warning card + saved-copy line, 2-line source line).
 
 ## v6: the inspector's v5 FAIL and what was done (27 Nov 2026, shell 6, engine 7/8)
 1. **Day levels only from TradingView itself.** Shell 6 `tvProbe` (now async) opens its OWN chart session on tradingview.com's own
@@ -34,7 +53,7 @@ Known flake: Binance 1D screen-candle read fell to "estimated" once (frame captu
 5. **Labels.** Card name = the chart's own root (MNQ1! → MNQ, GC1! → GC); "its feed is 10 min delayed" in the source line; the source
    line wraps in full (no ellipsis; e2e checks).
 e2e now also: TradingView NQ1! 1m (whole screen + stopped-chart sim), MNQ1! 5m (drag), GC1! 1m; CRT on 1m checked against the real 1h.
-Not changed: no calls (0 rules pass), no future path, the look. Small leftover: the 1m CRT source line still says "CME session 4h".
+Not changed: no calls (0 rules pass), no future path, the look. (The 1m "CME session 4h" leftover is fixed in engine 9.)
 
 ## v5: the inspector's v4 FAIL and what was done (27 Nov 2026, shell 5, engine 6; was published 11:06 Athens)
 1. **TradingView: the chart's OWN candles first.** Shell 5's `tvProbe` reads `activeChart().getSeries().data().each()` → `[t s, o, h,

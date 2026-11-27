@@ -430,3 +430,50 @@ test("v6 TradingView day levels from its OWN daily candles (folded half day labe
   const r5 = await run(own, { delay, market: "market" });
   assert.ok(!r5.levels.some(l => /Prior day/.test(l.name)) && r5.ctx.dayDrop.includes("prior day"), r5.levels.map(l => l.name).join());
 });
+test("v7 429 backoff 0.5/1/2/4 s (+jitter, under 10 s in all); then the last good candles, marked stale, no call", async () => {
+  const W = CR.RETRY429, real = [...W.waits];
+  assert.deepEqual(real, [500, 1000, 2000, 4000]); assert.ok(real.reduce((s, x) => s + x, 0) + real.length * W.jitter < 10000, "total wait under 10 s");
+  W.waits = [5, 10, 20, 40]; W.jitter = 3;
+  try {
+    const now = Date.now(), ms = CR.TF_MS["15m"], e = Math.floor(now / ms) * ms;
+    const snap = (iv, n = 1000) => { const m = CR.TF_MS[iv], ee = Math.floor(now / m) * m; return Array.from({ length: n }, (_, i) => { const x = 25000 + Math.sin(i / 9) * 40 + i * 0.1; return { t: ee - (n - 1 - i) * m, o: String(x), h: String(x + 6), l: String(x - 6), c: String(x + 2), v: "5" }; }); };
+    // 4 x 429, then candles: the 5th try reads (the inspector's ~3.5 s storm fits inside the schedule)
+    let calls = 0; const r4 = await CR.fetchFirst({ rpc: async (m) => { if (m === "get") return null; if (++calls <= 4) throw new Error("api.hyperliquid.xyz answered 429"); return snap("15m", 500); } }, "xyz:XYZ100", "hyperliquid", "15m", 500);
+    assert.equal(calls, 5); assert.equal(r4.main.bars.length, 500);
+    let c5 = 0; await assert.rejects(CR.fetchFirst({ rpc: async (m) => { if (m === "get") return null; c5++; throw new Error("api.hyperliquid.xyz answered 429"); } }, "xyz:XYZ100", "hyperliquid", "15m", 500), /429/);
+    assert.equal(c5, 5 * CR.candidates("xyz:XYZ100", "hyperliquid").length, "1 try + 4 retries per source");
+    // a good read saves its candles; then Hyperliquid refuses everything: the read goes on from the saved copy, stale, NO TRADE, said
+    const store = new Map(); let down = false, fetches = 0;
+    const rpc = async (m, req) => { if (m === "get") return store.has(req.key) ? store.get(req.key) : null; if (m === "set") { store.set(req.key, req.value); return true; }
+      fetches++; if (down) throw new Error("api.hyperliquid.xyz answered 429"); const b = JSON.parse(req.body); if (b.type !== "candleSnapshot") throw new Error("not needed"); return snap(b.req.interval); };
+    const st = () => ({ text: "xyz:XYZ100", venue: "hyperliquid", tf: "15m", tfHow: "the chart's own setting", sm: { mode: "whole" } });
+    const ok1 = await CR.read({ rpc, mem: null }, st());
+    assert.ok(!ok1.cached && !ok1.stale && store.get("cand.index").length === 1 && store.get("cand." + CR.candleId(st(), "15m")).bars.length === 1000);
+    down = true; fetches = 0;
+    const t0 = Date.now(), r = await CR.read({ rpc, mem: null }, st());
+    assert.ok(r.cached && r.stale && r.stale.cached, "read from the saved copy, marked stale");
+    assert.equal(r.analysis.call.side, "NO TRADE"); assert.ok(/^No call on saved candles: Hyperliquid xyz:XYZ100 did not answer now; the saved copy ends/.test(r.analysis.call.reason), r.analysis.call.reason);
+    assert.ok(r.analysis.call.reason.length < 260); assert.ok(/saved .* Athens: Hyperliquid xyz:XYZ100 did not answer now, .*429/.test(r.label), r.label);
+    assert.ok(/saved copy, \d\d:\d\d Athens/.test(r.labelShort), r.labelShort);
+    assert.equal(r.lastT, ok1.lastT, "the saved candles, unchanged"); assert.ok(Date.now() - t0 < 3000);
+    // the copy outlives the panel (storage), and a fresh panel's in-memory copy is not needed: drop it by reading another id first
+    for (let k = 0; k < 7; k++) await CR.saveCandles(rpc, "x|" + k + "|15m", { src: "hl", id: "x" }, { bars: snap("15m", 130).map(b => ({ ...b })), label: "x" });
+    assert.equal(store.get("cand.index").length, 6, "only the newest 6 markets kept"); assert.equal(store.get("cand.x|0|15m"), null, "the oldest copy removed");
+    // nothing saved and every source refuses: an honest error, no read
+    await assert.rejects(CR.read({ rpc, mem: null }, { ...st(), text: "xyz:GOLD" }), /Could not find candles .*429/);
+  } finally { W.waits = real; W.jitter = 250; }
+});
+test("v7 labels: the 1m range says 1h; VWAP merged into the day open keeps its name; the source line is short with every fact in the full text", () => {
+  const H = 36e5, M = 6e4, t0 = Date.UTC(2026, 10, 25, 14);
+  const bars = Array.from({ length: 300 }, (_, i) => { const x = 100 + Math.sin(i / 10); return { t: t0 + i * M, o: x, h: x + 0.3, l: x - 0.3, c: x + 0.1, v: 1 }; });
+  const cme = CR.crtState(bars, "1m", "cme"), utc = CR.crtState(bars, "1m", "utc"), u4 = CR.crtState(bars.map((b, i) => ({ ...b, t: t0 + i * 15 * M })), "15m", "cme");
+  assert.equal(cme.ref, "1h"); assert.ok(/^CME session 1h/.test(cme.clockName) && !/4h/.test(cme.clockName), cme.clockName);
+  assert.ok(/own 1h \(UTC\)/.test(utc.clockName), utc.clockName); assert.ok(/^CME session 4h/.test(u4.clockName), u4.clockName);
+  const a = { price: 100, atr: 1, resistance: [], support: [] }, lv = CR.keyLevels(bars, "1m", a, { pdh: 103, pdl: 97, dayOpen: 100.5, vwap: 100.52 }, {}, "utc", null);
+  const d = lv.find(l => l.name === "Day open"); assert.ok(d && d.also && d.also.includes("VWAP") && CR.lvName(d) === "Day open / VWAP" && !lv.some(l => l.name === "VWAP"), JSON.stringify(lv));
+  const feed = "Hyperliquid xyz:XYZ100 ×1.0018 (to NQ1!'s own last price; Yahoo did not answer), cut to the chart's own candles (NQ=F did not answer: query1.finance.yahoo.com answered 429)";
+  const main = { own: { n: 300, feed }, label: `TradingView's own 300 1m candles (its feed is 10 min delayed) from 27 Nov 09:00 Athens; older from ${feed}` };
+  const s = CR.shortSource(main, "1m");
+  assert.equal(s, "TradingView's own 300 1m candles · 10 min delayed · older: Hyperliquid xyz:XYZ100 ×1.0018"); assert.ok(s.length <= 100);
+  assert.equal(CR.shortSource({ label: "Hyperliquid xyz:GOLD (Gold futures did not answer: 429)", fallback: { from: "GC=F" } }, "4h"), "Hyperliquid xyz:GOLD · standing in for GC=F");
+});
