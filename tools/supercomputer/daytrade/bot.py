@@ -17,13 +17,14 @@
 # Stop: touch /tmp/daytrade-off and kill it (up.sh then leaves it down).
 import gzip, json, os, queue, sys, threading, time, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-import footprint as F, systems as S, paper as P
+import footprint as F, systems as S, paper as P, radar as RD
 
 COIN = "xyz:XYZ100"
 REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 JOURNAL = os.environ.get("DAYTRADE_JOURNAL", os.path.join(REPO, ".claude/skills/trading-why/daytrade-journal.jsonl"))
 STATUS = os.environ.get("DAYTRADE_STATUS", "/tmp/daytrade-status.json")
 STATE = os.environ.get("DAYTRADE_STATE", "/tmp/daytrade-state.json")
+SIGNALS = os.environ.get("DAYTRADE_SIGNALS", "/tmp/daytrade-signals.jsonl")
 REC_DIR = os.environ.get("DAYTRADE_REC", "/home/user/degen-rec")
 
 
@@ -34,10 +35,15 @@ class Engine:
     """Prints in -> footprint candles -> frozen systems -> paper books -> journal rows. No clock of its own: time is the prints'
     time (or tick(now)), so a replay and the live feed run exactly the same code."""
 
-    def __init__(s, journal=None, on_event=None):
-        s.fb = F.Builder((1, 5)); s.books = {n: P.Book(n) for n in S.SYSTEMS}; s.sess = None; s.ctx = None
+    def __init__(s, journal=None, on_event=None, radar=None, siglog=None):
+        s.radar = radar; s.siglog = siglog or (lambda row: None)
+        s.fb = F.Builder((1, 5)); s.books = s._new_books(); s.sess = None; s.ctx = None
         s.journal = journal or (lambda row: None); s.on_event = on_event or (lambda ev: None); s.last_px = None; s.last_t = None
         s.prev1 = []; s.prints = 0; s.signals = 0; s.opened = None; s.summed = None
+
+    @staticmethod
+    def _new_books():
+        b = {n: P.Book(n) for n in S.SYSTEMS}; b["radar"] = RD.RadarBook("radar"); return b
 
     # -- session handling --
     def _session(s, t, live=True):
@@ -45,10 +51,12 @@ class Engine:
         if not se: return
         if s.sess is None or s.sess.day != se.day:
             if s.sess is not None and s.opened == s.sess.day and s.summed != s.sess.day: s.day_summary()
-            s.sess = se; s.ctx = S.Context(se.open); s.books = {n: P.Book(n) for n in S.SYSTEMS}
+            s.sess = se; s.ctx = S.Context(se.open); s.books = s._new_books()
+            if s.radar: s.radar.start_session(se)
         if t >= se.open and s.opened != se.day:
             s.opened = se.day
-            if live: s.journal(dict(event="session", **se.info(), frozen_at=S.FROZEN_AT, systems=list(S.SYSTEMS)))
+            if live: s.journal(dict(event="session", **se.info(), frozen_at=S.FROZEN_AT, systems=list(S.SYSTEMS) + ["radar"],
+                                       radar_signal_frozen_at=RD.SIGNAL_FROZEN_AT, radar_model_frozen_at=s.radar.model.frozen_at if s.radar and s.radar.model else None))
         if t >= se.close and s.opened == se.day and s.summed != se.day and live: s.day_summary()
 
     def day_summary(s):
@@ -58,7 +66,35 @@ class Engine:
 
     def _emit(s, ev):
         if ev.get("event") in ("entry", "exit", "skip"): s.journal(ev)
+        if ev.get("system") == "radar" and ev.get("event") in ("entry", "exit", "skip"):
+            s.siglog(dict(at_athens=P.ahm(s.last_t or 0)[:8], **{k: v for k, v in ev.items() if k != "bar"}))
         s.on_event(ev)
+
+    def _radar(s, b, live):
+        """Level radar: levels + touch odds on every closed 1m candle, and the frozen radar signal (radar.py) from open+15 min."""
+        R = s.radar
+        if not R or not s.sess: return
+        if R.day != s.sess.day: R.start_session(s.sess)
+        if b.t0 < s.sess.open: R.add_overnight(dict(t0=b.t0, h=b.h, l=b.l)); return
+        bars = [dict(t0=x.t0, o=x.o, h=x.h, l=x.l, c=x.c, delta=x.delta) for x in s.ctx.bars]
+        if not bars: return
+        R.on_bar(bars, b.t1)
+        if not live or b.t1 < s.sess.open + 15 * 60_000 or b.t1 > s.sess.entry_to: return
+        sig = RD.signal(bars, R.odds, R.untouched(), R.used)
+        if not sig: return
+        bk = s.books["radar"]; busy = bool(bk.pos or bk.pending); pl = sig["plan"]
+        r = bk.signal(sig, b, b.t1)
+        taken = not busy and r is None and bk.pending is not None
+        if taken: R.used.add(sig["kind"])
+        s.signals += 1
+        row = dict(event="signal", time_athens=P.ahm(b.t1)[:5], system="radar", side="long" if sig["side"] > 0 else "short",
+                   level=sig["kind"], level_name=RD.NAMES[sig["kind"]], entry_est=round(b.c + sig["side"] * S.SLIP, 2), stop=sig["stop"],
+                   target=sig["level"], target_fill=pl["target_fill"], odds=sig["odds"], R_net=pl["R_net"], risk_pts=pl["risk_pts"],
+                   reward_pts=pl["reward_pts"], win_usd_1=pl["win_usd_1"], win_usd_2=pl["win_usd_2"], loss_usd_1=pl["loss_usd_1"],
+                   loss_usd_2=pl["loss_usd_2"], contracts=pl["contracts"], taken=taken,
+                   note=None if taken else ("radar book busy with a trade" if busy else (r or {}).get("why")), why=sig["why"], paper_only=True)
+        s.siglog(row); s.journal(dict(row, event="radar_signal"))
+        if r: s._emit(dict(system="radar", **r))
 
     # -- candles --
     def _bar1(s, b, live):
@@ -73,6 +109,8 @@ class Engine:
                     r = s.books[name].signal(sig, b, b.t1)
                     if r: s._emit(dict(system=name, **r))
         s.ctx.add(b, c); s.prev1.append(b)
+        try: s._radar(b, live)
+        except Exception as e: s._emit(dict(event="error", system="radar", why=f"{type(e).__name__}: {e}"))
         if len(s.prev1) > 600: del s.prev1[:200]
 
     def process(s, t, px, sz, side, live=True):
@@ -99,14 +137,18 @@ class Engine:
         return dict(session=s.sess.info() if s.sess else None, systems=st, total=tot, prints=s.prints, signals=s.signals,
                     candles_1m=len(s.fb.closed[1]), candles_5m=len(s.fb.closed[5]), last_1m=last1, last_5m=last5,
                     forming_1m=cur.summary() if cur else None, last_px=s.last_px,
-                    levels=s.ctx and dict(session_high=s.ctx.SH, session_low=s.ctx.SL, session_cvd=round(s.ctx.cvd, 3)))
+                    levels=s.ctx and dict(session_high=s.ctx.SH, session_low=s.ctx.SL, session_cvd=round(s.ctx.cvd, 3)),
+                    radar=s.radar.status(s.last_px) if s.radar else None)
 
     def dump(s): return dict(day=str(s.sess.day) if s.sess else None, books={n: b.dump() for n, b in s.books.items()})
 
     def restore(s, d):
         if s.sess and d.get("day") == str(s.sess.day) and P.session_for(int(time.time() * 1000)) and s.last_t and s.last_t >= s.sess.open:
-            s.books = {n: P.Book.load(b) for n, b in d["books"].items() if n in S.SYSTEMS}
-            for n in S.SYSTEMS: s.books.setdefault(n, P.Book(n))
+            s.books = {n: (RD.RadarBook if n == "radar" else P.Book).load(b) for n, b in d["books"].items() if n in S.SYSTEMS or n == "radar"}
+            for n, b in s._new_books().items(): s.books.setdefault(n, b)
+            if s.radar:
+                rb = s.books["radar"]
+                s.radar.used |= {t.get("level_kind") for t in rb.trades if t.get("level_kind")} | ({rb.pos["kind"]} if rb.pos else set())
             return True
         return False
 
@@ -176,6 +218,7 @@ class TVBridge:
     def halted(s): return os.path.exists(s.tvp.HALT)
 
     def on_event(s, ev):
+        if ev.get("system") == "radar": return  # the radar's target is a level, not 1.5R: never mirrored
         if ev.get("event") == "entry" and s.owner is None and not s.halted():
             s.owner = ev["system"]; s.q.put(("place", ev))
         elif ev.get("event") == "exit" and ev.get("system") == s.owner:
@@ -224,6 +267,24 @@ def warm(eng):
     return n
 
 
+def make_radar():
+    """The live radar: frozen model, Hyperliquid xyz:XYZ100 1m candles (prior session + overnight; it serves the last 5000), ATR =
+    mean RTH range of the last 14 sessions from Yahoo NQ=F 5m. Any failure leaves the radar off with the reason in the status."""
+    r = RD.Radar()
+    try:
+        r.model = RD.Model()
+        now = int(time.time() * 1000)
+        req = urllib.request.Request("https://api.hyperliquid.xyz/info", json.dumps({"type": "candleSnapshot", "req": {"coin": COIN, "interval": "1m", "startTime": now - 5000 * 60_000, "endTime": now}}).encode(), {"content-type": "application/json"})
+        c = json.load(urllib.request.urlopen(req, timeout=30))
+        r.hist = [(x["t"], float(x["o"]), float(x["h"]), float(x["l"]), float(x["c"])) for x in c if x["T"] < now]
+        import radar_fit
+        s5 = RD.build_sessions(radar_fit.yahoo("5m", "60d", live=True), 5); r.atr = RD.atr_of(s5, len(s5))
+        log(f"radar: model {r.model.frozen_at}, signal {RD.SIGNAL_FROZEN_AT}, {len(r.hist)} XYZ100 1m candles, ATR {r.atr:.1f} pts (NQ=F, last 14 sessions to {s5[-1]['day']})")
+    except Exception as e:
+        r.note = f"radar setup failed: {type(e).__name__}: {e}"[:300]; log(r.note)
+    return r
+
+
 def live(tv=False):
     os.makedirs(os.path.dirname(JOURNAL), exist_ok=True); os.makedirs(REC_DIR, exist_ok=True)
     jf = open(JOURNAL, "a")
@@ -233,7 +294,11 @@ def live(tv=False):
         if row.get("event") in ("entry", "exit", "skip", "session", "day") or row["event"].startswith("tv_"):
             log(row["event"], row.get("system", ""), {k: row.get(k) for k in ("side", "entry", "stop", "target", "exit", "exit_kind", "pts", "usd_1", "usd_2", "R", "why", "why_in", "why_out", "tv_fill", "hl_fill") if row.get(k) is not None})
     bridge = [None]
-    eng = Engine(journal, on_event=lambda ev: bridge[0] and bridge[0].on_event(ev))
+    sf = open(SIGNALS, "a")
+    def siglog(row):
+        sf.write(json.dumps(dict(date=P.athens(int(time.time() * 1000)).strftime("%Y-%m-%d"), **row), separators=(",", ":"), default=str) + "\n"); sf.flush()
+        if row.get("event") == "signal": log("RADAR SIGNAL", {k: row.get(k) for k in ("time_athens", "side", "level", "entry_est", "stop", "target", "odds", "R_net", "win_usd_2", "loss_usd_2", "taken")})
+    eng = Engine(journal, on_event=lambda ev: bridge[0] and bridge[0].on_event(ev), radar=make_radar(), siglog=siglog)
     n = warm(eng); log(f"warm: {n} recorded prints -> {len(eng.fb.closed[1])} 1m candles")
     try:
         if eng.restore(json.load(open(STATE))): log("books restored from", STATE)
