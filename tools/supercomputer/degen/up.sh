@@ -63,11 +63,12 @@ fi
 cd "$D"; T2=$(cat /home/user/degen-rec/tourney2-start.txt 2>/dev/null)
 if [ -n "$T2" ] && [ ! -e /tmp/tourney2-status-final.json ]; then
   start tourney2-record "tourney.py --record --start [0-9]+ --feed /home/user/degen-rec/tourney2-feed.jsonl" "python3 -u tourney.py --record --start $T2 --feed /home/user/degen-rec/tourney2-feed.jsonl --coins 3000" /tmp/tourney2-record.log
-  start tourney2 "tourney.py --start [0-9]+ --feed /home/user/degen-rec/tourney2-feed.jsonl" "python3 -u tourney.py --start $T2 --feed /home/user/degen-rec/tourney2-feed.jsonl --journal /home/user/sculps-store/.claude/skills/trading-why/tourney2-journal.jsonl --status-file /tmp/tourney2-status.json --size 0.8 --cost 0.06 --show --chain --coins 3000 --only kol_cluster,kol_15,older_dip,snipe,migration,grok_play,crowd_dip,smart_pb,smart_pb_dev,crowd_dip_safe,crowd_dip_morning,lowcap_pump,final_stretch,final_stretch_sl,final_stretch_rug --dumpgate" /tmp/tourney2.log
+  start tourney2 "tourney.py --start [0-9]+ --feed /home/user/degen-rec/tourney2-feed.jsonl" "python3 -u tourney.py --start $T2 --feed /home/user/degen-rec/tourney2-feed.jsonl --journal /home/user/sculps-store/.claude/skills/trading-why/tourney2-journal.jsonl --status-file /tmp/tourney2-status.json --size 0.8 --cost 0.06 --show --chain --coins 3000 --only smart_pb,smart_pb_dev,final_stretch,crowd_dip_safe --dumpgate" /tmp/tourney2.log
 fi
 # 25 Nov 18:20: meme perp SHORT paper (research/perp-shorts-25nov.md: failed 24 h breakout on 1h, TP/SL 8%, 24 h; test weeks 109 trades 67% win +1.81%). PAPER ONLY.
 cd "$D"; start perp "perp_paper.py$" "python3 -u perp_paper.py" /tmp/perp-paper.log
 # 26 Nov: CUPSEY COPY, Alex's "second wallet": a PAPER copy of Cupsey (kolscan 2fg5QD1e..rx6f), 1 SOL a trade, his buy + 9 s in, his
 # sell + 9 s out, real cost. Journal /home/user/degen-rec/cupsey-paper.jsonl, open positions cupsey-paper-state.json (resumed), board
 # /tmp/cupsey-status.json. Skill note .claude/skills/scalp/cupsey.md. PAPER ONLY: no order, no tab, no signing.
-cd "$D"; start cupsey "cupsey_copy.py --show$" "env DEGEN_RPC_FILE=/root/.solana_rpc.helius python3 -u cupsey_copy.py --show" /tmp/cupsey-copy.log
+# 27 Nov (Alex: "fuck cupsey and all, go full volume on the winning stuff"): cupsey off, tourney2 runs only the 4 leaders
+[ -e /tmp/cupsey-off ] || cd "$D"; start cupsey "cupsey_copy.py --show$" "env DEGEN_RPC_FILE=/root/.solana_rpc.helius python3 -u cupsey_copy.py --show" /tmp/cupsey-copy.log
