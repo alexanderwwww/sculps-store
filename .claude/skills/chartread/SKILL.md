@@ -313,3 +313,28 @@ Checked the PUBLISHED zip (sha256 1ccf7322… re-downloaded, byte-identical to `
   Kraken Prop signed-in page still unseen (stand-in only); real install is activeTab only (tests add <all_urls>).
 **Verdict: FAIL on "align perfectly" for TradingView NQ1!/GC1! while Yahoo is stale (it is today), PASS everywhere else.**
 Grades: works in real life 7, honesty 9, design 8, usefulness 7. Next: chart's own OHLC on TradingView (above), then the labels.
+
+## Inspector grade v5 (independent inspector, 27 Nov 2026, ~11:30 Athens; nothing changed in code)
+Tested the PUBLISHED zip (sha256 55cfe2b5… re-downloaded, = `ext/`, live engine.js identical), unzipped, Playwright Chromium, live pages.
+Repo tests: unit 23/23; e2e real permissions (activeTab press) ALL OK 191; default e2e ALL OK 355; coverage 6/6.
+  Own checks (script in the inspector scratch, not committed): TradingView 1D/240/60 opened in other tabs as the reference.
+- **Fixed and reproduced: 15m on TradingView is exact.** NQ1! 15m (past drag), MNQ1! 15m whole screen, GC1! 15m past: every read
+  candle and every selection candle = the chart's own bar (249-299 compared, error 0); selection edges = the chart's time under the
+  drag; CRT = TradingView's real 4h (240 tab) exactly on NQ1!/MNQ1!/GC1! 5m and 15m, and the real 1h on NQ1! 1m; prior day high/low on
+  15m = TradingView's own daily candle (NQ 26,350.75/25,027.5, GC 3,588.9/3,425.2). $ per MNQ ($2/pt) and per MGC ($10/pt) right on
+  every card. Hyperliquid xyz:XYZ100 15m with two 429s injected: 1,000 candles = its API, error 0; CRT = its own 4h. Stale feed
+  (Hyperliquid cut 3 h back): warning + "No call on stale candles". NO TRADE everywhere, no drawn path. Kraken Pro label, halt-day
+  span, past-selection date: all honest.
+- **DEFECT 1 (the blocker): on 1m and 5m the day levels are NOT TradingView's.** The chart loads 300 bars (5m = 25 h, 1m = 5 h), so
+  the prior CME day (and on 1m the day open and VWAP) comes from the Hyperliquid xyz stand-in ×k, shown unrounded as if exact.
+  Against TradingView's own 1h bars for the same session (H 26,436 / L 25,997.5): NQ1! 1m prior day 26,314.27/26,210.07 =
+  **122 and 213 pts off ($243 / $425 per MNQ)**, day open 26,234.12 vs 26,241.75 (7.6 pts); NQ1! 5m low 26,001.66 (4.2 pts off),
+  MNQ1! 5m 4.75 pts; GC1! 5m 0.13/0.16. A day trader on 1m/5m gets a wrong prior-day line. Fix: build day levels only from the chart's
+  own candles (read the chart at 15m/1D through the API, or ask the series for more history), else drop or mark the level.
+- 2: a TradingView chart that stops updating (simulated: its own candles cut 2 h back, BTCUSDT 15m) reads as fresh, no stale warning.
+- 3: one run on NQ1! 1m had a candle 2.25 pts off the chart (the forming candle at the press treated as closed); not reproduced.
+- 4: Thanksgiving week: "Prior day" = the 26 Nov half session, while TradingView's daily candle merges it into Friday (definition).
+- 5: on MNQ1! the card says "NQ"; the chart's "10 min delayed" feed (logged-out) is read without saying so.
+Looked at: read card on top, ends 620-702 px of 874, sharp on light TradingView and dark Hyperliquid; source line truncated with "…".
+**Verdict: FAIL (narrow).** 15m is perfect; 1m/5m prior-day levels are not his chart's. Grades: works in real life 7, honesty 8,
+design 8, usefulness 7.
