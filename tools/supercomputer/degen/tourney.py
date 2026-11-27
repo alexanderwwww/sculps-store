@@ -637,6 +637,36 @@ for _en in ("smart", "fs"):
     for _sl in (0, 16, 30, 50):
         for _ex in ("15", "18", "20", "x2"):
             system(f"{_en}_g_{_sl}_{_ex}", f"{_en} entry, stop {'none' if not _sl else '-%d%%' % _sl}, exit {'half +18%, rest 2x' if _ex == 'x2' else 'TP +' + _ex + '%'}")(_mk_grid(_en, _sl, _ex))
+# Alex 27 Nov: "fuck my 16% stop ... final stretch, find a way to not lose so much: be there, when you see it's going bad and
+# it's gonna go down, read the chart and take it out". final_stretch entry, TP +15%, no fixed stop, out at 30 min, plus a
+# chart-reading exit read on every print since the entry (px0 = price at the signal, pk = highest print since):
+#   flow: below the entry by 8%+ and the last 30 s sold >= 1.5x what was bought (>= 3 SOL sold): sellers in control
+#   trail: 20% under the highest print since the entry
+#   stall: below the entry and under 2 SOL traded in the last 120 s: the coin is dying
+#   whale: one sell >= 5 SOL while below the entry
+READS = {
+    "flow": lambda c, t, S: c.px < S["px0"] * 0.92 and (lambda w: w["sell_sol"] >= 3 and w["sell_sol"] >= 1.5 * w["buy_sol"])(c.w(t, 30)),
+    "trail": lambda c, t, S: c.px < S["pk"] * 0.80,
+    "stall": lambda c, t, S: c.px < S["px0"] and t - S["t0"] > 120 and c.w(t, 120)["vol"] < 2,
+    "whale": lambda c, t, S: c.px < S["px0"] and any((not r[1]) and r[2] >= 5 for r in c.tr if r[0] >= t - 5),
+}
+def _mk_read(names):
+    def f(c, t, U, bar):
+        st = c.__dict__.setdefault("_fr_" + "_".join(names), {})
+        if st.get("dead") or c.mayhem or not c.base or c.px < FS_PX: return None
+        st["dead"] = True
+        if not (c._leg1 * c.base < FS_PX and c.w(t, 60)["vol"] >= 10): return None
+        S = {"px0": c.px, "pk": c.px, "t0": t}
+        def ex(cc, tt):
+            S["pk"] = max(S["pk"], cc.px)
+            hit = [n for n in names if READS[n](cc, tt, S)]
+            if hit: E["exit_name"] = "read: " + "+".join(hit)
+            return bool(hit)
+        E = {"tp": 0.15, "hold": 1800, "exit_fn": ex, "exit_name": "read"}
+        return f"curve 70% with {c.w(t, 60)['vol']:.0f} SOL in 60 s", E
+    return f
+for _r in (("flow",), ("trail",), ("stall",), ("whale",), ("flow", "stall"), ("flow", "whale"), ("flow", "stall", "whale"), ("flow", "trail", "stall", "whale")):
+    system("fs_read_" + "_".join(_r), "final_stretch, TP +15%, no stop, 30 min, out when the chart reads " + " or ".join(_r))(_mk_read(_r))
 for _tp in (0.15, 0.18, 0.20):
     system(f"smart_pb_s16_tp{int(_tp*100)}", f"smart_pb entry; TP +{int(_tp*100)}%, SL -16%, 10 min")(_mk_s16_smart(_tp))
     system(f"final_stretch_s16_tp{int(_tp*100)}", f"final_stretch entry; TP +{int(_tp*100)}%, SL -16%, out at 30 min")(_mk_s16_fs(_tp))
