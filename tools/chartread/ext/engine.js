@@ -4,7 +4,7 @@
    Pure functions are exported for the Node tests (test/*.test.mjs). */
 (function (root) {
 "use strict";
-const ENGINE_BUILD = 5;
+const ENGINE_BUILD = 6;
 
 /* ------------------------------------------------------------------ indicators */
 function ema(x, n) {
@@ -760,6 +760,8 @@ function mapSelection(tv, sel, plot) {
     if (Array.isArray(tv.times) && tv.times.length > 4) { out.times = tv.times; out.x0 = whole ? null : sel.x - tv.pane.left; out.x1 = whole ? null : sel.x + sel.w - tv.pane.left; }
     if (tv.lastBar > 0) out.lastBar = tv.lastBar * 1000;
     if (tv.lastClose > 0) out.lastClose = tv.lastClose;
+    // build 5 shell: the chart's own candles (what he sees, to the tick); used first on TradingView, at the chart's own timeframe only
+    if (Array.isArray(tv.bars) && tv.bars.length >= 20) out.own = { tf: snapTf(normTf(tv.resolution)), sym: tv.symbol, bars: tv.bars.map(v => ({ t: v[0] * 1000, o: +v[1], h: +v[2], l: +v[3], c: +v[4], v: +v[5] || 0 })) };
     if (tv.barSpacing > 0 && tv.scaleWidth > 0) out.slots = tv.scaleWidth / tv.barSpacing;   // candle slots across the pane, exact
     if (!whole && tv.price && tv.pane.height > 0) { const g = y => tv.price.to - (y - tv.pane.top) / tv.pane.height * (tv.price.to - tv.price.from); out.price = { top: g(sel.y), bottom: g(sel.y + sel.h) }; }
     return out;
@@ -840,16 +842,18 @@ function keyLevels(bars, tf, a, c, inst = {}, clock = "utc", crt = null) {
    clock "cme" = TradingView NQ1!/GC1! (session 4h from 18:00 New York); "utc" = Hyperliquid / Kraken / Binance's own 4h.
    own: the venue's own candles of the range timeframe (when given, the range high/low is THEIR candle's, not rebuilt). */
 const CLOCK_NAME = { cme: "CME session 4h, as TradingView draws NQ1! / GC1!", utc: "the venue's own 4h (UTC)" };
-function crtState(bars, tf, clock = "utc", own = null, venue = "") {
+function crtState(bars, tf, clock = "utc", own = null, venue = "", srcName = "") {
   const ref = SWEEP_REF[tf], rms = TF_MS[ref]; if (!rms || rms <= TF_MS[tf] || bars.length < 3) return null;
   const last = bars[bars.length - 1], r0 = bucketStart(last.t, rms, clock), rp = prevBucket(bars, r0, rms, clock);
   if (rp == null) return null;
   const prev = bars.filter(b => b.t >= rp && b.t < r0), cur = bars.filter(b => b.t >= r0);
   if (!prev.length || !cur.length) return null;
-  let hi = Math.max(...prev.map(b => b.h)), lo = Math.min(...prev.map(b => b.l)), src = "built from the " + tf + " candles";
+  let hi = Math.max(...prev.map(b => b.h)), lo = Math.min(...prev.map(b => b.l)), src = srcName || "built from the " + tf + " candles";
   const oc = own && own.find(b => b.t === rp);
-  if (oc) { hi = oc.h; lo = oc.l; src = "the venue's own " + ref + " candle"; }
-  const p = last.c, t1 = bucketEnd(rp, rms, clock);
+  if (oc) { hi = oc.h; lo = oc.l; src = (venue ? venue + "'s" : "the venue's") + " own " + ref + " candle"; }
+  // where the range candle really ended: its last candle's close (26 Nov, Thanksgiving: CME stopped at 13:00 New York = 20:00 Athens,
+  // so the 10:00-14:00 New York 4h ran 17:00-20:00 Athens, not to 21:00)
+  const p = last.c, t1 = Math.min(bucketEnd(rp, rms, clock), prev[prev.length - 1].t + TF_MS[tf]);
   const up = cur.filter(b => b.h > hi), dn = cur.filter(b => b.l < lo);
   const peak = up.length ? up.reduce((m, b) => b.h > m.h ? b : m) : null, low = dn.length ? dn.reduce((m, b) => b.l < m.l ? b : m) : null;
   const rng = `${athens(rp)}-${athens(t1)} Athens ${ref === "1d" ? "day" : ref}`, inside = p < hi && p > lo;
@@ -1277,7 +1281,7 @@ function mount(ctx) {
     const back = !crt ? "" : crt.side ? (crt.inside ? `<span class="yes">back inside: yes</span>` : `<span class="no">back inside: no</span>`) : `price inside the range`;
     const topHTML = `<div class="read glass in">
        <div class="hd"><div class="id"><b class="nm">${esc(r.name)}</b> <span class="tfb">${r.tf === "1d" ? "1D" : r.tf}</span><div class="how">${esc(state.tfHow || "")} · ${esc(r.label)}</div></div>
-         <div class="px">${fmt(a.price)}<i>last candle ${athens(a.lastBarT)} Athens</i></div></div>
+         <div class="px">${fmt(a.price)}<i>last candle ${past || athensDay(a.lastBarT) !== athensDay(Date.now()) ? athens(a.lastBarT, true).replace(",", "") : athens(a.lastBarT)} Athens</i></div></div>
        <div class="chips tr">${tr.map(t => `<span class="chip ${t.dir > 0 ? "up" : t.dir < 0 ? "down" : ""}${t.tf === r.tf ? " me" : ""}">${t.tf === "1d" ? "1D" : t.tf} ${t.dir > 0 ? "▲" : t.dir < 0 ? "▼" : "◆"}</span>`).join("")}<span class="agr">${ups === tr.length && tr.length ? "all up" : dns === tr.length && tr.length ? "all down" : `${ups} up · ${dns} down`}</span></div>
        ${crt ? `<div class="sw ${/swept/.test(crt.state) ? "hot" : ""}"><div>${sweepWord} of the <b>${esc(crt.rng)}</b> · ${back}${crt.at ? ` · ${athens(crt.at)} Athens` : ""}</div>
          <div class="rangebar"><i style="left:${clamp(crt.pos, -0.15, 1.15) * 100 / 1.3 + 11.5}%"></i><span style="left:11.5%">${fmt(crt.lo)}</span><span style="left:88.5%">${fmt(crt.hi)}</span></div>
@@ -1369,10 +1373,13 @@ async function fetchFirst(ctx, text, venue, tf, limit = 1000) {
         const raw = await fetchBars(ctx.rpc, alt, tf, limit), last = raw.bars[raw.bars.length - 1];
         if (Date.now() - last.t <= TF_MS[tf] + Math.max(2 * TF_MS[tf], 30 * 60e3)) {
           const sp = { ...alt, name: s.name, short: s.short, scale: main.stale.live / last.c, for: s.id };
-          return { spec: sp, main: await fetchBars(ctx.rpc, sp, tf, limit) };
+          const m2 = await fetchBars(ctx.rpc, sp, tf, limit); m2.fallback = { from: s.id, why: `${s.id} candles stop ${athens(main.stale.since, true)} Athens` };
+          return { spec: sp, main: m2 };
         }
       } catch (_) {}
     }
+    // a later source because the first refused (Yahoo 429 seen 26-27 Nov): said in the label, kept for the record
+    if (i > 0 && errs.length) { main.fallback = { from: specs[0].id, why: errs[0] }; main.label += ` (${specs[0].name} did not answer: ${errs[0].replace(/^Error: /, "").slice(0, 60)})`; }
     return { spec: s, main };
   }
   throw new Error(`Could not find candles for "${text}". ${errs[0] || ""}`);
@@ -1390,25 +1397,49 @@ async function tfFromPixels(ctx, state) {
   return tries[0];
 }
 
+/* the chart's own candles first (build 5 shell, TradingView): the feed only for what is older than the chart's first candle.
+   feed and own: oldest first. The result's candles from own[0].t on ARE the chart's, value for value. */
+function spliceOwn(feed, own) {
+  const t0 = own[0].t; return [...feed.filter(b => b.t < t0), ...own];
+}
+/* a higher timeframe from the chart's own candles on the venue's clock; the first bucket is dropped when the chart starts inside it */
+function ownHigher(own, tfOwn, t, clock) {
+  const ms = TF_MS[t]; if (!(ms > TF_MS[tfOwn]) || ms >= 864e5) return null;   // intraday only (days: the feed's own)
+  const agg = aggregate(own, ms, clock); if (agg.length && agg[0].t < own[0].t) agg.shift();
+  return agg.length ? agg : null;
+}
 async function read(ctx, state, onSearch) {
   const tf = state.tf;
-  let { spec, main } = await fetchFirst(ctx, state.text, state.venue, tf, 1000);
   const sm0 = state.sm || {};
+  // TradingView: the chart's own candles at the timeframe it shows (not when he typed another symbol or tapped another timeframe)
+  const own = state.venue === "tradingview" && sm0.own && sm0.own.tf === tf && TF_MS[tf] < 864e5 && sm0.own.bars.length >= 20 ? sm0.own.bars : null;
+  let spec, main;
+  try { ({ spec, main } = await fetchFirst(ctx, state.text, state.venue, tf, 1000)); }
+  catch (e) { if (!own) throw e; spec = { ...candidates(state.text, state.venue)[0], why: "own" }; main = { bars: [], label: "no older history (" + e.message.replace(/^Could not find candles for "[^"]*"\. ?/, "") + ")" }; }
   // TradingView NQ1!/GC1! and Yahoo refused (429 seen 27 Nov): Hyperliquid's xyz market stands in, on CME hours and the CME clock,
   // priced to the chart's OWN last close (build 4 shell) so levels read in his chart's numbers
-  if (state.venue === "tradingview" && spec.src === "hl" && /^(nq|gold|es|silver)$/.test(spec.kind || "") && !spec.scale) {
+  if (state.venue === "tradingview" && spec.src === "hl" && /^(nq|gold|es|silver)$/.test(spec.kind || "") && !spec.scale && main.bars.length) {
     const at = sm0.lastBar ? main.bars.find(b => b.t === sm0.lastBar) : null, ref = at || main.bars[main.bars.length - 1];
     const k = sm0.lastClose > 0 && ref ? sm0.lastClose / ref.c : 1;
     spec = { ...spec, name: spec.name.replace(/ \(Hyperliquid, Yahoo did not answer\)/, ""), short: clean(state.text), scale: k, for: clean(state.text), why: sm0.lastClose > 0 ? "own last price; Yahoo did not answer" : "hours; Yahoo did not answer, price not adjusted" };
     main = await fetchBars(ctx.rpc, spec, tf, 1000);
   }
-  if (main.bars.length < 120) throw new Error(`Only ${main.bars.length} candles for ${spec.name} on ${tf}: too few to read.`);
-  const sm = state.sm || { mode: "whole" }, clock = cmeSpec(spec) ? "cme" : "utc";
+  const sm = state.sm || { mode: "whole" }, clock = cmeSpec(spec) || (own && /^(nq|gold|es|silver)$/.test(spec.kind || "")) ? "cme" : "utc";
   // standing in for a stale CME chart: keep only the candles the chart itself has (it knows the holidays: 26 Nov, CME shut 13:00-18:00 NY)
   if (spec.scale && sm.times && state.tfHow === "the chart's own setting") {
     const have = new Set(sm.times.filter(x => x[1] != null).map(x => x[1] * 1000)), lo = Math.min(...have), hi = sm.lastBar || Math.max(...have);
     main.bars = main.bars.filter(b => b.t < lo ? true : b.t <= hi && have.has(b.t)); main.cut = true;
   }
+  if (own) {
+    const feedLabel = main.label + (main.cut ? ", cut to the chart's own candles" : "");
+    // a scaled stand-in's older part: re-priced on the candles both have (median close ratio), so the seam does not jump
+    if (spec.scale) { const m = new Map(own.map(b => [b.t, b.c])), r = main.bars.filter(b => m.has(b.t)).map(b => m.get(b.t) / b.c).sort((x, y) => x - y);
+      if (r.length >= 5) { const k = r[r.length >> 1]; main.bars = main.bars.map(b => ({ ...b, o: b.o * k, h: b.h * k, l: b.l * k, c: b.c * k })); } }
+    main.bars = spliceOwn(main.bars, own); main.cut = false; main.stale = null;
+    main.own = { n: own.length, t0: own[0].t, feed: feedLabel };
+    main.label = `TradingView's own ${own.length} ${tf} candles from ${athens(own[0].t, true).replace(",", "")} Athens; older from ${feedLabel}`;
+  }
+  if (main.bars.length < 120) throw new Error(`Only ${main.bars.length} candles for ${spec.name} on ${tf}: too few to read.`);
   const bars = main.bars;
   // where his rectangle ends decides "now": the live edge, or an older moment he wants to study
   let endIdx = bars.length - 1, startIdx, pxNote = null;
@@ -1439,7 +1470,7 @@ async function read(ctx, state, onSearch) {
   const live = endIdx >= bars.length - 3;
   const used = live ? bars : bars.slice(0, endIdx + 1), after = live ? [] : bars.slice(endIdx + 1, endIdx + 21);
   const asOf = live ? Date.now() : used[used.length - 1].t + TF_MS[tf];
-  if (live && !main.stale && spec.src !== "yahoo" && Date.now() - bars[bars.length - 1].t > Math.max(3 * TF_MS[tf], 2 * 36e5))
+  if (live && !main.stale && !own && spec.src !== "yahoo" && Date.now() - bars[bars.length - 1].t > Math.max(3 * TF_MS[tf], 2 * 36e5))
     main.stale = { since: bars[bars.length - 1].t, live: null, liveAt: Date.now() };
   // the chart on his screen has newer candles than the data: stale, whatever the source says (build 4 shell gives the chart's last candle)
   if (live && !main.stale && sm.lastBar && sm.lastBar - bars[bars.length - 1].t >= TF_MS[tf] && state.tfHow === "the chart's own setting")
@@ -1448,7 +1479,13 @@ async function read(ctx, state, onSearch) {
   // every timeframe from 5m to 1D: the higher ones feed the score, all of them the trend-agreement row
   const want = [...new Set(["5m", "15m", "1h", "4h", "1d", ...(HTF[tf] || [])])].filter(t => t !== tf);
   const got = {}; got[tf] = bars;
-  await Promise.all(want.map(t => fetchBars(ctx.rpc, { ...spec }, t, 500).then(x => { got[t] = x.bars.filter(b => b.t + TF_MS[t] <= asOf || live); }).catch(() => {})));
+  const htfErr = {};
+  // one retry: Hyperliquid answers 429 for a moment when many reads come at once (seen in the e2e: 2 of 5 trend chips went missing)
+  const again = t => fetchBars(ctx.rpc, { ...spec }, t, 500).catch(() => sleep(900).then(() => fetchBars(ctx.rpc, { ...spec }, t, 500)));
+  await Promise.all(want.map(t => again(t).then(x => { got[t] = x.bars.filter(b => b.t + TF_MS[t] <= asOf || live); }).catch(e => { htfErr[t] = String(e.message || e).slice(0, 80); })));
+  // the higher timeframes up to 4h built from the chart's own candles on its clock (the feed only before the chart's first candle)
+  const ownHtf = {};
+  if (own) for (const t of want) { const h = ownHigher(own, tf, t, clock); if (h) { ownHtf[t] = h; got[t] = spliceOwn(got[t] || [], h).filter(b => b.t + TF_MS[t] <= asOf || live); } }
   const htf = [...new Set(HTF[tf] || [])].filter(t => t !== tf).map(t => ({ tf: t, bars: got[t] || null }));
   const closedUsed = closedBars(used, tf, asOf);
   const trends = ["5m", "15m", "1h", "4h", "1d"].filter(t => got[t]).map(t => { const b = t === tf ? closedUsed : closedBars(got[t], t, asOf); return { tf: t, ...htfBias(b) }; });
@@ -1491,16 +1528,21 @@ async function read(ctx, state, onSearch) {
   }
   calls = calls.slice(-300);
   await ctx.rpc("set", { key: "calls", value: calls }).catch(() => {});
-  const venueName = { hyperliquid: "Hyperliquid", "kraken-prop": "Kraken Prop (Hyperliquid xyz)", kraken: "Kraken", binance: "Binance" }[state.venue] || (spec.src === "binance" ? "Binance" : spec.src === "hl" ? "Hyperliquid" : "");
-  const own = clock === "utc" && SWEEP_REF[tf] === "4h" && got["4h"] ? got["4h"] : null;
-  const crt = crtState(closedUsed, tf, clock, own, venueName), levels = keyLevels(closedUsed, tf, analysis, ev.ctx, instrument, clock, crt), facts = matchFacts(ev.found);
+  // whose 4h the range is: name the source the candles REALLY came from (Kraken Pro's page is read from Binance's candles)
+  const srcName = spec.src === "binance" ? "Binance" : spec.src === "hl" ? "Hyperliquid" : spec.src === "yahoo" ? "Yahoo" : "";
+  const venueName = own ? "TradingView" : state.venue === "kraken-prop" && spec.src === "hl" ? "Kraken Prop (Hyperliquid xyz)" : state.venue === "hyperliquid" && spec.src === "hl" ? "Hyperliquid"
+    : srcName;
+  const own4 = clock === "utc" && SWEEP_REF[tf] === "4h" && got["4h"] && !own ? got["4h"] : null;
+  const crt = crtState(closedUsed, tf, clock, own4, venueName, own ? `TradingView's own ${tf} candles (the chart's ${SWEEP_REF[tf]} candle, same high and low)` : "");
+  if (crt && state.venue === "kraken" && srcName) { crt.clockName = `${srcName}'s own ${crt.ref} (UTC), standing in for Kraken's chart`; if (/own/.test(crt.src)) crt.src = `${srcName}'s own ${crt.ref} candle`; }
+  const levels = keyLevels(closedUsed, tf, analysis, ev.ctx, instrument, clock, crt), facts = matchFacts(ev.found);
   return { analysis, ctx: ev.ctx, found: ev.found, votes: ev.votes, sel: ev.sel, N: ev.N, ix, memErr, spec, name, tf, label: main.label + (main.cut ? ", cut to the chart's own candles" : ""), stale: main.stale, record: record(calls),
-    live, used, after, selection, sm, backtest, levels, crt, trends, facts, group, pxNote, truncated: want0 > 200 ? want0 : 0, acct, clock, lastT: bars[bars.length - 1].t };
+    live, used, after, selection, sm, backtest, levels, crt, trends, facts, group, pxNote, truncated: want0 > 200 ? want0 : 0, acct, clock, lastT: bars[bars.length - 1].t, own: main.own || null, fallback: main.fallback || null, htfErr };
 }
 
 const API = { ENGINE_BUILD, ema, emaFrom, atr, rsi, macd, pivots, structure, candles, analyze, makeCall, levelsFor, gradeCall, gradeR, record,
   memIndex, alignMatches, alignAll, memBars, matchOutcome, matchVotes, context, decide, evaluateChart, EVAL, RULES, marketGroup, HTF,
-  mapSelection, slotTimes, chartTimeAt, bucketStart, bucketEnd, prevBucket, cmeSpec, ACCOUNTS, account, feeR, netR, feeText, judgeFor, liveHlTaker, CONTRACT, selectionStats, keyLevels, crtState, matchFacts, sessionOpen, overlaySVG, rgbClass, candlesFromRGBA, gridCandles, alignPixels, pixelIndex, pixelPrice, plotCandles, candidates, fetchBars, fetchFirst, cmeOpen, fromPage, normTf, snapTf, aggregate, fmt, mount, read, tfFromPixels, TF_MS };
+  mapSelection, spliceOwn, ownHigher, slotTimes, chartTimeAt, bucketStart, bucketEnd, prevBucket, cmeSpec, ACCOUNTS, account, feeR, netR, feeText, judgeFor, liveHlTaker, CONTRACT, selectionStats, keyLevels, crtState, matchFacts, sessionOpen, overlaySVG, rgbClass, candlesFromRGBA, gridCandles, alignPixels, pixelIndex, pixelPrice, plotCandles, candidates, fetchBars, fetchFirst, cmeOpen, fromPage, normTf, snapTf, aggregate, fmt, mount, read, tfFromPixels, TF_MS };
 root.ChartRead = API;
 if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof globalThis !== "undefined" ? globalThis : this);

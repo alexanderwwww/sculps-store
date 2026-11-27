@@ -323,3 +323,60 @@ test("v4 full read simulation: TradingView NQ1! with stale Yahoo on a CME holida
   const tv2 = { ...tv, lastBar: (end + 5 * M) / 1000 }, r3 = await CR.read({ rpc, mem: null }, { ...state, text: "BTCUSDT", venue: "tradingview", sm: CR.mapSelection(tv2, { whole: true }, null) });
   assert.ok(r3.stale && r3.stale.chart, "stale against the chart's last candle"); assert.equal(r3.analysis.call.side, "NO TRADE");
 });
+test("v5 TradingView's own candles first: every candle the chart has is the chart's, CRT = the chart's CME 4h, true span on a halt day, past date in the card", async () => {
+  const M = 9e5, now = Date.now(), end = Math.floor(now / M) * M, H = 36e5;
+  const halt = [end - 20 * H, end - 15 * H], open = t => CR.cmeOpen(t) && !(t >= halt[0] && t < halt[1]);
+  const chartLast = end - 3 * H;
+  const yStale = Array.from({ length: 300 }, (_, i) => end - 1500 * M + i * M);
+  // Hyperliquid's xyz stand-in: a different path (the cash index), so a candle taken from it instead of the chart shows up at once
+  const hl = iv => { const ms = CR.TF_MS[iv], e = Math.floor(now / ms) * ms; return Array.from({ length: 1000 }, (_, i) => { const t = e - (999 - i) * ms, x = 25000 + Math.cos(i / 7) * 30; return { t, o: String(x), h: String(x + 4), l: String(x - 4), c: String(x + 1), v: "3" }; }); };
+  const store = {};
+  const rpc = async (m, req) => {
+    if (m === "get") return store[req.key] ?? null; if (m === "set") { store[req.key] = req.value; return true; }
+    if (/yahoo/.test(req.url)) return { chart: { result: [{ timestamp: yStale.map(t => t / 1000), meta: { regularMarketTime: now / 1000, regularMarketPrice: 26050 }, indicators: { quote: [{ open: yStale.map(() => 26300), high: yStale.map(() => 26310), low: yStale.map(() => 26290), close: yStale.map(() => 26300), volume: yStale.map(() => 1) }] } }] } };
+    const b = JSON.parse(req.body); if (b.type !== "candleSnapshot") throw new Error("not needed here"); return hl(b.req.interval);
+  };
+  const ts = []; for (let t = chartLast; ts.length < 300; t -= M) if (open(t)) ts.unshift(t);
+  const own = ts.map((t, k) => { const x = 26100 + Math.sin(k / 5) * 25 + k * 0.25; return [t / 1000, x, x + 3.25, x - 2.75, x + 0.5, 100 + k]; });
+  const times = []; for (let k = 0; k < 300; k++) times.push([k * 4, ts[k] / 1000]); times.push([1200, null]);
+  const tv = { symbol: "CME_MINI:NQ1!", resolution: "15", range: { from: ts[0] / 1000, to: (chartLast + 10 * M) / 1000 }, rightOffset: 10, barSpacing: 4, scaleWidth: 1240, times, lastBar: chartLast / 1000, lastClose: own[299][4], bars: own, pane: { left: 100, top: 50, width: 1240, height: 700 } };
+  const state = { text: "CME_MINI:NQ1!", venue: "tradingview", tf: "15m", tfHow: "the chart's own setting", sm: CR.mapSelection(tv, { x: 100 + 200 * 4 + 1, y: 100, w: 60 * 4 - 2, h: 300, vw: 1440 }, null) };
+  const r = await CR.read({ rpc, mem: null }, state);
+  assert.ok(/^TradingView's own 300 15m candles from .* Athens; older from Hyperliquid/.test(r.label), r.label);
+  const byT = new Map(own.map(v => [v[0] * 1000, v]));
+  let worst = 0, n = 0; for (const b of r.used) { const v = byT.get(b.t); if (!v) { assert.ok(b.t < ts[0], "a candle the chart does not have, inside the chart's range"); continue; } n++; worst = Math.max(worst, Math.abs(b.o - v[1]), Math.abs(b.h - v[2]), Math.abs(b.l - v[3]), Math.abs(b.c - v[4])); }
+  assert.equal(n, 260, "every chart candle up to the end of his rectangle (a past selection: 260 of 300)");
+  for (const b of r.after) { const v = byT.get(b.t); assert.ok(v && b.h === v[2] && b.l === v[3] && b.c === v[4], "what came after = the chart's candles"); } assert.equal(worst, 0, "point error vs the chart's own candles");
+  assert.equal(r.lastT, chartLast); assert.ok(!r.stale); assert.equal(r.clock, "cme"); assert.ok(!r.live, "a past selection");
+  assert.equal(r.selection.t0, ts[200]); assert.equal(r.selection.t1, ts[259]); assert.equal(r.analysis.price, r.used[r.used.length - 1].c);
+  // CRT: the chart's own candles on the CME 4h grid; its high/low = the max/min of the chart's candles in it
+  const c = r.crt, inC = r.used.filter(b => b.t >= c.t0 && b.t < CR.bucketEnd(c.t0, 4 * H, "cme"));
+  assert.equal(c.hi, Math.max(...inC.map(b => b.h))); assert.equal(c.lo, Math.min(...inC.map(b => b.l)));
+  assert.ok(/TradingView's own 15m/.test(c.src), c.src);
+  // the higher timeframes: 1h and 4h from the chart's own candles
+  const ny = new Intl.DateTimeFormat("en-GB", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(c.t0);
+  assert.ok(["18:00", "22:00", "02:00", "06:00", "10:00", "14:00"].includes(ny), ny);
+  const h4 = CR.ownHigher(own.map(v => ({ t: v[0] * 1000, o: v[1], h: v[2], l: v[3], c: v[4], v: v[5] })), "15m", "4h", "cme");
+  assert.ok(h4.every(b => ["18:00", "22:00", "02:00", "06:00", "10:00", "14:00"].includes(new Intl.DateTimeFormat("en-GB", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(b.t))));
+  assert.ok(h4[0].t >= ts[0], "a 4h the chart only half has is not built");
+  // halt day: the range candle that stopped early ends at its last candle's close, not at the 4h grid
+  const hb = []; for (let k = 0; k < 40; k++) hb.push({ t: Date.UTC(2026, 10, 26, 15, 0) + k * M, o: 1, h: 2, l: 0.5, c: 1, v: 1 });   // 10:00-20:00 NY ... cut below
+  const halted = hb.filter(b => b.t < Date.UTC(2026, 10, 26, 18, 0) || b.t >= Date.UTC(2026, 10, 26, 23, 0));   // CME shut 13:00-18:00 NY (Thanksgiving)
+  halted.push({ t: Date.UTC(2026, 10, 26, 23, 0), o: 1, h: 1.5, l: 0.8, c: 1.2, v: 1 }, { t: Date.UTC(2026, 10, 26, 23, 15), o: 1, h: 1.5, l: 0.8, c: 1.2, v: 1 });
+  const hc = CR.crtState(halted.filter(b => b.t < Date.UTC(2026, 10, 26, 18, 0) || b.t >= Date.UTC(2026, 10, 26, 23, 0)), "15m", "cme");
+  assert.equal(hc.t0, Date.UTC(2026, 10, 26, 15, 0)); assert.equal(hc.t1, Date.UTC(2026, 10, 26, 18, 0), "ended at the 13:00 New York halt");
+  assert.ok(/17:00-20:00 Athens 4h/.test(hc.rng), hc.rng);
+  // he typed another symbol or tapped another timeframe: the chart's candles are not used for it
+  const r2 = await CR.read({ rpc, mem: null }, { ...state, tf: "1h", tfHow: "you chose it", sm: CR.mapSelection(tv, { whole: true }, null) });
+  assert.ok(!/TradingView's own/.test(r2.label), r2.label);
+});
+test("v5 labels: Kraken Pro's range names Binance (where the candles come from), never 'Kraken's own'", async () => {
+  const now = Date.now();
+  const rpc = async (m, req) => {
+    if (m === "get") return null; if (m === "set") return true;
+    if (/binance/.test(req.url)) { const iv = new URL(req.url).searchParams.get("interval"), ms = CR.TF_MS[iv], e = Math.floor(now / ms) * ms; return Array.from({ length: 500 }, (_, i) => { const x = 90000 + Math.sin(i / 6) * 300; return [e - (499 - i) * ms, String(x), String(x + 50), String(x - 50), String(x + 10), "1"]; }); }
+    throw new Error("not needed");
+  };
+  const r = await CR.read({ rpc, mem: null }, { text: "btc-usd", venue: "kraken", tf: "15m", tfHow: "the chart's own setting", sm: { mode: "whole" } });
+  assert.ok(/^Binance/.test(r.label)); assert.ok(r.crt && /^Binance/.test(r.crt.clockName) && !/Kraken's own/.test(r.crt.clockName + r.crt.src), r.crt && r.crt.clockName + " | " + r.crt.src);
+});

@@ -65,6 +65,9 @@ else
   for f in background.js content.js panel.html panel.js engine.js memory/mem.bin memory/mem.json icons/16.png icons/128.png; do [ -s "$C/chartread/$f" ] || fail "$f missing from the zip"; done
   ( cd "$HERE" && xvfb-run -a node test/e2e.mjs "$C/chartread" "$SHOTS/from-zip" tradingview-btc >"$T/zip.log" 2>&1 ) || { cat "$T/zip.log"; fail "the unzipped release did not read a chart"; }
   ok "unzipped into a path with spaces: files check out, it opens, selects and reads a live chart in Chromium"
+  # the release exactly as installed: the manifest's own permissions (activeTab, no page hosts), every read started by the toolbar press
+  ( cd "$HERE" && CR_PERMS=real xvfb-run -a node test/e2e.mjs "$C/chartread" "$SHOTS/real" >"$T/real.log" 2>&1 ) || { cat "$T/real.log"; fail "the release with only its real permissions (activeTab press)"; }
+  ok "real permissions only (activeTab via the toolbar press): $(grep -c '^  ok' "$T/real.log") checks on TradingView NQ1!/GC1!, Hyperliquid, Kraken Pro, Kraken Prop"
   mkdir -p "$HERE/dist"; cp "$T/chartread.zip" "$HERE/dist/chartread.zip"
   SHA=$(sha256sum "$HERE/dist/chartread.zip" | cut -d' ' -f1)
   echo "built $HERE/dist/chartread.zip ($(du -h "$HERE/dist/chartread.zip" | cut -f1), shell build $SHELL_BUILD, engine $ENGINE_BUILD)"

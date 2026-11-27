@@ -1,24 +1,50 @@
 // Full simulation: the unpacked extension in Chromium on real chart pages. Captures, detects, reads live candles,
 // checks the panel and the numbers, and saves screenshots.   node test/e2e.mjs EXT_DIR SHOTS_DIR [only]
-// The test copy of the extension gets "<all_urls>" because Playwright cannot press the toolbar button (that press is what
-// grants activeTab to the real one); everything else is the release code.
+// Default: the test copy of the extension gets "<all_urls>" so a read can be started from the service worker.
+// CR_PERMS=real: the extension keeps the manifest's real permissions (activeTab, no page hosts) and every read starts the way his does:
+// the toolbar button is pressed (Chrome DevTools Protocol Extensions.triggerAction on the tab), which is what grants activeTab. Before
+// each press the test proves the page is NOT reachable without it.
 import { chromium } from "playwright"; import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import { createRequire } from "node:module";
 const CR = createRequire(import.meta.url)("../ext/engine.js");
 const [, , EXT0, SHOTS = "/tmp/cr-shots", ONLY] = process.argv;
 fs.mkdirSync(SHOTS, { recursive: true });
 const EXT = fs.mkdtempSync(path.join(os.tmpdir(), "cr ext ")); fs.cpSync(EXT0, EXT, { recursive: true });
-const man = JSON.parse(fs.readFileSync(path.join(EXT, "manifest.json"))); man.host_permissions.push("<all_urls>"); fs.writeFileSync(path.join(EXT, "manifest.json"), JSON.stringify(man));
+const REAL = process.env.CR_PERMS === "real";
+const man = JSON.parse(fs.readFileSync(path.join(EXT, "manifest.json")));
+if (!REAL) { man.host_permissions.push("<all_urls>"); fs.writeFileSync(path.join(EXT, "manifest.json"), JSON.stringify(man)); }
+else if (man.host_permissions.some(h => /all_urls|^\*:|tradingview|kraken|hyperliquid\.xyz\/\*$/.test(h) && !/api\./.test(h)) || !man.permissions.includes("activeTab")) { console.log("FAIL the release manifest asks for page hosts"); process.exit(1); }
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), "cr-prof-"));
 const ctx = await chromium.launchPersistentContext(prof, { channel: "chromium", headless: true, viewport: { width: 1440, height: 900 },
-  args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`] });
+  args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, ...(REAL ? ["--enable-unsafe-extension-debugging", "--remote-debugging-port=0"] : [])] });
 let [sw] = ctx.serviceWorkers(); if (!sw) sw = await ctx.waitForEvent("serviceworker", { timeout: 15000 });
+// the browser's DevTools endpoint (real-permission mode): the toolbar press is Extensions.triggerAction on the tab
+let cdp = null;
+if (REAL) {
+  const [port, wsPath] = fs.readFileSync(path.join(prof, "DevToolsActivePort"), "utf8").split("\n");
+  const ws = new WebSocket(`ws://127.0.0.1:${port}${wsPath}`); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+  let n = 0; const waits = new Map(); ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && waits.has(m.id)) { waits.get(m.id)(m); waits.delete(m.id); } };
+  cdp = (method, params = {}) => new Promise(r => { const id = ++n; waits.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
+  console.log(`real permissions: ${JSON.stringify(man.permissions)}, page hosts none (host_permissions are the data APIs only)`);
+}
+const EXT_ID = new URL(sw.url()).host;
+async function press(page) {   // his click on the chartread button, on this tab
+  const t = await cdp("Target.getTargets", { filter: [{ type: "tab" }] });
+  const tab = t.result.targetInfos.filter(x => x.type === "tab" && x.url === page.url()).pop();
+  if (!tab) throw new Error("no tab target for " + page.url());
+  const r = await cdp("Extensions.triggerAction", { id: EXT_ID, targetId: tab.targetId }); if (r.error) throw new Error("triggerAction: " + r.error.message);
+}
+// without the press the page must be out of reach (otherwise this run would not prove the activeTab path)
+const reachable = page => sw.evaluate(async () => { const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true }); try { await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => 1 }); return true; } catch (e) { return false; } });
 const results = []; let fails = 0;
 const ok = (c, m) => { if (!c) fails++; console.log((c ? "  ok  " : "  FAIL ") + m); return c; };
 
 async function readOnAgain(fr) { return snap(fr); }
 async function readOn(page, drag, shotName) {
   await page.bringToFront();
-  await sw.evaluate(async u => { const tabs = await chrome.tabs.query({}); const t = tabs.find(x => x.url === u) || tabs.find(x => x.active); await self.chartread.read(t); }, page.url());
+  if (REAL) {
+    if (!page.__pressed) ok(!(await reachable(page)), "before the press the extension cannot reach this page (real permissions: activeTab only)");
+    page.__pressed = true; await press(page);
+  } else await sw.evaluate(async u => { const tabs = await chrome.tabs.query({}); const t = tabs.find(x => x.url === u) || tabs.find(x => x.active); await self.chartread.read(t); }, page.url());
   // the screenshot tool: a real mouse drag (down, move, up) over the frozen frame, or Enter for the whole screen
   await page.waitForSelector("#chartread-select", { state: "attached", timeout: 15000 });
   await page.waitForTimeout(700);
@@ -37,7 +63,8 @@ async function readOn(page, drag, shotName) {
 async function snap(fr) {
   return { fr, last: await fr.evaluate(() => { const l = window.__chartread.last; if (!l) return null;
       const { analysis, label, tf, N, votes, found, memErr, ctx, selection, levels, crt, trends, group, stale, lastT, clock, acct, sel } = l;
-      return JSON.parse(JSON.stringify({ analysis, label, tf, N, votes, memErr, ctx, selection, levels, crt, trends, group, stale, lastT, clock, acct, sel, asked: l.asked, error: l.error, matches: found ? found.matches.map(m => ({ corr: m.corr, label: m.series.label, tf: m.series.tf, tEnd: m.tEnd })) : [], scanned: found && found.scanned })); }),
+      return JSON.parse(JSON.stringify({ analysis, label, tf, N, votes, memErr, ctx, selection, levels, crt, trends, group, stale, lastT, clock, acct, sel, asked: l.asked, live: l.live, own: l.own, fallback: l.fallback, htfErr: l.htfErr, srcId: l.spec && l.spec.id,
+        usedTail: (l.used || []).slice(-400).map(b => [b.t, b.o, b.h, b.l, b.c]), after: (l.after || []).map(b => [b.t, b.o, b.h, b.l, b.c]), how: document.querySelector(".read .how")?.textContent, error: l.error, matches: found ? found.matches.map(m => ({ corr: m.corr, label: m.series.label, tf: m.series.tf, tEnd: m.tEnd })) : [], scanned: found && found.scanned })); }),
     state: await fr.evaluate(() => ({ text: window.__chartread.state.text, tf: window.__chartread.state.tf, venue: window.__chartread.state.venue, how: window.__chartread.state.tfHow, sm: window.__chartread.state.sm && JSON.parse(JSON.stringify({ ...window.__chartread.state.sm, plot: undefined, times: undefined })) })),
     top: await fr.evaluate(() => { const e = document.querySelector(".read"); if (!e) return null; const r = e.getBoundingClientRect();
       return { bottom: r.bottom, vh: innerHeight, px: e.querySelector(".px")?.textContent, chips: e.querySelectorAll(".tr .chip").length, sw: e.querySelector(".sw")?.textContent, n3: [...e.querySelectorAll(".n3 > div")].map(d => d.textContent), fee: e.querySelector(".fee")?.textContent,
@@ -74,6 +101,21 @@ async function chartTimes(page, pane, xs) {
   }
   return null;
 }
+// the chart's own candles, read by the test itself from the chart object (any frame): [t ms, o, h, l, c]
+async function chartBars(page) {
+  for (const f of page.frames()) {
+    const b = await f.evaluate(() => { const api = [window.TradingViewApi, window.tradingViewApi].find(a => a && typeof a.activeChart === "function"); if (!api) return null;
+      const out = []; api.activeChart().getSeries().data().each((i, v) => { out.push([v[0] * 1000, v[1], v[2], v[3], v[4]]); return false; }); return { res: api.activeChart().resolution(), bars: out }; }).catch(() => null);
+    if (b && b.bars.length) return b;
+  }
+  return null;
+}
+// TradingView's REAL 4h candle: the same symbol opened at 240 in another tab, its own bars
+async function tv4h(symbolUrl) {
+  const p = await ctx.newPage(); try { await p.goto(symbolUrl.replace(/interval=\d+/, "interval=240"), { waitUntil: "domcontentloaded", timeout: 45000 }); } catch (_) {}
+  let b = null; for (let i = 0; i < 20 && !(b && b.res === "240"); i++) { await p.waitForTimeout(1500); b = await chartBars(p); }
+  await p.close(); return b && b.res === "240" ? b.bars : null;
+}
 const hl4h = async (coin, t0) => { const r = await fetch("https://api.hyperliquid.xyz/info", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type: "candleSnapshot", req: { coin, interval: "4h", startTime: t0 - 1 } }) }); const j = await r.json(); const c = j.find(x => x.t === t0); return c ? { h: +c.h, l: +c.l } : null; };
 function check(name, r, want) {
   console.log(`\n${name}`);
@@ -98,7 +140,7 @@ function check(name, r, want) {
   ok(r.ui.levels >= 4 && lv.every(l => isFinite(l.dist) && isFinite(l.pct)), `levels to watch: ${lv.map(l => `${l.name} ${l.price.toFixed(2)} (${l.dist >= 0 ? "+" : ""}${l.dist.toFixed(2)})`).slice(0, 6).join(", ")}`);
   if (["5m", "15m", "1h"].includes(r.state.tf)) ok(lv.some(l => /Prior day high/.test(l.name)) && lv.some(l => /VWAP/.test(l.name)), "prior day high/low and VWAP among the levels");
   if (["5m", "15m", "30m", "1h"].includes(r.state.tf)) ok(r.last.crt && r.ui.crt, "CRT: " + (r.ui.crt || "missing"));
-  ok(r.ui.trendChips >= 4, `trend across ${r.ui.trendChips} timeframes: ${(r.last.trends || []).map(t => t.tf + " " + t.text).join(", ")}`);
+  ok(r.ui.trendChips >= 4, `trend across ${r.ui.trendChips} timeframes: ${(r.last.trends || []).map(t => t.tf + " " + t.text).join(", ")}${Object.keys(r.last.htfErr || {}).length ? " · fetch errors " + JSON.stringify(r.last.htfErr) : ""}`);
   if (want.mem !== false) {
     ok(!r.last.memErr && r.last.scanned > 100000, `memory searched: ${r.last.scanned} positions for his ${r.last.N} candles ${r.last.memErr || ""}`);
     const ms = r.last.matches;
@@ -137,13 +179,40 @@ function check(name, r, want) {
     const b = brute(r.last.sel), E = r.last.matches.length, B = Math.min(40, b.length), tol = Math.max(1, Math.round(0.1 * B));
     ok((B === 0) === (E === 0) && Math.abs(E - B) <= tol && r.last.votes.n === E, `his market: ${E} aligned matches at 90%+, independent brute force finds ${b.length} (${b.raw} raw positions, best ${b.best.toFixed(3)})${E < 8 ? " — under 8 here; how often 8+ happens is coverage.mjs's claim" : ""}`);
   }
+  // v5: TradingView's own candles. Every candle the read used inside the chart's range = the chart's own bar (read here by the test);
+  // the forming candle moves after the press, so the closed ones are compared, the forming one only for time
+  if (want.own && r.chart) {
+    const cb = new Map(r.chart.bars.map(v => [v[0], v])), lastChart = r.chart.bars[r.chart.bars.length - 1][0], first = r.chart.bars[0][0];
+    let n = 0, miss = 0, worst = 0, sum = 0;
+    for (const b of [...r.last.usedTail, ...r.last.after]) { if (b[0] < first) continue; const v = cb.get(b[0]); if (!v) { miss++; continue; } if (b[0] >= Math.min(lastChart, r.last.lastT)) continue;
+      n++; const e = Math.max(...[1, 2, 3, 4].map(k => Math.abs(b[k] - v[k]))); worst = Math.max(worst, e); sum += e; }
+    r.ownErr = { n, worst, mean: n ? sum / n : NaN };
+    ok(r.last.own && /^TradingView's own/.test(r.last.label) && n >= 100 && miss === 0 && worst === 0,
+      `every read candle = TradingView's own bar: ${n} closed candles compared, max point error ${worst}, mean ${(sum / (n || 1)).toFixed(3)}, ${miss} not on the chart (label: ${r.last.label.slice(0, 90)})`);
+    ok(r.last.analysis.price === r.last.usedTail[r.last.usedTail.length - 1][4], `price ${r.last.analysis.price} = the chart's candle close at the press`);
+  }
+  if (want.own && r.real4h && r.last.crt) {
+    const c = r.last.crt, b = r.real4h.find(v => v[0] === c.t0);
+    r.crtErr = b ? Math.max(Math.abs(b[2] - c.hi), Math.abs(b[3] - c.lo)) : null;
+    ok(b && r.crtErr === 0, `CRT range = TradingView's real 4h candle ${new Date(c.t0).toISOString()}: ${c.lo}-${c.hi} vs its own ${b && b[3]}-${b && b[2]} (${c.rng})`);
+  } else if (want.own && r.last.crt) ok(false, "TradingView's 4h chart did not load for the CRT check");
+  // the range's real span: it ends at its last candle's close (a halt day ends it early), never past it
+  if (r.last.crt && r.last.usedTail.length) {
+    const c = r.last.crt, grid = CR.bucketEnd(c.t0, CR.TF_MS[c.ref], c.clock), inR = r.last.usedTail.filter(b => b[0] >= c.t0 && b[0] < grid);
+    if (inR.length && inR[0][0] === c.t0) ok(c.t1 === inR[inR.length - 1][0] + TFm && c.t1 <= grid, `range ${c.rng}: ends at its last candle's close ${new Date(inR[inR.length - 1][0] + TFm).toISOString()} (grid end ${new Date(grid).toISOString()})`);
+  }
+  // a past selection says its date in the card itself
+  if (r.last && r.last.live === false) ok(tp && /last candle \d{1,2} [A-Z][a-z]{2} \d\d:\d\d Athens/.test(tp.px), "past selection, date in the card: " + (tp && tp.px));
+  if (want.notOwn) ok(!new RegExp(want.notOwn).test((tp && tp.sw || "") + r.ui.crt + (r.ui.cards || []).join()) && want.label.test(r.last.label), `source named truly: "${tp && tp.sw && tp.sw.slice(-60)}" (${r.last.label})`);
+  // the source shown on screen is the source the candles came from
+  ok(!r.last.how || (r.last.how.includes(r.last.label.slice(0, 40))), "source shown = source used: " + (r.last.how || "").slice(0, 120));
   if (want.group) ok(r.last.group === want.group && r.ui.cards.some(h => h.startsWith(`Tested on unseen ${want.group} charts · `) && /fees$/.test(h)), `tested numbers for ${want.group} shown`);
   if (want.label) ok(want.label.test(r.last.label), "data source: " + r.last.label);
   ok(r.ui.sel, `selection read (${r.state.sm && r.state.sm.mode}): ${r.last.selection && r.last.selection.n} candles, crop ${r.ui.cropImg}`);
   if (want.mode) ok(r.state.sm.mode === want.mode, `rectangle mapped by: ${r.state.sm.mode}${r.state.sm.fit ? ` (fit ${(-r.state.sm.fit.r * 100).toFixed(2)}%, ${r.state.sm.fit.n} candles read off the screen)` : ""}`);
   console.log("  ..  selection " + (r.last.selection ? `${new Date(r.last.selection.t0).toISOString()} -> ${new Date(r.last.selection.t1).toISOString()} (${r.last.selection.n})` : "-"));
   results.push({ name, score: a.score, call: a.call.side, reason: a.call.reason, sym: r.state.text, tf: r.state.tf, how: r.state.how, mode: r.state.sm && r.state.sm.mode, fit: r.state.sm && r.state.sm.fit, src: r.last.label, matches: r.last.matches.length,
-    corr: r.last.matches.slice(0, 6).map(m => +m.corr.toFixed(3)), sel: r.last.selection && [r.last.selection.t0, r.last.selection.t1, r.last.selection.n], crt: r.ui.crt });
+    corr: r.last.matches.slice(0, 6).map(m => +m.corr.toFixed(3)), sel: r.last.selection && [r.last.selection.t0, r.last.selection.t1, r.last.selection.n], crt: r.ui.crt, ownErr: r.ownErr, crtErr: r.crtErr, crtRange: r.last.crt && [r.last.crt.t0, r.last.crt.lo, r.last.crt.hi] });
   return r;
 }
 // the charting library (Hyperliquid, Kraken) lives in an iframe: set its timeframe the way his click does
@@ -160,22 +229,24 @@ const propStandIn = (path, title) => async page => {
 const hlMid = async coin => { const r = await fetch("https://api.hyperliquid.xyz/info", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type: "allMids", dex: "xyz" }) }); const j = await r.json(); return +j[coin]; };
 const n0 = x => x.toLocaleString("en-US", { maximumFractionDigits: 1 });
 const cases = [
-  ["tradingview-btc-1h", "https://www.tradingview.com/chart/?symbol=BINANCE%3ABTCUSDT&interval=60", { symbol: /BTCUSDT/, tf: "1h", drag: [560, 180, 1000, 700], mode: "mapped", group: "BTC" }],
-  ["tradingview-nq", "https://www.tradingview.com/chart/?symbol=CME_MINI%3ANQ1!&interval=15", { symbol: /NQ1!/, tf: "15m", drag: [300, 160, 640, 720], mode: "mapped", group: "NQ", clock: "cme", dollar: /per 1 MNQ/ }],
-  ["tradingview-gold", "https://www.tradingview.com/chart/?symbol=COMEX%3AGC1!&interval=15", { symbol: /GC1!/, tf: "15m", drag: [420, 160, 900, 720], mode: "mapped", group: "GOLD", clock: "cme", dollar: /per 1 MGC/ }],
+  ["tradingview-btc-1h", "https://www.tradingview.com/chart/?symbol=BINANCE%3ABTCUSDT&interval=60", { symbol: /BTCUSDT/, tf: "1h", drag: [560, 180, 1000, 700], mode: "mapped", group: "BTC", own: true }],
+  ["tradingview-nq", "https://www.tradingview.com/chart/?symbol=CME_MINI%3ANQ1!&interval=15", { symbol: /NQ1!/, tf: "15m", drag: [300, 160, 640, 720], mode: "mapped", group: "NQ", clock: "cme", dollar: /per 1 MNQ/, own: true }],
+  ["tradingview-gold", "https://www.tradingview.com/chart/?symbol=COMEX%3AGC1!&interval=15", { symbol: /GC1!/, tf: "15m", drag: [420, 160, 900, 720], mode: "mapped", group: "GOLD", clock: "cme", dollar: /per 1 MGC/, own: true }],
   ["binance-btc-1d", "https://www.binance.com/en/trade/BTC_USDT?type=spot", { symbol: /BTC_USDT/, tf: "1d", drag: [560, 260, 1010, 620], mode: "pixels", group: "BTC", prep: binanceTf("1d") }],
   ["binance-btc-15m", "https://www.binance.com/en/trade/BTC_USDT?type=spot", { symbol: /BTC_USDT/, tf: "15m", drag: [700, 240, 1010, 620], mode: "pixels", group: "BTC", prep: binanceTf("15m") }],
   ["hyperliquid-xyz100-15m", "https://app.hyperliquid.xyz/trade/xyz:XYZ100", { symbol: /XYZ100/, tf: "15m", drag: [300, 300, 800, 700], mode: "mapped", group: "NQ", brute: true, label: /xyz:XYZ100/, prep: setRes("15"), clock: "utc", venue4h: "Hyperliquid", coin: "xyz:XYZ100", fresh247: true, dollar: /per 1 MNQ/ }],
   ["hyperliquid-btc", "https://app.hyperliquid.xyz/trade/BTC", { symbol: /^BTC$/, mode: "mapped", fresh247: true }],
-  ["kraken-btc", "https://pro.kraken.com/app/trade/btc-usd", { symbol: /btc-usd/i, drag: [150, 250, 700, 600], mode: "mapped" }],
+  ["kraken-btc", "https://pro.kraken.com/app/trade/btc-usd", { symbol: /btc-usd/i, drag: [150, 250, 700, 600], mode: "mapped", label: /^Binance/, notOwn: "Kraken's own" }],
   ["kraken-prop-xyz100", "https://pro.kraken.com/app/trade/btc-usd", { symbol: /xyz100/i, tf: "15m", label: /Hyperliquid xyz:XYZ100/, drag: [150, 250, 700, 600], mode: "mapped", group: "NQ", brute: true, clock: "utc", venue4h: "Kraken Prop (Hyperliquid xyz)", coin: "xyz:XYZ100", fresh247: true, account: "krakenprop", dollar: /per 1 XYZ100/,
     prep: async page => propStandIn("/prop/account/TEST/trade/xyz100-usd", `${n0(await hlMid("xyz:XYZ100"))} | XYZ100 Kraken Prop`)(page) }],
   ["kraken-prop-gold", "https://pro.kraken.com/app/trade/btc-usd", { symbol: /gold/i, tf: "15m", label: /Hyperliquid xyz:GOLD/, mode: "mapped", group: "GOLD", clock: "utc", venue4h: "Kraken Prop (Hyperliquid xyz)", coin: "xyz:GOLD", fresh247: true,
     prep: async page => propStandIn("/prop/account/TEST/trade/gold-usd", `${n0(await hlMid("xyz:GOLD"))} | GOLD Kraken Prop`)(page) }],
   ["gmgn-token", "https://gmgn.ai/sol/token/JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", { symbol: /^JUP/, either: true }],
 ];
+const REAL_CASES = /^(tradingview-nq|tradingview-gold|hyperliquid-xyz100-15m|kraken-prop-xyz100|kraken-btc)$/;
 for (const [name, url, want] of cases) {
   if (ONLY && !name.includes(ONLY)) continue;
+  if (REAL && !ONLY && !REAL_CASES.test(name)) continue;
   const page = await ctx.newPage();
   try { await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45000 }); } catch (e) { console.log(`\n${name}\n  ..  page did not load (${e.message.split("\n")[0]}), reading anyway`); }
   await page.waitForTimeout(9000);
@@ -191,6 +262,7 @@ for (const [name, url, want] of cases) {
   }
   if (r.state && r.state.sm && r.state.sm.pane && want.drag) r.chartT = await chartTimes(page, r.state.sm.pane, [want.drag[0], want.drag[2]]);
   if (want.coin && r.last && r.last.crt) r.own4h = await hl4h(want.coin, r.last.crt.t0);
+  if (want.own && r.last) { r.chart = await chartBars(page); if (r.last.crt) r.real4h = await tv4h(url); }
   if (want.either && r.state && !r.state.tf) want.ask = true; else if (want.either) delete want.tf;
   check(name, r, want);
   if (/prop/.test(name)) ok(/\/prop\/account\/TEST\/trade\//.test(page.url()) && /Kraken Prop/.test(await page.title()), "Kraken Prop address and title on the tab: " + page.url());
@@ -201,7 +273,7 @@ for (const [name, url, want] of cases) {
   }
   await page.close();
 }
-if (!ONLY || ONLY === "typed") {
+if (!REAL && (!ONLY || ONLY === "typed")) {
   // no symbol on the page: the box. Type GOLD, switch to 4h.
   console.log("\ntyped symbol on a page with no chart");
   const page = await ctx.newPage(); await page.goto("https://example.com/"); const r = await readOn(page);
@@ -211,12 +283,16 @@ if (!ONLY || ONLY === "typed") {
   ok(await r.fr.evaluate(() => !!(window.__chartread.last.asked && document.querySelector(".ask") && !window.__chartread.state.tf)), "no timeframe anywhere: it ASKS (chips) instead of assuming one");
   await page.screenshot({ path: path.join(SHOTS, "typed-ask.png") });
   await r.fr.click(".seg button[data-tf='4h']"); await r.fr.waitForFunction(() => window.__chartread.last && window.__chartread.last.tf === "4h", null, { timeout: 60000 }).catch(() => {});
-  const l = await r.fr.evaluate(() => JSON.parse(JSON.stringify({ tf: window.__chartread.last.tf, label: window.__chartread.last.label, call: window.__chartread.last.analysis && window.__chartread.last.analysis.call, score: window.__chartread.last.analysis && window.__chartread.last.analysis.score })));
-  ok(l.tf === "4h" && /GC=F/.test(l.label), `GOLD 4h read from ${l.label}, score ${l.score}, call ${l.call && l.call.side}`);
+  const l = await r.fr.evaluate(() => { const x = window.__chartread.last; return JSON.parse(JSON.stringify({ tf: x.tf, label: x.label, src: x.spec && x.spec.src, id: x.spec && x.spec.id, fallback: x.fallback, shown: document.querySelector(".read .how")?.textContent || "", call: x.analysis && x.analysis.call, score: x.analysis && x.analysis.score })); });
+  // GC=F first; Hyperliquid xyz:GOLD is the declared fallback when Yahoo refuses (429). Fails only on another source, an undeclared
+  // fallback, or a screen that names a different source from the one used.
+  const primary = l.src === "yahoo" && l.id === "GC=F", declared = l.src === "hl" && l.id === "xyz:GOLD" && l.fallback && l.fallback.from === "GC=F" && /GC=F/.test(l.label);
+  ok(l.tf === "4h" && (primary || declared) && l.shown.includes(l.label.slice(0, 40)) && l.shown.includes(l.id),
+    `GOLD 4h read from ${l.id}${declared ? ` (declared fallback: ${l.fallback.why})` : ""}; on screen: "${l.shown.slice(0, 110)}"; score ${l.score}, call ${l.call && l.call.side}`);
   if (l.call && l.call.dollar) ok(/MGC/.test(l.call.dollar.per), `risk shown per 1 MGC: $${l.call.dollar.usd.toFixed(0)}`);
   await page.screenshot({ path: path.join(SHOTS, "typed-gold.png") }); await page.close();
 }
-if (!ONLY || ONLY === "update") {
+if (!REAL && (!ONLY || ONLY === "update")) {
   // a newer engine published on the worker replaces the bundled one at the next read, no re-install
   console.log("\nengine update without re-install");
   const code = fs.readFileSync(path.join(EXT, "engine.js"), "utf8").replace(/const ENGINE_BUILD = \d+;/, "const ENGINE_BUILD = 99;");
@@ -227,6 +303,6 @@ if (!ONLY || ONLY === "update") {
   ok(Array.isArray(calls), `call record kept in local storage: ${calls.length} call(s): ${calls.map(c => `${c.name} ${c.tf} ${c.side} ${c.result}`).join(", ")}`);
   await sw.evaluate(async () => chrome.storage.local.remove(["engine", "upd.checked"])); await page.close();
 }
-fs.writeFileSync(path.join(SHOTS, "results.json"), JSON.stringify(results, null, 1));
+fs.writeFileSync(path.join(SHOTS, REAL ? "results-real.json" : "results.json"), JSON.stringify(results, null, 1));
 await ctx.close(); fs.rmSync(prof, { recursive: true, force: true }); fs.rmSync(EXT, { recursive: true, force: true });
 console.log(`\n${fails ? "FAILED " + fails : "ALL OK"}`); process.exit(fails ? 1 : 0);

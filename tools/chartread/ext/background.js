@@ -1,7 +1,7 @@
 /* chartread shell: capture, page detection, data fetching for the panel, and engine updates.
    The engine (analysis + panel UI) is data the shell hands to the sandboxed panel; a newer engine
    published at UPDATE_BASE/version.json is used from the next read, no re-install. */
-const SHELL_BUILD = 4;
+const SHELL_BUILD = 5;
 const UPDATE_BASE = "https://chartread.gardenbuddystore.workers.dev";
 const HOSTS = ["data-api.binance.vision", "api.binance.com", "query1.finance.yahoo.com", "query2.finance.yahoo.com", "api.hyperliquid.xyz", "api.dexscreener.com", "api.geckoterminal.com", "chartread.gardenbuddystore.workers.dev"];
 const DEFAULT_PROBES = {
@@ -89,6 +89,10 @@ function tvProbe() {
           if (ts.rightOffset() > 0) { const t = ts.coordinateToTime(W - (ts.rightOffset() + 0.5) * bs); if (t != null) out.lastBar = t; } } catch (_) {}
         // the chart's own last candle (time, close): fresher-or-not is judged against what HE sees, and a stand-in is priced to it
         try { const d = c.getSeries().data().last(); if (d && d.value && d.value[0] > 0) { out.lastBar = d.value[0]; out.lastClose = d.value[4]; } } catch (_) {}
+        // build 5: the chart's OWN candles [time s, o, h, l, c, v], exactly what he sees (tradingview.com loads 300 at first, more when
+        // he scrolls back). Yahoo's NQ=F/GC=F 15m stopped for a day on 26-27 Nov while TradingView kept drawing: these come first.
+        try { const bars = []; c.getSeries().data().each((i, v) => { if (v && v[0] > 0 && v[4] > 0) bars.push([v[0], v[1], v[2], v[3], v[4], v[5] || 0]); return false; });
+          if (bars.length) out.bars = bars.slice(-3000); } catch (_) {}
         const d = w.document, pane = d.querySelector(".chart-markup-table.pane") || d.querySelector(".chart-gui-wrapper");
         if (pane) { const r = pane.getBoundingClientRect(); out.pane = { left: r.left + ox, top: r.top + oy, width: r.width, height: r.height }; }
         found.push(JSON.parse(JSON.stringify(out)));

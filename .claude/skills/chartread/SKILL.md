@@ -8,6 +8,33 @@ Zip (build 4): `https://kerberos.gardenbuddystore.workers.dev/media/chartread-4-
 "New chartread build 4: download". On build 3 the engine works but has no chart-time samples (falls back to slot counting).
 Way back (rule 17): build 3 zip `chartread-3-e9a96d98b4e93d28.zip` still in R2; engine 4 = git history of `ext/engine.js` (637cb882).
 
+## v5: the inspector's v4 FAIL and what was done (27 Nov 2026, shell 5, engine 6)
+1. **TradingView: the chart's OWN candles first.** Shell 5's `tvProbe` reads `activeChart().getSeries().data().each()` → `[t s, o, h,
+   l, c, v]` (300 on load on tradingview.com, more if he scrolled back; capped 3,000). `mapSelection` keeps them as `sm.own` with the
+   chart's resolution. `read()` (venue tradingview, same timeframe as the chart, intraday only): `spliceOwn` = feed candles OLDER than
+   the chart's first candle + the chart's own candles; a scaled xyz stand-in's older part is re-priced by the median close ratio on the
+   overlap; stale flag cleared (the chart is the truth). 1h/4h for the trend chips = `ownHigher` (the chart's candles aggregated on its
+   clock, a half-covered first bucket dropped); 5m below the chart's timeframe and 1D still from the feed. CRT range = the chart's
+   own candles on the CME 4h grid (src "TradingView's own 15m candles"). Label: "TradingView's own 300 15m candles from <date> Athens;
+   older from <feed>". If every feed fails, the chart's own candles alone still read. Feeds stay for older history and pattern memory.
+   **Measured 27 Nov (live, e2e reading the chart object itself): NQ1! 15m 269 closed candles, GC1! 15m 299: max point error 0, mean 0;
+   price = the chart's close; CRT = TradingView's real 4h candle opened at 240 in another tab: NQ 26,133.5-26,317 = 26,133.5-26,317,
+   GC 3,583.9-3,664.2 = 3,583.9-3,664.2 (error 0).** (v4 was NQ max 14.6 pts, GC max 4.5.)
+2. **activeTab proven.** `CR_PERMS=real node test/e2e.mjs EXT SHOTS`: the extension keeps the manifest's permissions (no page hosts);
+   the test first proves the page is NOT reachable, then presses the toolbar button through CDP `Extensions.triggerAction` (Chromium
+   flag `--enable-unsafe-extension-debugging`, browser endpoint from the profile's `DevToolsActivePort`, target type "tab"), which
+   grants activeTab exactly like his click. TradingView NQ1!/GC1!, Hyperliquid XYZ100, Kraken Pro BTC, Kraken Prop xyz100 stand-in
+   (address `/prop/account/TEST/trade/xyz100-usd`, Prop title, account switch): ALL OK. In pack.sh on the unzipped release.
+   The signed-in Prop page itself is still unseen (needs his login); the press path is the same one.
+3. **Kraken Pro label:** the range now reads "Binance's own 4h (UTC), standing in for Kraken's chart" (its candles come from Binance).
+4. **Halt day:** the CRT range ends at its last candle's close (`min(grid end, last candle + tf)`): Thanksgiving 10:00-14:00 NY 4h =
+   "17:00-20:00 Athens". e2e checks the span on every read.
+5. **Past selection:** the read card says "last candle 26 Nov 14:15 Athens" (date whenever it is not today).
+6. **Typed GOLD:** a later source records `fallback {from, why}` and says it in the label ("Gold futures did not answer: ... 429",
+   or "GC=F candles stop ..." for the stale stand-in). e2e accepts GC=F, or xyz:GOLD only with that declared fallback, and fails if
+   the source on screen differs from the source used (checked on every case).
+Also: the higher-timeframe fetch retries once (Hyperliquid 429 dropped 2 trend chips once in a run); fetch errors are kept (`htfErr`).
+
 ## v4: the inspector's top 5 and what was done (27 Nov 2026)
 1. **Both v3 fixes shipped + a better one.** Shell 4 probe walks the chart's `getTimeScale().coordinateToTime()` pixel by pixel
    (runs `[x where a candle starts, its time]`, ≤2,000 steps) and reads the chart's own last candle `getSeries().data().last()`
