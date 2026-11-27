@@ -96,7 +96,7 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       : text("branding")
       ? await setStripeBranding(context.db, env, store.id, text("branding"), text("color"), form.get("icon"))
       : text("product")
-      ? await renameStripeProduct(context.db, env, store.id, text("product"), text("name"))
+      ? await renameStripeProduct(context.db, env, store.id, text("product"), text("name"), text("image"))
       : await createPaymentLink(context.db, env, store.id, text("name"), Math.round(Number(text("amount")) * 100), text("image"), text("methods"));
     return json(res, { status: res.ok ? 200 : 400 });
   }

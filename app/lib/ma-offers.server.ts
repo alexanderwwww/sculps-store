@@ -797,8 +797,8 @@ export async function setStripeBranding(db: DB, env: Env, storeId: string, image
 }
 
 /** Rename a Stripe product behind a Payment Link (owner tool). The link URL stays the same. */
-export async function renameStripeProduct(db: DB, env: Env, storeId: string, productId: string, name: string): Promise<Record<string, unknown>> {
-  if (!/^prod_[A-Za-z0-9]+$/.test(productId) || !name) return { ok: false, reason: "Product id and name needed." };
+export async function renameStripeProduct(db: DB, env: Env, storeId: string, productId: string, name: string, images = ""): Promise<Record<string, unknown>> {
+  if (!/^prod_[A-Za-z0-9]+$/.test(productId) || (!name && !images)) return { ok: false, reason: "Product id and a name or images needed." };
   const [row] = await db.select().from(paymentProviders).where(and(eq(paymentProviders.storeId, storeId), eq(paymentProviders.provider, "stripe"))).limit(1);
   if (!row) return { ok: false, reason: "No Stripe provider on this store." };
   const key = await decryptSecret(env, row.secretKeyEnc);
@@ -806,10 +806,14 @@ export async function renameStripeProduct(db: DB, env: Env, storeId: string, pro
   const res = await fetch(`https://api.stripe.com/v1/products/${productId}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams([["name", name]]).toString(),
+    body: new URLSearchParams([
+      ...(name ? [["name", name] as [string, string]] : []),
+      // replaces the product's pictures (the link shows the first): "url1|url2"
+      ...images.split("|").map((u) => u.trim()).filter((u) => u.startsWith("https://")).slice(0, 8).map((u, i) => [`images[${i}]`, u] as [string, string]),
+    ]).toString(),
   });
   const body = (await res.json()) as any;
-  return res.ok ? { ok: true, product: body.id, name: body.name } : { ok: false, reason: (body?.error?.message as string) ?? `HTTP ${res.status}` };
+  return res.ok ? { ok: true, product: body.id, name: body.name, images: body.images } :{ ok: false, reason: (body?.error?.message as string) ?? `HTTP ${res.status}` };
 }
 
 /** One-off Stripe Payment Link for a piece (owner tool). Creates product + price + link; sells once; collects shipping and phone. */
