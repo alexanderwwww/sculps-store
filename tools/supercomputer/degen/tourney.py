@@ -295,6 +295,7 @@ class Trade:
                 if px <= s.peak * (1 - E.get("trail", 0.25)): why = f"rest: trail {E.get('trail', 0.25):.0%} under the peak"
                 elif r <= 0: why = "rest: back to the entry"
                 elif "hold" in E and t - s.t_in >= E["hold"]: why = f"rest: time {E['hold']:.0f} s"
+                elif "tp2" in E and r >= E["tp2"]: why = f"rest: tp2 +{E['tp2']:.0%}"
                 if why: s.exit_dec, s.exit_why = t, why
                 return
         why = None
@@ -598,6 +599,47 @@ def s_final_stretch_sl(c, t, U, bar):
     if c._leg1 * c.base < FS_PX and c.w(t, 60)["vol"] >= 10:
         return f"curve 70% with {c.w(t, 60)['vol']:.0f} SOL in 60 s", {"tp": 0.15, "sl": -0.30, "hold": 1800}
 
+# Alex 27 Nov: "use these 2 systems, 0.45 SOL, stop loss 16%, find a good take profit like 15-20%, do 3000 paper ones".
+# smart_pb and final_stretch entries unchanged (each with its own state), stop -16%, TP +15 / +18 / +20%, same holds.
+def _mk_s16_smart(tp):
+    def f(c, t, U, bar):
+        r = _smart_core(c, f"_smart16_{int(tp*100)}")
+        return (r[0], {"tp": tp, "sl": -0.16, "hold": 600}) if r else None
+    return f
+def _mk_s16_fs(tp):
+    def f(c, t, U, bar):
+        st = c.__dict__.setdefault(f"_fs16_{int(tp*100)}", {})
+        if st.get("dead") or c.mayhem or not c.base or c.px < FS_PX: return None
+        st["dead"] = True
+        if c._leg1 * c.base < FS_PX and c.w(t, 60)["vol"] >= 10:
+            return f"curve 70% with {c.w(t, 60)['vol']:.0f} SOL in 60 s", {"tp": tp, "sl": -0.16, "hold": 1800}
+    return f
+# Alex 27 Nov: "take profit must be 2 times so you win lucky trades as well ... do what is winning but protect the real money".
+# Grid over both entries: stop none / -16 / -30 / -50%, exit TP +15/+18/+20% or "x2": half out at +18%, the rest out at +100% (2x),
+# back to the entry, or the hold. Names: <entry>_g_<stop>_<exit>.
+def _mk_grid(entry, sl, ex):
+    def f(c, t, U, bar):
+        if entry == "smart":
+            r = _smart_core(c, f"_sg_{sl}_{ex}"); hold = 600
+        else:
+            st = c.__dict__.setdefault(f"_fg_{sl}_{ex}", {}); r = None; hold = 1800
+            if not (st.get("dead") or c.mayhem or not c.base or c.px < FS_PX):
+                st["dead"] = True
+                if c._leg1 * c.base < FS_PX and c.w(t, 60)["vol"] >= 10: r = (f"curve 70% with {c.w(t, 60)['vol']:.0f} SOL in 60 s", None)
+        if not r: return None
+        E = {"hold": hold}
+        if sl: E["sl"] = -sl / 100
+        if ex == "x2": E.update(half=0.18, tp2=1.0, trail=0.99)
+        else: E["tp"] = int(ex) / 100
+        return r[0], E
+    return f
+for _en in ("smart", "fs"):
+    for _sl in (0, 16, 30, 50):
+        for _ex in ("15", "18", "20", "x2"):
+            system(f"{_en}_g_{_sl}_{_ex}", f"{_en} entry, stop {'none' if not _sl else '-%d%%' % _sl}, exit {'half +18%, rest 2x' if _ex == 'x2' else 'TP +' + _ex + '%'}")(_mk_grid(_en, _sl, _ex))
+for _tp in (0.15, 0.18, 0.20):
+    system(f"smart_pb_s16_tp{int(_tp*100)}", f"smart_pb entry; TP +{int(_tp*100)}%, SL -16%, 10 min")(_mk_s16_smart(_tp))
+    system(f"final_stretch_s16_tp{int(_tp*100)}", f"final_stretch entry; TP +{int(_tp*100)}%, SL -16%, out at 30 min")(_mk_s16_fs(_tp))
 # final_stretch_rug (26 Nov, Alex "you put stops always"): final_stretch's entry and TP, NO price stop, out at once only on a rug
 # signal on the trade just printed: the dev wallet selling, a top-10 holder (by its balance before the sell) selling >= X of the
 # supply in one trade, or one sell >= Y SOL. Fields the feed carries per trade: buy/sell, SOL, tokens, price, wallet, creator; pump.fun
