@@ -858,7 +858,8 @@ export async function createPaymentLink(db: DB, env: Env, storeId: string, name:
     return res.ok ? { ok: true as const, body } : { ok: false as const, error: (body?.error?.message as string) ?? `HTTP ${res.status}` };
   };
   const prodForm: [string, string][] = [["name", name]];
-  if (image.startsWith("https://")) prodForm.push(["images[0]", image]);
+  // several pictures: "url1|url2|url3" (Stripe keeps up to 8 on a product)
+  image.split("|").map((u) => u.trim()).filter((u) => u.startsWith("https://")).slice(0, 8).forEach((u, i) => prodForm.push([`images[${i}]`, u]));
   const prod = await post("/products", prodForm);
   if (!prod.ok) return { ok: false, step: "product", reason: prod.error };
   const price = await post("/prices", [["product", prod.body.id], ["unit_amount", String(cents)], ["currency", "usd"]]);
