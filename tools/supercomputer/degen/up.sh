@@ -16,6 +16,8 @@ start() {  # name, pattern, command, log
   # Patterns are anchored on the interpreter ($PY): a bare "tourney.py --start" also matched any shell whose command line held that text (an agent
   # running grep/ps on it, a bash -c wrapper, a test replay of another feed), and up.sh then said "running" and started nothing.
   if [ -e "/tmp/$1-off" ]; then echo "$1: off by request"; return; fi
+  # Alex 27 Nov: "stop trading memes". The file survives a container rebuild (/tmp does not); delete it to bring them back.
+  if [ -e "$D/memes-off" ] && [ "$1" != daytrade ] && [ "$1" != x-run ]; then echo "$1: memes off"; return; fi
   if pgrep -f "^$PY$2" >/dev/null; then echo "$1: running"; return; fi
   setsid nohup $3 >> "$4" 2>&1 < /dev/null &
   echo "$1: started (pid $!)"
