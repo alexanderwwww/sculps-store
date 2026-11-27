@@ -817,6 +817,33 @@ export async function renameStripeProduct(db: DB, env: Env, storeId: string, pro
 }
 
 /** One-off Stripe Payment Link for a piece (owner tool). Creates product + price + link; sells once; collects shipping and phone. */
+/** Dollars-only checkout page for an existing price (owner tool). Alex 27 Nov: "only US dollars ... express checkout Apple Pay,
+ *  Klarna, Cash App, not Link". A Payment Link always converts to the visitor's currency (Stripe: Adaptive Pricing is always on
+ *  for Payment Links), a Checkout Session can switch it off. No "link" in the methods = no Link button. Lives 24 h (Stripe's max). */
+export async function createCheckoutLink(db: DB, env: Env, storeId: string, priceId: string, methods: string, origin: string): Promise<Record<string, unknown>> {
+  if (!/^price_[A-Za-z0-9]+$/.test(priceId)) return { ok: false, reason: "Price id needed." };
+  const [row] = await db.select().from(paymentProviders).where(and(eq(paymentProviders.storeId, storeId), eq(paymentProviders.provider, "stripe"))).limit(1);
+  if (!row) return { ok: false, reason: "No Stripe provider on this store." };
+  const key = await decryptSecret(env, row.secretKeyEnc);
+  if (!key) return { ok: false, reason: "The Stripe secret key could not be read." };
+  const countries = ["US", "CA", "GB", "FR", "DE", "IT", "ES", "NL", "BE", "CH", "AT", "GR", "PT", "IE", "SE", "DK", "NO", "AE", "SA", "JP", "SG", "HK", "AU", "KR"];
+  const form: [string, string][] = [
+    ["mode", "payment"], ["line_items[0][price]", priceId], ["line_items[0][quantity]", "1"], ["currency", "usd"],
+    ["adaptive_pricing[enabled]", "false"], ["phone_number_collection[enabled]", "true"],
+    ["success_url", `${origin}/?paid=1`], ["expires_at", String(Math.floor(Date.now() / 1000) + 24 * 3600 - 120)],
+  ];
+  countries.forEach((c, i) => form.push([`shipping_address_collection[allowed_countries][${i}]`, c]));
+  (methods || "card,cashapp,klarna").split(",").map((m) => m.trim()).filter((m) => /^[a-z_]+$/.test(m)).forEach((m, i) => form.push([`allowed_payment_method_types[${i}]`, m])); // Stripe 2026-09-30: replaces payment_method_types on sessions
+  const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(form).toString(),
+  });
+  const body = (await res.json()) as any;
+  return res.ok ? { ok: true, url: body.url, id: body.id, expires_at: body.expires_at, currency: body.currency, methods: body.payment_method_types }
+    : { ok: false, reason: (body?.error?.message as string) ?? `HTTP ${res.status}` };
+}
+
 /** Read-only: a Payment Link's state and the checkout sessions made on it (owner tool). `link` is its URL or plink_ id. */
 export async function paymentLinkStatus(db: DB, env: Env, storeId: string, link: string): Promise<Record<string, unknown>> {
   const [row] = await db.select().from(paymentProviders).where(and(eq(paymentProviders.storeId, storeId), eq(paymentProviders.provider, "stripe"))).limit(1);
