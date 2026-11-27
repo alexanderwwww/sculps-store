@@ -16,3 +16,4 @@
 - DfzvCycviZ_.md: VWAP + 9 EMA (RoboQuant ad) = loses on crypto and NQ/ES, hype
 - DgI6OW-S4oR · bennnytrades · TradeX ORB Sniper v3.6 (NQ 15m, V1-V4 ORB modes, comment-'orb' funnel) · tested 24 Nov: pre-market range 1:1 breakout +0.11R on 25 unseen trades (CRT same days -0.08R); 96%-win scalp -0.03R out of sample = hype. orb-sniper/orb.py
 - 2026-11-27 DgOCr--qtYd trademello: TradingView Volume footprint (buy/sell per price, delta). Real feature, hype title, untested as an edge.
+- 2026-11-27 DgNE988KyeK Level Radar (good bad bitcoin): % chance NQ touches PDH/PDL, overnight H/L, opening range before close; calibrated over 16y per creator. Worth a test as a target/bias.
