@@ -60,3 +60,7 @@ taker 0.045%, +0.02% slip on stops), 24/7, the 60 s WHY wait modelled, gate re-c
 verdict and ordered it live anyway: it runs as `hl_scalp` in Supercomputer X (settings.json strategies.hl_scalp, live_override).
 Signal = `strats.dip`, place-time checks = `strats.dip_gate` (late, through the stop, target >= 3x round trip): the same functions
 in the test and on the live road.
+
+## Footprint day-trader (27 Nov 2026): see the `daytrade` skill
+PAPER Nasdaq scalps from xyz:XYZ100 public trade prints (footprint candles, 7 frozen systems), job "daytrade" in degen/up.sh,
+status /tmp/daytrade-status.json. It sends no order (hl-stop untouched); its TradingView paper mirror is halted after a failed first test.

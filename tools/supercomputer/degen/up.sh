@@ -72,3 +72,8 @@ cd "$D"; start perp "perp_paper.py$" "python3 -u perp_paper.py" /tmp/perp-paper.
 # /tmp/cupsey-status.json. Skill note .claude/skills/scalp/cupsey.md. PAPER ONLY: no order, no tab, no signing.
 # 27 Nov (Alex: "fuck cupsey and all, go full volume on the winning stuff"): cupsey off, tourney2 runs only the 4 leaders
 [ -e /tmp/cupsey-off ] || cd "$D"; start cupsey "cupsey_copy.py --show$" "env DEGEN_RPC_FILE=/root/.solana_rpc.helius python3 -u cupsey_copy.py --show" /tmp/cupsey-copy.log
+# 27 Nov 2026: daytrade = PAPER Nasdaq footprint scalps (Hyperliquid xyz:XYZ100 public trades -> 1m/5m footprint candles -> 7 frozen
+# systems, each its own paper book). Status /tmp/daytrade-status.json, journal .claude/skills/trading-why/daytrade-journal.jsonl,
+# log /tmp/daytrade.log, prints recorded to /home/user/degen-rec/xyz100-trades-YYYYMMDD.jsonl. --tv = the TradingView PAPER
+# mirror (1 MNQZ2026), blocked while /tmp/daytrade-tv-halt exists. No exchange order, no signing. Skill: .claude/skills/daytrade.
+cd "$D/.."; start daytrade "daytrade/bot.py --tv$" "python3 -u /home/user/sculps-store/tools/supercomputer/daytrade/bot.py --tv" /tmp/daytrade.log
