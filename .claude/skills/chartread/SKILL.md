@@ -2,20 +2,41 @@
 name: chartread
 description: chartread — Alex's Chrome extension that works like a screenshot tool on any chart (TradingView, Hyperliquid, Kraken Pro and Kraken Prop, Binance, GMGN, NinjaTrader web): drag a rectangle, it reads the real candles, scores bearish→bullish 0-100, lays the past charts that ALIGN with his selection (90%+ correlation) over it, and gives LONG / SHORT / NO TRADE with entry, stop, TP1, TP2 — calling only what beat chance on held-out history. Load when the work touches chartread, "the chart extension", "the screenshot that reads the chart", the pattern memory, the call accuracy, or an update to it.
 ---
-# chartread (v5 published 27 Nov 2026, 11:06 Athens: shell build 5, engine 6)
-Live: `https://chartread.gardenbuddystore.workers.dev/version.json` → shell 5, engine 6, mem `/mem3/485e537816dd/`.
-Zip (build 5): `https://kerberos.gardenbuddystore.workers.dev/media/chartread-5-55cfe2b584ae7513.zip` (16 MB, sha256 55cfe2b5…), published
-after pack.sh: unit 23/23, coverage 6/6, e2e 355 checks ALL OK, unzipped release read OK, real-permissions (activeTab press) e2e on the
-unzipped release 191 checks ALL OK; downloaded back byte-identical (HTTP 200). Build-4 installs switch to engine 6 by themselves and show
-"New chartread build 5: download" (the chart's own candles need shell 5's probe; on build 4 engine 6 reads as v4 did).
-**Measured in the release runs (unzipped zip, live tradingview.com): every read candle vs TradingView's own bar, NQ1! 15m 269 closed
-candles, GC1! 15m 299, BTCUSDT 1h 299: max point error 0, mean 0; CRT range = TradingView's real 4h candle, error 0.** Looked at:
-GC1! card price 3,678.00 = the chart's C 3,678.0; Kraken Pro card says "Binance's own 4h (UTC), standing in for Kraken's chart".
-Way back (rule 17): build 4 zip `chartread-4-1ccf7322e76bde8a.zip` still in R2; engine 5 = git history of `ext/engine.js` (76eb51d1).
-Known flake: Binance 1D screen-candle read fell to "estimated" once (frame captured mid-redraw: ghost price labels over the MA legend);
-alone it fit 99.8%. It degrades honestly (said on screen); a retry press fixes it.
+# chartread (v6 published 27 Nov 2026, 11:51 Athens: shell build 6, engine 7; engine 8 at 11:55)
+Live: `https://chartread.gardenbuddystore.workers.dev/version.json` → shell 6, engine 8, mem `/mem3/485e537816dd/`.
+Zip (build 6): `https://kerberos.gardenbuddystore.workers.dev/media/chartread-6-3e69acd2e4a5324d.zip` (16 MB, sha256 3e69acd2…), published
+after pack.sh: unit 24/24, coverage 6/6, e2e 489 checks ALL OK, unzipped release read OK, real-permissions (activeTab press) 240 checks
+ALL OK; downloaded back byte-identical (HTTP 200). Engine 8 (label fix below) went up with `pack.sh --engine`; installs pick it up alone.
+Way back (rule 17): build 5 zip `chartread-5-55cfe2b584ae7513.zip` and build 4 still in R2; engine 6/7 = git history of `ext/engine.js`.
+Known flake: Binance 1D screen-candle read fell to "estimated" once (frame captured mid-redraw). It degrades honestly; a retry fixes it.
 
-## v5: the inspector's v4 FAIL and what was done (27 Nov 2026, shell 5, engine 6)
+## v6: the inspector's v5 FAIL and what was done (27 Nov 2026, shell 6, engine 7/8)
+1. **Day levels only from TradingView itself.** Shell 6 `tvProbe` (now async) opens its OWN chart session on tradingview.com's own
+   connection (probed live: `activeChart().chartModel().chartApi()._chartApi` → `createSession(sid,{onMessage})`, `chartCreateSession`,
+   `resolveSymbol(sid,"sds_sym_1","="+JSON(mainSeries()._getResolvingSymbolObject()))`, `createSeries(sid,"sds_1","s1","sds_sym_1",res,count,null,cb)`;
+   answers `data_update {plots:[{value:[t,o,h,l,c,v]}]}` then `series_completed`; a logged-out session takes ONE series, so one session
+   per request, deleted after; 6 s timeout). It asks TradingView's **1D** (15 candles) and, on 1m-10m, the chart's own timeframe back
+   52 h (1m: 3,000 = 50 h), merged only if every closed bar both have is identical. His chart is not touched. Engine: prior day H/L =
+   TradingView's previous daily candle, day open = the current one's open, VWAP only when the chart's own candles reach that open.
+   No daily candles (old shell / request failed) and the chart's own candles do not reach the prior day → the level is DROPPED and
+   said ("Not shown: prior day ..."), never filled from the Hyperliquid stand-in.
+   **Measured 27 Nov ~11:30 Athens, live, e2e `CR_DAY=1` (9 cases) vs TradingView's own 1D chart opened in another tab: NQ1!, MNQ1!,
+   GC1! × 1m, 5m, 15m: prior-day high, low and day open error 0 in all 9** (NQ 25,027.5-26,350.75 open 26,068.5; MNQ 25,027-26,351.75
+   open 26,064; GC 3,425.2-3,588.9 open 3,619.8). v5 was 122/213 pts off on NQ 1m. Every read candle = the chart's bar, error 0.
+2. **Stopped chart = stale.** Shell 6 reads `activeChart().marketStatus()` ("market" = open) and `symbolExt().delay`. Engine: market
+   open and the chart's last candle older than its delay + max(3 candles, 10 min) → warning "Your TradingView chart stopped updating
+   ..." and NO TRADE. e2e simulates it (NQ1! 1m, candles cut 2 h): warning + NO TRADE. Closed market = not stale.
+3. **Forming candle.** "Closed" is judged on the feed's clock: now − delay (CME logged-out = 600 s). Before, a 10-min-delayed 1m
+   candle still forming counted as closed (the 2.25-pt candle). Unit test: a forming spike appears in no level and no CRT range.
+4. **Half days, TradingView's way.** Prior day/day open follow TradingView's daily candles: its 27 Nov NQ1! candle opens Wed 25 Nov
+   17:00 Chicago and holds the 26 Nov half session, so on 27 Nov "prior day" = 25 Nov. Labelled: "TradingView's 27 Nov daily candle,
+   opened 26 Nov 01:00 Athens, with the 26 Nov half session folded in". Engine 8: a past selection inside that candle names it 27 Nov too.
+5. **Labels.** Card name = the chart's own root (MNQ1! → MNQ, GC1! → GC); "its feed is 10 min delayed" in the source line; the source
+   line wraps in full (no ellipsis; e2e checks).
+e2e now also: TradingView NQ1! 1m (whole screen + stopped-chart sim), MNQ1! 5m (drag), GC1! 1m; CRT on 1m checked against the real 1h.
+Not changed: no calls (0 rules pass), no future path, the look. Small leftover: the 1m CRT source line still says "CME session 4h".
+
+## v5: the inspector's v4 FAIL and what was done (27 Nov 2026, shell 5, engine 6; was published 11:06 Athens)
 1. **TradingView: the chart's OWN candles first.** Shell 5's `tvProbe` reads `activeChart().getSeries().data().each()` → `[t s, o, h,
    l, c, v]` (300 on load on tradingview.com, more if he scrolled back; capped 3,000). `mapSelection` keeps them as `sm.own` with the
    chart's resolution. `read()` (venue tradingview, same timeframe as the chart, intraday only): `spliceOwn` = feed candles OLDER than
