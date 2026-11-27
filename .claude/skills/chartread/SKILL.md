@@ -2,12 +2,50 @@
 name: chartread
 description: chartread — Alex's Chrome extension that works like a screenshot tool on any chart (TradingView, Hyperliquid, Kraken Pro and Kraken Prop, Binance, GMGN, NinjaTrader web): drag a rectangle, it reads the real candles, scores bearish→bullish 0-100, lays the past charts that ALIGN with his selection (90%+ correlation) over it, and gives LONG / SHORT / NO TRADE with entry, stop, TP1, TP2 — calling only what beat chance on held-out history. Load when the work touches chartread, "the chart extension", "the screenshot that reads the chart", the pattern memory, the call accuracy, or an update to it.
 ---
-# chartread (v3 built 26 Nov 2026, ~19:30 Athens: shell build 3, engine 4)
-Live: `https://chartread.gardenbuddystore.workers.dev/version.json` → shell 3, engine 4, mem `/mem3/485e537816dd/`.
-Zip (build 3): `https://kerberos.gardenbuddystore.workers.dev/media/chartread-3-e9a96d98b4e93d28.zip` (16 MB, sha256 e9a96d98…).
-Build-2 installs switch to engine 4 by themselves and show "New chartread build 3: download". On build 2 the engine still works,
-but off TradingView it ASKS for the timeframe (build 2's shell cannot see charts inside iframes or read Binance's bar).
-Way back (rule 17): build 2 zip `chartread-2-09296045da1ca6e1.zip` is still in R2; engine 3 = git history of `ext/engine.js`.
+# chartread (v4 built 27 Nov 2026, ~07:50 Athens: shell build 4, engine 5)
+Live: `https://chartread.gardenbuddystore.workers.dev/version.json` → shell 4, engine 5, mem `/mem3/485e537816dd/`.
+Zip (build 4): `https://kerberos.gardenbuddystore.workers.dev/media/chartread-4-1ccf7322e76bde8a.zip` (16 MB, sha256 1ccf7322…), published 07:51 Athens 27 Nov after pack.sh: unit 20/20, coverage 6/6, e2e 322 ALL OK, unzipped release read OK. Build-3 installs switch to engine 5 by themselves and show
+"New chartread build 4: download". On build 3 the engine works but has no chart-time samples (falls back to slot counting).
+Way back (rule 17): build 3 zip `chartread-3-e9a96d98b4e93d28.zip` still in R2; engine 4 = git history of `ext/engine.js` (637cb882).
+
+## v4: the inspector's top 5 and what was done (27 Nov 2026)
+1. **Both v3 fixes shipped + a better one.** Shell 4 probe walks the chart's `getTimeScale().coordinateToTime()` pixel by pixel
+   (runs `[x where a candle starts, its time]`, ≤2,000 steps) and reads the chart's own last candle `getSeries().data().last()`
+   (time + close; same API on tradingview.com and the charting library). The rectangle = the chart's OWN time under each edge
+   (`chartTimeAt`): nothing counted, holidays and halts exact. Slot counting stays only as the build-3 fallback.
+   Stale stand-in (Yahoo NQ=F/GC=F stale, OR Yahoo 429 — seen from the container 27 Nov): Hyperliquid xyz on CME hours, priced to
+   Yahoo's live quote or else the chart's own last close, CME-clock 4h built from 1h, and cut to the candles the chart itself has.
+   Data older than the chart's own last candle = stale warning + NO TRADE.
+2. **The read on top, one screen:** a `.read` card first: name, timeframe, price, trend chips 5m/15m/1h/4h/1D, CRT line ("Swept the
+   low of the 06:00-10:00 Athens 4h · back inside: yes · 12:45 Athens", "Swept and broke the high", "No sweep yet"), range bar,
+   which clock, the 3 nearest levels with ± points and $ per 1 MNQ / 1 MGC (CME accounts) or per 1 XYZ100 / 1 GOLD (Kraken Prop /
+   Hyperliquid), and the account's round trip. Then NO TRADE (compact), look-alikes, all levels, CRT words, tested table, selection,
+   score. Crop moved to the bottom. Measured in e2e: the read card ends at 606-702 px of an 874 px panel on every page.
+3. **CRT on the venue's own 4h.** `bucketStart(t, ms, clock)`: "cme" = TradingView NQ1!/GC1! (read off TradingView's NQ1! 4h on 26 Nov:
+   bars 18:00, 22:00, 02:00, 06:00, 10:00, 14:00 New York; the 14:00 candle ends at the 17:00 close; CME day 18:00-17:00) for any
+   Yahoo `=F` or stand-in spec; "utc" for Hyperliquid, Kraken Prop (= Hyperliquid xyz), Binance, and there the range high/low is the
+   venue's OWN 4h candle (`got["4h"]`), not rebuilt. Previous candle = the one of the last bar before (skips weekends/halts).
+   `context()` default is "legacy" (UTC blocks, what EVAL measured) so the evaluation stays reproducible; the panel passes its clock.
+4. **Fees for his account** (Account select in the control card, stored in `chrome.storage` key `data.acct`, default FundedNext MNQ):
+   FundedNext MNQ $1.80 per micro round trip (Alex's figure; FundedNext publishes none; editable), Bulenox MNQ $1.90 (Bulenox publishes
+   none: highest third-party MNQ figure; editable), CME + 1 tick slip, MNQ $2/pt, MGC $10 per $1. Kraken Prop 0.04% per side (Kraken
+   support "Understanding Fees on Kraken Prop"; swap 0.033%/day not counted). Hyperliquid read LIVE: tier-0 taker 0.045% × (growth mode
+   ? 0.1 : 1) × (1 + deployerFeeScale) → xyz:XYZ100 0.009%, xyz:GOLD 0.09%, BTC 0.045% (26 Nov meta); % venues + 0.02% slip.
+   judge.py now stores fee-free parts per rule/split (gross R, m1 = mean 1/risk, m2 = mean 1/(price·risk)); `netR` re-costs any
+   account; `judgeFor` re-runs the gate on his fees (Holm over every rule that beat its base on old data, fee-free, so fees cannot
+   game it). Check: Kraken Futures taker reproduces judge.py's net R in every cell (unit test). Result: still 0 calls on all 4
+   accounts. NQ 5m on FundedNext costs ~0.05R (Kraken Futures ~1.3R), so the old "fees eat 1.3R" line was venue-specific; gross
+   R ~0 is why nothing calls. BTC on a CME account is costed on Hyperliquid's fees (said on screen).
+5. **Tests that test the claim.** e2e now FAILS on: data older than the chart's own last candle (or >2 candles old on 24/7 venues);
+   selection edges ≠ the chart's own `coordinateToTime` at the drag x (asked by the test itself); CRT range not on the CME grid
+   (TradingView) or not equal to Hyperliquid's own 4h candle (HL/Kraken); match count ≠ an independent brute force over every
+   memory position (exact Pearson, same one-per-moment rule) within 10%, zero iff zero; the read card not on top or below the fold.
+   The old "minMatches 8" check that passed on 0 is gone; 8+ coverage stays coverage.mjs's claim. New case: TradingView GC1! 15m.
+   Kraken Prop case switches the account to Kraken Prop in the panel and checks the table re-costs.
+   Run 27 Nov ~07:40 Athens: unit 20/20, e2e 322 checks ALL OK. Live XYZ100 15m: 40 matches, brute force 40 (10,219 raw ≥0.9).
+Glass: frame keeps flip-ui numbers (blur 24, sat 1.7, 6% tint, rim 1.6px/35%); the read card gets flip-ui's one 13% specular sweep
+on arrival (2.6 s, 0.45/0/0.55/1). Cards stay frosted 78→64%: dark ink must stay readable over dark Hyperliquid/Binance pages
+(looked at on TradingView light, Hyperliquid/Kraken dark).
 
 ## v3: the inspector's top 5 and what was done (26 Nov 2026)
 1. **Timeframe off TradingView.** background.js probes EVERY frame in the page's own world: tradingview.com's `TradingViewApi` and the

@@ -167,7 +167,7 @@ test("levels to watch, CRT state with times, and what the matches did", () => {
   const lv = CR.keyLevels(bars, "1h", a, c);
   const names = lv.map(l => l.name); assert.ok(names.includes("Prior day high") && names.includes("Prior day low") && names.includes("VWAP"), names.join());
   assert.ok(lv.every((l, k) => !k || lv[k - 1].price >= l.price), "highest first"); near(lv.find(l => l.name === "Prior day high").dist, 101 - 100.3, 1e-9, "distance");
-  const crt = CR.crtState(bars, "1h"); assert.equal(crt.state, "swept-high"); assert.ok(/Swept above the 18:00-22:00 range high 100\.60 \(to 101\.50 at 22:00\), back inside now\./.test(crt.text), crt.text);
+  const crt = CR.crtState(bars, "1h"); assert.equal(crt.state, "swept-high"); assert.ok(/Swept above the 18:00-22:00 Athens 4h high 100\.60 \(to 101\.50 at 22:00\), back inside now\./.test(crt.text), crt.text); assert.ok(crt.side === 'high' && crt.inside && crt.at === 44 * T);
   const f = CR.matchFacts({ matches: [{ out: { pct: [1, 2, -1], long: 1, short: -1 }, series: { label: "A" } }, { out: { pct: [-1, 1, 3], long: -1, short: 1 }, series: { label: "B", deep: true } }] });
   assert.deepEqual([f.n, f.after[0].up, f.after[1].up, f.long.tp, f.short.tp, f.deep], [2, 1, 2, 1, 1, 1]);
 });
@@ -233,4 +233,93 @@ test("stale Yahoo futures: the fresh xyz market stands in, scaled to the live fu
   // fresh Yahoo: used as it is
   const rpc2 = async (_, req) => { const r = await rpc(_, req); if (r.chart) { r.chart.result[0].meta.regularMarketTime = stale[stale.length - 1] / 1000 + 900; } return r; };
   assert.equal((await CR.fetchFirst({ rpc: rpc2 }, "NQ1!", "tradingview", "15m", 1000)).spec.src, "yahoo");
+});
+
+test("v4 CRT clock: TradingView NQ1!/GC1! 4h candles start 18:00 New York (CME session), Hyperliquid/Kraken at 00:00 UTC", () => {
+  const ny = t => new Intl.DateTimeFormat("en-GB", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(t), H = 36e5;
+  // read off TradingView's own NQ1! 4h chart on 26 Nov 2026: bars at 18:00, 22:00, 10:00, 14:00 New York (EDT in Oct, EST in Nov)
+  for (const iso of ["2026-10-22T22:00:00Z", "2026-10-27T14:00:00Z", "2026-11-11T19:00:00Z", "2026-11-27T03:00:00Z"]) { const t = Date.parse(iso); assert.equal(CR.bucketStart(t + 2.5 * H + 7 * 6e4, 4 * H, "cme"), t, iso); }
+  const starts = new Set(); for (let t = Date.parse("2026-11-23T00:00:00Z"); t < Date.parse("2026-11-24T00:00:00Z"); t += 9e5) starts.add(ny(CR.bucketStart(t, 4 * H, "cme")));
+  assert.deepEqual([...starts].sort(), ["02:00", "06:00", "10:00", "14:00", "18:00", "22:00"]);
+  assert.equal(CR.bucketStart(Date.parse("2026-11-26T13:20:00Z"), 4 * H, "utc"), Date.parse("2026-11-26T12:00:00Z"));   // 14:00-18:00 Athens
+  assert.equal(CR.bucketEnd(Date.parse("2026-11-24T19:00:00Z"), 4 * H, "cme"), Date.parse("2026-11-24T22:00:00Z"));    // 14:00 NY candle ends at the 17:00 close
+  assert.equal(ny(CR.bucketStart(Date.parse("2026-11-25T03:00:00Z"), 864e5, "cme")), "18:00");                           // the CME day starts 18:00 NY
+  // the same 15m candles, two clocks: different ranges, each named
+  const bars = []; const t0 = Date.parse("2026-11-24T00:00:00Z");
+  for (let i = 0; i < 160; i++) { const t = t0 + i * 9e5; if (!CR.cmeOpen(t)) continue; const x = 100 + Math.sin(i / 7) * 2 + i * 0.01; bars.push({ t, o: x, h: x + 0.3, l: x - 0.3, c: x + 0.05, v: 1 }); }
+  const cme = CR.crtState(bars, "15m", "cme"), utc = CR.crtState(bars, "15m", "utc", null, "Hyperliquid");
+  assert.ok(["18:00", "22:00", "02:00", "06:00", "10:00", "14:00"].includes(ny(cme.t0)), ny(cme.t0)); assert.equal(utc.t0 % (4 * H), 0);
+  assert.notEqual(cme.t0, utc.t0); assert.ok(/CME session 4h/.test(cme.clockName) && /Hyperliquid's own 4h/.test(utc.clockName));
+  assert.ok(/^\d\d:\d\d-\d\d:\d\d Athens 4h$/.test(cme.rng), cme.rng);
+  // the venue's own 4h candle wins over the rebuilt one (its wick can be outside the 15m candles we have)
+  const own = [{ t: utc.t0, h: utc.hi + 5, l: utc.lo - 5 }], u2 = CR.crtState(bars, "15m", "utc", own, "Hyperliquid");
+  assert.equal(u2.hi, utc.hi + 5); assert.ok(/own 4h candle/.test(u2.src));
+  // CME 4h aggregation of 1h candles: every candle starts on the session grid
+  const h1 = []; for (let t = Date.parse("2026-11-23T00:00:00Z"); t < Date.parse("2026-11-26T00:00:00Z"); t += H) if (CR.cmeOpen(t)) h1.push({ t, o: 1, h: 2, l: 0, c: 1, v: 1 });
+  assert.ok(CR.aggregate(h1, 4 * H, "cme").every(b => ["18:00", "22:00", "02:00", "06:00", "10:00", "14:00"].includes(ny(b.t))));
+  // the previous candle across the weekend: Sunday 18:00's previous 4h candle is Friday 14:00
+  const wk = [{ t: Date.parse("2026-11-20T19:00:00Z") }, { t: Date.parse("2026-11-20T21:45:00Z") }, { t: Date.parse("2026-11-22T23:00:00Z") }];
+  assert.equal(CR.prevBucket(wk, CR.bucketStart(wk[2].t, 4 * H, "cme"), 4 * H, "cme"), Date.parse("2026-11-20T19:00:00Z"));
+});
+test("v4 fees for his account: FundedNext MNQ by default, R after each account's real cost, the gate on his fees", () => {
+  const fn = CR.account(null); assert.equal(fn.id, "fundednext"); assert.equal(fn.com, 1.8);
+  assert.equal(CR.account({ id: "fundednext", com: { fundednext: 2.1 } }).com, 2.1); assert.equal(CR.account({ id: "nope" }).id, "fundednext");
+  const st = { gross: 0.1, m1: 1000, m2: 0.04 };
+  near(CR.feeR(st, fn, "NQ"), (1.8 / 2 + 0.25) * 0.04, 1e-12, "MNQ: $1.80 / $2 a point + 1 tick, per point of risk");
+  near(CR.feeR(st, fn, "GOLD"), (1.8 / 10 + 0.1) * 0.04, 1e-12, "MGC: $10 per $1");
+  near(CR.feeR(st, CR.account({ id: "krakenprop" }), "NQ"), (0.0008 + 0.0002) * 1000, 1e-12, "Kraken Prop 0.04% a side");
+  near(CR.feeR(st, CR.account({ id: "hyperliquid" }), "GOLD"), (0.0018 + 0.0002) * 1000, 1e-12, "xyz:GOLD 0.09% a side");
+  near(CR.feeR(st, fn, "BTC"), (0.0009 + 0.0002) * 1000, 1e-12, "BTC on a CME micro account: Hyperliquid's fees");
+  // the shipped evaluation, re-costed: Kraken Futures' taker reproduces judge.py's own net R; FundedNext is far cheaper on NQ 5m
+  const kf = { id: "kf", name: "KF", kind: "pct", taker: { NQ: 0.0005, GOLD: 0.0005, BTC: 0.00045 } };
+  for (const [key, c] of Object.entries(CR.EVAL.cells)) for (const r of Object.values(c.rules)) for (const sp of ["old", "test"]) if (r[sp].n)
+    near(CR.netR(r[sp], kf, key.split(" ")[0]), r[sp].net, 2e-3 * Math.max(1, Math.abs(r[sp].net)), `${key} ${sp} net`);
+  const t5 = CR.EVAL.cells["NQ 5m"].rules["failed breakout"].test; assert.ok(CR.netR(t5, fn, "NQ") > CR.netR(t5, kf, "NQ") + 1, "FundedNext MNQ costs ~0.05R on 5m, Kraken Futures ~1.5R");
+  assert.ok(/\$1\.80 a round trip per MNQ = 0\.90 pts/.test(CR.feeText(fn, "NQ", 26000)));
+  // no rule calls on ANY of his accounts (gross R is ~0 everywhere), and each verdict names the account
+  for (const id of Object.keys(CR.ACCOUNTS)) { const J = CR.judgeFor(CR.EVAL, CR.account({ id })); assert.equal(J.enabled.length, 0, id); assert.ok(Object.values(J.verdict).every(v => v.includes("fees") || /no rule made calls/.test(v)), id); }
+  // the gate moves with the fees: a rule with a real hit-rate edge and +0.06R gross passes on cheap fees, fails on dear ones
+  const mk = (gross, n, p) => ({ n, hit: .6, base: .5, p, gross, m1: 1000, m2: 0.04, base_gross: 0, base_m1: 1000, base_m2: 0.04 });
+  const ev = { cells: { "NQ 1h": { feed: "x", best: "R", rules: { R: { hit_old: true, old: mk(0.06, 80, 0.001), test: mk(0.06, 40, 0.001) } } } } };
+  assert.equal(CR.judgeFor(ev, fn).enabled.length, 1); assert.equal(CR.judgeFor(ev, CR.account({ id: "krakenprop" })).enabled.length, 0);
+  const a = { hsum: 2, htf: [{}, {}], score: 50, lx: { price: 100, atr: 2, e20: 99.5, sup: [97.5], res: [106], instrument: {} } };
+  ev.cells["NQ 1h"].rules = { "CRT range sweep": ev.cells["NQ 1h"].rules.R }; ev.cells["NQ 1h"].best = "CRT range sweep";
+  assert.equal(CR.decide(a, { sweep: 1 }, { n: 0 }, ev, { g: "NQ", tf: "1h", acct: fn }).side, "LONG");
+  assert.ok(/Kraken Prop fees/.test(CR.decide(a, { sweep: 1 }, { n: 0 }, ev, { g: "NQ", tf: "1h", acct: CR.account({ id: "krakenprop" }) }).reason));
+});
+test("v4 full read simulation: TradingView NQ1! with stale Yahoo on a CME holiday -> chart's own candles, exact rectangle, CME CRT, FundedNext $", async () => {
+  const M = 9e5, now = Date.now(), end = Math.floor(now / M) * M, H = 36e5;
+  const halt = [end - 20 * H, end - 15 * H], open = t => CR.cmeOpen(t) && !(t >= halt[0] && t < halt[1]);   // the chart knows a holiday halt
+  const chartLast = end - 3 * H;   // the chart's last real candle (the market shut after it)
+  const yStale = Array.from({ length: 300 }, (_, i) => end - 1500 * M + i * M);
+  const hl = iv => { const ms = CR.TF_MS[iv], e = Math.floor(now / ms) * ms; return Array.from({ length: 1000 }, (_, i) => { const t = e - (999 - i) * ms, x = 26000 + Math.sin(i / 9) * 40 + i * 0.05; return { t, o: String(x), h: String(x + 6), l: String(x - 6), c: String(x + 1), v: "3" }; }); };
+  const store = {};
+  const rpc = async (m, req) => {
+    if (m === "get") return store[req.key] ?? null; if (m === "set") { store[req.key] = req.value; return true; }
+    if (/yahoo/.test(req.url)) return { chart: { result: [{ timestamp: yStale.map(t => t / 1000), meta: { regularMarketTime: now / 1000, regularMarketPrice: 26050 }, indicators: { quote: [{ open: yStale.map(() => 26300), high: yStale.map(() => 26310), low: yStale.map(() => 26290), close: yStale.map(() => 26300), volume: yStale.map(() => 1) }] } }] } };
+    const b = JSON.parse(req.body); if (b.type !== "candleSnapshot") throw new Error("not needed here"); return hl(b.req.interval);
+  };
+  // the chart on screen: 200 candles that it has, 6 px apart, the pane at x 100; the shell's samples every half candle
+  const chartBars = []; for (let t = chartLast; chartBars.length < 200; t -= M) if (open(t)) chartBars.unshift(t);
+  const times = []; for (let k = 0; k < 200; k++) times.push([k * 6, chartBars[k] / 1000]); times.push([1200, null]);   // runs: candle k starts at x = 6k
+  const tv = { symbol: "CME_MINI:NQ1!", resolution: "15", range: { from: chartBars[0] / 1000, to: (chartLast + 10 * M) / 1000 }, rightOffset: 10, barSpacing: 6, scaleWidth: 1260, times, lastBar: chartLast / 1000, pane: { left: 100, top: 50, width: 1260, height: 700 } };
+  const sel = { x: 100 + 120 * 6 + 2, y: 100, w: 60 * 6 - 4, h: 300, vw: 1440 };   // candles 120..179 on screen
+  const sm = CR.mapSelection(tv, sel, null);
+  const state = { text: "CME_MINI:NQ1!", venue: "tradingview", tf: "15m", tfHow: "the chart's own setting", sm };
+  const r = await CR.read({ rpc, mem: null }, state);
+  assert.equal(r.spec.src, "hl"); assert.ok(/cut to the chart's own candles/.test(r.label), r.label);
+  assert.equal(r.lastT, chartLast, "data ends where the chart ends (no candles in the CME halt or after the close)");
+  assert.ok(r.used.every(b => b.t < chartBars[0] || chartBars.includes(b.t)), "every candle in view is one the chart has");
+  assert.equal(r.selection.t0, chartBars[120]); assert.equal(r.selection.t1, chartBars[179]); assert.equal(r.selection.n, 60);
+  assert.equal(r.sm.how, "chart-times"); assert.equal(r.clock, "cme"); assert.equal(r.crt.clock, "cme");
+  assert.ok(!r.stale, "fresh to the chart's own last candle");
+  const ny = new Intl.DateTimeFormat("en-GB", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(r.crt.t0);
+  assert.ok(["18:00", "22:00", "02:00", "06:00", "10:00", "14:00"].includes(ny), ny);
+  assert.equal(r.acct.id, "fundednext"); assert.ok(r.levels.length >= 3 && r.trends.length >= 4);
+  assert.equal(r.analysis.call.side, "NO TRADE"); assert.ok(/FundedNext MNQ fees|no rule made calls/.test(r.analysis.call.reason), r.analysis.call.reason);
+  // his choice is kept and used
+  store.acct = { id: "krakenprop" }; const r2 = await CR.read({ rpc, mem: null }, { ...state, sm: CR.mapSelection(tv, sel, null) }); assert.equal(r2.acct.id, "krakenprop");
+  // the chart has newer candles than the data: stale, said, no call
+  const tv2 = { ...tv, lastBar: (end + 5 * M) / 1000 }, r3 = await CR.read({ rpc, mem: null }, { ...state, text: "BTCUSDT", venue: "tradingview", sm: CR.mapSelection(tv2, { whole: true }, null) });
+  assert.ok(r3.stale && r3.stale.chart, "stale against the chart's last candle"); assert.equal(r3.analysis.call.side, "NO TRADE");
 });

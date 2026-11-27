@@ -81,11 +81,14 @@ function tvProbe() {
         try { out.price = c.getPanes()[0].getMainSourcePriceScale().getVisiblePriceRange(); } catch (_) {}
         // the empty space right of the last candle, in candles (its clock time can span a closed session: 26 Nov, Thanksgiving)
         try { const ts = c.getTimeScale(); out.rightOffset = ts.rightOffset(); out.barSpacing = ts.barSpacing(); out.scaleWidth = ts.width(); } catch (_) {}
-        // build 4: the chart's OWN time under the pixels (every half candle across the pane) and its last real candle. Exact over
+        // build 4: the chart's OWN time under the pixels and its last real candle. Exact over
         // closed sessions and holidays (26 Nov: CME halted 13:00-18:00 NY), so the rectangle needs no counting at all.
-        try { const ts = c.getTimeScale(), bs = ts.barSpacing(), W = ts.width(), step = Math.max(1, bs / 2, W / 2000); out.times = [];
-          for (let x = step / 2; x < W; x += step) { const t = ts.coordinateToTime(x); out.times.push([Math.round(x * 10) / 10, t == null ? null : t]); }
+        // runs [x where a candle starts, its time], walked pixel by pixel (at most 2,000 steps), so an edge lands on the right candle
+        try { const ts = c.getTimeScale(), bs = ts.barSpacing(), W = ts.width(), step = Math.max(1, W / 2000); out.times = []; let prev;
+          for (let x = 0; x < W; x += step) { let t = ts.coordinateToTime(x); t = t == null ? null : t; if (t !== prev) { out.times.push([Math.round(x * 10) / 10, t]); prev = t; } }
           if (ts.rightOffset() > 0) { const t = ts.coordinateToTime(W - (ts.rightOffset() + 0.5) * bs); if (t != null) out.lastBar = t; } } catch (_) {}
+        // the chart's own last candle (time, close): fresher-or-not is judged against what HE sees, and a stand-in is priced to it
+        try { const d = c.getSeries().data().last(); if (d && d.value && d.value[0] > 0) { out.lastBar = d.value[0]; out.lastClose = d.value[4]; } } catch (_) {}
         const d = w.document, pane = d.querySelector(".chart-markup-table.pane") || d.querySelector(".chart-gui-wrapper");
         if (pane) { const r = pane.getBoundingClientRect(); out.pane = { left: r.left + ox, top: r.top + oy, width: r.width, height: r.height }; }
         found.push(JSON.parse(JSON.stringify(out)));

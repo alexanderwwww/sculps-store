@@ -407,7 +407,7 @@ function context(bars, tf, a, clock = "legacy") {
   const n = bars.length, last = bars[n - 1], p = last.c, A = a.atr, tfm = TF_MS[tf], day = 864e5;
   const out = {};
   // prior day high/low and today's open + VWAP (the venue's day)
-  const d0 = bucketStart(last.t, day, clock), pd = prevBucket(bars, d0, day, clock), today = bars.filter(b => b.t >= d0), prev = pd ? bars.filter(b => b.t >= pd && b.t < d0) : [];
+  const d0 = bucketStart(last.t, day, clock), pd = prevBucket(bars, d0, day, clock), today = bars.filter(b => b.t >= d0), prev = pd != null ? bars.filter(b => b.t >= pd && b.t < d0) : [];
   if (tfm < day && prev.length && today.length) {
     const pdh = Math.max(...prev.map(b => b.h)), pdl = Math.min(...prev.map(b => b.l)), mid = (pdh + pdl) / 2, half = (pdh - pdl) / 2 || A;
     out.pdh = pdh; out.pdl = pdl; out.pdPos = clamp((p - mid) / half, -2, 2);
@@ -464,6 +464,77 @@ function marketGroup(inst, spec) {
   const id = String(spec && spec.id || "").toUpperCase(); return /^(BTC|XBT)/.test(id) && !/^xyz:/i.test(id) ? "BTC" : null;
 }
 
+/* ------------------------------------------------------------------ his account: what a round trip costs, and R after it (v4)
+   Alex, 26 Nov 2026: fees for HIS account, defaulting to FundedNext MNQ. The tested table, the call gate and the $ per level use it. */
+const ACCOUNTS = {
+  fundednext: { id: "fundednext", name: "FundedNext MNQ", kind: "cme", com: 1.80, src: "about $1.80 a round trip per micro (FundedNext publishes no figure); you can change it" },
+  bulenox: { id: "bulenox", name: "Bulenox MNQ", kind: "cme", com: 1.90, src: "Bulenox publishes no figure: $1.90 is the highest third-party MNQ number; you can change it" },
+  // taker per side: Hyperliquid's base 0.045%; xyz markets (HIP-3) add the deployer's share (scale 1 = x2), growth mode takes 90% off
+  // (xyz:XYZ100 growth mode on, xyz:GOLD off, read from Hyperliquid's own meta on 26 Nov 2026; the panel re-reads it live)
+  hyperliquid: { id: "hyperliquid", name: "Hyperliquid", kind: "pct", taker: { NQ: 0.00009, GOLD: 0.0009, BTC: 0.00045 }, src: "taker per side from Hyperliquid's fee schedule and the xyz market's own settings" },
+  krakenprop: { id: "krakenprop", name: "Kraken Prop", kind: "pct", taker: { NQ: 0.0004, GOLD: 0.0004, BTC: 0.0004 }, src: "0.04% of the trade per side (Kraken support); the holding swap (0.033% a day) is not counted" },
+};
+const ACCOUNT_DEFAULT = "fundednext";
+const CONTRACT = { NQ: { sym: "MNQ", pv: 2, tick: 0.25 }, GOLD: { sym: "MGC", pv: 10, tick: 0.1 } };
+const PCT_UNIT = { NQ: "XYZ100", GOLD: "GOLD" };   // Kraken Prop / Hyperliquid: 1 unit = $1 per point (index) / per $1 (gold)
+const SLIP = 0.0002;   // % venues: slippage over a round trip (as the evaluation used); CME: 1 tick
+function account(set) {
+  const id = set && ACCOUNTS[set.id] ? set.id : ACCOUNT_DEFAULT, a = { ...ACCOUNTS[id] };
+  if (a.kind === "cme" && set && set.com && set.com[id] > 0) { a.com = +set.com[id]; a.edited = true; }
+  if (a.kind === "pct" && set && set.taker && set.taker[id]) a.taker = { ...a.taker, ...set.taker[id] };
+  return a;
+}
+/* the account a market is costed on: BTC is not on a CME micro account, so its numbers stay on Hyperliquid's fees */
+const acctFor = (acct, g) => acct.kind === "cme" && !CONTRACT[g] ? ACCOUNTS.hyperliquid : acct;
+/* fees of one round trip in R, from the evaluation's fee-free parts: m1 = mean 1/risk (risk as a share of price), m2 = mean 1/(price x risk) */
+function feeR(st, acct, g, pre = "") {
+  const A = acctFor(acct, g);
+  if (A.kind === "cme") { const k = CONTRACT[g]; return (A.com / k.pv + k.tick) * st[pre + "m2"]; }
+  return (2 * (A.taker[g] != null ? A.taker[g] : A.taker.BTC) + SLIP) * st[pre + "m1"];
+}
+function netR(st, acct, g, pre = "") { if (!st || st[pre + "gross"] == null || st[pre + "m1"] == null) return null; return st[pre + "gross"] - feeR(st, acct, g, pre); }
+/* what one round trip of 1 contract costs on his account, in money and in points, at this price */
+function feeText(acct, g, price) {
+  const A = acctFor(acct, g);
+  if (A.kind === "cme") { const k = CONTRACT[g]; return `$${A.com.toFixed(2)} a round trip per ${k.sym} = ${(A.com / k.pv).toFixed(2)} pts, + 1 tick slip`; }
+  const tk = A.taker[g] != null ? A.taker[g] : A.taker.BTC, f = 2 * tk + SLIP;
+  return `${(tk * 100).toFixed(4).replace(/0+$/, "")}% a side + ${(SLIP * 100).toFixed(2)}% slip = ${fmtLike(f * price, price)} pts at ${fmt(price)}${A !== acct ? " (BTC: Hyperliquid fees)" : ""}`;
+}
+/* the call gate and the verdicts on HIS account's fees: the same pre-registered rules as judge.py (hit rate vs the same-side base is
+   fee-free; net R > 0 old AND test now uses his fees; Holm over every rule that beat its base on old data, so it cannot be gamed by fees) */
+function judgeFor(ev, acct) {
+  const hits = [];
+  for (const [key, c] of Object.entries(ev.cells)) for (const [name, r] of Object.entries(c.rules)) if (r.hit_old) hits.push({ key, name, r, g: c.feed && key.split(" ")[0] });
+  hits.sort((x, y) => x.r.test.p - y.r.test.p);
+  const enabled = [], verdict = {};
+  hits.forEach((h, rank) => {
+    h.adj = Math.min(1, h.r.test.p * (hits.length - rank));
+    const no = netR(h.r.old, acct, h.g), nt = netR(h.r.test, acct, h.g);
+    h.passedOld = no != null && no > 0; h.on = h.passedOld && h.adj < 0.05 && nt != null && nt > 0 && h.r.test.n >= 20;
+    if (h.on) enabled.push({ g: h.g, tf: h.key.split(" ")[1], rule: h.name });
+  });
+  for (const [key, c] of Object.entries(ev.cells)) {
+    const g = key.split(" ")[0], v = c.rules[c.best], o = v.old, t = v.test, h = hits.find(x => x.key === key && x.name === c.best);
+    const on = enabled.find(e => `${e.g} ${e.tf}` === key), no = netR(o, acct, g), nt = netR(t, acct, g), A = acctFor(acct, g).name;
+    verdict[key] = on ? `calls on: ${on.rule}` : !(h && h.passedOld)
+      ? (o.n ? `no rule beat the same-side base rate on old data (best: ${c.best}, ${(o.hit * 100).toFixed(0)}% vs ${(o.base * 100).toFixed(0)}% base, p = ${o.p.toFixed(2)}, ${no >= 0 ? "+" : ""}${no.toFixed(2)}R after ${A} fees)` : "no rule made calls here")
+      : (t.n ? `${c.best} looked good on old data but did not hold on unseen data (${(t.hit * 100).toFixed(0)}% vs ${(t.base * 100).toFixed(0)}% base, p = ${h.adj.toFixed(2)} after Holm, ${nt >= 0 ? "+" : ""}${nt.toFixed(2)}R after ${A} fees)` : `${c.best}: no calls on unseen data`);
+  }
+  return { enabled, verdict, hits };
+}
+/* Hyperliquid's taker per side, live: its fee schedule (tier 0) and each xyz market's growth mode / deployer share (rule 36) */
+let hlFeeCache = null;
+async function liveHlTaker(rpc) {
+  if (!hlFeeCache) hlFeeCache = (async () => {
+    const [uf, meta] = await Promise.all([rpc("fetch", { url: "https://api.hyperliquid.xyz/info", method: "POST", body: JSON.stringify({ type: "userFees", user: "0x0000000000000000000000000000000000000000" }) }),
+      rpc("fetch", { url: "https://api.hyperliquid.xyz/info", method: "POST", body: JSON.stringify({ type: "meta", dex: "xyz" }) })]);
+    const base = +uf.feeSchedule.cross; if (!(base > 0)) throw new Error("no fee schedule");
+    const m = n => meta.universe.find(u => u.name === n) || {}, x = n => { const u = m(n); return base * (u.growthMode === "enabled" ? 0.1 : 1) * (1 + (+u.deployerFeeScale || 0)); };
+    return { NQ: x("xyz:XYZ100"), GOLD: x("xyz:GOLD"), BTC: base, at: Date.now() };
+  })().catch(e => { hlFeeCache = null; throw e; });
+  return hlFeeCache;
+}
+
 /* ------------------------------------------------------------------ one chart, end to end (the panel and test/evaluate.mjs both run this) */
 function decide(a, c, votes, ev, where = {}) {
   const x = { ctx: c, votes, hsum: a.hsum, htfN: Math.max(1, a.htf.length), v1: makeCall(a.score, a.lx).side };
@@ -471,20 +542,21 @@ function decide(a, c, votes, ev, where = {}) {
   const base = { lean, agree: lean === "LONG" ? votes.pLong : votes.pShort };
   if (!ev) return { ...base, side: "NO TRADE", noEdge: true, reason: "No call: this engine carries no tested results." };
   const key = `${where.g} ${where.tf}`, cell = where.g ? ev.cells[key] : null;
-  const on = (ev.enabled || []).find(e => e.g === where.g && e.tf === where.tf);
+  const J = where.acct ? judgeFor(ev, where.acct) : null;   // his account's fees decide (panel); evaluate.mjs: the shipped gate
+  const on = (J ? J.enabled : ev.enabled || []).find(e => e.g === where.g && e.tf === where.tf);
   if (on) {
     const side = RULES[on.rule] ? RULES[on.rule](x) : null;
     if (!side) return { ...base, side: "NO TRADE", cell, rule: on.rule, reason: `No signal: ${on.rule} (the rule that passed the test on ${key}) is not set up on this chart.` };
     return { ...base, cell, rule: on.rule, ...levelsFor(side, a.lx) };
   }
-  return { ...base, side: "NO TRADE", noEdge: true, cell, reason: cell ? `No call: on ${key}, ${cell.verdict}.`
+  return { ...base, side: "NO TRADE", noEdge: true, cell, reason: cell ? `No call: on ${key}, ${J ? J.verdict[key] : cell.verdict}.`
     : `No call: only NQ, gold and BTC on 5m-4h are tested; ${where.g ? where.g + " " + where.tf : "this market"} has no test, so chartread does not call it.` };
 }
 /* bars: the candles up to his selection's end (the forming one last when live); closed: only finished candles.
    sel: how many of the last closed candles he selected. */
-function evaluateChart({ bars, closed, tf, htf, ix, selN = 60, instrument = {}, now, ev = EVAL, g = null }) {
+function evaluateChart({ bars, closed, tf, htf, ix, selN = 60, instrument = {}, now, ev = EVAL, g = null, clock = "legacy", acct = null }) {
   const analysis = analyze({ bars, tf, htf, now, instrument });
-  const ctxA = context(closed, tf, analysis);
+  const ctxA = context(closed, tf, analysis, clock);
   const N = clamp(Math.min(selN, closed.length - 20), 20, 200), sel = closed.slice(-N);
   const rLong = levelsFor("LONG", analysis.lx).risk / analysis.atr, rShort = levelsFor("SHORT", analysis.lx).risk / analysis.atr;
   let found = { matches: [], scanned: 0 }, votes = { n: 0, pLong: .5, pShort: .5, fwd: 0 };
@@ -493,7 +565,7 @@ function evaluateChart({ bars, closed, tf, htf, ix, selN = 60, instrument = {}, 
     // none at 90%: a choppy window is mostly noise and rarely repeats. Show the closest ones, labelled, never counted.
     if (!found.matches.length) { found.closest = alignAll(ix, sel, { tq: sel[sel.length - 1].t, minCorr: 0.7, K: 4 }).matches; matchVotes(null, { matches: found.closest }, N, rLong, rShort); }
   }
-  analysis.call = decide(analysis, ctxA, votes, ev, { g, tf });
+  analysis.call = decide(analysis, ctxA, votes, ev, { g, tf, acct });
   return { analysis, ctx: ctxA, found, votes, sel, N, rLong, rShort };
 }
 
@@ -532,6 +604,8 @@ function candidates(raw, venue) {
   return out;
 }
 
+/* a CME future (Yahoo NQ=F/GC=F..., or Hyperliquid's xyz market standing in for one): its candles follow the CME session clock */
+const cmeSpec = spec => !!spec && ((spec.src === "yahoo" && /=F$/.test(spec.id)) || !!spec.scale);
 const YAHOO = { "1m": ["1m", "5d"], "3m": ["2m", "5d"], "5m": ["5m", "30d"], "15m": ["15m", "60d"], "30m": ["30m", "60d"], "1h": ["60m", "90d"], "2h": ["60m", "180d", 2], "4h": ["60m", "1y", 4], "1d": ["1d", "3y"], "1w": ["1wk", "10y"] };
 const GECKO = { "1m": ["minute", 1], "3m": ["minute", 1], "5m": ["minute", 5], "15m": ["minute", 15], "30m": ["minute", 15], "1h": ["hour", 1], "2h": ["hour", 1], "4h": ["hour", 4], "1d": ["day", 1], "1w": ["day", 1] };
 function aggregate(bars, ms, clock = "utc") {
@@ -552,6 +626,8 @@ async function fetchBars(rpc, spec, tf, limit = 500) {
     return { bars: j.map(r => ({ t: r[0], o: +r[1], h: +r[2], l: +r[3], c: +r[4], v: +r[5] })), label: "Binance " + spec.id };
   }
   if (spec.src === "hl") {
+    // standing in for a CME future: its 4h candles are the CME session's (18:00 New York), built from its 1h, not Hyperliquid's UTC 4h
+    if (spec.scale && tf === "4h") { const h = await fetchBars(rpc, spec, "1h", Math.min(5000, limit * 4)); return { ...h, bars: aggregate(h.bars, TF_MS["4h"], "cme").slice(-limit), label: h.label + " (4h on CME hours)" }; }
     const j = await rpc("fetch", { url: "https://api.hyperliquid.xyz/info", method: "POST", body: JSON.stringify({ type: "candleSnapshot", req: { coin: spec.id, interval: tf, startTime: now - limit * TF_MS[tf] } }) });
     if (!Array.isArray(j) || j.length < 30) throw new Error("Hyperliquid has no " + spec.id);
     let bars = j.map(c => ({ t: c.t, o: +c.o, h: +c.h, l: +c.l, c: +c.c, v: +c.v }));
@@ -559,7 +635,7 @@ async function fetchBars(rpc, spec, tf, limit = 500) {
       const k = spec.scale; bars = bars.map(b => ({ ...b, o: b.o * k, h: b.h * k, l: b.l * k, c: b.c * k }));
       if (TF_MS[tf] <= 36e5) bars = bars.filter(b => cmeOpen(b.t));
     }
-    return { bars, label: "Hyperliquid " + spec.id + (spec.scale ? ` ×${spec.scale.toFixed(4)} (to ${spec.for}'s live price; its own candles are stale)` : "") };
+    return { bars, label: "Hyperliquid " + spec.id + (spec.scale ? ` ×${spec.scale.toFixed(4)} (to ${spec.for}'s ${spec.why || "live price; its own candles are stale"})` : "") };
   }
   if (spec.src === "yahoo") {
     const [iv, range, agg] = YAHOO[tf]; let j;
@@ -573,7 +649,7 @@ async function fetchBars(rpc, spec, tf, limit = 500) {
     r.timestamp.forEach((t, k) => { if (q.open[k] != null && q.close[k] != null && q.high[k] != null && q.low[k] != null) bars.push({ t: t * 1000, o: q.open[k], h: q.high[k], l: q.low[k], c: q.close[k], v: q.volume[k] || 0 }); });
     const rawMs = { "1m": 6e4, "2m": 12e4, "5m": 3e5, "15m": 9e5, "30m": 18e5, "60m": 36e5, "1d": 864e5, "1wk": 6048e5 }[iv];
     const rawEnd = bars.length ? bars[bars.length - 1].t + rawMs : 0;
-    if (agg) bars = aggregate(bars, TF_MS[tf]);
+    if (agg) bars = aggregate(bars, TF_MS[tf], cmeSpec(spec) ? "cme" : "utc");   // NQ=F / GC=F 4h: CME session candles, as TradingView draws them
     // Yahoo's intraday feed can stop while its quote keeps moving (seen 26 Nov 2026: candles ended 06:45 Athens, quote live at 15:18)
     const mt = (r.meta.regularMarketTime || 0) * 1000;
     const stale = mt - rawEnd > Math.max(2 * rawMs, 30 * 60e3) ? { since: bars[bars.length - 1].t, live: r.meta.regularMarketPrice, liveAt: mt } : null;
@@ -679,6 +755,11 @@ function mapSelection(tv, sel, plot) {
     const f = x => clamp((x - tv.pane.left) / tv.pane.width, 0, 1), whole = !sel || sel.whole;
     const out = { mode: "mapped", whole, f0: whole ? 0 : f(sel.x), f1: whole ? 1 : f(sel.x + sel.w), from: tv.range.from * 1000, to: tv.range.to * 1000 };
     if (isFinite(tv.rightOffset)) out.ro = tv.rightOffset;
+    out.pane = tv.pane;
+    // build 4 shell: the chart's own time under the pixels and its last real candle (exact over closed sessions and holidays)
+    if (Array.isArray(tv.times) && tv.times.length > 4) { out.times = tv.times; out.x0 = whole ? null : sel.x - tv.pane.left; out.x1 = whole ? null : sel.x + sel.w - tv.pane.left; }
+    if (tv.lastBar > 0) out.lastBar = tv.lastBar * 1000;
+    if (tv.lastClose > 0) out.lastClose = tv.lastClose;
     if (tv.barSpacing > 0 && tv.scaleWidth > 0) out.slots = tv.scaleWidth / tv.barSpacing;   // candle slots across the pane, exact
     if (!whole && tv.price && tv.pane.height > 0) { const g = y => tv.price.to - (y - tv.pane.top) / tv.pane.height * (tv.price.to - tv.price.from); out.price = { top: g(sel.y), bottom: g(sel.y + sel.h) }; }
     return out;
@@ -698,6 +779,12 @@ function selectionStats(bars, s, e, a) {
   return { n: b.length, t0: b[0].t, t1: b[b.length - 1].t, change: ch, hi, lo, rangeAtr: (hi - lo) / a, ups: b.filter(x => x.c > x.o).length, trend: st.trend };
 }
 
+/* the chart's own time at a pane x (ms), from the shell's samples; null = right of the last candle (the live edge) */
+function chartTimeAt(sm, x) {
+  // sm.times: runs [first x of a candle, its time (s)], left to right; the candle under x is the last run starting at or before it
+  let hit = sm.times[0]; for (const s of sm.times) { if (s[0] <= x) hit = s; else break; }
+  return hit && hit[1] != null ? hit[1] * 1000 : null;
+}
 function slotTimes(sm, bars, tf) {
   const vis = bars.filter(b => b.t >= sm.from && b.t <= sm.to); if (vis.length < 5) return null;
   // empty space right of the last candle: the chart's own count when it gives one (build 4+ shell); clock time is wrong when that
@@ -1044,6 +1131,26 @@ h3{font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.06em;
 .tbl span:last-child,.tbl span:nth-child(5){text-align:right}
 .seg.pulse{box-shadow:0 0 0 3px rgba(10,132,255,.35);animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(10,132,255,.12)}}
 .ask{border:1px solid rgba(10,132,255,.35)}
+.acct{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--ink2)}
+.acct label{font-weight:600}.acct select{flex:1;height:28px;border-radius:9px;border:0;background:rgba(118,118,128,.12);font:inherit;font-size:12.5px;font-weight:600;color:var(--ink);padding:0 8px}
+.acct .com{display:flex;align-items:center;gap:4px}.acct .com input{width:58px;height:28px;border-radius:9px;border:0;background:rgba(118,118,128,.12);font:inherit;font-size:12.5px;text-align:right;padding:0 6px;color:var(--ink)}
+.acct .com i{font-style:normal;font-size:11px;color:var(--ink3)}
+.read{padding:12px 14px 10px;margin-bottom:10px;border-radius:22px;overflow:hidden}
+.read:after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,transparent 30%,rgba(255,255,255,.13) 50%,transparent 70%);background-size:300% 300%;animation:sheen 2.6s cubic-bezier(.45,0,.55,1) .3s both;pointer-events:none}
+.read .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.read .id{min-width:0}.read .nm{font-size:17px;font-weight:700;letter-spacing:-.02em}.read .tfb{font-size:12px;font-weight:700;padding:2px 7px;border-radius:7px;background:rgba(10,132,255,.13);color:#0060c7;vertical-align:2px}
+.read .how{font-size:10.5px;color:var(--ink3);margin-top:2px;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.read .px{font-size:26px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums;text-align:right;line-height:1.05;white-space:nowrap}.read .px i{display:block;font-style:normal;font-size:10.5px;font-weight:500;color:var(--ink3);letter-spacing:0}
+.read .tr{margin:9px 0 2px;align-items:center}.read .tr .chip{padding:4px 9px}.read .agr{font-size:11.5px;color:var(--ink2);font-weight:600;margin-left:2px}
+.read .sw{margin-top:8px;padding:8px 10px 18px;border-radius:14px;background:rgba(118,118,128,.08);font-size:13px;line-height:1.4}
+.read .sw.hot{background:rgba(255,159,10,.12);color:#6e3d00}.read .sw .yes{color:#12813f;font-weight:650}.read .sw .no{color:#c4282d;font-weight:650}
+.read .sw .rangebar{height:18px;margin:6px 0 0}.read .sw .src{font-size:10.5px;color:var(--ink3);margin-top:16px}
+.read .n3{margin-top:8px}.read .n3 div{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-top:.5px solid var(--line);font-size:13px;font-variant-numeric:tabular-nums}
+.read .n3 div:first-child{border-top:0}.read .n3 span{display:flex;flex-direction:column}.read .n3 span:last-child{text-align:right;align-items:flex-end;font-weight:650}
+.read .n3 i{font-style:normal;font-size:11px;color:var(--ink3);font-weight:500}
+.read .fee{font-size:10.5px;color:var(--ink3);margin-top:6px;border-top:.5px solid var(--line);padding-top:6px}
+.call.none{padding:10px 14px;border-radius:18px}.call.none .side{font-size:17px}.call.none .why{font-size:12px;margin-top:2px}
+.mmsg{margin:0 0 8px}
 `;
 
 function mount(ctx) {
@@ -1059,10 +1166,12 @@ function mount(ctx) {
    <div class="top glass"><div class="logo"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 12 L6 7 L9 9.5 L14 3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14" cy="3" r="1.7" fill="#30d158"/></svg></div>
    <div class="brand">chartread<small>build ${ctx.shell.build} · engine ${ENGINE_BUILD}</small></div><button class="x" title="Close (Esc)">✕</button></div>
    ${shellNote}
-   <div class="shot">${ctx.shot ? `<img src="${ctx.shot}">` : ""}<div class="cropw"></div><span class="tag">Captured ${athens(ctx.shotAt || Date.now())} Athens</span></div>
    <div class="ctl glass"><form class="search"><input placeholder="Symbol: NQ, GOLD, BTC, SOL or a mint" value="${esc(state.text)}" spellcheck="false"></form>
-   <div class="seg">${["1m", "5m", "15m", "1h", "4h", "1d"].map(t => `<button data-tf="${t}">${t === "1d" ? "1D" : t}</button>`).join("")}</div></div>
+   <div class="seg">${["1m", "5m", "15m", "1h", "4h", "1d"].map(t => `<button data-tf="${t}">${t === "1d" ? "1D" : t}</button>`).join("")}</div>
+   <div class="acct"><label>Account</label><select>${Object.values(ACCOUNTS).map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select>
+     <span class="com"><input type="number" step="0.01" min="0" inputmode="decimal" title="your round trip per micro, $"><i>$ round trip</i></span></div></div>
    <div id="out"></div>
+   <div class="shot">${ctx.shot ? `<img src="${ctx.shot}">` : ""}<div class="cropw"></div><span class="tag">Captured ${athens(ctx.shotAt || Date.now())} Athens</span></div>
    <div class="foot glass">read, not advice · build ${ctx.shell.build} · engine ${ENGINE_BUILD}</div></div>`;
   const out = root.querySelector("#out"), input = root.querySelector("input");
   root.querySelector(".x").onclick = () => ctx.rpc("close");
@@ -1073,6 +1182,13 @@ function mount(ctx) {
   segs.forEach(b => b.onclick = () => { const answered = !state.tf; state.tf = b.dataset.tf; state.tfHow = "you chose it"; if (!answered) state.sm = { mode: "whole" }; paintSeg(); run(); });
   root.querySelector("form").onsubmit = e => { e.preventDefault(); state.text = input.value.trim(); state.venue = "typed"; state.sm = { mode: "whole" }; run(); };
   paintSeg();
+  // his account: FundedNext MNQ unless he picks another; the round trip per micro is his to correct (rule 36: a setting, not a constant)
+  const sel = root.querySelector(".acct select"), com = root.querySelector(".acct .com input");
+  const paintAcct = () => { const a = account(state.acctSet); sel.value = a.id; com.parentElement.style.display = a.kind === "cme" ? "" : "none"; com.value = a.kind === "cme" ? a.com.toFixed(2) : ""; };
+  state.acctP = ctx.rpc("get", { key: "acct" }).catch(() => null).then(v => { state.acctSet = v || { id: ACCOUNT_DEFAULT }; paintAcct(); });
+  const saveAcct = async () => { await ctx.rpc("set", { key: "acct", value: state.acctSet }).catch(() => {}); paintAcct(); if (state.last && state.last.analysis) run(); };
+  sel.onchange = () => { state.acctSet = { ...(state.acctSet || {}), id: sel.value }; saveAcct(); };
+  com.onchange = () => { const v = +com.value, id = sel.value; if (v > 0 && v < 50) { state.acctSet = { ...(state.acctSet || {}), com: { ...((state.acctSet || {}).com || {}), [id]: v } }; saveAcct(); } else paintAcct(); };
   const api = { state, run, get last() { return state.last; } };
   root.__chartread = api; (ctx.window || window).__chartread = api;
   run();
@@ -1085,7 +1201,7 @@ function mount(ctx) {
   async function run() {
     root.querySelector(".seg").classList.remove("pulse");
     if (!state.text) { out.innerHTML = `<div class="card glass">Type a symbol above to read its chart.</div>`; state.last = { empty: true }; return; }
-    const my = Symbol(); state.token = my; state.last = null;
+    const my = Symbol(); state.token = my; state.last = null; await state.acctP;
     if (!state.tf) {
       // the page did not say: read it off the candles on his screen (each timeframe's real bars are lined up with them)
       if (state.pxP) {
@@ -1113,7 +1229,7 @@ function mount(ctx) {
         : ms.length ? `${res.votes.n} past charts line up with your ${res.N} candles (90%+). The closest ${ms.length}, laid over yours:` : msg.textContent;
       out.querySelector(".scan").style.display = "none";
       await sleep(200); if (state.token !== my) return;
-      render(res); state.last = res;
+      const tilesCard = out.firstElementChild; out.innerHTML = ""; render(res, tilesCard); state.last = res;
     } catch (e) {
       if (state.token !== my) return;
       state.last = { error: String(e.message || e) };
@@ -1137,7 +1253,7 @@ function mount(ctx) {
     md.onclick = () => md.remove(); doc.body.appendChild(md);
   }
 
-  function render(r) {
+  function render(r, tilesCard) {
     const a = r.analysis, c = a.call, v = r.votes;
     const col = v => v > 0.05 ? "pos" : v < -0.05 ? "neg" : "zero";
     const bar = (pts, max) => { const w = Math.min(50, Math.abs(pts) / max * 50); return `<div class="bar"><i style="left:${pts >= 0 ? 50 : 50 - w}%;width:${w}%;background:${pts >= 0 ? "var(--green)" : "var(--red)"}"></i></div>`; };
@@ -1150,39 +1266,51 @@ function mount(ctx) {
          <div class="grid"><div><small>Entry</small><b>${fmt(c.entry)}</b><i>${esc(c.entryNote)}</i></div><div><small>Stop loss</small><b>${fmt(c.stop)}</b><i>${esc(c.stopNote)}</i></div>
          <div><small>TP1 · 1R</small><b>${fmt(c.tp1)}</b><i>${fmt(c.risk)} away</i></div><div><small>TP2 · ${esc(c.tp2Note)}</small><b>${fmt(c.tp2)}</b><i>R:R ${c.rr.toFixed(1)}</i></div>
          ${c.dollar ? `<div style="grid-column:1/3"><small>Risk per ${c.dollar.per}</small><b>$${c.dollar.usd.toFixed(0)}</b><i>${c.dollar.rate} · ${fmt(c.risk)} points to the stop</i></div>` : ""}</div></div>`;
-    // 1. the levels to watch, highest first, with the price in between
-    const lv = r.levels || [];
-    const above = lv.filter(l => l.dist > 0), below = lv.filter(l => l.dist <= 0);
-    const row = l => `<div class="lv2"><span><b>${esc(l.name)}</b><i>${esc(l.note)}</i></span><span><b>${fmt(l.price)}</b><i class="${l.dist > 0 ? "pos" : "neg"}">${l.dist > 0 ? "+" : ""}${fmtLike(l.dist, a.price)} · ${l.pct >= 0 ? "+" : ""}${l.pct.toFixed(2)}% · ${r1(Math.abs(l.atr))} ATR</i></span></div>`;
-    const levelsHTML = `<div class="card glass in"><h3>Levels to watch</h3>${above.map(row).join("")}
-       <div class="now"><span>Price now</span><b>${fmt(a.price)}</b></div>${below.map(row).join("")}
-       <div class="small">Distances from ${fmt(a.price)}. ATR ${fmt(a.atr)} (${r.tf}). Days are UTC days (02:00 Athens), as Kraken and Hyperliquid cut them.</div></div>`;
-    // 2. CRT sweep state
-    const crt = r.crt;
-    const crtHTML = crt ? `<div class="card glass in"><h3>Range sweep (CRT, previous ${crt.ref} candle)</h3><div class="crt ${/swept/.test(crt.state) ? "hot" : ""}">${esc(crt.text)}</div>
-       <div class="rangebar"><i style="left:${clamp(crt.pos, -0.15, 1.15) * 100 / 1.3 + 11.5}%"></i><span style="left:11.5%">${fmt(crt.lo)}</span><span style="left:88.5%">${fmt(crt.hi)}</span></div></div>` : "";
-    // 3. trend agreement across timeframes
+    // 0. THE READ, on one screen (Alex's job: price, trend, sweep state, the 3 nearest levels in points and dollars on HIS account)
+    const lv = r.levels || [], acct = r.acct || account(null), G = r.group, kc = acct.kind === "cme" ? CONTRACT[G] : null;
+    const per = kc ? { sym: kc.sym, pv: kc.pv } : acct.kind === "pct" && PCT_UNIT[G] ? { sym: PCT_UNIT[G], pv: 1 } : null;
+    const usd = d => per ? `$${Math.abs(d * per.pv).toLocaleString("en-US", { maximumFractionDigits: 0 })}` : "";
+    const near3 = [...lv].sort((x, y) => Math.abs(x.dist) - Math.abs(y.dist)).slice(0, 3);
     const tr = r.trends || [], ups = tr.filter(t => t.dir > 0).length, dns = tr.filter(t => t.dir < 0).length;
-    const trendHTML = tr.length ? `<div class="card glass in"><h3>Trend across timeframes</h3><div class="agree">${ups === tr.length ? `All ${tr.length} up` : dns === tr.length ? `All ${tr.length} down` : `${ups} up · ${dns} down · ${tr.length - ups - dns} sideways`}</div>
-       <div class="chips">${tr.map(t => `<span class="chip ${t.dir > 0 ? "up" : t.dir < 0 ? "down" : ""}${t.tf === r.tf ? " me" : ""}">${t.tf === "1d" ? "1D" : t.tf} ${t.dir > 0 ? "▲ up" : t.dir < 0 ? "▼ down" : "◆ side"}</span>`).join("")}</div>
-       <div class="small">Up = price above a rising 20/50 EMA stack on finished candles of that timeframe.</div></div>` : "";
-    // 4. what the aligned past charts did, as facts
+    const crt = r.crt;
+    const sweepWord = !crt ? "" : crt.side === "high" ? (crt.inside ? `Swept the <b>high</b>` : `Swept and <b>broke the high</b>`) : crt.side === "low" ? (crt.inside ? `Swept the <b>low</b>` : `Swept and <b>broke the low</b>`) : crt.side === "both" ? `Swept <b>both sides</b>` : `<b>No sweep</b> yet`;
+    const back = !crt ? "" : crt.side ? (crt.inside ? `<span class="yes">back inside: yes</span>` : `<span class="no">back inside: no</span>`) : `price inside the range`;
+    const topHTML = `<div class="read glass in">
+       <div class="hd"><div class="id"><b class="nm">${esc(r.name)}</b> <span class="tfb">${r.tf === "1d" ? "1D" : r.tf}</span><div class="how">${esc(state.tfHow || "")} · ${esc(r.label)}</div></div>
+         <div class="px">${fmt(a.price)}<i>last candle ${athens(a.lastBarT)} Athens</i></div></div>
+       <div class="chips tr">${tr.map(t => `<span class="chip ${t.dir > 0 ? "up" : t.dir < 0 ? "down" : ""}${t.tf === r.tf ? " me" : ""}">${t.tf === "1d" ? "1D" : t.tf} ${t.dir > 0 ? "▲" : t.dir < 0 ? "▼" : "◆"}</span>`).join("")}<span class="agr">${ups === tr.length && tr.length ? "all up" : dns === tr.length && tr.length ? "all down" : `${ups} up · ${dns} down`}</span></div>
+       ${crt ? `<div class="sw ${/swept/.test(crt.state) ? "hot" : ""}"><div>${sweepWord} of the <b>${esc(crt.rng)}</b> · ${back}${crt.at ? ` · ${athens(crt.at)} Athens` : ""}</div>
+         <div class="rangebar"><i style="left:${clamp(crt.pos, -0.15, 1.15) * 100 / 1.3 + 11.5}%"></i><span style="left:11.5%">${fmt(crt.lo)}</span><span style="left:88.5%">${fmt(crt.hi)}</span></div>
+         <div class="src">${esc(crt.clockName)}</div></div>` : ""}
+       <div class="n3">${near3.map(l => `<div><span>${esc(l.name)}<i>${fmt(l.price)}</i></span><span class="${l.dist > 0 ? "pos" : "neg"}">${l.dist > 0 ? "+" : "−"}${fmtLike(Math.abs(l.dist), a.price)} pts${per ? `<i>${usd(l.dist)} per 1 ${per.sym}</i>` : ""}</span></div>`).join("")}</div>
+       <div class="fee">${esc(acct.name)}${G ? ` · ${esc(feeText(acct, G, a.price))}` : ""}${acct.live ? " (read live)" : ""}</div></div>`;
+    // 1. the levels to watch, highest first, with the price in between
+    const above = lv.filter(l => l.dist > 0), below = lv.filter(l => l.dist <= 0);
+    const row = l => `<div class="lv2"><span><b>${esc(l.name)}</b><i>${esc(l.note)}</i></span><span><b>${fmt(l.price)}</b><i class="${l.dist > 0 ? "pos" : "neg"}">${l.dist > 0 ? "+" : ""}${fmtLike(l.dist, a.price)}${per ? ` · ${usd(l.dist)}/${per.sym}` : ""} · ${l.pct >= 0 ? "+" : ""}${l.pct.toFixed(2)}% · ${r1(Math.abs(l.atr))} ATR</i></span></div>`;
+    const levelsHTML = `<div class="card glass in"><h3>All levels</h3>${above.map(row).join("")}
+       <div class="now"><span>Price now</span><b>${fmt(a.price)}</b></div>${below.map(row).join("")}
+       <div class="small">Distances from ${fmt(a.price)}. ATR ${fmt(a.atr)} (${r.tf}). ${r.clock === "cme" ? "Days are CME sessions (18:00 New York = 01:00 Athens), as TradingView draws NQ1! / GC1!." : "Days are UTC days (02:00 Athens), as Kraken and Hyperliquid cut them."}</div></div>`;
+    // 2. CRT in words
+    const crtHTML = crt ? `<div class="card glass in"><h3>Range sweep (CRT, previous ${crt.ref} candle)</h3><div class="crt ${/swept/.test(crt.state) ? "hot" : ""}">${esc(crt.text)}</div>
+       <div class="small">Range: ${esc(crt.clockName)}; high and low from ${esc(crt.src)}.</div></div>` : "";
+    // 3. the past charts that line up (tiles from the search, then the facts)
     const f = r.facts;
-    const factsHTML = `<div class="card glass in"><h3>What the aligned past charts did next</h3>${f ? `
+    const factsHTML = f ? `
        <div class="facts">${f.after.map((x, k) => `<div><small>${[10, 20, 50][k]} candles later</small><b>${x.up} of ${x.n} up</b><i>median ${x.med >= 0 ? "+" : ""}${x.med.toFixed(2)}% · ${x.worst.toFixed(1)}% to +${x.best.toFixed(1)}%</i></div>`).join("")}</div>
        <div class="lv"><span>A long (your stop distance)</span><span>TP1 first <b>${f.long.tp}</b> · stop first <b>${f.long.sl}</b></span></div>
        <div class="lv"><span>A short</span><span>TP1 first <b>${f.short.tp}</b> · stop first <b>${f.short.sl}</b></span></div>
        <div class="small">${f.n} past charts at 90%+ correlation with your ${r.N} candles${f.deep ? `, ${f.deep} from the deep Nasdaq/gold history` : ""} (${esc(f.markets.join(", "))}). Searched ${r.found.scanned.toLocaleString("en-US")} positions. Counts, not a forecast.</div>`
-       : `<div style="font-size:13.5px">No past chart lines up with your ${r.N} candles at 90% or better (searched ${r.found.scanned.toLocaleString("en-US")} positions).</div>`}</div>`;
-    // 5. the tested numbers for his market
+       : `<div class="small">No past chart lines up with your ${r.N} candles at 90% or better (searched ${r.found.scanned.toLocaleString("en-US")} positions).</div>`;
+    // 4. the tested numbers for his market, net of HIS account's fees
     const ev = EVAL, g = r.group;
     const cells = ev && g ? Object.entries(ev.cells).filter(([k]) => k.startsWith(g + " ")) : [];
-    const evalHTML = cells.length ? `<div class="card glass in"><h3>Tested on unseen ${esc(g)} charts</h3>
+    const A = acctFor(acct, g || "BTC");
+    const evalHTML = cells.length ? `<div class="card glass in"><h3>Tested on unseen ${esc(g)} charts · ${esc(A.name)} fees</h3>
        <div class="tbl"><div class="th"><span>TF</span><span>charts</span><span>base L / S</span><span>best rule (test)</span><span>p</span><span>net</span></div>
-       ${cells.map(([k, cc]) => { const b = cc.rules[cc.best], t = b.test; return `<div class="${k === g + " " + r.tf ? "me" : ""}"><span>${esc(k.split(" ")[1])}</span><span>${cc.charts.test}</span><span>${pct(cc.base.LONG.hit)} / ${pct(cc.base.SHORT.hit)}</span><span>${t.n ? `${pct(t.hit)} vs ${pct(t.base)}` : "no calls"}</span><span>${t.n ? t.p.toFixed(2) : "–"}</span><span class="${t.net > 0 ? "pos" : "neg"}">${t.n ? sgnR(t.net) : "–"}</span></div>`; }).join("")}</div>
-       <div class="small">Each row: newest 20% of that market's history, one chart per 100 candles, one feed (${esc(cells.map(([, cc]) => cc.feed).filter((x, k, A) => A.indexOf(x) === k).join(", "))}). "base" = how often ANY long / short hit TP1 before the stop there; a rule counts only above the base of its own side. p &lt; 0.05 and net R &gt; 0 after fees, on old AND unseen data, or no call.</div></div>` : "";
+       ${cells.map(([k, cc]) => { const b = cc.rules[cc.best], t = b.test, nt = netR(t, acct, g); return `<div class="${k === g + " " + r.tf ? "me" : ""}"><span>${esc(k.split(" ")[1])}</span><span>${cc.charts.test}</span><span>${pct(cc.base.LONG.hit)} / ${pct(cc.base.SHORT.hit)}</span><span>${t.n ? `${pct(t.hit)} vs ${pct(t.base)}` : "no calls"}</span><span>${t.n ? t.p.toFixed(2) : "–"}</span><span class="${nt > 0 ? "pos" : "neg"}">${t.n && nt != null ? sgnR(nt) : "–"}</span></div>`; }).join("")}</div>
+       <div class="small">Net R after ${esc(A.name)}: ${esc(A.src)}. Each row: newest 20% of that market's history, one chart per 100 candles, one feed (${esc(cells.map(([, cc]) => cc.feed).filter((x, k, AA) => AA.indexOf(x) === k).join(", "))}). "base" = how often ANY long / short hit TP1 before the stop there; a rule counts only above the base of its own side. p &lt; 0.05 and net R &gt; 0 on old AND unseen data, or no call.</div></div>` : "";
     const sel = r.selection;
-    const how = { mapped: "mapped on the chart's own time axis", pixels: `matched candle by candle to your screen${r.sm.fit ? ` (fit ${(-r.sm.fit.r * 100).toFixed(1)}%)` : ""}`, estimated: "time range estimated", whole: "whole screen" }[r.sm.mode] || "";
+    const how = { mapped: r.sm.how === "chart-times" ? "the chart's own time under your rectangle" : "mapped on the chart's own time axis", pixels: `matched candle by candle to your screen${r.sm.fit ? ` (fit ${(-r.sm.fit.r * 100).toFixed(1)}%)` : ""}`, estimated: "time range estimated", whole: "whole screen" }[r.sm.mode] || "";
     const selHTML = sel ? `<div class="card glass in"><h3>Your selection · ${esc(how)}</h3>
        <div class="lv"><span>${sel.n} candles${r.truncated ? ` (the last 200 of ${r.truncated})` : ""}</span><span>${athens(sel.t0, true)} → ${athens(sel.t1, true)} Athens</span></div>
        <div class="lv"><span>Move</span><span class="${col(sel.change)}">${sel.change >= 0 ? "+" : ""}${sel.change.toFixed(2)}%</span></div>
@@ -1190,14 +1318,13 @@ function mount(ctx) {
     const rec = r.record;
     const html = `
      ${past ? `<div class="warn in">You selected an older part of the chart, so this is the read <b>as of ${athens(a.lastBarT, true)} Athens</b>, compared with what really happened after. It is not logged in your calls.</div>` : ""}
-     ${r.stale ? `<div class="warn in">Candles are stale: the feed stops at ${athens(r.stale.since, true)} Athens${r.stale.live ? `, live price ${fmt(r.stale.live)}` : ""}. The read below is of the last candles the source has.</div>` : ""}
+     ${r.stale ? `<div class="warn in">Candles are stale: the feed stops at ${athens(r.stale.since, true)} Athens${r.stale.chart ? `, your chart already shows ${athens(r.stale.liveAt, true)}` : r.stale.live ? `, live price ${fmt(r.stale.live)}` : ""}. The read below is of the last candles the source has.</div>` : ""}
      ${r.pxNote ? `<div class="warn in">${esc(r.pxNote)}</div>` : ""}
-     <div class="meta glass in"><b>${esc(r.name)}</b> · ${fmt(a.price)} · <b>${r.tf === "1d" ? "1D" : r.tf}</b> <span class="how">(${esc(state.tfHow || "")})</span><br>Data: ${esc(r.label)} · last candle ${athens(a.lastBarT, true)} Athens</div>
+     ${topHTML}
      ${callHTML}
+     <div class="mcard card glass in"><h3>Past charts that line up with yours</h3><div class="mslot"></div>${factsHTML}</div>
      ${levelsHTML}
      ${crtHTML}
-     ${trendHTML}
-     ${factsHTML}
      ${evalHTML}
      ${selHTML}
      <div class="card glass in"><div class="gauge">${gaugeSVG(a.score)}<div class="big ${a.score >= 60 ? "pos" : a.score <= 40 ? "neg" : "zero"}">${a.score}</div><div class="lbl">${a.label} ${a.score}</div></div>
@@ -1207,6 +1334,9 @@ function mount(ctx) {
      <div class="rec glass">${rec.graded ? `Your calls: <b>${rec.tp} of ${rec.graded}</b> hit TP` : "Your calls: none graded yet"}${rec.open ? ` · ${rec.open} still open` : ""}.</div>`;
     const holder = doc.createElement("div"); holder.innerHTML = html;
     [...holder.children].forEach((el, k) => { el.style.animationDelay = (k * 0.06) + "s"; out.appendChild(el); });
+    // the look-alike tiles the search just laid out move into their card (no new search, no flash)
+    const slot = out.querySelector(".mslot");
+    if (slot && tilesCard) { const ms = tilesCard.querySelector(".msg"), tl = tilesCard.querySelector(".matches"); if (ms) { const d = doc.createElement("div"); d.className = "small mmsg"; d.textContent = ms.textContent; slot.appendChild(d); } if (tl) slot.appendChild(tl); }
     requestAnimationFrame(() => requestAnimationFrame(() => { const nd = out.querySelector(".needle"); if (nd) nd.style.transform = `rotate(${nd.dataset.rot}deg)`; }));
   }
 }
@@ -1262,9 +1392,24 @@ async function tfFromPixels(ctx, state) {
 
 async function read(ctx, state, onSearch) {
   const tf = state.tf;
-  const { spec, main } = await fetchFirst(ctx, state.text, state.venue, tf, 1000);
+  let { spec, main } = await fetchFirst(ctx, state.text, state.venue, tf, 1000);
+  const sm0 = state.sm || {};
+  // TradingView NQ1!/GC1! and Yahoo refused (429 seen 27 Nov): Hyperliquid's xyz market stands in, on CME hours and the CME clock,
+  // priced to the chart's OWN last close (build 4 shell) so levels read in his chart's numbers
+  if (state.venue === "tradingview" && spec.src === "hl" && /^(nq|gold|es|silver)$/.test(spec.kind || "") && !spec.scale) {
+    const at = sm0.lastBar ? main.bars.find(b => b.t === sm0.lastBar) : null, ref = at || main.bars[main.bars.length - 1];
+    const k = sm0.lastClose > 0 && ref ? sm0.lastClose / ref.c : 1;
+    spec = { ...spec, name: spec.name.replace(/ \(Hyperliquid, Yahoo did not answer\)/, ""), short: clean(state.text), scale: k, for: clean(state.text), why: sm0.lastClose > 0 ? "own last price; Yahoo did not answer" : "hours; Yahoo did not answer, price not adjusted" };
+    main = await fetchBars(ctx.rpc, spec, tf, 1000);
+  }
   if (main.bars.length < 120) throw new Error(`Only ${main.bars.length} candles for ${spec.name} on ${tf}: too few to read.`);
-  const bars = main.bars, sm = state.sm || { mode: "whole" };
+  const sm = state.sm || { mode: "whole" }, clock = cmeSpec(spec) ? "cme" : "utc";
+  // standing in for a stale CME chart: keep only the candles the chart itself has (it knows the holidays: 26 Nov, CME shut 13:00-18:00 NY)
+  if (spec.scale && sm.times && state.tfHow === "the chart's own setting") {
+    const have = new Set(sm.times.filter(x => x[1] != null).map(x => x[1] * 1000)), lo = Math.min(...have), hi = sm.lastBar || Math.max(...have);
+    main.bars = main.bars.filter(b => b.t < lo ? true : b.t <= hi && have.has(b.t)); main.cut = true;
+  }
+  const bars = main.bars;
   // where his rectangle ends decides "now": the live edge, or an older moment he wants to study
   let endIdx = bars.length - 1, startIdx, pxNote = null;
   if (sm.mode === "pixels") {
@@ -1279,7 +1424,12 @@ async function read(ctx, state, onSearch) {
       sm.mode = sm.whole ? "whole" : "estimated"; sm.frac = (sm.x1 - sm.x0) / (sm.plot ? sm.plot.width : 1440);
     }
   }
-  if (sm.mode === "mapped") {
+  if (sm.mode === "mapped" && sm.times) {
+    // the chart's own time under each edge of his rectangle (build 4 shell): nothing counted, nothing assumed
+    sm.t0 = sm.whole ? (sm.times.find(x => x[1] != null) || [0, 0])[1] * 1000 : chartTimeAt(sm, sm.x0); sm.t1 = sm.whole ? null : chartTimeAt(sm, sm.x1); sm.how = "chart-times";
+    if (sm.t1 != null) while (endIdx > 0 && bars[endIdx].t > sm.t1) endIdx--;
+    startIdx = sm.t0 == null ? Math.max(0, endIdx - 20) : bars.findIndex(b => b.t >= sm.t0); if (startIdx < 0 || startIdx > endIdx) startIdx = Math.max(0, endIdx - 20);
+  } else if (sm.mode === "mapped") {
     const st = slotTimes(sm, bars, tf);
     if (st) { sm.t0 = st.t0; sm.t1 = st.t1; while (endIdx > 0 && bars[endIdx].t > sm.t1) endIdx--; startIdx = bars.findIndex(b => b.t >= sm.t0); if (startIdx < 0 || startIdx > endIdx) startIdx = Math.max(0, endIdx - 20); }
     else startIdx = Math.max(0, endIdx - clamp(Math.round(100 * (sm.f1 - sm.f0)), 20, 150) + 1);
@@ -1291,6 +1441,9 @@ async function read(ctx, state, onSearch) {
   const asOf = live ? Date.now() : used[used.length - 1].t + TF_MS[tf];
   if (live && !main.stale && spec.src !== "yahoo" && Date.now() - bars[bars.length - 1].t > Math.max(3 * TF_MS[tf], 2 * 36e5))
     main.stale = { since: bars[bars.length - 1].t, live: null, liveAt: Date.now() };
+  // the chart on his screen has newer candles than the data: stale, whatever the source says (build 4 shell gives the chart's last candle)
+  if (live && !main.stale && sm.lastBar && sm.lastBar - bars[bars.length - 1].t >= TF_MS[tf] && state.tfHow === "the chart's own setting")
+    main.stale = { since: bars[bars.length - 1].t, live: null, liveAt: sm.lastBar, chart: true };
   if (!live) main.stale = null;
   // every timeframe from 5m to 1D: the higher ones feed the score, all of them the trend-agreement row
   const want = [...new Set(["5m", "15m", "1h", "4h", "1d", ...(HTF[tf] || [])])].filter(t => t !== tf);
@@ -1308,11 +1461,16 @@ async function read(ctx, state, onSearch) {
   const ix = mem ? memIndex(mem) : null;
   const instrument = { prop: spec.prop, kind: spec.kind || (/^(NQ|MNQ|XYZ100)/.test(clean(state.text)) ? "nq" : /^(GC|MGC|XAU|GOLD)/.test(clean(state.text)) ? "gold" : "") };
   const group = marketGroup(instrument, spec);
-  const ev = evaluateChart({ bars: used, closed: closedUsed, tf, htf, ix, selN, instrument, now: asOf, g: group });
+  // his account (settings, FundedNext MNQ unless he picked another); Hyperliquid's taker re-read live
+  const set = await ctx.rpc("get", { key: "acct" }).catch(() => null);
+  let acct = account(set);
+  if (acct.id === "hyperliquid") { try { const lt = await liveHlTaker(ctx.rpc); acct = { ...acct, taker: { NQ: lt.NQ, GOLD: lt.GOLD, BTC: lt.BTC }, live: true }; } catch (_) { acct.live = false; } }
+  const ev = evaluateChart({ bars: used, closed: closedUsed, tf, htf, ix, selN, instrument, now: asOf, g: group, clock, acct });
   const analysis = ev.analysis;
   if (main.stale) analysis.call = { ...analysis.call, side: "NO TRADE", reason: `No call on stale candles: ${main.label} stops at ${athens(main.stale.since, true)} Athens` + (main.stale.live ? ` while the market traded at ${athens(main.stale.liveAt)} (live ${fmt(main.stale.live)}).` : ".") };
   if (!ix && analysis.call.side !== "NO TRADE") analysis.call = { ...analysis.call, side: "NO TRADE", reason: memErr };
-  const selection = selectionStats(used, used.length - ev.N, used.length - 1, analysis.atr);
+  // what he selected, as he sees it (the forming candle included when he dragged over it); the matching above uses closed candles only
+  const selection = selectionStats(used, Math.max(Math.min(startIdx, used.length - 1), used.length - 200), used.length - 1, analysis.atr);
   const name = spec.short || spec.name;
   let backtest = null;
   if (!live && analysis.call.side !== "NO TRADE") backtest = gradeCall({ ...analysis.call, t: used[used.length - 1].t + TF_MS[tf] }, after, tf);
@@ -1333,14 +1491,16 @@ async function read(ctx, state, onSearch) {
   }
   calls = calls.slice(-300);
   await ctx.rpc("set", { key: "calls", value: calls }).catch(() => {});
-  const levels = keyLevels(closedUsed, tf, analysis, ev.ctx, instrument), crt = crtState(closedUsed, tf), facts = matchFacts(ev.found);
-  return { analysis, ctx: ev.ctx, found: ev.found, votes: ev.votes, sel: ev.sel, N: ev.N, ix, memErr, spec, name, tf, label: main.label, stale: main.stale, record: record(calls),
-    live, used, after, selection, sm, backtest, levels, crt, trends, facts, group, pxNote, truncated: want0 > 200 ? want0 : 0 };
+  const venueName = { hyperliquid: "Hyperliquid", "kraken-prop": "Kraken Prop (Hyperliquid xyz)", kraken: "Kraken", binance: "Binance" }[state.venue] || (spec.src === "binance" ? "Binance" : spec.src === "hl" ? "Hyperliquid" : "");
+  const own = clock === "utc" && SWEEP_REF[tf] === "4h" && got["4h"] ? got["4h"] : null;
+  const crt = crtState(closedUsed, tf, clock, own, venueName), levels = keyLevels(closedUsed, tf, analysis, ev.ctx, instrument, clock, crt), facts = matchFacts(ev.found);
+  return { analysis, ctx: ev.ctx, found: ev.found, votes: ev.votes, sel: ev.sel, N: ev.N, ix, memErr, spec, name, tf, label: main.label + (main.cut ? ", cut to the chart's own candles" : ""), stale: main.stale, record: record(calls),
+    live, used, after, selection, sm, backtest, levels, crt, trends, facts, group, pxNote, truncated: want0 > 200 ? want0 : 0, acct, clock, lastT: bars[bars.length - 1].t };
 }
 
 const API = { ENGINE_BUILD, ema, emaFrom, atr, rsi, macd, pivots, structure, candles, analyze, makeCall, levelsFor, gradeCall, gradeR, record,
   memIndex, alignMatches, alignAll, memBars, matchOutcome, matchVotes, context, decide, evaluateChart, EVAL, RULES, marketGroup, HTF,
-  mapSelection, slotTimes, selectionStats, keyLevels, crtState, matchFacts, sessionOpen, overlaySVG, rgbClass, candlesFromRGBA, gridCandles, alignPixels, pixelIndex, pixelPrice, plotCandles, candidates, fetchBars, fetchFirst, cmeOpen, fromPage, normTf, snapTf, aggregate, fmt, mount, read, tfFromPixels, TF_MS };
+  mapSelection, slotTimes, chartTimeAt, bucketStart, bucketEnd, prevBucket, cmeSpec, ACCOUNTS, account, feeR, netR, feeText, judgeFor, liveHlTaker, CONTRACT, selectionStats, keyLevels, crtState, matchFacts, sessionOpen, overlaySVG, rgbClass, candlesFromRGBA, gridCandles, alignPixels, pixelIndex, pixelPrice, plotCandles, candidates, fetchBars, fetchFirst, cmeOpen, fromPage, normTf, snapTf, aggregate, fmt, mount, read, tfFromPixels, TF_MS };
 root.ChartRead = API;
 if (typeof module !== "undefined" && module.exports) module.exports = API;
 })(typeof globalThis !== "undefined" ? globalThis : this);
