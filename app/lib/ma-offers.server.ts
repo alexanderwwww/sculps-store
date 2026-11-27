@@ -813,7 +813,36 @@ export async function renameStripeProduct(db: DB, env: Env, storeId: string, pro
 }
 
 /** One-off Stripe Payment Link for a piece (owner tool). Creates product + price + link; sells once; collects shipping and phone. */
-export async function createPaymentLink(db: DB, env: Env, storeId: string, name: string, cents: number, image: string): Promise<Record<string, unknown>> {
+/** Read-only: a Payment Link's state and the checkout sessions made on it (owner tool). `link` is its URL or plink_ id. */
+export async function paymentLinkStatus(db: DB, env: Env, storeId: string, link: string): Promise<Record<string, unknown>> {
+  const [row] = await db.select().from(paymentProviders).where(and(eq(paymentProviders.storeId, storeId), eq(paymentProviders.provider, "stripe"))).limit(1);
+  if (!row) return { ok: false, reason: "No Stripe provider on this store." };
+  const key = await decryptSecret(env, row.secretKeyEnc);
+  if (!key) return { ok: false, reason: "The Stripe secret key could not be read." };
+  const get = async (path: string) => {
+    const res = await fetch(`https://api.stripe.com/v1${path}`, { headers: { Authorization: `Bearer ${key}` } });
+    return (await res.json()) as any;
+  };
+  let pl: any = null;
+  if (/^plink_[A-Za-z0-9]+$/.test(link)) pl = await get(`/payment_links/${link}`);
+  else {
+    for (const active of ["true", "false"]) {
+      const list = await get(`/payment_links?limit=100&active=${active}`);
+      pl = (list?.data ?? []).find((x: any) => x.url === link) ?? null;
+      if (pl) break;
+    }
+  }
+  if (!pl?.id) return { ok: false, reason: "Link not found on this Stripe account." };
+  const s = await get(`/checkout/sessions?payment_link=${pl.id}&limit=20`);
+  const sessions = (s?.data ?? []).map((x: any) => ({
+    id: x.id, created: x.created, status: x.status, payment_status: x.payment_status, amount: x.amount_total, currency: x.currency,
+    methods: x.payment_method_types, payment_intent: typeof x.payment_intent === "string" ? x.payment_intent : x.payment_intent?.id ?? null,
+    country: x.shipping_details?.address?.country ?? x.customer_details?.address?.country ?? null,
+  }));
+  return { ok: true, id: pl.id, url: pl.url, active: pl.active, methods: pl.payment_method_types, restrictions: pl.restrictions ?? null, sessions };
+}
+
+export async function createPaymentLink(db: DB, env: Env, storeId: string, name: string, cents: number, image: string, methods = ""): Promise<Record<string, unknown>> {
   if (!name || !Number.isFinite(cents) || cents < 100) return { ok: false, reason: "Name and amount needed." };
   const [row] = await db.select().from(paymentProviders).where(and(eq(paymentProviders.storeId, storeId), eq(paymentProviders.provider, "stripe"))).limit(1);
   if (!row) return { ok: false, reason: "No Stripe provider on this store." };
@@ -837,6 +866,9 @@ export async function createPaymentLink(db: DB, env: Env, storeId: string, name:
   const countries = ["US", "CA", "GB", "FR", "DE", "IT", "ES", "NL", "BE", "CH", "AT", "GR", "PT", "IE", "SE", "DK", "NO", "AE", "SA", "JP", "SG", "HK", "AU", "KR"];
   const base: [string, string][] = [["line_items[0][price]", price.body.id], ["line_items[0][quantity]", "1"], ["phone_number_collection[enabled]", "true"]];
   countries.forEach((c, i) => base.push([`shipping_address_collection[allowed_countries][${i}]`, c]));
+  // Alex 27 Nov: "cash app on the link as fast payment method ... and Klarna": an explicit list puts them on the page whatever the
+  // account's automatic set is (empty = the account's automatic methods, as before)
+  methods.split(",").map((m) => m.trim()).filter((m) => /^[a-z_]+$/.test(m)).forEach((m, i) => base.push([`payment_method_types[${i}]`, m]));
   let link = await post("/payment_links", [...base, ["restrictions[completed_sessions][limit]", "1"]]);
   if (!link.ok) link = await post("/payment_links", base);
   if (!link.ok) return { ok: false, step: "payment_link", reason: link.error };
