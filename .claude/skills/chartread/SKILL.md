@@ -359,3 +359,26 @@ Repo tests: unit 23/23; e2e real permissions (activeTab press) ALL OK 191; defau
 Looked at: read card on top, ends 620-702 px of 874, sharp on light TradingView and dark Hyperliquid; source line truncated with "…".
 **Verdict: FAIL (narrow).** 15m is perfect; 1m/5m prior-day levels are not his chart's. Grades: works in real life 7, honesty 8,
 design 8, usefulness 7.
+
+## Inspector grade v6 (independent inspector, 27 Nov 2026, ~12:25 Athens; nothing changed in code)
+Tested the PUBLISHED zip (sha256 3e69acd2… re-downloaded, HTTP 200; zip engine 7 self-updates to live engine 8 = repo `ext/engine.js`),
+unzipped, Playwright Chromium, ONLY the manifest's permissions (activeTab via the toolbar press; page proven unreachable before it).
+Repo tests: unit 24/24, coverage 6/6, `CR_DAY=1` matrix (9 cases) ALL OK 369, real-permission e2e 239 ok / 1 FAIL (below, a test artefact).
+Own probe (inspector scratch, not committed), TradingView 1D opened in a separate tab as the reference:
+- **Day levels: EXACT.** NQ1!, MNQ1!, GC1! × 1m, 5m, 15m whole screen + GC1! 15m and NQ1! 5m past drags (11 reads): prior-day high,
+  low and day open error 0 in all 11 (NQ 25,027.5-26,350.75 open 26,068.5; MNQ 25,027-26,351.75 open 26,064; GC 3,425.2-3,588.9 open
+  3,619.8). TradingView's daily candle starts at the session (25 Nov 23:00 UTC); VWAP is taken from there. Nothing dropped, nothing
+  from Hyperliquid. Every read candle = the chart's own bar (250-299 closed candles per read, error 0). CRT = TradingView's real 4h /
+  1h. Daily 15 candles and the 1m/5m extension (3,000 / 624, 0 disagreements) came back every time.
+- **His chart is not disturbed:** 0 page reloads, 0 TradingView error frames, same symbol/timeframe/bar count after the read, still
+  ticking 65 s later; 3 more presses on NQ1! 1m gave identical day levels. A read takes 6-7.5 s.
+- Hyperliquid xyz:XYZ100 1m/5m/15m with two 429s injected: 1,000 candles = its API, error 0; CRT = its own 1h/4h exactly.
+- Stopped chart (e2e sim): stale warning + NO TRADE. NO TRADE everywhere, no drawn path. Labels: MNQ/GC names, "10 min delayed",
+  Thanksgiving fold named in the day-open note. Screenshots looked at: read card on top, sharp on TradingView light and Hyperliquid dark.
+Defects, by harm: (1) Hyperliquid answering 429 for ~3.5 s (every request, 3 tries) kills the whole XYZ100 read ("Could not find
+candles ... 429"): honest, but no read; retry for longer or fall back. (2) 1m: the range is the 1h but its source line says "CME session
+4h, as TradingView draws ..." (engine.js line 914 `clockName`); the sweep line itself says 1h correctly. Low harm. (3) e2e brittle: VWAP
+within 0.05 ATR of the day open is merged into "Day open" by the de-dupe, and the "prior day high/low and VWAP" check FAILs (GC1! 15m
+drag); also `CR_DAY=1 CR_PERMS=real` without a name filter runs 0 cases and prints ALL OK. (4) the source line runs 6 lines on 1m.
+Not provable here: a signed-in / real-time TradingView plan (no delay, its own session limits) and his Mac.
+**Verdict: PASS.** The v5 blocker is fixed and reproduced. Grades: works in real life 9, honesty 9, design 8, usefulness 8.
