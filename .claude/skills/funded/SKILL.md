@@ -56,3 +56,9 @@ A third-party guide says the add-on is paid; FundedNext's article does not say: 
 - Payout: 5 days of $150+ profit each (not consecutive; red days do not reset), cycle net positive, min request $500, about 50% of profit per payout (50K cap unconfirmed), the 5 days restart after each payout. Paid within ~2 business days.
 - FundedNext comparison: $1,500 per payout, 5 payouts then the account ends. Kraken Prop: no payout cap, no TradingView.
 - Instant (no test), 27 Nov third-party: LucidDirect 50K $515 list (~$360 code VAULT), $2,000 EOD, DLL $1,200, first payout after $3,000, caps $2,000 then $2,500, 20% consistency. Tradeify Lightning 50K ~$490 list (~$235 with a 50% code), $2,000 EOD, DLL $1,250, first payout ~$3,000, caps $2,000/$2,500, consistency 20->30%. Both TradingView via Tradovate. Advice: Lucid Flex is better value; if instant, Tradeify Lightning with the code.
+
+## Kraken Prop: PASSED (27 Nov 2026, 16:42 Athens)
+Alex passed the Kraken Prop evaluation (trading XYZ100); Kraken closed the evaluation wallet and opened a funded account.
+Next: read the funded account's own drawdown and daily-loss limits in the app before the first trade; keep risk small (same
+per-trade risk as the evaluation); payouts any time with profit, no open positions, paid to the Kraken wallet within 24 h,
+no payout cap (Kraken support pages). First payout early, small, to prove the pipe.
