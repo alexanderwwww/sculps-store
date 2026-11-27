@@ -256,3 +256,24 @@ the sweep state and the trend quickly (after one scroll). On TradingView NQ: **n
    charts by trade length, not 100 candles, to get power.
 5. Make the e2e test the claims: fail on 0 matches where 8+ is claimed, compare mapped times with the chart's
    `coordinateToTime`, and make Binance screen-candles ignore the MA lines (ETH 1h fell to "estimated").
+
+## Inspector grade v4 (independent inspector, 27 Nov 2026, ~08:10 Athens; nothing changed in code)
+Checked the PUBLISHED zip (sha256 1ccf7322… re-downloaded, byte-identical to `ext/`), unzipped, in Playwright Chromium on live pages.
+- Tests: unit 20/20; e2e on the unzipped zip 321 ok, 1 FAIL (typed GOLD: Yahoo 429 → read from xyz:GOLD instead of GC=F; the
+  fallback worked, the test's expectation is brittle). judgeFor on all 4 accounts: 0 calls (honest; no drawn future path anywhere).
+- **Selection alignment: EXACT.** My own drags at x found from the chart's own `coordinateToTime`: TradingView NQ1! 15m and GC1! 15m
+  across the Thanksgiving halt (chart gap 17:45→23:00 UTC NQ, 19:15→23:00 GC) and to the right edge, Hyperliquid xyz:XYZ100 15m
+  (edge + mid): start and end candle exact, 0 missing / 0 extra candles vs the chart's own bars (`getSeries().data()`).
+- **Prices on TradingView NQ1!/GC1!: NOT exact (the one blocker).** Yahoo NQ=F/GC=F 15m candles stop 26 Nov 04:45 UTC (quote live), so
+  the read is Hyperliquid xyz ×k. Against the chart's own CME OHLC: NQ mean 4.5-5.5 pts, max 14.6 pts ($29/MNQ) per price; GC mean
+  1.6-2.7, max 4.5 ($45/MGC). CRT range NQ 26,211.0-26,316.2 vs the chart's own 4h 26,214-26,322; GC 3,590.4-3,592.7 vs 3,592.1-3,595.4
+  (the range does not even overlap right). A sweep inside that gap reads wrong. Fix: the shell already holds the chart object: read
+  the chart's OWN bars (`getSeries().data().each`, 300 bars on tradingview.com; same for the 4h via a hidden resolution read or
+  aggregating 15m on the CME grid) and use them first; external feeds only for history/memory.
+- Hyperliquid XYZ100: candles identical to its API, CRT = its own 4h exactly. $ maths right (MNQ $2/pt, MGC $10/pt, FundedNext
+  $1.80 = 0.90 pts; Kraken Prop 0.04%+0.02% re-costs the table: +0.10R → -0.62R). Read card on top, readable (looked at TV, HL, Kraken).
+- Small: Kraken Pro BTC read from Binance candles but labelled "Kraken's own 4h"; on a halt day the CME 4h label says 17:00-21:00
+  Athens for a candle that ended 20:00; a past selection reads "last candle 04:00 Athens" with the date only in the banner above;
+  Kraken Prop signed-in page still unseen (stand-in only); real install is activeTab only (tests add <all_urls>).
+**Verdict: FAIL on "align perfectly" for TradingView NQ1!/GC1! while Yahoo is stale (it is today), PASS everywhere else.**
+Grades: works in real life 7, honesty 9, design 8, usefulness 7. Next: chart's own OHLC on TradingView (above), then the labels.
