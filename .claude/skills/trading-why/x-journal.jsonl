@@ -2394,3 +2394,4 @@
 {"t": 1795894435.36, "athens": "2026-11-28 21:33:55", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "BTC", "change_usd": 343614, "now_usd": 1769634.35}
 {"t": 1795894475.544, "athens": "2026-11-28 21:34:35", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
 {"t": 1795894563.594, "athens": "2026-11-28 21:36:03", "job": "x", "event": "repair", "venue": "kraken", "host": "pro.kraken.com", "error": "the generic cursor does not answer on pro.kraken.com: ping on pro.kraken.com: the line timed out (id mx0t8858xrd): NOT done", "result": {"timeout": true, "id": "mx0t8icsv92"}}
+{"t": 1795894899.601, "athens": "2026-11-28 21:41:39", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
