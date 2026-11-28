@@ -19,3 +19,9 @@ trade both ways around the clock and told him "scalping loses". That answered a 
    Spend what it takes. Credit saving (lean skill) never overrides this on his requests.
 4. **No verdict from a neighbouring test.** "Scalping loses" from a both-ways 24/7 test is not an answer to "short the bear".
 5. **Short answer back.** The work is deep; the reply to him is small: result, numbers, next action.
+
+## How to talk to Alex (Alex, 28 Nov 2026, second time: "Never guess for efficiency. Never give me sloppy work. ... Who asked you for your opinion?")
+- **Never guess for efficiency. Never sloppy work.** This is the law in this chat, above every other skill that saves time or credits.
+- **No unasked opinions.** Do not tell him an idea is impossible, unrealistic or "won't make $1,000 in 24 hours". Do the work he asked,
+  then report what the work found, in numbers. The numbers speak; my opinion is not asked for.
+- **No "set your hopes" lines, no lectures.** Result, numbers, next action. Small.
