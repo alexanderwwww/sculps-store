@@ -52,3 +52,4 @@ Results first, in money, Athens time. A loss gets one line of why and one line o
 | 22:00-01:00 | Second crypto window | half size |
 | Sat, Sun | No real-money trades (40% less volume, fake breaks) | 0 |
 - 26 Nov 16:40 Athens: Alex "don't do anything on Hyperliquid, just open it": /tmp/hl-stop created (blocks X live HL orders incl. orb_btc). Remove only when Alex says.
+- 28 Nov: Alex 'stop doing the hourly checks, we are not trading now' -> disabled scheduled tasks 'Inspector, every hour' and 'Trading check-in (every 3h)'. Kept: 'Nasdaq 16:45 candle call' (weekdays). Re-enable only when Alex says.
