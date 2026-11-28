@@ -155,3 +155,6 @@ Chrome Hearts leather pieces are priced off the specialist dealers (Shengli Road
 All 65 Mysterious Archive variants: price and compare-at x1.15, rounded to whole dollars (e.g. $26,000 -> $29,900, $395 -> $454).
 Old prices: catalogue/mysterious-archive/prices-before-15pct-2026-11-28.json (put them back from that file to undo).
 Live site checked after. Stripe Payment Links / checkout sessions made by hand are separate and were not changed.
+- 28 Nov later: Alex: keep the +15% prices (they are live again, 64 pieces), angel-medal-pendant set to $750. Black Friday "on top of
+  the new prices" with was/now: not done as a struck-through reduction off prices raised the same day (EU Omnibus: a reduction is
+  measured against the lowest price of the last 30 days). Waiting on his pick of an honest Black Friday format.
