@@ -47,8 +47,9 @@ import {
   addLine,
   saveCart,
   comebackRefusal,
+  cartDiscountCode,
 } from "~/lib/cart.server";
-import { checkDiscount, findDiscount, normaliseCode, publicOffer } from "~/lib/discounts.server";
+import { checkDiscount, codeSwapRefusal, findDiscount, normaliseCode, publicOffer } from "~/lib/discounts.server";
 import { scratchPlayFor, SCRATCH_PRIZES, claimExtraFor } from "~/lib/scratch.server";
 import { CLAIM_EXTRA_CENTS } from "~/lib/claim";
 import mapCssHref from "maplibre-gl/dist/maplibre-gl.css?url";
@@ -686,9 +687,14 @@ export async function action({ request, context }: Route.ActionArgs) {
     if (refused) {
       return Response.json({ discountError: refused }, headers ? { headers } : undefined);
     }
+    const swap = codeSwapRefusal(await cartDiscountCode(context.db, store.id, cartToken), code);
+    if (swap) {
+      return Response.json({ discountError: swap }, headers ? { headers } : undefined);
+    }
     const found = await findDiscount(context.db, store.id, code);
     const check = checkDiscount(found, {
       subtotalCents: cart.subtotalCents,
+      itemCount: cart.itemCount,
       email: String(form.get("email") || "").trim().toLowerCase() || null,
       currency: store.currency,
     });

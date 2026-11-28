@@ -19,8 +19,9 @@ import {
   cartCookie,
   cartRowByToken,
   comebackRefusal,
+  cartDiscountCode,
 } from "~/lib/cart.server";
-import { checkDiscount, findDiscount, normaliseCode } from "~/lib/discounts.server";
+import { checkDiscount, codeSwapRefusal, findDiscount, normaliseCode } from "~/lib/discounts.server";
 import { eq } from "drizzle-orm";
 import { metaConfig, variants } from "~/db/schema";
 import { eventPixelScript, pixelScript } from "~/lib/meta.server";
@@ -203,10 +204,18 @@ export async function action({ request, context }: Route.ActionArgs) {
         setCookie ? { headers: { "Set-Cookie": setCookie } } : undefined,
       );
     }
+    const swap = codeSwapRefusal(await cartDiscountCode(context.db, store.id, token), code);
+    if (swap) {
+      return Response.json(
+        { ok: false, discountError: swap },
+        setCookie ? { headers: { "Set-Cookie": setCookie } } : undefined,
+      );
+    }
     const cart = await priceCart(context.db, store, token);
     const found = await findDiscount(context.db, store.id, code);
     const check = checkDiscount(found, {
       subtotalCents: cart.subtotalCents,
+      itemCount: cart.itemCount,
       currency: store.currency,
     });
     if (!check.ok) {

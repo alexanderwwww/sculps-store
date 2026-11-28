@@ -144,3 +144,105 @@ export async function audienceEmails(db: DB, storeId: string): Promise<string[]>
   for (const r of subRows) if (r.email) set.add(r.email.toLowerCase());
   return [...set];
 }
+
+/* ------------------------------------------------------------ Black Friday */
+
+/**
+ * The Black Friday box (Alex, 28 Nov 2026): two offers, the visitor picks one,
+ * leaves email AND phone, and is handed the code for the offer picked.
+ *
+ * - "two": BF50 — 50% off the whole order with 2 or more pieces in the bag.
+ * - "all": CHROMEFRIDAY — 25% off everything.
+ *
+ * Both are ordinary rows in `discounts` (scripts/ma-blackfriday.mjs makes
+ * them), ending Mon 30 Nov 2026 23:59 New York. The window, the 2-piece rule
+ * and the amount are enforced by checkDiscount/priceCart on every price, so
+ * the code shown here is only text; the box only hands out a code whose row
+ * is live right now. The lead row records which offer was chosen
+ * (marketing_subscribers.source = "blackfriday", code = BF50 | CHROMEFRIDAY).
+ */
+export const BF_OFFERS = { two: "BF50", all: "CHROMEFRIDAY" } as const;
+export type BfOffer = keyof typeof BF_OFFERS;
+export const BF_SOURCE = "blackfriday";
+
+/** Both Black Friday codes active and inside their window, by this server's clock. */
+export async function blackFridayLive(db: DB, storeId: string, now = new Date()): Promise<{ endsAt: string } | null> {
+  const { inArray } = await import("drizzle-orm");
+  const rows = await db
+    .select()
+    .from(discounts)
+    .where(and(eq(discounts.storeId, storeId), inArray(discounts.code, Object.values(BF_OFFERS))));
+  if (rows.length !== 2) return null;
+  let endsAt: Date | null = null;
+  for (const r of rows) {
+    if (!r.active || !r.endsAt) return null;
+    if (r.startsAt && now < new Date(r.startsAt)) return null;
+    if (now > new Date(r.endsAt)) return null;
+    if (!endsAt || new Date(r.endsAt) < endsAt) endsAt = new Date(r.endsAt);
+  }
+  return endsAt ? { endsAt: endsAt.toISOString() } : null;
+}
+
+export type BfClaimResult = { ok: true; code: string; offer: BfOffer } | { ok: false; reason: string };
+
+export async function claimBlackFriday(
+  db: DB,
+  store: PopupStore,
+  input: { offer?: string; email?: string; phone?: string; sessionId?: string | null; geo?: Geo; now?: Date },
+): Promise<BfClaimResult> {
+  const offer = input.offer === "two" || input.offer === "all" ? (input.offer as BfOffer) : null;
+  if (!offer) return { ok: false, reason: "Choose your offer." };
+  const email = normaliseEmail(input.email ?? "");
+  const phone = cleanPhone(input.phone ?? "");
+  if (!looksLikeEmail(email)) return { ok: false, reason: "Enter a valid email address." };
+  if (!phone) return { ok: false, reason: "Enter a valid phone number." };
+  if (!(await blackFridayLive(db, store.id, input.now))) return { ok: false, reason: "Black Friday has ended." };
+  const code = BF_OFFERS[offer];
+
+  await upsertCustomer(db, store.id, {
+    email,
+    phone,
+    consent: true,
+    sessionId: input.sessionId ?? undefined,
+    geo: input.geo,
+  }).catch(() => null);
+
+  const inserted = await db
+    .insert(marketingSubscribers)
+    .values({
+      storeId: store.id,
+      email,
+      phone,
+      code,
+      source: BF_SOURCE,
+      city: input.geo?.city ?? null,
+      region: input.geo?.region ?? null,
+      country: input.geo?.country ?? null,
+    })
+    .onConflictDoNothing()
+    .returning({ id: marketingSubscribers.id })
+    .catch(() => [] as { id: string }[]);
+  // Already a subscriber (one row per email and per phone): the row now records this Black Friday choice.
+  if (!inserted.length) {
+    const { or, sql } = await import("drizzle-orm");
+    await db
+      .update(marketingSubscribers)
+      .set({ code, source: BF_SOURCE })
+      .where(and(eq(marketingSubscribers.storeId, store.id), or(sql`lower(${marketingSubscribers.email}) = ${email}`, eq(marketingSubscribers.phone, phone))))
+      .catch(() => null);
+  }
+
+  return { ok: true, code, offer };
+}
+
+/** Who sees the box: nobody signed in, not the owner, not a bot or a preview. */
+export function bfAudience<T>(
+  live: T | null,
+  who: { signedIn: boolean; owner: boolean; request: Request; url: URL },
+): T | null {
+  if (!live || who.signedIn || who.owner) return null;
+  if (who.url.searchParams.has("preview")) return null;
+  const ua = who.request.headers.get("User-Agent") ?? "";
+  if (!ua || /bot|crawl|spider|slurp|preview|lighthouse|headless/i.test(ua)) return null;
+  return live;
+}

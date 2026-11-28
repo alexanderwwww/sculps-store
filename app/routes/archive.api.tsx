@@ -83,6 +83,18 @@ export async function action({ request, context, params }: Route.ActionArgs) {
       });
       return json(res, { status: res.ok ? 200 : 400 });
     }
+    case "bf-claim": {
+      const { claimBlackFriday } = await import("~/lib/ma-popup.server");
+      const { readVisitorSession, geoFromContext } = await import("~/lib/visitor.server");
+      const res = await claimBlackFriday(context.db, store, {
+        offer: text("offer"),
+        email: text("email"),
+        phone: text("phone"),
+        sessionId: readVisitorSession(request),
+        geo: geoFromContext(context, request),
+      });
+      return json(res, { status: res.ok ? 200 : 400 });
+    }
   }
 
   // Owner tool op (Alex 26 Nov: "only the Stripe link"): makes a one-off Stripe Payment Link for a piece. Not reachable without

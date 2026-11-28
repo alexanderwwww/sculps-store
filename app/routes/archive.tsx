@@ -15,6 +15,8 @@ import { presenceScript, vitalsScript } from '~/lib/vitals';
 import { metaCookieHeaders, newMetaEventId, pixelScript, trackFunnelEvent } from '~/lib/meta.server';
 import { barView, campaignLive, campaignPrice, previewCampaign, type CampaignPrice } from '~/lib/ma-campaign';
 import { CampaignBar, CampaignPriceView } from '~/storefronts/mysterious-archive/CampaignBar';
+import { BlackFridayBox } from '~/storefronts/mysterious-archive/BlackFridayBox';
+import { bfAudience, blackFridayLive } from '~/lib/ma-popup.server';
 export const links = () => [{rel:'stylesheet',href:css},{rel:'stylesheet',href:buyCss},{rel:'icon',type:'image/png',href:'/archive-icon.png'},{rel:'apple-touch-icon',href:'/archive-icon-180.png'}];
 export const meta = () => [{title:'Mysterious Archive — Chrome Hearts & Collectible Objects'}];
 // Clothing and bags stay in Shop Admin but are not part of the archive storefront (Alex's rule).
@@ -64,6 +66,9 @@ let viewerEmail:string|null=sess?.email??null;
   }
  }catch{pixel=null;}}
  const welcome={percent:store.welcomePopupPercent??10,enabled:store.welcomePopupEnabled!==false};
+  // Black Friday box (Alex 28 Nov): only while BF50 + CHROMEFRIDAY are live; never to a signed-in customer, the owner or a bot. While it runs it replaces the welcome pop-up.
+  const bfLive=legal?null:await blackFridayLive(context.db,store.id).catch(()=>null);
+  const bf=bfAudience(bfLive,{signedIn:!!viewerEmail,owner:!!ownerHere,request,url});
  // Campaign (Black Friday): live only when switched on in stores.campaign and inside its window by this server's clock.
  // ?bfpreview=<percent|tiers|perk|none> draws a sample for the owner (owner session or x-ops-token) and never touches a price anywhere else:
  // the bag, checkout and Stripe read only the stored config.
@@ -77,9 +82,9 @@ let viewerEmail:string|null=sess?.email??null;
  for(const r of [...visible,...(selected&&!visible.includes(selected)?[selected]:[])])deals[r.product.id]=campaignPrice(campaign,{priceCents:r.variant.priceCents,referenceCents:r.variant.referenceCents,sellable:r.variant.available>0&&!/not for sale/i.test(r.variant.label??'')});
  const bar=barView(campaign,!!preview);
  if(preview)resHeaders.set('X-Robots-Tag','noindex');
- return withHeaders({store,rows:visible,selected,certificates,legal,certs,viewerEmail,unread,vitals,pixel,welcome,deals,bar,query:url.searchParams.has('store')?'?store=mysterious-archive':''},{headers:resHeaders});
+ return withHeaders({store,rows:visible,selected,certificates,legal,certs,viewerEmail,unread,vitals,pixel,welcome,bf,bfLive:!!bfLive,deals,bar,query:url.searchParams.has('store')?'?store=mysterious-archive':''},{headers:resHeaders});
 }
-export default function Archive({loaderData:{store,rows,selected,certificates,legal,certs,viewerEmail,unread,vitals,pixel,welcome,deals,bar,query}}:Route.ComponentProps){
+export default function Archive({loaderData:{store,rows,selected,certificates,legal,certs,viewerEmail,unread,vitals,pixel,welcome,bf,bfLive,deals,bar,query}}:Route.ComponentProps){
  const price=(p:{id:string},v:{priceCents:number})=>deals[p.id]?.saleCents??v.priceCents;
  const [params]=useSearchParams();
  const [filter,setFilter]=useState(params.get('category')||'All pieces'),[search,setSearch]=useState(params.get('q')||''),[sort,setSort]=useState('Featured'),[photo,setPhoto]=useState(0);
@@ -95,7 +100,7 @@ export default function Archive({loaderData:{store,rows,selected,certificates,le
 
 <section className="ma-recs"><h2>You may also like</h2><div className="ma-grid">{rows.filter(r=>r.product.id!==selected.product.id).sort((a,b)=>(category(b.product.title)===category(selected.product.title)?1:0)-(category(a.product.title)===category(selected.product.title)?1:0)).slice(0,4).map(({product:p,variant:v})=><Link className="ma-card" key={p.id} to={'/archive/'+p.handle+query}><div className="ma-card-photo"><img src={p.images[0]?.thumb??p.images[0]?.url} alt={p.title} loading="lazy"/>{v.available<1&&<span>{nfs(p,v)?'Archive only':'Sold'}</span>}</div><p className="ma-brand">CHROME HEARTS</p><h3>{p.title.replace(/^Chrome Hearts\s*/,'')}</h3><strong>{nfs(p,v)?'Not for sale':deals[p.id]?<CampaignPriceView deal={deals[p.id]} currency={store.currency}/>:money(v.priceCents)}</strong></Link>)}</div></section>
 <section className="ma-review"><h2>About this piece</h2><div className="ma-review-grid"><div><h3>The piece</h3><div dangerouslySetInnerHTML={{__html:selected.product.description}}/></div><div><h3>Materials</h3><ul>{certs[selected.product.handle]?.material&&<li>Material: {certs[selected.product.handle].material}</li>}<li>Category: {category(selected.product.title)}</li><li>Condition: {certs[selected.product.handle]?.condition??selected.variant.label}</li></ul><h3>Authentication</h3><p>Inspected and authenticated by Mysterious Archive. Our buyer guarantee: if a piece is ever proven not authentic, you receive a full refund.</p><h3>Delivery & packaging</h3><p>Shipped in Mysterious Archive packaging; some pieces arrive in our art-piece packaging. Signature required on delivery.</p><span className="ma-authenticated">✓ Authenticated</span></div></div></section></>:<><section className="ma-intro"><p className="ma-eyebrow">THE COLLECTION</p><h1>Objects worth finding.</h1><p>Chrome Hearts. Sterling silver. Leather. Collected with intention.</p></section><main className="ma-catalogue"><div className="ma-toolbar"><h2>{filter} <small>({list.length})</small></h2><select aria-label="Sort pieces" value={sort} onChange={e=>setSort(e.target.value)}><option>Featured</option><option>Price: low to high</option><option>Price: high to low</option></select></div><div className="ma-grid">{list.map(({product:p,variant:v})=><Link className="ma-card" key={p.id} to={'/archive/'+p.handle+query}><div className="ma-card-photo"><img src={p.images[0]?.thumb??p.images[0]?.url} alt={p.title} loading="lazy"/>{v.available<1&&<span>{nfs(p,v)?'Archive only':'Sold'}</span>}</div><p className="ma-brand">CHROME HEARTS</p><h3>{p.title.replace(/^Chrome Hearts\s*/,'')}</h3><p>{v.label}</p><strong>{nfs(p,v)?'Not for sale':deals[p.id]?<CampaignPriceView deal={deals[p.id]} currency={store.currency}/>:money(v.priceCents)}</strong></Link>)}</div>{!list.length&&<p>No pieces match your search.</p>}</main></>}
- <footer><img className="ma-footer-logo" src="/archive-logo-script.png" alt="Mysterious Archive"/><LegalLinks query={query}/><p>Independent archive of collectible pieces.</p><p>Chrome Hearts is a trademark of its respective owner. Mysterious Archive is an independent reseller.</p><CompanyLine/><small>© {new Date().getFullYear()} Mysterious Archive</small></footer>{welcome?.enabled&&!legal?<WelcomePopup percent={welcome.percent} query={query}/>:null}</div>;
+ <footer><img className="ma-footer-logo" src="/archive-logo-script.png" alt="Mysterious Archive"/><LegalLinks query={query}/><p>Independent archive of collectible pieces.</p><p>Chrome Hearts is a trademark of its respective owner. Mysterious Archive is an independent reseller.</p><CompanyLine/><small>© {new Date().getFullYear()} Mysterious Archive</small></footer>{bf&&!legal?<BlackFridayBox query={query} endsAt={bf.endsAt}/>:welcome?.enabled&&!legal&&!bfLive?<WelcomePopup percent={welcome.percent} query={query}/>:null}</div>;
 }
 
 /**

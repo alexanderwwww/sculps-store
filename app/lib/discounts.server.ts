@@ -42,11 +42,37 @@ export async function findDiscount(
     .from(discounts)
     .where(and(eq(discounts.storeId, storeId), eq(discounts.code, wanted)))
     .limit(1);
-  return row ?? null;
+  if (row) return row;
+  // "CHROME FRIDAY" typed with a space is CHROMEFRIDAY: codes are stored
+  // without spaces, so a code spoken aloud with one still finds its row.
+  const squeezed = wanted.replace(/\s+/g, "");
+  if (squeezed === wanted || !squeezed) return null;
+  const [loose] = await db
+    .select()
+    .from(discounts)
+    .where(and(eq(discounts.storeId, storeId), eq(discounts.code, squeezed)))
+    .limit(1);
+  return loose ?? null;
+}
+
+/**
+ * One code per order. Typing a new code replaces the one on the bag, so codes
+ * never stack (BF50 + CHROMEFRIDAY + WELCOME is impossible by construction).
+ * The one exception: an accepted offer (OFFER-…) is a negotiated price, not a
+ * code, and no code goes on top of it or swaps it out from the code box.
+ */
+export function codeSwapRefusal(current: string | null | undefined, wanted: string): string | null {
+  const cur = current ? normaliseCode(current) : "";
+  if (cur.startsWith("OFFER-") && normaliseCode(wanted) !== cur) {
+    return "Your accepted offer price is already on this bag.";
+  }
+  return null;
 }
 
 export interface DiscountContext {
   subtotalCents: number;
+  /** pieces in the bag; checked against minimumItems */
+  itemCount?: number;
   email?: string | null;
   now?: Date;
   currency?: string;
@@ -85,6 +111,17 @@ export function checkDiscount(
   ) {
     const short = discount.minimumSubtotalCents - context.subtotalCents;
     return { ok: false, reason: `Add ${formatMoney(short, currency)} more to use this code` };
+  }
+
+  if (discount.minimumItems != null && discount.minimumItems > 1) {
+    const have = Math.max(0, Math.floor(context.itemCount ?? 0));
+    if (have < discount.minimumItems) {
+      const more = discount.minimumItems - have;
+      return {
+        ok: false,
+        reason: `${discount.code} unlocks with ${discount.minimumItems} pieces in your bag. Add ${more} more piece${more === 1 ? "" : "s"}.`,
+      };
+    }
   }
 
   return { ok: true, discount };

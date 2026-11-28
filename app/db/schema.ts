@@ -1032,6 +1032,8 @@ export const discounts = pgTable(
     usedCount: integer("used_count").notNull().default(0),
     oncePerCustomer: boolean("once_per_customer").notNull().default(false),
     minimumSubtotalCents: integer("minimum_subtotal_cents"),
+    /** pieces the bag must hold for the code to work (BF50: 2); null = no minimum */
+    minimumItems: integer("minimum_items"),
     active: boolean("active").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

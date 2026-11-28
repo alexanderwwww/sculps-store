@@ -134,7 +134,9 @@ before(async () => {
 
   const [s] = await db.select().from(stores).where(eq(stores.slug, "mysterious-archive")).limit(1);
   store = s;
-  assert.equal(readCampaign(store.campaign)?.enabled ?? false, false, "the live store must be OFF while testing");
+  // The live store may run the bar alone (Black Friday 28 Nov: type "none"), never a price-changing offer while testing.
+  const liveCampaign = readCampaign(store.campaign);
+  assert.ok(!liveCampaign?.enabled || liveCampaign.offer.type === "none", "the live store must not be changing prices while testing");
   const handles = ["dagger-pendant-with-pouch", "triple-cross-pendant", "roller-belt", "sapphire-oval-buckle"];
   const rows = await db
     .select({ id: variants.id, productId: products.id, handle: products.handle, priceCents: variants.priceCents, referenceCents: variants.referenceCents })

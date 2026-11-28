@@ -402,6 +402,7 @@ export async function priceCart(
     const found = await findDiscount(db, store.id, row.discountCode);
     const check = checkDiscount(found, {
       subtotalCents,
+      itemCount: lines.reduce((count, line) => count + line.quantity, 0),
       email: row.email,
       currency: store.currency,
     });
