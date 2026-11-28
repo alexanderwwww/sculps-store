@@ -48,6 +48,7 @@ export function BlackFridayBox({ query, endsAt }: { query: string; endsAt: strin
     e.preventDefault();
     if (busy) return;
     if (!offer) { setErr("Choose your offer."); return; }
+    if (!email.trim() && !phone.trim()) { setErr("Enter your email or phone number."); return; }
     setErr("");
     setBusy(true);
     try {
@@ -65,7 +66,7 @@ export function BlackFridayBox({ query, endsAt }: { query: string; endsAt: strin
           localStorage.setItem("ma_welcome_v1", "1");
           sessionStorage.setItem("co-code", j.code);
         } catch {}
-      } else setErr(j.reason || "Check your email and phone number.");
+      } else setErr(j.reason || "Check your email or phone number.");
     } catch {
       setErr("Check your connection and try again.");
     }
@@ -152,8 +153,12 @@ export function BlackFridayBox({ query, endsAt }: { query: string; endsAt: strin
                 <span style={{ display: "block", fontSize: 12, lineHeight: 1.35 }}>code CHROMEFRIDAY</span>
               </button>
             </div>
-            <input type="email" name="email" required placeholder="Email address" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" style={input} />
-            <input type="tel" name="phone" required placeholder="Phone number" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" style={{ ...input, marginBottom: 14 }} />
+            {/* Email OR phone (Alex: "they must give either email or phone"): either one unlocks; both are kept if both are typed. */}
+            <input type="email" name="email" placeholder="Email address" value={email} onChange={(e) => { setEmail(e.target.value); setErr(""); }} autoComplete="email" style={{ ...input, marginBottom: 0 }} />
+            <div aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: 10, margin: "7px 0", color: "#8a8a8a", fontSize: 10, letterSpacing: ".22em", textTransform: "uppercase" }}>
+              <span style={{ flex: 1, height: 1, background: "#262626" }} />or<span style={{ flex: 1, height: 1, background: "#262626" }} />
+            </div>
+            <input type="tel" name="phone" placeholder="Phone number" value={phone} onChange={(e) => { setPhone(e.target.value); setErr(""); }} autoComplete="tel" style={{ ...input, marginBottom: 14 }} />
             {err ? <p role="alert" style={{ color: "#ff8a8a", fontSize: 13, margin: "0 0 12px", textAlign: "center" }}>{err}</p> : null}
             <button type="submit" disabled={busy} style={{ width: "100%", height: 50, border: 0, background: "#fff", color: "#000", fontSize: 13, fontWeight: 700, letterSpacing: ".2em", textTransform: "uppercase", cursor: busy ? "default" : "pointer", opacity: busy ? 0.6 : 1 }}>
               {busy ? "…" : "Unlock my code"}

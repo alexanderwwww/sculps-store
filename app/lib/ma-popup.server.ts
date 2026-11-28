@@ -149,7 +149,9 @@ export async function audienceEmails(db: DB, storeId: string): Promise<string[]>
 
 /**
  * The Black Friday box (Alex, 28 Nov 2026): two offers, the visitor picks one,
- * leaves email AND phone, and is handed the code for the offer picked.
+ * leaves an email OR a phone (either is enough; both are kept when both are
+ * typed: Alex, "they must give either email or phone"), and is handed the code
+ * for the offer picked.
  *
  * - "two": BF50 — 50% off the whole order with 2 or more pieces in the bag.
  * - "all": CHROMEFRIDAY — 25% off everything.
@@ -192,27 +194,34 @@ export async function claimBlackFriday(
 ): Promise<BfClaimResult> {
   const offer = input.offer === "two" || input.offer === "all" ? (input.offer as BfOffer) : null;
   if (!offer) return { ok: false, reason: "Choose your offer." };
-  const email = normaliseEmail(input.email ?? "");
-  const phone = cleanPhone(input.phone ?? "");
-  if (!looksLikeEmail(email)) return { ok: false, reason: "Enter a valid email address." };
-  if (!phone) return { ok: false, reason: "Enter a valid phone number." };
+  const rawEmail = (input.email ?? "").trim();
+  const rawPhone = (input.phone ?? "").trim();
+  if (!rawEmail && !rawPhone) return { ok: false, reason: "Enter your email or phone number." };
+  const email = rawEmail ? normaliseEmail(rawEmail) : "";
+  const phone = rawPhone ? cleanPhone(rawPhone) : "";
+  // A field that was typed must be valid; an empty one is simply not given.
+  if (rawEmail && !looksLikeEmail(email)) return { ok: false, reason: "Enter a valid email address." };
+  if (rawPhone && !phone) return { ok: false, reason: "Enter a valid phone number." };
   if (!(await blackFridayLive(db, store.id, input.now))) return { ok: false, reason: "Black Friday has ended." };
   const code = BF_OFFERS[offer];
 
-  await upsertCustomer(db, store.id, {
-    email,
-    phone,
-    consent: true,
-    sessionId: input.sessionId ?? undefined,
-    geo: input.geo,
-  }).catch(() => null);
+  // Customer list rows are keyed by email; a phone-only lead lives in marketing_subscribers.
+  if (email) {
+    await upsertCustomer(db, store.id, {
+      email,
+      phone: phone || undefined,
+      consent: true,
+      sessionId: input.sessionId ?? undefined,
+      geo: input.geo,
+    }).catch(() => null);
+  }
 
   const inserted = await db
     .insert(marketingSubscribers)
     .values({
       storeId: store.id,
-      email,
-      phone,
+      email: email || null,
+      phone: phone || null,
       code,
       source: BF_SOURCE,
       city: input.geo?.city ?? null,
@@ -225,10 +234,14 @@ export async function claimBlackFriday(
   // Already a subscriber (one row per email and per phone): the row now records this Black Friday choice.
   if (!inserted.length) {
     const { or, sql } = await import("drizzle-orm");
+    const match = [
+      ...(email ? [sql`lower(${marketingSubscribers.email}) = ${email}`] : []),
+      ...(phone ? [eq(marketingSubscribers.phone, phone)] : []),
+    ];
     await db
       .update(marketingSubscribers)
       .set({ code, source: BF_SOURCE })
-      .where(and(eq(marketingSubscribers.storeId, store.id), or(sql`lower(${marketingSubscribers.email}) = ${email}`, eq(marketingSubscribers.phone, phone))))
+      .where(and(eq(marketingSubscribers.storeId, store.id), or(...match)))
       .catch(() => null);
   }
 

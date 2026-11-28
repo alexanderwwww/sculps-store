@@ -12,7 +12,7 @@
  */
 import test, { after, before } from "node:test";
 import assert from "node:assert/strict";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, or } from "drizzle-orm";
 import { makeDb } from "../app/db/client";
 import { carts, customers, discounts, marketingSubscribers, paymentProviders, products, stores, variants } from "../app/db/schema";
 import { priceCart, setCartDiscount } from "../app/lib/cart.server";
@@ -32,6 +32,10 @@ const tokens: string[] = [];
 const createdCodes: string[] = [];
 const TEST_EMAIL = "bf-box-test@example.invalid";
 const TEST_PHONE = "+1 212 555 0142";
+const TEST_PHONE_CLEAN = "+12125550142";
+const TEST_PHONE_ONLY = "+1 212 555 0199";
+const TEST_PHONE_ONLY_CLEAN = "+12125550199";
+const TEST_EMAIL_ONLY = "bf-box-email-only@example.invalid";
 
 const realFetch = globalThis.fetch;
 const stripeCalls: { path: string; auth: string; body: URLSearchParams }[] = [];
@@ -67,8 +71,8 @@ before(async () => {
 
 after(async () => {
   if (tokens.length) await db.delete(carts).where(inArray(carts.token, tokens));
-  await db.delete(marketingSubscribers).where(and(eq(marketingSubscribers.storeId, store.id), eq(marketingSubscribers.email, TEST_EMAIL)));
-  await db.delete(customers).where(and(eq(customers.storeId, store.id), eq(customers.email, TEST_EMAIL)));
+  await db.delete(marketingSubscribers).where(and(eq(marketingSubscribers.storeId, store.id), or(inArray(marketingSubscribers.email, [TEST_EMAIL, TEST_EMAIL_ONLY]), inArray(marketingSubscribers.phone, [TEST_PHONE_CLEAN, TEST_PHONE_ONLY_CLEAN]))));
+  await db.delete(customers).where(and(eq(customers.storeId, store.id), inArray(customers.email, [TEST_EMAIL, TEST_EMAIL_ONLY])));
   if (createdCodes.length) await db.delete(discounts).where(and(eq(discounts.storeId, store.id), inArray(discounts.code, createdCodes)));
   globalThis.fetch = realFetch;
 });
@@ -206,12 +210,28 @@ test("checkout intent: the PaymentIntent amount = the discounted total shown (st
   }
 });
 
-test("the box: lead saved with the chosen offer; email AND phone required", async () => {
+test("the box: email OR phone, either alone unlocks; both kept when both typed", async () => {
   const at = new Date("2026-11-28T12:00:00Z");
-  assert.deepEqual(await claimBlackFriday(db, store, { offer: "two", email: TEST_EMAIL, now: at }), { ok: false, reason: "Enter a valid phone number." });
-  assert.deepEqual(await claimBlackFriday(db, store, { offer: "two", phone: TEST_PHONE, now: at }), { ok: false, reason: "Enter a valid email address." });
-  assert.deepEqual(await claimBlackFriday(db, store, { email: TEST_EMAIL, phone: TEST_PHONE, now: at }), { ok: false, reason: "Choose your offer." });
+  const sub = (where: any) => db.select().from(marketingSubscribers).where(and(eq(marketingSubscribers.storeId, store.id), where));
+  // neither -> refused
+  assert.deepEqual(await claimBlackFriday(db, store, { offer: "two", now: at }), { ok: false, reason: "Enter your email or phone number." });
+  assert.deepEqual(await claimBlackFriday(db, store, { offer: "two", email: "  ", phone: " ", now: at }), { ok: false, reason: "Enter your email or phone number." });
+  // invalid email / invalid phone -> refused (also when the other field is valid)
+  assert.deepEqual(await claimBlackFriday(db, store, { offer: "two", email: "not-an-email", now: at }), { ok: false, reason: "Enter a valid email address." });
+  assert.deepEqual(await claimBlackFriday(db, store, { offer: "two", phone: "12", now: at }), { ok: false, reason: "Enter a valid phone number." });
   assert.deepEqual(await claimBlackFriday(db, store, { offer: "two", email: TEST_EMAIL, phone: "12", now: at }), { ok: false, reason: "Enter a valid phone number." });
+  assert.deepEqual(await claimBlackFriday(db, store, { offer: "two", email: "x@", phone: TEST_PHONE, now: at }), { ok: false, reason: "Enter a valid email address." });
+  assert.deepEqual(await claimBlackFriday(db, store, { email: TEST_EMAIL, phone: TEST_PHONE, now: at }), { ok: false, reason: "Choose your offer." });
+  // email only -> code, lead with email and no phone, customer row made
+  assert.deepEqual(await claimBlackFriday(db, store, { offer: "all", email: TEST_EMAIL_ONLY, now: at }), { ok: true, code: "CHROMEFRIDAY", offer: "all" });
+  assert.deepEqual((await sub(eq(marketingSubscribers.email, TEST_EMAIL_ONLY))).map((l) => [l.source, l.code, l.phone]), [["blackfriday", "CHROMEFRIDAY", null]]);
+  assert.equal((await db.select().from(customers).where(and(eq(customers.storeId, store.id), eq(customers.email, TEST_EMAIL_ONLY)))).length, 1);
+  // phone only -> code, lead with phone and no email
+  assert.deepEqual(await claimBlackFriday(db, store, { offer: "two", phone: TEST_PHONE_ONLY, now: at }), { ok: true, code: "BF50", offer: "two" });
+  assert.deepEqual((await sub(eq(marketingSubscribers.phone, TEST_PHONE_ONLY_CLEAN))).map((l) => [l.source, l.code, l.email]), [["blackfriday", "BF50", null]]);
+  // the same phone again with the other offer -> row updated, not duplicated
+  assert.deepEqual(await claimBlackFriday(db, store, { offer: "all", phone: TEST_PHONE_ONLY, now: at }), { ok: true, code: "CHROMEFRIDAY", offer: "all" });
+  assert.deepEqual((await sub(eq(marketingSubscribers.phone, TEST_PHONE_ONLY_CLEAN))).map((l) => l.code), ["CHROMEFRIDAY"]);
   assert.equal((await claimBlackFriday(db, store, { offer: "two", email: TEST_EMAIL, phone: TEST_PHONE, now: new Date("2026-12-01T05:00:00Z") })).ok, false, "after the end");
   assert.deepEqual(await claimBlackFriday(db, store, { offer: "two", email: TEST_EMAIL, phone: TEST_PHONE, now: at }), { ok: true, code: "BF50", offer: "two" });
   assert.deepEqual(await claimBlackFriday(db, store, { offer: "all", email: TEST_EMAIL, phone: TEST_PHONE, now: at }), { ok: true, code: "CHROMEFRIDAY", offer: "all" });
