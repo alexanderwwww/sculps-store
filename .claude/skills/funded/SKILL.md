@@ -78,3 +78,4 @@ no payout cap (Kraken support pages). First payout early, small, to prove the pi
 - MFFU hours (help center, 24 Aug 2026): trade from 18:00 NY Sun (01:00 Athens Mon) to 16:10 NY (23:10 Athens), auto-flatten 16:10 NY, no Saturday. Crypto: MBT (counts as mini, max 3 on 25K) and MET only.
 - 28 Nov 16:20 Athens: MFFU checkout Rapid 25K Tradovate $72.50 with PIP (50%). Rapid EOD variant exists (EOD in funded) — advised to compare.
 - 28 Nov: Alex bought MFFU Rapid 25K (Tradovate). TradingView: login at myfundedfutures.com/stats -> tradovate.com Application Settings > Add-Ons > Activate TradingView -> TradingView Trading Panel > Tradovate > Demo tab.
+- 28 Nov 16:35: MFFU acct MFFUEVRPD774701001 ($25K) connected to TradingView via Tradovate Demo tab. Warned: BITZ2026 = Coinbase nano BTC, NOT on MFFU list; use MBTZ2026 (CME). 1 MBT = 0.1 BTC ($100 per $1,000 move).
