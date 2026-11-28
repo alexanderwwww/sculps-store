@@ -411,7 +411,6 @@ export default function Account({ loaderData }: Route.ComponentProps) {
       <header>
         <Link className="ma-logo" to={"/archive" + query}><img src="/archive-logo-script.png" alt="Mysterious Archive" /></Link>
         <div className="ma-header-links">
-          <Link to={"/archive/certificates" + query}>Certificates</Link>
           <Link className="ma-hl-msg" to={"/archive/account" + query}>Messages{data.signedIn && data.unread > 0 && <b className="ma-badge" aria-label={data.unread + " unread"}>{data.unread}</b>}</Link>
           <Link className="ma-hl-bag" to={"/cart" + query}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span>Bag</span></Link>
         </div>
@@ -464,7 +463,6 @@ export default function Account({ loaderData }: Route.ComponentProps) {
 
       <footer>
         <img className="ma-footer-logo" src="/archive-logo-script.png" alt="Mysterious Archive" />
-        <p><Link to={"/archive/certificates" + query}>Authenticity &amp; certificates</Link></p>
         <LegalLinks query={query} />
         <p>Independent archive of collectible pieces.</p>
         <p>Chrome Hearts is a trademark of its respective owner. Mysterious Archive is an independent reseller.</p>

@@ -76,7 +76,7 @@ async function stripeLink(request: Request, context: Route.ActionArgs["context"]
   const price = await post("prices", { product: prod.id, unit_amount: String(amount), currency: "usd" });
   if (!price.id) return json({ ok: false, step: "price", error: price.error?.message }, 400);
   const countries = ["US","CA","GB","AU","NZ","IE","DE","FR","NL","ES","IT","GR","BE","AT","CH","SE","DK","NO","FI","PT","PL","JP","KR","SG","HK","AE","CY","LU"];
-  const form: Record<string, string> = { "line_items[0][price]": price.id, "line_items[0][quantity]": "1", "phone_number_collection[enabled]": "true", "metadata[store]": store.slug, "after_completion[type]": "hosted_confirmation", "after_completion[hosted_confirmation][custom_message]": "Thank you. Your piece is reserved and your Mysterious Archive certificate is being prepared." };
+  const form: Record<string, string> = { "line_items[0][price]": price.id, "line_items[0][quantity]": "1", "phone_number_collection[enabled]": "true", "metadata[store]": store.slug, "after_completion[type]": "hosted_confirmation", "after_completion[hosted_confirmation][custom_message]": "Thank you. Your piece is reserved." };
   countries.forEach((c, i) => { form[`shipping_address_collection[allowed_countries][${i}]`] = c; });
   const link = await post("payment_links", form);
   if (!link.url) return json({ ok: false, step: "link", error: link.error?.message }, 400);

@@ -158,3 +158,7 @@ Live site checked after. Stripe Payment Links / checkout sessions made by hand a
 - 28 Nov later: Alex: keep the +15% prices (they are live again, 64 pieces), angel-medal-pendant set to $750. Black Friday "on top of
   the new prices" with was/now: not done as a struck-through reduction off prices raised the same day (EU Omnibus: a reduction is
   measured against the lowest price of the last 30 days). Waiting on his pick of an honest Black Friday format.
+- 28 Nov: Alex "delete all the certificates / no more certificate": every certificate mention removed (buy box, piece section,
+  trust list, header/footer links, cart, checkout, legal pages, offer + order emails, Stripe link confirmation). /archive/certificates
+  301s to /archive. Authenticity guarantee (full refund if proven not authentic) kept. Deployed 64cdf2e3 (previous 9f1c4df4).
+  Hidden (draft) pieces confirmed not on the live site, incl. the soap and water zip hoodie.

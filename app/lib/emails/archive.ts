@@ -158,7 +158,7 @@ function button(label: string, href: string): string {
 function authBox(): string {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 26px"><tr><td style="border:1px solid #a9cdf7;background:#f3f8ff;border-radius:12px;padding:16px 18px">
 <div style="font-size:17px;font-weight:700;color:#171717">&#10003;&nbsp; Authenticated</div>
-<div style="margin-top:8px;font-size:14px;line-height:1.6;color:#4a5560">Inspected and authenticated by Mysterious Archive. A printed certificate of authenticity comes with every order.</div>
+<div style="margin-top:8px;font-size:14px;line-height:1.6;color:#4a5560">Inspected and authenticated by Mysterious Archive.</div>
 </td></tr></table>`;
 }
 
@@ -211,7 +211,7 @@ export function archiveOrderConfirmation(d: ArchiveConfirmationData): Mail {
   const first = d.first || "there";
   const body = `${eyebrow(`Order ${d.reference}`)}
 ${headline(`Thank you, ${first}.`)}
-${paragraph("Your piece is yours. It comes to you with its printed Mysterious Archive certificate of authenticity.")}
+${paragraph("Your piece is yours.")}
 ${pieces(d.pieces)}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 28px">
 ${totalsRow("Subtotal", usd(d.subtotalCents, d.currency))}
@@ -229,7 +229,7 @@ ${button("Visit the archive", `${SITE}/archive`)}`;
   const text = [
     `Thank you, ${first}.`,
     ``,
-    `Order ${d.reference}. Your piece comes to you with its printed Mysterious Archive certificate of authenticity.`,
+    `Order ${d.reference}. Your piece is yours.`,
     ``,
     ...d.pieces.map((p) => `${cleanTitle(p.title)} (${p.reference}${p.condition ? `, ${p.condition}` : ""}) — ${usd(p.totalCents)}`),
     ``,

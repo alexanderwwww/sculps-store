@@ -25,7 +25,7 @@ export const LEGAL: Record<string, LegalPageDef> = {
     lead: "An independent archive of collectible pieces.",
     sections: [
       { h: "The archive", p: ["Mysterious Archive collects and offers Chrome Hearts pieces: sterling silver jewelry, leather belts and buckles, hats, eyewear and footwear. Each piece is one of a kind and is inspected and photographed before it is offered."] },
-      { h: "Authenticity", p: ["Every piece is inspected and authenticated by Mysterious Archive, and every order includes a printed Mysterious Archive certificate of authenticity. If a piece is ever proven not authentic, you receive a full refund.", "Our certificates are issued independently by Mysterious Archive. They are not manufacturer certificates or gemstone laboratory reports."] },
+      { h: "Authenticity", p: ["Every piece is inspected and authenticated by Mysterious Archive. If a piece is ever proven not authentic, you receive a full refund."] },
       { h: "Independent", p: ["Mysterious Archive is an independent reseller and is not affiliated with, or endorsed by, Chrome Hearts. Chrome Hearts is a trademark of its respective owner."] },
       { h: "The company", p: [COMPANY_STATEMENT] },
       { h: "Where we are", p: [PLACE + "."] },
@@ -46,7 +46,7 @@ export const LEGAL: Record<string, LegalPageDef> = {
     title: "Shipping",
     lead: "Every piece is packed with care and tracked to your door.",
     sections: [
-      { h: "How your piece travels", p: ["Pieces ship from New York in Mysterious Archive packaging; some arrive in our art-piece packaging. A printed certificate of authenticity is included with every order.", "Every delivery requires a signature."] },
+      { h: "How your piece travels", p: ["Pieces ship from New York in Mysterious Archive packaging; some arrive in our art-piece packaging.", "Every delivery requires a signature."] },
       { h: "Tracking", p: ["Your tracking details are emailed to you as soon as your piece is on its way."] },
       { h: "Where we ship", p: ["We ship to the delivery addresses offered at checkout."] },
       { h: "Delivery problems", p: ["If a package arrives damaged or something is wrong with the delivery, email [[email]] on the day it arrives, with photographs, and we will take care of it."] },
@@ -95,7 +95,7 @@ export const LEGAL: Record<string, LegalPageDef> = {
       { h: "The pieces", p: ["Every piece is a one-of-a-kind collectible and is sold as photographed. Pieces are pre-owned unless the page says new or unworn; condition is stated on each piece and the photographs show any patina or wear. Each piece exists once: if two people try to buy it, the first completed payment secures it."] },
       { h: "Prices and payment", p: ["Prices are in US dollars. Payment is taken at checkout through Stripe, with the methods shown there. Your order is confirmed when your payment is confirmed."] },
       { h: "Offers", p: ["Make an offer opens a conversation with us. When we accept an offer, you receive a private checkout link at the agreed price, for that piece and for you only, valid for 6 hours. If it is not used within 6 hours, it expires."] },
-      { h: "Authenticity", p: ["Every order includes a printed Mysterious Archive certificate of authenticity. If a piece is ever proven not authentic, you receive a full refund. Certificates are issued independently by Mysterious Archive and are not manufacturer certificates or laboratory reports."] },
+      { h: "Authenticity", p: ["Every piece is inspected and authenticated by Mysterious Archive. If a piece is ever proven not authentic, you receive a full refund."] },
       { h: "Delivery, returns and refunds", p: ["Every customer is welcome to a refund: return the piece and your refund is issued the moment we receive it. [[/shipping|Shipping]] and [[/returns|Returns & refunds]] form part of these terms."] },
       { h: "Trademarks", p: ["Mysterious Archive is an independent reseller. It is not affiliated with, or endorsed by, Chrome Hearts. Chrome Hearts is a trademark of its respective owner."] },
       { h: "Privacy", p: ["Our [[/privacy|Privacy page]] explains how your information is handled."] },

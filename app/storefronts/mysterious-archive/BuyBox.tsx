@@ -141,16 +141,8 @@ export default function BuyBox({ item, query, viewerEmail, certImage, certPdf }:
         <div className="ma-bb-auth-top">
           <span className="ma-bb-shield"><ShieldIcon /></span>
           <strong>Authenticated</strong>
-          <Link to={"/archive/certificates" + query} className="ma-bb-info" aria-label="About our certificates">i</Link>
         </div>
-        <p>Inspected and authenticated by Mysterious Archive. A printed certificate comes with every order.</p>
-        <span className="ma-bb-pill">Included</span>
-        {(certImage || certPdf) && (
-          <p className="ma-bb-certs">
-            {certImage && <a href={certImage} target="_blank" rel="noreferrer">View this piece’s certificate →</a>}
-            {certPdf && <a href={certPdf} target="_blank" rel="noreferrer">Certificate (PDF) →</a>}
-          </p>
-        )}
+        <p>Inspected and authenticated by Mysterious Archive.</p>
       </div>
 
       <div className="ma-bb-pay">

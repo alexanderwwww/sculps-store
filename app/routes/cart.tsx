@@ -245,7 +245,6 @@ export default function Cart({ loaderData, actionData }: Route.ComponentProps) {
           {store.slug === "mysterious-archive" ? <img src="/archive-logo-script.png" alt="Mysterious Archive" style={{width:260,maxWidth:"70vw",height:"auto"}}/> : store.name}
         </Link>
       </header>
-      {store.slug === "mysterious-archive" ? <p style={{textAlign:"center",fontSize:13,color:"#444",margin:"10px 16px 0"}}>Every order includes a printed physical Mysterious Archive certificate of authenticity.</p> : null}
 
       <div className="gk-shell">
         <h1 style={{ marginTop: 0 }}>Your cart</h1>
@@ -269,7 +268,7 @@ export default function Cart({ loaderData, actionData }: Route.ComponentProps) {
                     <span className="gk-quiet" style={{ display: "block", fontSize: 13 }}>Reference MA-{line.variantId.slice(0, 6).toUpperCase()}</span>
                     {line.label ? <span className="gk-quiet" style={{ display: "block", fontSize: 13 }}>Condition: {line.label}</span> : null}
                     {line.sublabel ? <span className="gk-quiet" style={{ display: "block", fontSize: 13 }}>{line.sublabel}</span> : null}
-                    <span className="gk-quiet" style={{ display: "block", fontSize: 13, marginTop: 6 }}>Authenticated · printed certificate included · one piece</span>
+                    <span className="gk-quiet" style={{ display: "block", fontSize: 13, marginTop: 6 }}>Authenticated · one piece</span>
                     <Form method="post" style={{ marginTop: 12 }}>
                       <input type="hidden" name="variantId" value={line.variantId} />
                       <input type="hidden" name="quantity" value="0" />
