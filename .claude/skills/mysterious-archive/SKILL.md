@@ -150,3 +150,8 @@ Chrome Hearts leather pieces are priced off the specialist dealers (Shengli Road
 ## 2026-11-26 Stripe Payment Links (Alex: "delete from website, only the link")
 - Hoodie page set to draft (404). Stripe Payment Link instead: https://buy.stripe.com/aFafZjfvSeduepyaR8gUM02 ($4,500, sells once, collects shipping + phone).
 - Make more: POST https://mysteriousarchive.com/archive/api/ops-paylink with header x-ops-token: $(cat /root/.ops_token) and form name, amount (USD), image (https URL). Worker secret OPS_TOKEN; local copy /root/.ops_token (not in git). Live version 06e1f88e. Paid links create NO Kerberos order: check the Stripe dashboard for the sale.
+
+## Prices +15% (28 Nov 2026, Alex: "raise all my website prices by 15%")
+All 65 Mysterious Archive variants: price and compare-at x1.15, rounded to whole dollars (e.g. $26,000 -> $29,900, $395 -> $454).
+Old prices: catalogue/mysterious-archive/prices-before-15pct-2026-11-28.json (put them back from that file to undo).
+Live site checked after. Stripe Payment Links / checkout sessions made by hand are separate and were not changed.
