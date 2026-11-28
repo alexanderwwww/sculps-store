@@ -80,3 +80,4 @@ no payout cap (Kraken support pages). First payout early, small, to prove the pi
 - 28 Nov: Alex bought MFFU Rapid 25K (Tradovate). TradingView: login at myfundedfutures.com/stats -> tradovate.com Application Settings > Add-Ons > Activate TradingView -> TradingView Trading Panel > Tradovate > Demo tab.
 - 28 Nov 16:35: MFFU acct MFFUEVRPD774701001 ($25K) connected to TradingView via Tradovate Demo tab. Warned: BITZ2026 = Coinbase nano BTC, NOT on MFFU list; use MBTZ2026 (CME). 1 MBT = 0.1 BTC ($100 per $1,000 move).
 - 28 Nov 17:04 Athens: MFFU balance 24,950.58 (-$49.42) after a Saturday trade by Alex; told him MFFU hours start Mon 01:00 Athens.
+- Upcomers (28 Nov research): $5K Instant €33.90 MT5, 4% daily/8% max, 5 min days, 90%. Red flags: Trustpilot rating hidden (fake reviews), recent payout refusals/bans, payout fees bank $19.90+2.49%, crypto $19.90+30%. St Lucia/Dubai. Not recommended vs MFFU/Kraken.
