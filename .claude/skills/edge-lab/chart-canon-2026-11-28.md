@@ -58,6 +58,22 @@ Definitions (closed bars only): VWAP = UTC-day VWAP; reclaim = previous close on
 | Volume spike | -0.161 (-0.209), 3.1/day | -0.063 (-0.109) | +0.185 (+0.335, n 25) | +0.228 (+0.109, n 19) |
 RSI divergence and PDH/PDL sweeps barely fire WITH the 1h+4h / 4h+daily trend (n < 20): they are counter-trend signals, and reborn check 1 blocks them.
 
+## The pro scalper's three rules (hlscalp/pro-scalper-2026-11-28.md section 4), exactly as specified (`hlscalp/prorules.py`)
+His sizing and session rules: 1.5% risk, max 3x notional, 30 min off after a stop, 2 stops end the session, -3R ends the day, no weekends,
+entries only 15:00-19:00 + 22:00-01:00 Athens, fee gate stop >= 0.30% / target >= 0.60%, maker fill only through by >= 1 tick, 1h+4h trend.
+Pass = both halves positive with >= 40 trades each, on BTC alone and on all three. Nothing is chosen: one spec per rule, no grid.
+| rule | scope | TF | n | win | net R | IS (n) | OOS (n) | trades/day | exits target/stop/time | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| S1 orb-maker (16:30 + 22:00 candle, ALO at midpoint, 3R) | BTC | 5m | 264 | 27% | -0.377 | -0.389 (179) | -0.351 (85) | 0.34 | 36/178/50 | no |
+| S1 orb-maker | BTC+ETH+SOL | 5m | 463 | 29% | -0.243 | -0.240 (308) | -0.249 (155) | 0.59 | 87/313/63 | no |
+| S2 EMA20 pullback maker (+ daily trend) | BTC | 5m | 554 | 34% | -0.249 | -0.286 (391) | -0.160 (163) | 0.71 | 107/297/150 | no |
+| S2 EMA20 pullback maker | BTC+ETH+SOL | 5m | 1084 | 37% | -0.124 | -0.137 (741) | -0.094 (343) | 1.39 | 247/578/259 | no |
+| S3 03:00-15:00 range break-retest at the open | BTC | 5m | 86 | 33% | -0.168 | -0.086 (55) | -0.313 (31) | 0.11 | 18/41/27 | no |
+| S3 range break-retest | BTC+ETH+SOL | 5m | 135 | 33% | -0.151 | -0.131 (83) | -0.184 (52) | 0.17 | 32/65/38 | no |
+S1 by session: 16:30 candle BTC -0.237R (n 137), all three -0.099R (n 229); 22:00 candle BTC -0.528R (n 127), all three -0.384R (n 234).
+orb5_dir as published (market-style close entry at 16:35, 10R, out 18:30) is +0.223R (n 264): moving the entry to the candle's midpoint
+and the target to 3R costs -0.46R on the 16:30 session. The midpoint limit fills on the candles that reverse (adverse selection).
+
 ## Cooldown after a stop (net R all / IS / OOS, same chosen variant)
 | family | none | 1h | 4h | rest of session |
 |---|---|---|---|---|
@@ -125,4 +141,5 @@ far in a day many times a year.
 - 1h volume spike, 1h FVG, 1h BOS, 1h Bollinger squeeze in Alex's windows are positive in both halves but have 21-36 OOS trades: paper only,
   re-test when the OOS count reaches 40.
 - Cooldown after a stop: no reliable gain. Do not build it as an edge.
+- The pro scalper's S1/S2/S3: all three lose in both halves, BTC alone and all three (-0.09 to -0.39R). Keep orb5_dir as published.
 - The $1 / 5 min full-leverage scalp: median ruin 0.3-15 days in every variant.

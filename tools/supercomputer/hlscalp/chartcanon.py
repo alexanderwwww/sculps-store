@@ -33,7 +33,7 @@ def agg(B, n, strict=True):
 class Trend:  # == rules.Trend: last closed 20 bars of two higher frames, last close > avg -> long ok, else short ok
     def __init__(s, B, kind):
         s.f = []
-        for m in {"1h4h": (60, 240), "4h1d": (240, 1440)}[kind]:
+        for m in {"1h4h": (60, 240), "4h1d": (240, 1440), "1d": (1440,)}[kind]:
             K = agg(B, m, strict=False); c = K["c"]; cs = np.cumsum(np.r_[0, c]); avg = np.full(len(c), np.nan)
             avg[19:] = (cs[20:] - cs[:-20]) / 20
             s.f.append((K["t"] + m * MIN, c > avg, np.arange(len(c)) >= 19))

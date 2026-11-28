@@ -230,5 +230,7 @@ RSI divergence, Bollinger squeeze, volume-spike continuation) x 5m/15m/1h/4h x 1
   last third -1.4% / +0.4%, monthly -11% to +16%, max drawdown 21-24%.
 - Positive both halves, too few OOS trades (21-36), paper only: 1h FVG, 1h volume spike, 1h BOS, 1h Bollinger squeeze in Alex's windows.
 - Cooldown after a stop (1h / 4h / rest of session): -0.12 to +0.05R, turns no loser into a winner. Not an edge.
+- The pro scalper's S1 orb-maker / S2 EMA20 pullback / S3 range break-retest (prorules.py, his sizing and session rules): all lose in
+  both halves: S1 -0.24R (n 463), S2 -0.12R (n 1084), S3 -0.15R (n 135). The maker midpoint entry turns orb5_dir's +0.22R into -0.24R.
 - Alex's "$1 every 5 minutes at full leverage" (dip-pull entry, TP = +$1 net, stop 1R/2R or liquidation only, $100/$1,000, max and 10x):
   all 72 variants lose on average per trade; no-stop wins 94-99% and is liquidated within 0.4-15 days median; no stopped variant ever doubled.
