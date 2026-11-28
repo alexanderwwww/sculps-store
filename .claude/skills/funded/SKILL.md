@@ -62,3 +62,8 @@ Alex passed the Kraken Prop evaluation (trading XYZ100); Kraken closed the evalu
 Next: read the funded account's own drawdown and daily-loss limits in the app before the first trade; keep risk small (same
 per-trade risk as the evaluation); payouts any time with profit, no open positions, paid to the Kraken wallet within 24 h,
 no payout cap (Kraken support pages). First payout early, small, to prove the pipe.
+
+## 28 Nov 2026: Lucid 25K, Apex, Topstep (from blogs, verify at checkout)
+- Lucid 25K Flex: $53.20 w/ coupon, target $1,250, $1,000 EOD, daily loss $600 (ON), consistency 50% -> min 2 days ($625/day). Max 2 NQ / 20 MNQ. No Bitcoin on Lucid. CME closed weekends (opens Mon 01:00 Athens).
+- Alex wants BTC + gold + Nasdaq on one account. Apex (Tradovate -> his TradingView, MBT allowed per blogs, ~$167/mo list, frequent ~85% sales, no consistency in eval, funded: 5 days, 50% consistency, $500 min, 100% of first $10-25K then 90%, maybe 6-payout cap). Topstep (MBT allowed per its own blog, $49/mo + $149 activation or $95/mo, target $3K, $2K EOD, 55% best-day, funded: 5 days of $150+, 90% split, no payout cap, BUT only TopstepX — his own TradingView cannot connect). Recommended Apex.
+- Sizing: 1-3 MNQ ($2/pt), 1 MGC ($10 per $1), 1 MBT ($0.10 per $1 BTC), never NQ/GC on 25K.
