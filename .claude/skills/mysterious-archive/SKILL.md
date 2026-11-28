@@ -204,3 +204,31 @@ Live site checked after. Stripe Payment Links / checkout sessions made by hand a
 - To end early: `node scripts/ma-blackfriday.mjs off` and `node scripts/ma-campaign.mjs off` (no deploy).
 - 28 Nov later (live 2ca25628-29c9-40df-9818-d4255c4583e1, rollback `npx wrangler rollback 7f4f2e7f-c0b9-45f5-8918-1a9b45dffc5a`): Alex "they must give either email or phone, they can't give both" -> box is Email / OR / Phone, either one alone unlocks, both kept if both typed; a typed field must be valid; phone-only lead has email null and no customers row (customers is keyed by email). Tested email-only, phone-only, both, neither, bad email, bad phone (unit + live); test leads deleted.
 - 28 Nov: new listing cross-patch-leather-belt-strap-34 (Cross Patch Leather Belt Strap, size 34), $3,900, 5 clean white photos (hand and back-of-strap shots left out), live in Belts & buckles.
+
+## 2026-11-28 Bags & clothing in the archive (Alex: "no certificates, background sharp white clean, all pics. If you cut them good you can add them.")
+- Rule now: bags and clothing ARE listed, but only pieces whose every photo is a clean white cut-out. Max 5 photos per piece
+  (front first, then back, then details). Strict gate (Alex): any halo, grey fringe, chewed edge, missing strap/sleeve/hem,
+  leftover background, prop, hand, tag or unnatural colour = the piece stays hidden.
+- Mechanism: new column `products.archive_hidden` (boolean, default false). The catalogue lists active pieces with it off;
+  the old title regex (isBag/isClothing) is gone. Hidden pieces still open by link only if `direct_link` is on.
+  Category nav: All pieces, Jewelry, Hats, Belts & buckles, Eyewear, Bags, Clothing, Footwear (a category shows only when
+  it has a visible piece). To hide/show a piece: `update products set archive_hidden=true|false where handle='…'` (no deploy).
+- Live after the clean (6): rolling-stones-calfhair-tote, black-crossbody-bag, large-cemetery-cross-duffle,
+  fuck-you-hoodie-xl, product-61 (Made in Hollywood hoodie), floral-longsleeve-large. Images keys `ma-cl-<sha1>.jpg`,
+  1500x1500 #FFFFFF, product at 86% of the long side, no shadow; detail photos are full-frame crops of the piece only;
+  thumbs `ma-t-<handle>-<hash>.webp` made exactly like scripts/ma-thumbs.mjs (1000x1250).
+- Hidden (18) and why: most clothing photos have the garment running off the frame (hem/sleeves cut by the photo edge),
+  store racks/mannequins/stands, hands, plastic bags or tags in shot. A re-shoot on a plain floor, whole piece in frame,
+  fixes them. Old images JSON: catalogue/mysterious-archive/images-before-clean-2026-11-28.json.
+- How the cut was made: rembg `birefnet-general` (cleaner than isnet on black-on-dark, calf hair, leather; isnet left
+  background on the tote and dropped sleeves). On this container ONE image per python process (onnx memory grows and the
+  kernel kills a long batch). Always cut from the `original` photo, never the old `url` edits (some had fingers painted out).
+- Never "cut out" a detail (a cross, plate or zip pull) from the garment: that shows hardware as a loose piece. Details
+  stay full-frame crops with no background in them.
+- Same day: 4 product descriptions still said "printed Mysterious Archive certificate of authenticity" (two belts, dagger
+  pendant, oval cross ring); sentence removed, nothing else changed. Old text:
+  catalogue/mysterious-archive/descriptions-before-cert-cleanup-2026-11-28.json. No product description mentions certificates now.
+- Deployed 80ef00aa-05e9-4e78-9de1-7c7e057a1b0d (rollback: `npx wrangler rollback 2ca25628-29c9-40df-9818-d4255c4583e1`;
+  after a rollback the 6 pieces disappear again because the old code hides bags/clothing by title).
+  Live check (Playwright, desktop + phone): Bags 3, Clothing 3, All pieces 41, piece pages 200 with every photo loading,
+  hidden piece (leather-double-rider-xl) 404, crossbody Buy now opens checkout with the Stripe form at $4,427 (not paid).

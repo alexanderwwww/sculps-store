@@ -290,6 +290,12 @@ export const products = pgTable(
      * opens by its own link when this is true. Off for everything else.
      */
     directLink: boolean("direct_link").notNull().default(false),
+    /**
+     * Mysterious Archive: true keeps an active piece out of the catalogue
+     * (its photos did not pass the white cut-out check). direct_link still
+     * opens it by its own URL.
+     */
+    archiveHidden: boolean("archive_hidden").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("products_store_handle_idx").on(t.storeId, t.handle)],
