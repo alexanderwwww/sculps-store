@@ -162,3 +162,33 @@ Live site checked after. Stripe Payment Links / checkout sessions made by hand a
   trust list, header/footer links, cart, checkout, legal pages, offer + order emails, Stripe link confirmation). /archive/certificates
   301s to /archive. Authenticity guarantee (full refund if proven not authentic) kept. Deployed 64cdf2e3 (previous 9f1c4df4).
   Hidden (draft) pieces confirmed not on the live site, incl. the soap and water zip hoodie.
+
+## 2026-11-28 Black Friday campaign layer (built OFF; Alex picks the offer)
+- One config on the store row: `stores.campaign` (jsonb). Rules in `app/lib/ma-campaign.ts`. OFF unless `enabled` and the
+  SERVER clock is inside `startsAt`..`endsAt`; after the end, prices return by themselves. No deploy needed to switch.
+- Switch it (needs DATABASE_URL; times WITH offset, New York = -05:00; Athens = +02:00):
+  - `node scripts/ma-campaign.mjs on percent 20 --ends 2026-12-01T23:59:00-05:00 --banner "Black Friday · 20% off the archive"`
+  - `node scripts/ma-campaign.mjs on tiers 2500:500,5000:1000,10000:2000 --ends ... --banner "Black Friday · up to $2,000 off"`
+  - `node scripts/ma-campaign.mjs on perk "Free express shipping" --ends ... --banner "..."` (no price change; shipping is
+    already free on this store, the perk is a promise Alex fulfils by hand)
+  - `node scripts/ma-campaign.mjs on none --ends ... --banner "..."` (bar + countdown only)
+  - `node scripts/ma-campaign.mjs off` / `show`. Optional `--starts ISO`.
+- Percent is measured against `variants.reference_cents` = lowest price of the last 30 days (filled 28 Nov from
+  `prices-before-15pct-2026-11-28.json`, i.e. the pre-+15% prices; `fill-reference` re-runs it). So "20% off" = 20% below the
+  old price = about 30% below today's price. Tiers come off today's price; the struck price appears only when the sale price is
+  below the reference (e.g. $4,485 piece, ref $3,900, -$500 = $3,985: cheaper, but no strike, no tag). Sale prices are whole
+  dollars, rounded down. Sold and not-for-sale pieces never change.
+- Money: the sale price is set in `priceCart`, so bag, checkout, Stripe PaymentIntent amount, order rows and order emails all
+  carry it; abandoned-bag emails too. Discount codes (WELCOME, personal codes) still apply on top of the sale price.
+- Offers: while a sale runs an offer is measured against the sale price (offer >= sale is refused: Buy now; minimum = 50% of
+  sale). An accepted offer charges exactly the agreed price, or the sale price if that is lower; a sale switched on/off later
+  never stacks on it (`acceptedOfferCents` in priceCart).
+- Look: thin black bar replaces "A private collection…" on every archive page, account, bag and checkout, with
+  "ends in 2d 14h 03m 12s" ticking in the browser; cards + piece page show `<s>reference</s> sale  -N%` (CampaignBar.tsx).
+- Owner preview without switching anything: `/archive?bfpreview=percent|tiers|perk|none` (`&bfpct=25`), shown only to the
+  owner session or a request with the x-ops-token header; customers get the normal page. Never prices the bag.
+- Tests: `npx tsx --test scripts/ma-campaign.test.ts` (8 tests: rules, tier boundaries, multi-item priceCart, the real
+  /checkout/intent action with a stubbed Stripe and a fake test key, offers on a sale piece; rows cleaned up).
+- Deployed OFF 28 Nov as `ce42b670-5fa1-4c44-bbc8-e45f7db7b1ca` (previous `64cdf2e3-ef73-472a-9f66-7faa6d91197a`; rollback:
+  `npx wrangler rollback 64cdf2e3-ef73-472a-9f66-7faa6d91197a`, the two new DB columns are harmless to it). Live archive,
+  piece, bag and checkout, desktop + phone, pixel-identical before/after (only Stripe's own Link button text differed).
