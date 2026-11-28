@@ -2294,3 +2294,6 @@
 {"t": 1795871759.401, "athens": "2026-11-28 15:15:59", "job": "x", "event": "reload", "changed": ["hlscalp/bearshorts.py"]}
 {"t": 1795871759.403, "athens": "2026-11-28 15:15:59", "job": "x", "event": "worker_exit", "rc": 3, "ran_s": 133}
 {"t": 1795871760.465, "athens": "2026-11-28 15:16:00", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
+{"t": 1795871787.236, "athens": "2026-11-28 15:16:27", "job": "x", "event": "reload", "changed": ["hlscalp/bearnow.py"]}
+{"t": 1795871787.238, "athens": "2026-11-28 15:16:27", "job": "x", "event": "worker_exit", "rc": 3, "ran_s": 27}
+{"t": 1795871788.315, "athens": "2026-11-28 15:16:28", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
