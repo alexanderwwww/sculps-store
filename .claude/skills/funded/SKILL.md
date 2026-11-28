@@ -77,3 +77,4 @@ no payout cap (Kraken support pages). First payout early, small, to prove the pi
 - MFFU 25K (Alex's paste 28 Nov): $72. Eval $1.5K target, $1K EOD DD, no DLL, 3 minis (10:1 micros), 50% consistency, 7-day inactivity. Funded: $1K realtime DD, no consistency, payout after 1 day, min $500, 90%, buffer $1.1K (first payout at $1.6K profit). Codes: PIP (50% new user, third-party), CLUB (40%).
 - MFFU hours (help center, 24 Aug 2026): trade from 18:00 NY Sun (01:00 Athens Mon) to 16:10 NY (23:10 Athens), auto-flatten 16:10 NY, no Saturday. Crypto: MBT (counts as mini, max 3 on 25K) and MET only.
 - 28 Nov 16:20 Athens: MFFU checkout Rapid 25K Tradovate $72.50 with PIP (50%). Rapid EOD variant exists (EOD in funded) — advised to compare.
+- 28 Nov: Alex bought MFFU Rapid 25K (Tradovate). TradingView: login at myfundedfutures.com/stats -> tradovate.com Application Settings > Add-Ons > Activate TradingView -> TradingView Trading Panel > Tradovate > Demo tab.
