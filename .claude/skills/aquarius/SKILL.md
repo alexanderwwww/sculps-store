@@ -59,3 +59,6 @@ Backflip trick (`{type:"trick"}` or "*backflip*" in a say message; frames checke
 
 ## Build 5 (2026-11-15)
 He speaks out loud (speechSynthesis): feed messages and Claude replies starting with 🧞, never Alex voice lines; ears pause while he talks. close with text closes any tab by title/url (never claude.ai). 36/36. Zip: https://blackreaper.us/media/aquarius-5-eb3e0429a057a199.zip
+
+## The genie pane in Claude Code is OFF (Alex, 28 Nov 2026: "Don't ever open up the Genie again here … fuck that plugin … unless you need it and you work with it now, I don't want to see it again.")
+Never install or open the aquarius pane mod (/genie, ~/.claude/dev-mods/<session>/aquarius) in a Claude Code session again. Removed from this session 28 Nov. Its backend (say/feed/brain) may be used silently by code, never shown to him.
