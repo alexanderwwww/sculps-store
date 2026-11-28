@@ -2282,3 +2282,12 @@
 {"t": 1795871201.934, "athens": "2026-11-28 15:06:41", "job": "x", "event": "reload", "changed": ["hlscalp/bearshorts.py"]}
 {"t": 1795871201.935, "athens": "2026-11-28 15:06:41", "job": "x", "event": "worker_exit", "rc": 3, "ran_s": 424}
 {"t": 1795871203.034, "athens": "2026-11-28 15:06:43", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
+{"t": 1795871475.211, "athens": "2026-11-28 15:11:15", "job": "x", "event": "reload", "changed": ["hlscalp/bearshorts.py"]}
+{"t": 1795871475.212, "athens": "2026-11-28 15:11:15", "job": "x", "event": "worker_exit", "rc": 3, "ran_s": 272}
+{"t": 1795871476.311, "athens": "2026-11-28 15:11:16", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
+{"t": 1795871503.628, "athens": "2026-11-28 15:11:43", "job": "x", "event": "reload", "changed": ["hlscalp/bearnow.py"]}
+{"t": 1795871503.629, "athens": "2026-11-28 15:11:43", "job": "x", "event": "worker_exit", "rc": 3, "ran_s": 27}
+{"t": 1795871504.712, "athens": "2026-11-28 15:11:44", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
+{"t": 1795871625.56, "athens": "2026-11-28 15:13:45", "job": "x", "event": "reload", "changed": ["hlscalp/bearshorts.py"]}
+{"t": 1795871625.564, "athens": "2026-11-28 15:13:45", "job": "x", "event": "worker_exit", "rc": 3, "ran_s": 121}
+{"t": 1795871626.638, "athens": "2026-11-28 15:13:46", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
