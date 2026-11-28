@@ -157,3 +157,4 @@ Rules from now on, for every application or money question:
 - Keep customer and processor work truthful and boring: same LLC, same site, same category, no shortcuts.
 - 28 Nov: Stripe asks valid ID by 6 Dec. Passport expired; new Greek ID applied 27 Nov (e-Paravolo paid). Old 2014 paper ID exists (no MRZ, worn). Plan: wait for new card; if not in hand by 4 Dec, ask Stripe for 4 more days with receipt. Don't upload expired passport.
 - MA Stripe email: payouts paused since 26 Nov until ID reviewed; due 6 Dec. Alex: do NOT upload old 2014 ID (fears closure). Upload only new card; ask 4 more days on 4 Dec if late.
+- New Greek ID ready ~7 Dec (Alex's birthday), police said 10 days from 27 Nov. Stripe deadline 6 Dec -> send 4-day extension message on 4 Dec; call the station 5-6 Dec in case it's early.
