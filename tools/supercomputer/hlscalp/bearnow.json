@@ -1,0 +1,108 @@
+{
+ "read_at": "Sat 28 Nov 15:16 Athens",
+ "btc": 59183.0,
+ "regimes": {
+  "a": true,
+  "b": true,
+  "c": false,
+  "d": true,
+  "e": true
+ },
+ "levels": {
+  "prior_day": "2026-11-27",
+  "prior_day_high": 62207.0,
+  "prior_day_low": 58755.0,
+  "prior_day_close": 59897.0,
+  "today_high": 60243.0,
+  "today_low": 59000.0,
+  "weekly_open": 61249.0,
+  "sma20": 65207.5,
+  "sma20_yesterday": 66005.2,
+  "sma50": 74315.6,
+  "ema50_4h": 61039.1,
+  "last_4h_close": 59208.0,
+  "vwap_today_utc": 59598.0,
+  "swing_highs": [
+   81177.0,
+   64575.0
+  ],
+  "swing_lows": [
+   55170.0,
+   57257.0
+  ],
+  "low_120d": 55170.0,
+  "high_120d": 87471.0
+ },
+ "rule1_15m_range_last4h": {
+  "high": 59631.0,
+  "low": 59000.0,
+  "height_pct": 1.07,
+  "valid_height": true,
+  "short_trigger": "15m close below 59000, then a red 15m retest candle that tags 58912-59000+ and closes below 59000"
+ },
+ "whales": {
+  "tiers_file_at": "2026-11-28 12:22",
+  "file_btc_long_usd": 11850062,
+  "file_btc_short_usd": 26255358,
+  "live_btc_long_usd": 11754014,
+  "live_btc_short_usd": 24820052,
+  "live_rows": [
+   {
+    "tier": "S",
+    "a": "0x7fdafde5",
+    "btc": -379.08639,
+    "usd": 22436227.99215,
+    "entry": 60963.1
+   },
+   {
+    "tier": "S",
+    "a": "0xecb63caa",
+    "btc": 134.3323,
+    "usd": 7950457.1755,
+    "entry": 59236.9
+   },
+   {
+    "tier": "A",
+    "a": "0x31dea251",
+    "btc": 48.01542,
+    "usd": 2841792.6327,
+    "entry": 59491.8
+   },
+   {
+    "tier": "S",
+    "a": "0x023a3d05",
+    "btc": -21.77405,
+    "usd": 1288697.14925,
+    "entry": 60493.9
+   },
+   {
+    "tier": "A",
+    "a": "0x856c3503",
+    "btc": -18.50345,
+    "usd": 1095126.68825,
+    "entry": 66490.6
+   },
+   {
+    "tier": "A",
+    "a": "0xceec4858",
+    "btc": 10.0,
+    "usd": 591670.0,
+    "entry": 59315.8
+   },
+   {
+    "tier": "A",
+    "a": "0xe86b057f",
+    "btc": 5.9123,
+    "usd": 349919.4755,
+    "entry": 59378.6
+   },
+   {
+    "tier": "A",
+    "a": "0xc926ddba",
+    "btc": 0.34087,
+    "usd": 20174.39095,
+    "entry": 59168.0
+   }
+  ]
+ }
+}

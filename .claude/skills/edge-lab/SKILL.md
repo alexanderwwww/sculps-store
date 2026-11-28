@@ -234,3 +234,19 @@ RSI divergence, Bollinger squeeze, volume-spike continuation) x 5m/15m/1h/4h x 1
   both halves: S1 -0.24R (n 463), S2 -0.12R (n 1084), S3 -0.15R (n 135). The maker midpoint entry turns orb5_dir's +0.22R into -0.24R.
 - Alex's "$1 every 5 minutes at full leverage" (dip-pull entry, TP = +$1 net, stop 1R/2R or liquidation only, $100/$1,000, max and 10x):
   all 72 variants lose on average per trade; no-stop wins 94-99% and is liquidated within 0.4-15 days median; no stopped variant ever doubled.
+
+## Bear-regime SHORT-ONLY scalps (hlscalp/bearshorts.py, 28 Nov 2026; full: bear-shorts-2026-11-28.md)
+Alex's idea tested exactly: short only, only while BTC is in a bear regime (5 definitions: daily < SMA20; < SMA50 with SMA20 < SMA50;
+daily lower highs/lows; + 4h < EMA50; + below the weekly open), 6 short setups x 1m/5m/15m/1h x 7 exits x maker/taker x 24/7 or his
+windows, BTC/ETH/SOL 24 months, HL fees, IS = first 2/3 of each regime's bear days, OOS = last 1/3.
+- **The regime filter is real**: short-only with no regime passes both halves in 0-10 of ~450 variants; inside a bear regime in his
+  windows, 24-52 of ~400 do. 1m and 5m shorts still lose in every regime (fees). 10:00 Athens session shorts lose.
+- **R1 survives**: 15m breakdown + retest short, wide stop (range low + half range), post-only, 3R, out after 6h, Alex windows,
+  BTC < SMA20 and < weekly open: n 190, 46% win, +0.28R, IS +0.27 / OOS +0.29 (71), 0.37/day; positive in all 5 regimes, every
+  target 1-3R, all three coins; 24/7 it is ~0R. Same rule without the regime +0.11R.
+- **R2 survives**: 16:30 New York open, first 1m close under the 16:30 5m candle's low within 60 min -> short, stop above that candle,
+  out after 2h, only while BTC < SMA50 and SMA20 < SMA50: n 155, +0.38R, IS +0.36 / OOS +0.43 (46), every bear leg positive.
+  Without the regime +0.00R: the regime is the edge.
+- Money at 1.5% risk (5x/10x caps change nothing at ~1% stops): R1 OOS 1.23x, max DD 4.9%, ~$1.06/day on $1,000, $0.04 on $40;
+  R2 ~$1.08/day on $1,000. Fixed 10x notional: R1 $4.41/day on $1,000 with a 33% OOS drawdown, R2 $5.32 with 46%.
+- 28 Nov live: BTC 59.2K, regimes a/b/d/e ON, c OFF; whales short $24.9M vs long $11.7M. Paper until Alex says (HL hold = true).
