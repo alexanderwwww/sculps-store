@@ -2325,3 +2325,6 @@
 {"t": 1795876522.931, "athens": "2026-11-28 16:35:22", "job": "orb_btc:kraken", "event": "stopped", "venue": "kraken", "coin": "BTC", "side": "short", "reason": "/tmp/hl-stop exists"}
 {"t": 1795877100.578, "athens": "2026-11-28 16:45:00", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
 {"t": 1795877134.434, "athens": "2026-11-28 16:45:34", "job": "whales", "event": "alert", "wallet": "0xf5d81a135f756ca16544e53c20fc20643ec3ad53", "src": "proven", "name": null, "coin": "BTC", "change_usd": -380953, "now_usd": -336637.04}
+{"t": 1795877473.299, "athens": "2026-11-28 16:51:13", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "BTC", "change_usd": 300502, "now_usd": 12875073.27}
+{"t": 1795877817.718, "athens": "2026-11-28 16:56:57", "job": "whales", "event": "alert", "wallet": "0xf5d81a135f756ca16544e53c20fc20643ec3ad53", "src": "proven", "name": null, "coin": "BTC", "change_usd": -304393, "now_usd": -521830.49}
+{"t": 1795877947.357, "athens": "2026-11-28 16:59:07", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
