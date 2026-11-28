@@ -155,3 +155,4 @@ Rules from now on, for every application or money question:
   himself). Without a test key, do not build or switch live checkout. Say so and wait.
 - When a processor closes or a mistake happens, stop and report the one fact, not a plan that adds risk.
 - Keep customer and processor work truthful and boring: same LLC, same site, same category, no shortcuts.
+- 28 Nov: Stripe asks valid ID by 6 Dec. Passport expired; new Greek ID applied 27 Nov (e-Paravolo paid). Old 2014 paper ID exists (no MRZ, worn). Plan: wait for new card; if not in hand by 4 Dec, ask Stripe for 4 more days with receipt. Don't upload expired passport.
