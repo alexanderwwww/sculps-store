@@ -2278,3 +2278,7 @@
 {"t": 1795870776.715, "athens": "2026-11-28 14:59:36", "job": "x", "event": "reload", "changed": ["hlscalp/chartcanon.py", "hlscalp/prorules.py"]}
 {"t": 1795870776.717, "athens": "2026-11-28 14:59:36", "job": "x", "event": "worker_exit", "rc": 3, "ran_s": 318}
 {"t": 1795870777.793, "athens": "2026-11-28 14:59:37", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
+{"t": 1795871094.051, "athens": "2026-11-28 15:04:54", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "BTC", "change_usd": -410800, "now_usd": 7932967.35}
+{"t": 1795871201.934, "athens": "2026-11-28 15:06:41", "job": "x", "event": "reload", "changed": ["hlscalp/bearshorts.py"]}
+{"t": 1795871201.935, "athens": "2026-11-28 15:06:41", "job": "x", "event": "worker_exit", "rc": 3, "ran_s": 424}
+{"t": 1795871203.034, "athens": "2026-11-28 15:06:43", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
