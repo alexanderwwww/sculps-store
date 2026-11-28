@@ -2275,3 +2275,6 @@
 {"t": 1795870457.357, "athens": "2026-11-28 14:54:17", "job": "x", "event": "reload", "changed": ["hlscalp/chartcanon.py"]}
 {"t": 1795870457.359, "athens": "2026-11-28 14:54:17", "job": "x", "event": "worker_exit", "rc": 3, "ran_s": 27}
 {"t": 1795870458.43, "athens": "2026-11-28 14:54:18", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
+{"t": 1795870776.715, "athens": "2026-11-28 14:59:36", "job": "x", "event": "reload", "changed": ["hlscalp/chartcanon.py", "hlscalp/prorules.py"]}
+{"t": 1795870776.717, "athens": "2026-11-28 14:59:36", "job": "x", "event": "worker_exit", "rc": 3, "ran_s": 318}
+{"t": 1795870777.793, "athens": "2026-11-28 14:59:37", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
