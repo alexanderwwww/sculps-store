@@ -219,3 +219,16 @@ all negative. MNQ 60 days: too thin. Full table and files: .claude/skills/hlscal
 ## 24/7 dip scalp with leverage (hlscalp/dipscalp.py, 24 Nov 2026)
 Valid dip in the 1h+4h trend, momentum resuming, target >= 3x round trip, 1m and 5m, 1-2R, 24/7, maker in: all 12 variants lose
 (-0.16 to -0.46R). Best on IS: dip-pull 5m 1R, IS -0.158R / OOS -0.203R. Live by Alex's order as `hl_scalp`, not because it tested well.
+
+## The YouTube chart canon (hlscalp/chartcanon.py, 28 Nov 2026; full table: chart-canon-2026-11-28.md)
+Eight families not tested before (VWAP reclaim/rejection, FVG retest, BOS/CHoCH, previous-day high/low sweep, Asian range breakout,
+RSI divergence, Bollinger squeeze, volume-spike continuation) x 5m/15m/1h/4h x 1.5/2/3R x maker/taker x 24/7 or Alex's windows,
+24 months Binance 1m BTC/ETH/SOL, HL fees (0.015/0.045% + 0.02% slip), SL+TP always on, trend + not-late checks, chosen on the first 2/3.
+- **Every 5m and 15m version of every family loses** (-0.06 to -0.34R OOS). RSI divergence and PDH/PDL sweeps barely fire with the trend.
+- Only survivor by the letter (OOS n >= 40): **VWAP reclaim/rejection 4h, 4h+daily trend**: 24/7 3R maker n 289, +0.147R, IS +0.216 / OOS +0.013
+  (0.37/day); Alex windows 3R taker n 224, +0.069R, OOS +0.022 (0.29/day). Break-even OOS. Compounded at 1.5% risk, 3x cap, -6% day floor:
+  last third -1.4% / +0.4%, monthly -11% to +16%, max drawdown 21-24%.
+- Positive both halves, too few OOS trades (21-36), paper only: 1h FVG, 1h volume spike, 1h BOS, 1h Bollinger squeeze in Alex's windows.
+- Cooldown after a stop (1h / 4h / rest of session): -0.12 to +0.05R, turns no loser into a winner. Not an edge.
+- Alex's "$1 every 5 minutes at full leverage" (dip-pull entry, TP = +$1 net, stop 1R/2R or liquidation only, $100/$1,000, max and 10x):
+  all 72 variants lose on average per trade; no-stop wins 94-99% and is liquidated within 0.4-15 days median; no stopped variant ever doubled.
