@@ -127,6 +127,11 @@ export const stores = pgTable("stores", {
    */
   welcomePopupEnabled: boolean("welcome_popup_enabled").notNull().default(true),
   welcomePopupPercent: integer("welcome_popup_percent").notNull().default(10),
+  /**
+   * Campaign layer (Mysterious Archive Black Friday): on/off, start/end, banner
+   * and offer. Shape and rules in app/lib/ma-campaign.ts. Null = no campaign.
+   */
+  campaign: jsonb("campaign"),
 
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
@@ -305,6 +310,11 @@ export const variants = pgTable(
     sublabel: text("sublabel"),
     priceCents: integer("price_cents").notNull(),
     compareAtCents: integer("compare_at_cents"),
+    /**
+     * The lowest price of the last 30 days (EU Omnibus). A campaign shows a
+     * struck-through price only against this, never against compare-at.
+     */
+    referenceCents: integer("reference_cents"),
     sku: text("sku"),
     /** the picture shown on this option's card; the product's first photo when unset */
     imageUrl: text("image_url"),

@@ -5,6 +5,8 @@ import { products } from "~/db/schema";
 import { resolveStore } from "~/lib/store.server";
 import { MA_SLUG, getThread, listThreads, markRead, readOwner, readSession, unreadCount } from "~/lib/ma-offers.server";
 import { OFFER_HOURS, REPLY_TIME } from "~/lib/ma-shared";
+import { barView, campaignLive } from "~/lib/ma-campaign";
+import { CampaignBar } from "~/storefronts/mysterious-archive/CampaignBar";
 import type { Route } from "./+types/archive.account";
 import css from "~/storefronts/mysterious-archive/theme.css?url";
 import { CompanyLine, LegalLinks } from "~/storefronts/mysterious-archive/legal";
@@ -36,7 +38,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const query = url.searchParams.has("store") ? "?store=mysterious-archive" : "";
   const owner = await readOwner(context.db, store.id, request);
   const session = owner ? null : await readSession(context.db, store.id, request);
-  if (!owner && !session) return { signedIn: false as const, query, currency: store.currency };
+  const bar = barView(campaignLive(store.campaign));
+  if (!owner && !session) return { signedIn: false as const, query, currency: store.currency, bar };
   const scope = owner ? ("all" as const) : { email: session!.email };
 
   const rows = await listThreads(context.db, store, scope);
@@ -52,6 +55,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
   const unread = await unreadCount(context.db, store.id, owner ? { owner: true } : { email: session!.email });
   return {
     signedIn: true as const,
+    bar,
     unread,
     owner,
     email: owner ? "Owner" : session!.email,
@@ -407,7 +411,7 @@ export default function Account({ loaderData }: Route.ComponentProps) {
 
   return (
     <div className="ma">
-      <div className="ma-top">A private collection. An independent perspective.</div>
+      {data.bar ? <CampaignBar bar={data.bar} /> : <div className="ma-top">A private collection. An independent perspective.</div>}
       <header>
         <Link className="ma-logo" to={"/archive" + query}><img src="/archive-logo-script.png" alt="Mysterious Archive" /></Link>
         <div className="ma-header-links">

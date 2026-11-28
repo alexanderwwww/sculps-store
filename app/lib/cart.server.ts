@@ -11,7 +11,8 @@ import type { DB } from "~/db/client";
 import { carts, variants, products, stores, discounts, discountRedemptions } from "~/db/schema";
 import { taxRateFor } from "./admin.server";
 import { applyDiscount, checkDiscount, discountLabel, findDiscount, normaliseCode } from "./discounts.server";
-import { offerRefusal } from "./ma-offers.server";
+import { acceptedOfferCents, offerRefusal } from "./ma-offers.server";
+import { campaignLive, campaignPrice } from "./ma-campaign";
 
 const CART_COOKIE = "kerberos_cart";
 
@@ -306,7 +307,7 @@ export async function priceCart(
   /** the shipping state, once checkout knows it — picks a manual state rate */
   region: string | null = null,
   /** false when the system, not the customer, is reading the cart (recovery emails) */
-  options: { comeback?: boolean } = {},
+  options: { comeback?: boolean; /** the clock, for tests; the server's own time otherwise */ now?: number } = {},
 ): Promise<PricedCart> {
   const loaded = await loadCartRow(db, store.id, token);
   const row = loaded && options.comeback !== false ? await grantComeback(db, store, loaded) : loaded;
@@ -325,6 +326,11 @@ export async function priceCart(
     resolved.push({ line, variant, product });
   }
 
+  // Mysterious Archive campaign (Black Friday): live only when switched on and
+  // inside its window by this server's clock. The sale price is the line's
+  // price, so subtotal, tax, the Stripe amount and the order rows all follow.
+  const campaign = store.slug === "mysterious-archive" ? campaignLive(store.campaign, options.now ?? Date.now()) : null;
+
   const lines: PricedLine[] = [];
   for (const { line, variant, product } of resolved) {
     // Mysterious Archive sells museum pieces: one of each, whatever the cart says.
@@ -336,7 +342,15 @@ export async function priceCart(
       (line.bundlePriceCents as number) >= 0 &&
       (line.bundlePriceCents as number) < variant.priceCents &&
       resolved.some((other) => other.product.id !== product.id);
-    const unitPriceCents = bundled ? (line.bundlePriceCents as number) : variant.priceCents;
+    const deal = campaign
+      ? campaignPrice(campaign, {
+          priceCents: variant.priceCents,
+          referenceCents: variant.referenceCents,
+          sellable: product.status === "active" && !/not for sale/i.test(variant.label ?? ""),
+        })
+      : null;
+    const onSale = !bundled && deal != null && deal.saleCents < variant.priceCents;
+    const unitPriceCents = bundled ? (line.bundlePriceCents as number) : onSale ? deal.saleCents : variant.priceCents;
     lines.push({
       variantId: variant.id,
       quantity,
@@ -345,7 +359,8 @@ export async function priceCart(
       productTitle: product.title,
       unitPriceCents,
       lineTotalCents: unitPriceCents * quantity,
-      compareAtCents: bundled ? variant.priceCents : (variant.compareAtCents ?? null),
+      // On sale, the only "was" price shown is the 30-day reference, and only when it is honestly higher.
+      compareAtCents: bundled ? variant.priceCents : onSale ? deal.referenceCents : (variant.compareAtCents ?? null),
       imageUrl: variant.imageUrl ?? (store.slug === "mysterious-archive" ? (product.images?.[0]?.url ?? null) : null),
     });
   }
@@ -394,10 +409,22 @@ export async function priceCart(
       const amounts = applyDiscount(check.discount, { subtotalCents, shippingCents: baseShippingCents });
       discountOrderCents = amounts.orderCents;
       discountShippingCents = amounts.shippingCents;
+      // An accepted offer is a price, not an amount off: the buyer pays the agreed
+      // price, or the sale price when that is lower. A sale switched on or off
+      // after the offer was accepted never stacks on it or takes it away.
+      let offerLabel: string | null = null;
+      if (normaliseCode(check.discount.code).startsWith("OFFER-")) {
+        const agreed = await acceptedOfferCents(db, store.id, check.discount.code);
+        if (agreed != null) {
+          const off = Math.max(0, subtotalCents - Math.min(agreed, subtotalCents));
+          if (off !== discountOrderCents) offerLabel = "Your accepted offer";
+          discountOrderCents = off;
+        }
+      }
       discount = {
         code: check.discount.code,
-        label: isComebackCode(check.discount.code) ? COMEBACK_LABEL : discountLabel(check.discount, store.currency),
-        amountCents: amounts.totalCents,
+        label: offerLabel ?? (isComebackCode(check.discount.code) ? COMEBACK_LABEL : discountLabel(check.discount, store.currency)),
+        amountCents: discountOrderCents + discountShippingCents,
       };
     } else {
       discountReason = check.reason;

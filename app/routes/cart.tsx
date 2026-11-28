@@ -26,6 +26,8 @@ import { metaConfig, variants } from "~/db/schema";
 import { eventPixelScript, pixelScript } from "~/lib/meta.server";
 import { readVisitorSession } from "~/lib/visitor.server";
 import { formatMoney } from "~/lib/money";
+import { barView, campaignLive } from "~/lib/ma-campaign";
+import { CampaignBar } from "~/storefronts/mysterious-archive/CampaignBar";
 import themeHref from "~/storefronts/garden-kneeler/theme.css?url";
 
 export function links() {
@@ -159,6 +161,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     cart,
     taxRate: store.taxRate,
     pixel,
+    bar: store.slug === "mysterious-archive" ? barView(campaignLive(store.campaign)) : null,
   };
 }
 
@@ -232,7 +235,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function Cart({ loaderData, actionData }: Route.ComponentProps) {
-  const { store, cart, pixel } = loaderData;
+  const { store, cart, pixel, bar } = loaderData;
   const discountError = actionData?.discountError ?? null;
   const storeParam = `?store=${store.slug}`;
 
@@ -240,6 +243,7 @@ export default function Cart({ loaderData, actionData }: Route.ComponentProps) {
     <div className={store.slug === "mysterious-archive" ? "gk ma-checkout" : "gk"}>
       {store.slug === "mysterious-archive" ? <link rel="stylesheet" href={archiveCheckoutHref} precedence="high" /> : null}
       {pixel ? <script dangerouslySetInnerHTML={{ __html: pixel }} /> : null}
+      {store.slug === "mysterious-archive" ? <CampaignBar bar={bar} /> : null}
       <header className="gk-header">
         <Link className="gk-logo" to={`/${storeParam}`} style={{ textDecoration: "none" }}>
           {store.slug === "mysterious-archive" ? <img src="/archive-logo-script.png" alt="Mysterious Archive" style={{width:260,maxWidth:"70vw",height:"auto"}}/> : store.name}
@@ -275,7 +279,12 @@ export default function Cart({ loaderData, actionData }: Route.ComponentProps) {
                       <button type="submit" style={{ background: "none", border: 0, padding: 0, textDecoration: "underline", cursor: "pointer", fontSize: 13, color: "inherit" }}>Remove</button>
                     </Form>
                   </span>
-                  <span style={{ textAlign: "right", fontSize: 18, fontWeight: 700 }}>{formatMoney(line.lineTotalCents, cart.currency)}</span>
+                  <span style={{ textAlign: "right", fontSize: 18, fontWeight: 700 }}>
+                    {line.compareAtCents != null && line.compareAtCents > line.unitPriceCents ? (
+                      <s style={{ display: "block", fontSize: 14, fontWeight: 400, color: "#8a8a8a" }}>{formatMoney(line.compareAtCents * line.quantity, cart.currency)}</s>
+                    ) : null}
+                    {formatMoney(line.lineTotalCents, cart.currency)}
+                  </span>
                 </div>
               ) : (
                 <div className="gk-line" key={line.variantId}>

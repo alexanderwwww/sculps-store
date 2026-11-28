@@ -29,6 +29,8 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import type { Route } from "./+types/checkout";
 import { resolveStore, storeNav } from "~/lib/store.server";
 import type { NavLink } from "~/lib/store.server";
+import { barView, campaignLive } from "~/lib/ma-campaign";
+import { CampaignBar } from "~/storefronts/mysterious-archive/CampaignBar";
 import { liveTheme, recordOrderEvent } from "~/lib/admin.server";
 import {
   readCartToken,
@@ -631,6 +633,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
     photo,
     upsells,
     cart,
+    // Mysterious Archive campaign bar (display only; the prices in `cart` already carry the sale, from priceCart).
+    campaignBar: store.slug === "mysterious-archive" ? barView(campaignLive(store.campaign)) : null,
     paymentsReady,
     preview,
     paymentsMessage,
@@ -1453,6 +1457,7 @@ export default function Checkout({ loaderData }: Route.ComponentProps) {
       {store.slug === "mysterious-archive" ? <link rel="stylesheet" href={archiveCheckoutHref} precedence="high" /> : null}
       <KneelerFonts />
       {pixel ? <script dangerouslySetInnerHTML={{ __html: pixel }} /> : null}
+      {store.slug === "mysterious-archive" ? <CampaignBar bar={loaderData.campaignBar} /> : null}
       <header className="gk-header">
         <Link className="gk-logo" to={home} style={{ textDecoration: "none" }}>
           {store.slug === "mysterious-archive" ? <img src="/archive-logo-script.png" alt="Mysterious Archive" style={{width:260,maxWidth:"70vw",height:"auto"}}/> : store.name}
@@ -2275,7 +2280,7 @@ function Summary({
               </strong>
               <span className={buddy ? "gb-co__line-sub" : "gk-quiet"}>
                 {line.sublabel ? `${line.sublabel} · ` : ""}
-                {line.quantity} × {money(line.unitPriceCents)}
+                {line.quantity} × {archive && line.compareAtCents != null && line.compareAtCents > line.unitPriceCents ? <><s>{money(line.compareAtCents)}</s>{" "}</> : null}{money(line.unitPriceCents)}
               </span>
             </span>
             <span className={buddy ? "gb-co__line-total" : undefined} style={buddy ? undefined : { fontWeight: 700 }}>

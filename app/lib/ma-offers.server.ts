@@ -15,6 +15,7 @@ import type { DB } from "~/db/client";
 import {
   customers,
   discounts,
+  stores,
   maLoginCodes,
   maOwnerAttempts,
   maOwnerCodes,
@@ -29,6 +30,7 @@ import {
 import { sendEmail, esc } from "./email.server";
 import { OFFER_HOURS, dollars } from "./ma-shared";
 import { decryptSecret } from "./crypto.server";
+import { campaignLive, campaignPrice } from "./ma-campaign";
 export { OFFER_HOURS, dollars };
 import { cartCookie, cartTokenForStore, readCartToken, saveCart, setCartDiscount, type CartLine } from "./cart.server";
 
@@ -43,7 +45,7 @@ const FROM = "Mysterious Archive <mysterious@mysteriousarchive.com>";
 const REPLY_TO = "mysterious@mysteriousarchive.com";
 
 export type OfferRow = typeof maOffers.$inferSelect;
-type Store = { id: string; slug: string; name: string; currency: string; contactEmail?: string | null };
+type Store = { id: string; slug: string; name: string; currency: string; contactEmail?: string | null; campaign?: unknown };
 
 /* ------------------------------------------------------------------ helpers */
 
@@ -235,15 +237,22 @@ async function sellable(db: DB, store: Store, variantId: string) {
       title: products.title,
       handle: products.handle,
       priceCents: variants.priceCents,
+      referenceCents: variants.referenceCents,
       available: variants.available,
       label: variants.label,
+      campaign: stores.campaign,
     })
     .from(variants)
     .innerJoin(products, eq(products.id, variants.productId))
+    .innerJoin(stores, eq(stores.id, products.storeId))
     .where(and(eq(variants.id, variantId), eq(products.storeId, store.id), eq(products.status, "active")))
     .limit(1);
   if (!row || row.available < 1 || /not for sale/i.test(row.label ?? "")) return null;
-  return row;
+  // While a sale runs, an offer is measured against the sale price (what Buy now costs), not the list price.
+  // The caller's full store row carries the same config; a narrowed store object (Shop Admin) falls back to the joined row.
+  const live = store.slug === MA_SLUG ? campaignLive("campaign" in store ? store.campaign : row.campaign) : null;
+  const { campaign: _campaign, referenceCents: _reference, ...item } = row;
+  return { ...item, priceCents: campaignPrice(live, { priceCents: row.priceCents, referenceCents: row.referenceCents }).saleCents };
 }
 
 async function touch(db: DB, offerId: string, who: "customer" | "owner" | "system", extra: Partial<typeof maOffers.$inferInsert> = {}) {
@@ -682,6 +691,19 @@ export async function offerRefusal(db: DB, storeId: string, code: string, lines:
   if (!offer.expiresAt || offer.expiresAt <= new Date()) return "This offer has expired";
   if (lines.length !== 1 || lines[0].variantId !== offer.variantId || lines[0].quantity !== 1) return "This offer is for one specific piece only";
   return null;
+}
+
+/** The agreed price of a live accepted offer, or null. priceCart charges exactly this (or the sale price, if lower). */
+export async function acceptedOfferCents(db: DB, storeId: string, code: string): Promise<number | null> {
+  const wanted = code.trim().toUpperCase();
+  if (!wanted.startsWith(OFFER_PREFIX)) return null;
+  const [offer] = await db
+    .select({ amountCents: maOffers.amountCents, status: maOffers.status, expiresAt: maOffers.expiresAt })
+    .from(maOffers)
+    .where(and(eq(maOffers.storeId, storeId), eq(maOffers.discountCode, wanted)))
+    .limit(1);
+  if (!offer || offer.status !== "accepted" || !offer.expiresAt || offer.expiresAt <= new Date()) return null;
+  return Number.isInteger(offer.amountCents) && offer.amountCents > 0 ? offer.amountCents : null;
 }
 
 /** Owner-only: sends one plain test email from the store address to the owner and says exactly what happened. */

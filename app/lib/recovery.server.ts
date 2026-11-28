@@ -24,6 +24,7 @@ import { reaperCartEmail, reaperCheckoutEmail, reaperComebackEmail, type FlowLin
 import { formatMoney } from "./money";
 import { reaperProduct } from "./emails/reaper-products";
 import { publicOffer } from "./discounts.server";
+import { campaignLive, campaignPrice, type CampaignConfig } from "./ma-campaign";
 
 /** What a cart's `items` json actually holds, as far as this file cares. */
 interface CartLine {
@@ -99,7 +100,8 @@ export async function runRecovery(db: DB, env: Env, now = new Date()): Promise<R
 
     const kind: "cart" | "checkout" = cart.paymentIntentId ? "checkout" : "cart";
     const archive = store.slug === "mysterious-archive";
-    const lines = await describeLines(db, cart.items as CartLine[], archive);
+    // A sale running on the archive is the price the email shows, the same one checkout charges.
+    const lines = await describeLines(db, cart.items as CartLine[], archive, archive ? campaignLive(store.campaign) : null);
     if (!lines.length) continue;
 
     const total = lines.reduce((sum, line) => sum + line.lineTotalCents, 0);
@@ -262,7 +264,7 @@ function firstImage(items: CartLine[]): string | null {
  * title the product is read back out of the database rather than the email
  * saying "item".
  */
-async function describeLines(db: DB, items: CartLine[], archive = false): Promise<EmailLine[]> {
+async function describeLines(db: DB, items: CartLine[], archive = false, campaign: CampaignConfig | null = null): Promise<EmailLine[]> {
   const lines: EmailLine[] = [];
 
   for (const item of items) {
@@ -272,7 +274,7 @@ async function describeLines(db: DB, items: CartLine[], archive = false): Promis
 
     if (!label && item.variantId) {
       const [row] = await db
-        .select({ product: products.title, variant: variants.label, image: variants.imageUrl, images: products.images, price: variants.priceCents })
+        .select({ product: products.title, variant: variants.label, image: variants.imageUrl, images: products.images, price: variants.priceCents, reference: variants.referenceCents })
         .from(variants)
         .innerJoin(products, eq(products.id, variants.productId))
         .where(eq(variants.id, item.variantId))
@@ -285,7 +287,7 @@ async function describeLines(db: DB, items: CartLine[], archive = false): Promis
           lines.push({
             label,
             quantity,
-            lineTotalCents: (unit || row.price) * quantity,
+            lineTotalCents: (unit || campaignPrice(campaign, { priceCents: row.price, referenceCents: row.reference }).saleCents) * quantity,
             title: row.product,
             variantId: item.variantId,
             variantLabel: row.variant,
