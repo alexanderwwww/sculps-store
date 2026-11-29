@@ -166,3 +166,4 @@ Rules from now on, for every application or money question:
 - Closure count (Alex, 29 Nov 2026): 3 Shopify stores (before Oct, not in notes) + Greek Stripe (4 Oct) + PayPal Helios (5 Oct) + Square AIGIS (9 Oct) + Wise + MA Stripe (29 Nov) = 8 accounts closed. All tied to Alex / AIGIS: every new processor starts with this history.
 - 29 Nov 11:09 Athens: MA Stripe task 'Provide additional information' = In review (form received). Payments+payouts paused; ID task still open.
 - 29 Nov 2026: MA Stripe appeal REJECTED ('unacceptable level of risk'). Final. Balance held until 29 Mar 2027 (covers disputes/refunds), then paid out. 8th closure. Do not open another Stripe for MA.
+- Prevention plan offered 29 Nov (not built): >$1,500 needs verified sign-in + approved offer; max 2 payment attempts/24h lock; 3DS on high value; 01:00-08:00 new-customer high-value -> request. Build only on Alex's 'build'.
