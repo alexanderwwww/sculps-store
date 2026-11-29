@@ -5,6 +5,7 @@
  * takes the offer. A sticky bar keeps Make an offer in reach on
  * phones.
  */
+import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 
@@ -26,7 +27,8 @@ type Props = {
   certPdf?: string | null;
 };
 
-const IG = "https://ig.me/m/mysteriousarchive.newyork";
+const IG_USER = "mysteriousarchive.newyork";
+const IG = `https://ig.me/m/${IG_USER}`;
 
 const money = (cents: number, currency: string) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(cents / 100);
@@ -137,10 +139,28 @@ export default function BuyBox({ item, query, viewerEmail, certImage, certPdf }:
   // opens our Instagram DM in the app (ig.me is a universal/app link, so it must
   // be a plain same-tab link, not a new tab); Instagram cannot prefill DM text, so the message is copied
   // to the clipboard first and the buyer pastes it.
-  const order = () => {
+  // A plain https link opened Instagram in the browser on Alex's phone (Chrome
+  // and the Google app on iPhone do not hand web links to apps). So phones get
+  // the app's own address: Android opens ig.me inside the Instagram app (the DM),
+  // iPhone opens the app on our profile via instagram://, where Message is one
+  // tap. Without the app, the note under the button links to the web DM.
+  const order = (e: React.MouseEvent) => {
     const msg = `Hi, I'd like to make an offer on the ${item.title}. ${window.location.origin + window.location.pathname}`;
     try { void navigator.clipboard?.writeText(msg); } catch {}
     setCopied(true);
+    const ua = navigator.userAgent;
+    const android = /Android/i.test(ua);
+    const ios = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    if (!android && !ios) return; // desktop: follow the link
+    e.preventDefault();
+    if (android) {
+      window.location.href = `intent://ig.me/m/${IG_USER}#Intent;scheme=https;package=com.instagram.android;S.browser_fallback_url=${encodeURIComponent(IG)};end`;
+      return;
+    }
+    // No timed web fallback: Safari and Chrome ask "Open in Instagram?" first,
+    // and a timer would cancel that question. The note under the button carries
+    // a web link instead.
+    window.location.href = `instagram://user?username=${IG_USER}`;
   };
 
   return (
@@ -159,7 +179,7 @@ export default function BuyBox({ item, query, viewerEmail, certImage, certPdf }:
         ) : (
           <a className="ma-bb-btn ma-bb-buy ma-bb-big" href={IG} onClick={order}>Make an offer</a>
         )}
-        {copied && <p className="ma-bb-copied">Message copied. Paste it in our Instagram chat.</p>}
+        {copied && <p className="ma-bb-copied">Message copied. Paste it in our Instagram chat. <a href={IG}>Open Instagram</a></p>}
       </div>
 
       {!off && (
