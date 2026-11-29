@@ -84,3 +84,4 @@ no payout cap (Kraken support pages). First payout early, small, to prove the pi
 - FTMO Instant (launched 12 Oct 2026; pricing page 20 Nov): $5K €169, $10K €339, $25K €749, $50K €1,499, $100K €2,999 one-time. 3% daily, 10% trailing intraday max, 30% consistency (delays payout), 90%, first payout day 14 then every 14 days.
 - FTMO Instant $5K (ftmo.com pages Nov 2026): daily $150, max $500 trailing highest closed balance, NEVER locks (above $5,500 a payout breaches). No per-payout cap by wire, min $20 ($50 crypto), first day 14, 90%, account continues after payout. Leverage up to 1:100. News lockout ±2 min.
 - 29 Nov (Sun) 11:48 Athens: Alex short 3 MBT @58,795 on MFFU; display -$7.50 = commission (3x$2.50), weekend mark not moving; TV chart 10-min delayed. Told him Sunday trade may breach MFFU hours, ask chat.
+- 29 Nov: Alex decision: MFFU account = Nasdaq (MNQ) and gold (MGC) only, no Bitcoin.
