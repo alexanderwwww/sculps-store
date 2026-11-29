@@ -232,3 +232,4 @@ Live site checked after. Stripe Payment Links / checkout sessions made by hand a
   after a rollback the 6 pieces disappear again because the old code hides bags/clothing by title).
   Live check (Playwright, desktop + phone): Bags 3, Clothing 3, All pieces 41, piece pages 200 with every photo loading,
   hidden piece (leather-double-rider-xl) 404, crossbody Buy now opens checkout with the Stripe form at $4,427 (not paid).
+- 29 Nov 2026: Alex 'βγάλε τις προσφορές Black Friday' -> ma-blackfriday.mjs off (BF50 + CHROMEFRIDAY inactive) and ma-campaign.mjs off. Verified live: no Black Friday text/box/bar. The old '10% off your first piece' signup popup shows again. +15% prices unchanged.
