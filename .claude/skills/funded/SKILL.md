@@ -85,3 +85,4 @@ no payout cap (Kraken support pages). First payout early, small, to prove the pi
 - FTMO Instant $5K (ftmo.com pages Nov 2026): daily $150, max $500 trailing highest closed balance, NEVER locks (above $5,500 a payout breaches). No per-payout cap by wire, min $20 ($50 crypto), first day 14, 90%, account continues after payout. Leverage up to 1:100. News lockout ±2 min.
 - 29 Nov (Sun) 11:48 Athens: Alex short 3 MBT @58,795 on MFFU; display -$7.50 = commission (3x$2.50), weekend mark not moving; TV chart 10-min delayed. Told him Sunday trade may breach MFFU hours, ask chat.
 - 29 Nov: Alex decision: MFFU account = Nasdaq (MNQ) and gold (MGC) only, no Bitcoin.
+- 29 Nov: Alex now WANTS Windows on his Intel Mac for NinjaTrader (reverses 26 Nov). Plan: VMware Fusion (free personal) + Windows 11 x64 ISO + NinjaTrader 8 inside. Opened the 3 download pages in his Chrome via Supercomputer X.
