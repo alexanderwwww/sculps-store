@@ -46,3 +46,5 @@ and `node tools/reach/test/update.mjs` (self-update up, down, refuses a broken f
 
 ## Alex's PC (26 Nov 02:33 Athens)
 - Room link: https://reach.gardenbuddystore.workers.dev/r/dgon2tracyf7pw22346aj5yoqfpezldmnt4bu2ey (Windows, 1920x1080, build 1). Screen capture, typing and Ctrl+T proven on real Windows (26 Nov 02:40).
+
+- 29 Nov 2026 21:45 PC time: every mouse click (any x,y) landed on the taskbar clock and opened the Windows notification panel on Alex's screen; keyboard (Esc) still worked. Do not click blind: after ONE click that does not land where intended, stop touching the PC and tell Alex. Fix the click mapping before the next session.
