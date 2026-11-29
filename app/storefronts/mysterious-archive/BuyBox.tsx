@@ -1,9 +1,8 @@
 /**
  * The product buy box, built like Vestiaire Collective's: an authentication
- * card, then full-width buttons (Order via Instagram DM, Make an offer,
- * Chat). Making an offer or starting a chat needs a signed-in account, so the
+ * card, then one black Make an offer button that opens our Instagram DM. Making an offer or starting a chat needs a signed-in account, so the
  * same dialog signs the buyer in first (email, then a 6-digit code) and then
- * takes the offer. A sticky bar keeps Order and Make an offer in reach on
+ * takes the offer. A sticky bar keeps Make an offer in reach on
  * phones.
  */
 import { useEffect, useRef, useState } from "react";
@@ -134,11 +133,12 @@ export default function BuyBox({ item, query, viewerEmail, certImage, certPdf }:
     }
   };
 
-  // Card checkout is off (Stripe closed the account, 29 Nov 2026). Order opens
-  // an Instagram DM; Instagram cannot prefill DM text, so the message is copied
+  // Card checkout is off (Stripe closed the account, 29 Nov 2026). Make an offer
+  // opens our Instagram DM in the app (ig.me is a universal/app link, so it must
+  // be a plain same-tab link, not a new tab); Instagram cannot prefill DM text, so the message is copied
   // to the clipboard first and the buyer pastes it.
   const order = () => {
-    const msg = `Hi, I'd like to order the ${item.title} (${money(item.priceCents, item.currency)}). ${window.location.origin + window.location.pathname}`;
+    const msg = `Hi, I'd like to make an offer on the ${item.title}. ${window.location.origin + window.location.pathname}`;
     try { void navigator.clipboard?.writeText(msg); } catch {}
     setCopied(true);
   };
@@ -155,20 +155,16 @@ export default function BuyBox({ item, query, viewerEmail, certImage, certPdf }:
 
       <div className="ma-bb-actions">
         {off ? (
-          <button type="button" className="ma-bb-btn ma-bb-offer" disabled>{item.notForSale ? "Not for sale" : "Sold"}</button>
+          <button type="button" className="ma-bb-btn ma-bb-buy ma-bb-big" disabled>{item.notForSale ? "Not for sale" : "Sold"}</button>
         ) : (
-          <a className="ma-bb-btn ma-bb-offer" href={IG} target="_blank" rel="noopener" onClick={order}>Order</a>
+          <a className="ma-bb-btn ma-bb-buy ma-bb-big" href={IG} onClick={order}>Make an offer</a>
         )}
-        <button type="button" className="ma-bb-btn ma-bb-offer" disabled={off} onClick={() => open("offer")}>Make an offer</button>
-        <button type="button" className="ma-bb-btn ma-bb-chat" disabled={item.notForSale} onClick={() => open("chat")}><ChatIcon /> Chat</button>
         {copied && <p className="ma-bb-copied">Message copied. Paste it in our Instagram chat.</p>}
       </div>
 
       {!off && (
-        <div className="ma-bb-sticky" role="region" aria-label="Buy this piece">
-          <div className="ma-bb-sticky-price">{money(item.priceCents, item.currency)}</div>
-          <button type="button" className="ma-bb-btn ma-bb-offer" onClick={() => open("offer")}>Make an offer</button>
-          <a className="ma-bb-btn ma-bb-offer" href={IG} target="_blank" rel="noopener" onClick={order}>Order</a>
+        <div className="ma-bb-sticky" role="region" aria-label="Make an offer">
+          <a className="ma-bb-btn ma-bb-buy" href={IG} onClick={order}>Make an offer</a>
         </div>
       )}
 

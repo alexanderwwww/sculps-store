@@ -71,3 +71,5 @@
 .ma-bb-cash{display:inline-flex;align-items:center;gap:6px;height:20px;padding:0 8px 0 3px;border-radius:5px;background:#00d64f;color:#fff;font-weight:700;letter-spacing:0;font-size:11px}
 .ma-bb-cash i{display:grid;place-items:center;width:15px;height:15px;border-radius:4px;background:#fff;color:#00d64f;font-style:normal;font-weight:900;font-size:11px}
 .ma-bb-copied{margin:2px 0 0;font:13px Arial,Helvetica,sans-serif;color:#555;text-align:center}
+.ma-bb-big{min-height:58px;font-size:18px}
+.ma a.ma-bb-buy,.ma-bb-sticky a.ma-bb-buy{color:#fff}
