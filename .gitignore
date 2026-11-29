@@ -50,3 +50,4 @@ tools/supercomputer/library/dreamineering_meme-times/
 
 # private Solana RPC endpoint (URL carries the key); lives at /root/.solana_rpc
 .solana_rpc
+stripe-appeal-photos/
