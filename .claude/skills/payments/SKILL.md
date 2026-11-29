@@ -164,3 +164,4 @@ Rules from now on, for every application or money question:
 - Docs search 29 Nov: connected Gmail (getpatchdusa) has only CP575G for HELIOS (sole prop, NY) — NOT AIGIS LLC; never upload it for Mysterious Archive. AIGIS Good Standing/EIN letter not in repo or that Gmail; Good Standing downloadable at wyobiz.wyo.gov.
 - 29 Nov: Alex submitted Stripe review form (Good Standing, EIN, Articles, Mercury statements, hoodie photos). Then support email: 0 disputes, automated closure after declined attempt, new ID app 10451925 + e-Paravolo + old ID attached.
 - Closure count (Alex, 29 Nov 2026): 3 Shopify stores (before Oct, not in notes) + Greek Stripe (4 Oct) + PayPal Helios (5 Oct) + Square AIGIS (9 Oct) + Wise + MA Stripe (29 Nov) = 8 accounts closed. All tied to Alex / AIGIS: every new processor starts with this history.
+- 29 Nov 11:09 Athens: MA Stripe task 'Provide additional information' = In review (form received). Payments+payouts paused; ID task still open.
