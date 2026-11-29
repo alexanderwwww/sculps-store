@@ -48,3 +48,5 @@ and `node tools/reach/test/update.mjs` (self-update up, down, refuses a broken f
 - Room link: https://reach.gardenbuddystore.workers.dev/r/dgon2tracyf7pw22346aj5yoqfpezldmnt4bu2ey (Windows, 1920x1080, build 1). Screen capture, typing and Ctrl+T proven on real Windows (26 Nov 02:40).
 
 - 29 Nov 2026 21:45 PC time: every mouse click (any x,y) landed on the taskbar clock and opened the Windows notification panel on Alex's screen; keyboard (Esc) still worked. Do not click blind: after ONE click that does not land where intended, stop touching the PC and tell Alex. Fix the click mapping before the next session.
+- 29 Nov 2026 21:46: reach clicks now take x,y as 0..1 fractions of the screen (e.g. {"t":"click","x":0.5,"y":0.5}); pixel values clamp to the bottom-right clock. Mouse move and wheel take fractions too.
+- MFFU dashboard chat widget (Home/Messages/Help) has no way to send a message; support is reached elsewhere.

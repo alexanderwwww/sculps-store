@@ -2681,3 +2681,4 @@
 {"t": 1795981317.71, "athens": "2026-11-29 21:41:57", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "BTC", "change_usd": -1521336, "now_usd": -62595120.09}
 {"t": 1795981319.635, "athens": "2026-11-29 21:41:59", "job": "whales", "event": "alert", "wallet": "0x7fdafde5cfb5465924316eced2d3715494c517d1", "src": "proven", "name": "BobbyBigSize", "coin": "BTC", "change_usd": -422944, "now_usd": -31731598.15}
 {"t": 1795981322.284, "athens": "2026-11-29 21:42:02", "job": "whales", "event": "alert", "wallet": "0xfc27136e42af1732ddc9ce2605ea9bff1b959d9d", "src": "proven", "name": null, "coin": "BTC", "change_usd": -318273, "now_usd": -51408595.07}
+{"t": 1795981675.604, "athens": "2026-11-29 21:47:55", "job": "whales", "event": "alert", "wallet": "0xfc27136e42af1732ddc9ce2605ea9bff1b959d9d", "src": "proven", "name": null, "coin": "BTC", "change_usd": -285993, "now_usd": -51694588.29}
