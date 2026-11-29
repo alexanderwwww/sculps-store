@@ -1,14 +1,13 @@
 /**
  * The product buy box, built like Vestiaire Collective's: an authentication
- * card, then four full-width buttons (Buy now, Add to bag, Make an offer,
+ * card, then full-width buttons (Order via Instagram DM, Make an offer,
  * Chat). Making an offer or starting a chat needs a signed-in account, so the
  * same dialog signs the buyer in first (email, then a 6-digit code) and then
- * takes the offer. A sticky bar keeps Buy now and Make an offer in reach on
+ * takes the offer. A sticky bar keeps Order and Make an offer in reach on
  * phones.
  */
-import { KlarnaMark } from "~/storefronts/shared/paylater";
 import { useEffect, useRef, useState } from "react";
-import { Form, Link } from "react-router";
+import { Link } from "react-router";
 
 type Item = {
   variantId: string;
@@ -27,6 +26,8 @@ type Props = {
   certImage?: string | null;
   certPdf?: string | null;
 };
+
+const IG = "https://ig.me/m/mysteriousarchive.newyork";
 
 const money = (cents: number, currency: string) =>
   new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 0 }).format(cents / 100);
@@ -65,7 +66,7 @@ export default function BuyBox({ item, query, viewerEmail, certImage, certPdf }:
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const [going, setGoing] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
@@ -133,7 +134,14 @@ export default function BuyBox({ item, query, viewerEmail, certImage, certPdf }:
     }
   };
 
-  const action = (next: boolean) => "/cart/add" + query + (next ? (query ? "&" : "?") + "next=checkout" : "");
+  // Card checkout is off (Stripe closed the account, 29 Nov 2026). Order opens
+  // an Instagram DM; Instagram cannot prefill DM text, so the message is copied
+  // to the clipboard first and the buyer pastes it.
+  const order = () => {
+    const msg = `Hi, I'd like to order the ${item.title} (${money(item.priceCents, item.currency)}). ${window.location.origin + window.location.pathname}`;
+    try { void navigator.clipboard?.writeText(msg); } catch {}
+    setCopied(true);
+  };
 
   return (
     <>
@@ -145,33 +153,22 @@ export default function BuyBox({ item, query, viewerEmail, certImage, certPdf }:
         <p>Inspected and authenticated by Mysterious Archive.</p>
       </div>
 
-      <div className="ma-bb-pay">
-        <span>Pay in installments</span>
-        <KlarnaMark height="20px" />
-        <span className="ma-bb-cash" aria-label="Cash App Pay"><i aria-hidden="true">$</i>Cash App Pay</span>
-      </div>
-
       <div className="ma-bb-actions">
-        <Form method="post" action={action(true)} onSubmit={() => setGoing(true)}>
-          <input type="hidden" name="variantId" value={item.variantId} />
-          <button className="ma-bb-btn ma-bb-buy" disabled={off || going}>{item.notForSale ? "Not for sale" : item.available > 0 ? (going ? "Opening checkout…" : "Buy now") : "Sold"}</button>
-        </Form>
-        <Form method="post" action={action(false)}>
-          <input type="hidden" name="variantId" value={item.variantId} />
-          <button className="ma-bb-btn ma-bb-bag" disabled={off}>Add to bag</button>
-        </Form>
+        {off ? (
+          <button type="button" className="ma-bb-btn ma-bb-offer" disabled>{item.notForSale ? "Not for sale" : "Sold"}</button>
+        ) : (
+          <a className="ma-bb-btn ma-bb-offer" href={IG} target="_blank" rel="noopener" onClick={order}>Order</a>
+        )}
         <button type="button" className="ma-bb-btn ma-bb-offer" disabled={off} onClick={() => open("offer")}>Make an offer</button>
         <button type="button" className="ma-bb-btn ma-bb-chat" disabled={item.notForSale} onClick={() => open("chat")}><ChatIcon /> Chat</button>
+        {copied && <p className="ma-bb-copied">Message copied. Paste it in our Instagram chat.</p>}
       </div>
 
       {!off && (
         <div className="ma-bb-sticky" role="region" aria-label="Buy this piece">
           <div className="ma-bb-sticky-price">{money(item.priceCents, item.currency)}</div>
           <button type="button" className="ma-bb-btn ma-bb-offer" onClick={() => open("offer")}>Make an offer</button>
-          <Form method="post" action={action(true)} onSubmit={() => setGoing(true)}>
-            <input type="hidden" name="variantId" value={item.variantId} />
-            <button className="ma-bb-btn ma-bb-buy" disabled={going}>{going ? "Opening checkout…" : "Buy now"}</button>
-          </Form>
+          <a className="ma-bb-btn ma-bb-offer" href={IG} target="_blank" rel="noopener" onClick={order}>Order</a>
         </div>
       )}
 

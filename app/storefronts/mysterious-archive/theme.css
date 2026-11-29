@@ -86,7 +86,7 @@ body:has(.ma){margin:0}
   .ma-acct-msg{max-width:88%}
 }
 /* header bag icon (no arrow emoji), owner inbox controls, typing dots */
-.ma-hl-bag{display:inline-flex;align-items:center;gap:6px}
+.ma-hl-bag{display:none}
 .ma-hl-bag svg{display:block}
 .ma-acct-owner{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-top:1px solid #ebebeb;background:#fafaf8}
 .ma-acct-counter{display:flex;align-items:center;gap:8px}

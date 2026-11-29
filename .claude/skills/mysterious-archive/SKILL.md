@@ -233,3 +233,6 @@ Live site checked after. Stripe Payment Links / checkout sessions made by hand a
   Live check (Playwright, desktop + phone): Bags 3, Clothing 3, All pieces 41, piece pages 200 with every photo loading,
   hidden piece (leather-double-rider-xl) 404, crossbody Buy now opens checkout with the Stripe form at $4,427 (not paid).
 - 29 Nov 2026: Alex 'βγάλε τις προσφορές Black Friday' -> ma-blackfriday.mjs off (BF50 + CHROMEFRIDAY inactive) and ma-campaign.mjs off. Verified live: no Black Friday text/box/bar. The old '10% off your first piece' signup popup shows again. +15% prices unchanged.
+
+## 29 Nov 2026: no checkout, Order goes to Instagram DM
+Stripe closed MA. Buy now, Add to bag, the Bag link and the Klarna/Cash App row are gone. One **Order** button, styled like Make an offer (white, blue border), sits above Make an offer and Chat (and beside Make an offer in the phone sticky bar). Tap = the message "Hi, I'd like to order the <title> (<price>). <link>" is copied and `https://ig.me/m/mysteriousarchive.newyork` opens; Instagram cannot prefill DM text, so a line under the buttons says "Message copied. Paste it in our Instagram chat." Payment is arranged in the DM. Code: `app/storefronts/mysterious-archive/BuyBox.tsx`; Bag hidden in `theme.css` (`.ma-hl-bag{display:none}`). /cart and /checkout routes still exist but nothing links to them.
