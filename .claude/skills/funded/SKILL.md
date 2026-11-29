@@ -86,3 +86,4 @@ no payout cap (Kraken support pages). First payout early, small, to prove the pi
 - 29 Nov (Sun) 11:48 Athens: Alex short 3 MBT @58,795 on MFFU; display -$7.50 = commission (3x$2.50), weekend mark not moving; TV chart 10-min delayed. Told him Sunday trade may breach MFFU hours, ask chat.
 - 29 Nov: Alex decision: MFFU account = Nasdaq (MNQ) and gold (MGC) only, no Bitcoin.
 - 29 Nov: Alex now WANTS Windows on his Intel Mac for NinjaTrader (reverses 26 Nov). Plan: VMware Fusion (free personal) + Windows 11 x64 ISO + NinjaTrader 8 inside. Opened the 3 download pages in his Chrome via Supercomputer X.
+- 29 Nov 14:37 Athens: on Alex's Windows PC (reach room dgon2...) added NinjaTrader connection 'NinjaTrader' (Account type Simulation) per MFFU guide help.myfundedfutures.com/en/articles/10082979 (no 'Tradovate' type in NT list). Alex enters MFFU username/password himself, Apply, then Connections > NinjaTrader.
