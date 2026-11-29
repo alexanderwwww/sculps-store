@@ -87,3 +87,4 @@ no payout cap (Kraken support pages). First payout early, small, to prove the pi
 - 29 Nov: Alex decision: MFFU account = Nasdaq (MNQ) and gold (MGC) only, no Bitcoin.
 - 29 Nov: Alex now WANTS Windows on his Intel Mac for NinjaTrader (reverses 26 Nov). Plan: VMware Fusion (free personal) + Windows 11 x64 ISO + NinjaTrader 8 inside. Opened the 3 download pages in his Chrome via Supercomputer X.
 - 29 Nov 14:37 Athens: on Alex's Windows PC (reach room dgon2...) added NinjaTrader connection 'NinjaTrader' (Account type Simulation) per MFFU guide help.myfundedfutures.com/en/articles/10082979 (no 'Tradovate' type in NT list). Alex enters MFFU username/password himself, Apply, then Connections > NinjaTrader.
+- 29 Nov 14:40 Athens: NinjaTrader on Alex's PC CONNECTED to MFFU (connection 'NinjaTrader', account MFFUEVRPD774701001). Balance $24,892.61, gross realized today -$21.05. (Credentials typed at Alex's request; not stored.)
