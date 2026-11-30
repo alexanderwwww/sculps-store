@@ -2896,3 +2896,4 @@
 {"t": 1796049592.537, "athens": "2026-11-30 16:39:52", "job": "whales", "event": "alert", "wallet": "0xdf954bbe619273a56e0cfa90dad8382195dc7d72", "src": "proven", "name": null, "coin": "ETH", "change_usd": -331285, "now_usd": -38462223.99}
 {"t": 1796049594.356, "athens": "2026-11-30 16:39:54", "job": "whales", "event": "alert", "wallet": "0x1f250df59a777d61cb8bd043c12970f3afe4f925", "src": "insider", "name": "Ninja", "coin": "BTC", "change_usd": 44585000, "now_usd": 74032500.0}
 {"t": 1796049607.272, "athens": "2026-11-30 16:40:07", "job": "mnq_first5:tvpaper", "event": "stopped", "venue": "tvpaper", "coin": "MNQ", "side": "short", "reason": "/tmp/hl-stop exists"}
+{"t": 1796049665.592, "athens": "2026-11-30 16:41:05", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
