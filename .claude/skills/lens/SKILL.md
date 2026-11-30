@@ -5,7 +5,7 @@ description: lens — Alex's liquid-glass square that sits over any chart, resiz
 
 # lens (Alex, 30 Nov 2026)
 
-Status: BUILT and published 30 Nov 2026 (build 1, engine 1). Alex said build ("get a team to create it perfectly").
+Status: BUILT and published 30 Nov 2026. Current: **build 2 (shell), engine 3** (build 1 was never shown to Alex). Alex said build ("get a team to create it perfectly").
 
 Settled so far (his words):
 - Name: **lens**.
@@ -70,3 +70,24 @@ Open (from the drawing): placement/resize handles, what is drawn on top, which c
   were checked equal to bearnow.py, the plan math by unit test); the whale side as a signal (no history to test it on).
 - **Way back:** chartread is untouched (build 6, engine 9). lens build 1 is the first build; to roll an engine back, publish the previous
   engine.js under a NEW engine number with pack.sh --engine.
+
+## Build 2 + engine 3 (30 Nov 2026, ~10:10 Athens) — the coordinator's three fixes to match his drawing
+Build 1 screenshots did not match the drawing: glass over the price axis/watchlist, path a thin smear under the axis labels, no path and a
+blank glass on Hyperliquid, glass reading as a magnified copy (frosted rim band re-drawing the chart). Fixed:
+1. **The glass stays on the chart pane** (content.js clampRect on the pane: never over the price scale or side panels, for open, drag and
+   resize; the pane is re-read every 2.5 s). It opens half the pane wide with the last candle at 55%: its right 45% is empty chart. lens
+   makes that room when the chart has less (TradingView setRightOffset) and widens candles under 12 px to 12 px (setBarSpacing): view
+   settings only, so the drawn candles are readable. e2e checks: glass inside the pane, empty side >= 40%, spacing >= 12 px.
+2. **Never a blank glass:** a withheld path is said on the glass's empty side ("No path: only N look-alikes (needs 8 at 90%+)" /
+   "No path: no look-alikes" / "No room for a path") and on the bar. The card moves to the top when the path is in the lower half, so the
+   drawn candles are never under it; the end label is kept inside the glass.
+3. **Clear glass (flip-ui):** no material and no backdrop filter at all; an edge of light only: top rim .52 / bottom .30 feathered 6%/94%,
+   1.5 px specular ring, hairline + 24-28 px soft shadow, slow 13% specular sweep every 7.5 s. e2e checks 0 backdrop filters.
+- Download (build 2): https://kerberos.gardenbuddystore.workers.dev/media/lens-2-6143ec0310b86712.zip (sha256 6143ec03…), byte-identical
+  after download. Engine 3 published by `pack.sh --engine`; checked that the build-2 release, downloaded and unzipped, picks engine 3 up
+  by itself and passes the full BTC case with "engine 3" on screen (LENS_PUBLISHED=3 e2e).
+- e2e now pins the engine under test (drops the install's fetched engine; otherwise the published build, different in either direction,
+  replaces the one being tested) and checks the engine number on screen.
+- Tests: unit 6/6, R1/R2 parity 2/2, e2e 141 checks ALL OK (TradingView NQ1! 15m path drawn; GC1! 5m 0 look-alikes, BTCUSDT 15m path drawn;
+  Hyperliquid BTC 15m path drawn), real-permission unzipped release 36 checks (build 2 publish run). Screenshots: scratchpad lens-shots/*-b2.png.
+- Way back: build 1 zip lens-1-5918339d3ff9c43c.zip and engine 1/2 in git history (publish an old engine under a new number).

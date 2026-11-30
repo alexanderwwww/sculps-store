@@ -3,21 +3,19 @@
    happen in a sandboxed page inside it (panel.html) that sees no clicks: the chart under the glass keeps working. */
 (() => {
   if (window.__lensShell) return; window.__lensShell = true;
-  let host = null, frame = null, memBuf = null, pending = null, rect = null, timer = 0, fullTimer = 0, lastBar = null, busy = false;
+  let host = null, frame = null, memBuf = null, pending = null, rect = null, pane = null, timer = 0, fullTimer = 0, lastBar = null, busy = false;
   const SPRING = "cubic-bezier(.22,1,.36,1)", R = 28, EDGE = 16, MINW = 180, MINH = 140;
   const css = `
     #lens-root{position:fixed;z-index:2147483646;pointer-events:none;border-radius:${R}px;transition:opacity .45s ${SPRING},transform .55s ${SPRING};opacity:0;transform:scale(.96)}
     #lens-root.on{opacity:1;transform:none}
     #lens-root .lg{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;
-      box-shadow:0 18px 50px rgba(0,0,0,.20),0 3px 12px rgba(0,0,0,.10),inset 0 1.6px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(255,255,255,.28)}
-    #lens-root .edge{position:absolute;inset:0;border-radius:inherit;backdrop-filter:blur(7px) saturate(1.9) brightness(1.06);-webkit-backdrop-filter:blur(7px) saturate(1.9) brightness(1.06);
-      -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;padding:${EDGE}px}
-    #lens-root .tint{position:absolute;inset:0;border-radius:inherit;background:radial-gradient(120% 90% at 30% 0%,rgba(255,255,255,.10),rgba(255,255,255,.02) 55%,rgba(255,255,255,.06))}
-    #lens-root .ring{position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:linear-gradient(150deg,rgba(255,255,255,.95),rgba(255,255,255,.25) 30%,rgba(255,255,255,.08) 60%,rgba(255,255,255,.55));
-      -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
-    #lens-root .inner{position:absolute;inset:${EDGE - 1}px;border-radius:${R - EDGE + 1}px;box-shadow:inset 0 0 0 .75px rgba(255,255,255,.45),inset 0 2px 10px rgba(255,255,255,.10)}
-    #lens-root .spec{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,transparent 0%,transparent 38%,rgba(255,255,255,.16) 50%,transparent 62%,transparent 100%);
-      background-size:300% 300%;background-position:100% 100%;transition:background-position 2.6s cubic-bezier(.45,0,.55,1)}
+      box-shadow:0 0 0 .5px rgba(0,0,0,.22),0 6px 28px rgba(0,0,0,.16),0 1px 3px rgba(0,0,0,.10),inset 0 -12px 24px -12px rgba(0,0,0,.16)}
+    #lens-root .rim{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.52) 0,rgba(255,255,255,0) 6%,rgba(255,255,255,0) 94%,rgba(255,255,255,.30) 100%);mix-blend-mode:screen}
+    #lens-root .ring{position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:linear-gradient(150deg,rgba(255,255,255,.95),rgba(255,255,255,.35) 25%,rgba(255,255,255,.10) 55%,rgba(255,255,255,.6));
+      -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;filter:drop-shadow(0 0 .6px rgba(0,0,0,.45))}
+    #lens-root .spec{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(45deg,transparent 0%,transparent 40%,rgba(255,255,255,.13) 50%,transparent 60%,transparent 100%);
+      background-size:300% 300%;animation:lensSpec 7.5s cubic-bezier(.45,0,.55,1) infinite}
+    @keyframes lensSpec{from{background-position:110% 110%}to{background-position:-10% -10%}}
     #lens-root iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;pointer-events:none;color-scheme:light;border-radius:inherit}
     #lens-root .mv{position:absolute;pointer-events:auto;cursor:grab}
     #lens-root .mv:active{cursor:grabbing}
@@ -35,21 +33,21 @@
 
   /* where the square starts: over the last candles and the empty space right of them, centred on the last price */
   function startRect(page) {
-    const vw = innerWidth, vh = innerHeight, tv = page.tv && !page.tv.error ? page.tv : null;
-    if (tv && tv.pane && tv.pane.width > 200) {
-      const P = tv.pane, w = Math.max(260, Math.min(720, P.width * 0.42)), h = Math.max(200, Math.min(560, P.height * 0.62));
-      let lx = null; if (Array.isArray(tv.times)) { const i = tv.times.findIndex(r => r[1] === tv.lastBar); if (i >= 0) lx = P.left + (tv.times[i][0] + (tv.times[i + 1] ? tv.times[i + 1][0] : tv.times[i][0] + (tv.barSpacing || 6))) / 2; }
-      if (lx == null) lx = P.left + P.width * 0.8;
-      let cy = P.top + P.height / 2; if (tv.price && tv.lastClose > 0) cy = P.top + (tv.price.to - tv.lastClose) / (tv.price.to - tv.price.from) * P.height;
-      const y = Math.max(P.top + 4, Math.min(cy - h / 2, P.top + P.height - h - 4));
-      return clampRect({ x: lx - w * 0.5, y, w, h });
-    }
-    const P = page.plot || { left: 0, top: 0, width: vw, height: vh }, w = Math.max(260, Math.min(640, P.width * 0.42)), h = Math.max(200, Math.min(520, P.height * 0.6));
-    return clampRect({ x: P.left + P.width * 0.58, y: P.top + (P.height - h) / 2, w, h });
+    const tv = page.tv && !page.tv.error ? page.tv : null;
+    pane = tv && tv.pane && tv.pane.width > 200 ? { ...tv.pane } : page.plot && page.plot.width > 200 ? { ...page.plot } : { left: 0, top: 0, width: innerWidth, height: innerHeight };
+    const P = pane, w = Math.max(300, Math.min(760, P.width * 0.5)), h = Math.max(220, Math.min(560, P.height * 0.7));
+    let lx = null;
+    if (tv && Array.isArray(tv.times) && tv.barSpacing > 0) { const i = tv.times.findIndex(r => r[1] === tv.lastBar); if (i >= 0) lx = P.left + (tv.times[i][0] + (tv.times[i + 1] ? tv.times[i + 1][0] : tv.times[i][0] + tv.barSpacing)) / 2; }
+    // the last candle at 55% of the glass: its right 45% is the empty chart where the path goes
+    const x = lx != null ? lx + (tv.barSpacing || 0) - w * 0.55 : P.left + P.width - w - 8;
+    let cy = P.top + P.height / 2; if (tv && tv.price && tv.lastClose > 0) cy = P.top + (tv.price.to - tv.lastClose) / (tv.price.to - tv.price.from) * P.height;
+    return clampRect({ x, y: cy - h / 2, w, h });
   }
-  function clampRect(r) { const w = Math.max(MINW, Math.min(r.w, innerWidth - 8)), h = Math.max(MINH, Math.min(r.h, innerHeight - 8));
-    return { x: Math.max(4, Math.min(r.x, innerWidth - w - 4)), y: Math.max(4, Math.min(r.y, innerHeight - h - 4)), w, h }; }
-
+  function clampRect(r) {
+    const P = pane || { left: 0, top: 0, width: innerWidth, height: innerHeight }, L = Math.max(4, P.left + 2), T = Math.max(4, P.top + 2), Rr = Math.min(innerWidth - 4, P.left + P.width - 2), B = Math.min(innerHeight - 4, P.top + P.height - 2);
+    const w = Math.max(MINW, Math.min(r.w, Rr - L)), h = Math.max(MINH, Math.min(r.h, B - T));
+    return { x: Math.max(L, Math.min(r.x, Rr - w)), y: Math.max(T, Math.min(r.y, B - h)), w, h };
+  }
   async function mem() {
     if (memBuf) return memBuf;
     const [bin, meta] = await Promise.all([fetch(chrome.runtime.getURL("memory/mem.bin")).then(r => r.arrayBuffer()), fetch(chrome.runtime.getURL("memory/mem.json")).then(r => r.json())]);
@@ -83,7 +81,7 @@
       if (drag.k === "move") { r.x += dx; r.y += dy; }
       else { if (/w/.test(drag.k)) { r.x += dx; r.w -= dx; } if (/e/.test(drag.k)) r.w += dx; if (/n/.test(drag.k)) { r.y += dy; r.h -= dy; } if (/s/.test(drag.k)) r.h += dy;
         if (r.w < MINW) { if (/w/.test(drag.k)) r.x -= MINW - r.w; r.w = MINW; } if (r.h < MINH) { if (/n/.test(drag.k)) r.y -= MINH - r.h; r.h = MINH; } }
-      rect = drag.k === "move" ? clampRect(r) : r; place(); post({ type: "rect", rect, live: true });
+      rect = clampRect(r); place(); post({ type: "rect", rect, live: true });
     });
     const end = e => { if (!drag) return; try { drag.el.releasePointerCapture(e.pointerId); } catch (_) {} drag = null; delete host.dataset.moving; rect = clampRect(rect); place();
       post({ type: "rect", rect }); post({ type: "moving", on: false }); refresh(false); };
@@ -96,6 +94,7 @@
       const lb = page.tv && page.tv.lastBar;
       if (lite && lb && lastBar && lb !== lastBar) { lastBar = lb; busy = false; return refresh(false); }
       if (lb) lastBar = lb;
+      if (page.tv && page.tv.pane && page.tv.pane.width > 200) { pane = { ...page.tv.pane }; const c = clampRect(rect); if (c.x !== rect.x || c.y !== rect.y || c.w !== rect.w || c.h !== rect.h) { rect = c; place(); } }
       post({ type: lite ? "geom" : "page", page, rect });
     } catch (_) {} finally { busy = false; }
   }
@@ -105,11 +104,11 @@
     rect = startRect(msg.page); lastBar = msg.page.tv && msg.page.tv.lastBar || null;
     host = document.createElement("div"); host.id = "lens-root";
     const lg = document.createElement("div"); lg.className = "lg";
-    for (const c of ["edge", "tint", "inner", "ring", "spec"]) { const e = document.createElement("div"); e.className = c; lg.appendChild(e); }
+    for (const c of ["rim", "ring", "spec"]) { const e = document.createElement("div"); e.className = c; lg.appendChild(e); }
     frame = document.createElement("iframe"); frame.src = chrome.runtime.getURL("panel.html"); frame.allowTransparency = true;
     host.append(lg, frame); handles(); place(); document.documentElement.appendChild(host);
     pending = { ...msg, rect };
-    requestAnimationFrame(() => requestAnimationFrame(() => { if (!host) return; host.classList.add("on"); lg.querySelector(".spec").style.backgroundPosition = "0% 0%"; }));
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (host) host.classList.add("on"); }));
     clearInterval(timer); clearInterval(fullTimer);
     timer = setInterval(() => refresh(true), 2500); fullTimer = setInterval(() => refresh(false), 60e3);
   }

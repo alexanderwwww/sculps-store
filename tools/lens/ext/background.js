@@ -1,6 +1,6 @@
 /* lens shell: the toolbar press opens the glass square on the chart; the shell reads the chart object (chartread's proven readers),
    fetches candles and whale positions for the panel, and installs newer engines by itself (Alex, rule 35). */
-const SHELL_BUILD = 1;
+const SHELL_BUILD = 2;
 const UPDATE_BASE = "https://lens.gardenbuddystore.workers.dev";
 const HOSTS = ["data-api.binance.vision", "api.binance.com", "query1.finance.yahoo.com", "query2.finance.yahoo.com", "api.hyperliquid.xyz", "stats-data.hyperliquid.xyz", "api.dexscreener.com", "api.geckoterminal.com", "lens.gardenbuddystore.workers.dev", "chartread.gardenbuddystore.workers.dev"];
 const DEFAULT_PROBES = {
@@ -165,11 +165,16 @@ async function pageNow(tab, lite) {
   const plots = frames.map(f => f.plot).filter(Boolean).sort((a, b) => b.width * b.height - a.width * a.height);
   return { url: topf.url || tab.url, title: topf.title || tab.title, hints: frames.map(f => ({ tf: f.tf, tfHow: f.tfHow, symbol: f.symbol, saved: f.saved, active: f.active })), tv, plot: plots[0] || null, at: Date.now() };
 }
-/* room for the path: the glass sits half over the last candles and half over the empty space after them. When the chart leaves less empty
-   space than that, its right margin is widened (TradingView's own setRightOffset: a view setting, no drawing, no data touched) */
-function makeRoom(want) {
+/* room for the path (Alex's drawing: the glass over the last candles AND a big empty area right of them, the path drawn there). The glass is
+   half the pane wide; its right 45% must be empty chart. If the chart leaves less, its right margin is widened, and candles thinner than 12 px
+   are widened to 12 px so the drawn ones are readable (TradingView's own setRightOffset / setBarSpacing: view settings, no drawing, no data). */
+const GLASS_W = pane => Math.max(300, Math.min(760, pane.width * 0.5)), EMPTY = 0.45, MIN_BS = 12;
+function makeRoom(emptyPx, minBs) {
   const walk = w => { let api = null; try { api = [w.TradingViewApi, w.tradingViewApi].find(x => x && typeof x.activeChart === "function"); } catch (_) { return null; }
-    if (api) { try { const ts = api.activeChart().getTimeScale(), from = ts.rightOffset(); if (from < want && typeof ts.setRightOffset === "function") { ts.setRightOffset(want); return { from, to: ts.rightOffset() }; } return { from, to: from }; } catch (e) { return { err: String(e.message || e) }; } }
+    if (api) { try { const ts = api.activeChart().getTimeScale(), out = { bs0: ts.barSpacing(), ro0: ts.rightOffset() };
+        if (out.bs0 < minBs && typeof ts.setBarSpacing === "function") ts.setBarSpacing(minBs);
+        const want = Math.ceil(emptyPx / ts.barSpacing()) + 2; if (ts.rightOffset() < want && typeof ts.setRightOffset === "function") ts.setRightOffset(want);
+        out.bs = ts.barSpacing(); out.ro = ts.rightOffset(); return out; } catch (e) { return { err: String(e.message || e) }; } }
     let fr = []; try { fr = [...w.document.querySelectorAll("iframe")]; } catch (_) {}
     for (const f of fr) { try { const r = f.contentWindow && f.contentWindow.document ? walk(f.contentWindow) : null; if (r) return r; } catch (_) {} }
     return null; };
@@ -180,10 +185,10 @@ async function open(tab) {
   let page = await pageNow(tab, false);
   const tv = page.tv && !page.tv.error ? page.tv : null;
   if (tv && tv.pane && tv.barSpacing > 0) {
-    const want = Math.max(10, Math.min(60, Math.round(0.22 * tv.pane.width / tv.barSpacing)));
-    if (!(tv.rightOffset >= want)) try {
-      const r = (await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, world: "MAIN", func: makeRoom, args: [want] })).map(x => x.result).find(Boolean);
-      if (r && r.to > r.from) { await new Promise(res => setTimeout(res, 350)); page = await pageNow(tab, false); page.room = r; }
+    const emptyPx = EMPTY * GLASS_W(tv.pane);
+    if (!(tv.barSpacing >= MIN_BS && tv.rightOffset * tv.barSpacing >= emptyPx + tv.barSpacing)) try {
+      const r = (await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, world: "MAIN", func: makeRoom, args: [emptyPx, MIN_BS] })).map(x => x.result).find(Boolean);
+      if (r && !r.err) { await new Promise(res => setTimeout(res, 400)); page = await pageNow(tab, false); page.room = r; }
     } catch (_) {}
   }
   const info = await checkUpdate(false).catch(() => null);

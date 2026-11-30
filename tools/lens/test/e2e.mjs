@@ -3,7 +3,7 @@
 // rim and RESIZE it from a corner with the real mouse and check it re-reads and stays on the candles. Screenshots for a human eye.
 //   node test/e2e.mjs EXT_DIR SHOTS_DIR [only]
 import { chromium } from "playwright"; import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import { execFileSync } from "node:child_process";
-const [, , EXT0, SHOTS = "/tmp/lens-shots", ONLY] = process.argv;
+const [, , EXT0, SHOTS = "/tmp/lens-shots", ONLY] = process.argv, SFX = process.env.LENS_SFX || "";
 fs.mkdirSync(SHOTS, { recursive: true });
 const EXT = fs.mkdtempSync(path.join(os.tmpdir(), "lens ext ")); fs.cpSync(EXT0, EXT, { recursive: true });
 const REAL = process.env.CR_PERMS === "real", man = JSON.parse(fs.readFileSync(path.join(EXT, "manifest.json")));
@@ -14,6 +14,12 @@ const ctx = await chromium.launchPersistentContext(prof, { channel: "chromium", 
   args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`, ...(REAL ? ["--enable-unsafe-extension-debugging", "--remote-debugging-port=0"] : [])] });
 let [sw] = ctx.serviceWorkers(); if (!sw) sw = await ctx.waitForEvent("serviceworker", { timeout: 15000 });
 const EXT_ID = new URL(sw.url()).host;
+// the engine under test is the one in EXT, not whatever is published: the install's first update check is let finish, then its fetched engine
+// is dropped and the check marked fresh (otherwise a published build, different in either direction, replaces the build being tested)
+// LENS_PUBLISHED=<n>: the opposite check, an installed release must pick up published engine n by itself (rule 35)
+const BUILD = process.env.LENS_PUBLISHED ? +process.env.LENS_PUBLISHED : +fs.readFileSync(path.join(EXT, "lens.js"), "utf8").match(/LENS_BUILD = (\d+)/)[1];
+for (let i = 0; i < 40; i++) { if (await sw.evaluate(async () => !!(await chrome.storage.local.get("upd.checked"))["upd.checked"]).catch(() => false)) break; await new Promise(r => setTimeout(r, 250)); }
+if (!process.env.LENS_PUBLISHED) await sw.evaluate(async b => { await chrome.storage.local.remove("engine"); const info = (await chrome.storage.local.get("upd.info"))["upd.info"] || {}; await chrome.storage.local.set({ "upd.checked": Date.now() + 864e5, "upd.info": { ...info, engine: b } }); }, BUILD);
 let cdp = null;
 if (REAL) {
   const [port, wsPath] = fs.readFileSync(path.join(prof, "DevToolsActivePort"), "utf8").split("\n");
@@ -64,10 +70,13 @@ async function check(name, url, want) {
   // the details panel: hover the ⓘ on the rim (checked below)
   const fr = await openLens(page); if (!ok(fr, "the glass opened with its panel inside")) { await page.close(); return; }
   let L = await waitRead(fr, 1, !!want.group);
-  await page.screenshot({ path: path.join(SHOTS, `${name}-open.png`) });
+  await page.mouse.move(Math.max(80, L && L.rect ? L.rect.x - 200 : 300), 820);   // his mouse off the glass and the side panels
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: path.join(SHOTS, `${name}-open${SFX}.png`) });
   if (!ok(L && !L.err, `read: ${L && (L.err || `${L.name} ${L.tf}, ${L.N} candles under the glass, ${L.n} look-alikes`)}`)) { await page.close(); return; }
   ok(want.symbol.test(L.name), `market ${L.name} (want ${want.symbol})`); if (want.tf) ok(L.tf === want.tf, `timeframe ${L.tf}`); if (want.group) ok(L.group === want.group, `tested market ${L.group}`);
   ok(L.N >= 20 && L.N <= 200, `the candles under the glass: ${L.N}`);
+  ok(new RegExp(`engine ${BUILD}\\b`).test(L.card), `the engine on screen is the one under test (engine ${BUILD})`);
   ok(!L.stale, `fresh candles (${L.label.slice(0, 90)})`);
   ok(L.tags && L.tags.list.length >= 1 && L.tags.trend && L.tags.trend.n >= 3, `named: ${L.tags.list.map(t => t.t).join(" | ")} · ${L.tags.trend.t}`);
   ok(L.call && /^(NO TRADE|SHORT|LONG)$/.test(L.call.side) && L.call.reason, `call: ${L.call.side} — ${String(L.call.reason).slice(0, 140)}`);
@@ -87,7 +96,8 @@ async function check(name, url, want) {
       ok(Math.abs(yPrice - L.lastClosed.c) <= (pn.to - pn.from) / pn.height * 1.5, `anchor y = the chart's price there: ${yPrice.toFixed(2)} vs close ${L.lastClosed.c} (±1.5 px)`);
       ok(Math.abs(L.drawn.bs - pn.bs) < 1e-6, `candle spacing = the chart's own (${pn.bs.toFixed(2)} px)`);
     }
-  } else ok(/No path|Drag the glass/.test(L.card), `no path, said plainly: ${L.card.split("\n").find(x => /path|Path|Drag/.test(x))}`);
+  } else { ok(/No path|Drag the glass|no path/.test(L.card), `no path, said plainly on the card: ${L.card.split("\n").find(x => /path|Path|Drag/.test(x))}`);
+    ok(L.drawn && L.drawn.mode === "message" && /No path|No room/.test(L.drawn.text), `and on the glass's empty side: "${L.drawn && L.drawn.text}"`); }
   if (L.stat) ok(L.stat.n > 0 && L.stat.base > 0 && L.stat.pass === false && (!L.path || /chance/.test(L.card)), `measured on unseen charts: ${L.stat.key} h${L.stat.h}: right ${(L.stat.hit * 100).toFixed(0)}% vs ${(L.stat.base * 100).toFixed(0)}% chance, pass ${L.stat.pass}`);
   if (want.group) {
     ok(L.whales && !L.whales.err && L.whales.of >= 10, `whales: ${L.whales && (L.whales.err || `${L.whales.coin} short $${(L.whales.shortUsd / 1e6).toFixed(1)}M (${L.whales.nShort}) vs long $${(L.whales.longUsd / 1e6).toFixed(1)}M (${L.whales.nLong}) of ${L.whales.of}; ${L.whales.hft} high-turnover left out of ${L.whales.good}`)}`);
@@ -104,13 +114,21 @@ async function check(name, url, want) {
   { const ib = await page.evaluate(() => { const b = document.querySelector("#lens-root .info").getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; });
     await page.mouse.move(ib.x, ib.y); await page.waitForTimeout(700);
     ok(await fr.evaluate(() => document.getElementById("app").classList.contains("open") && getComputedStyle(document.querySelector(".det")).opacity === "1"), "hovering the ⓘ on the rim opens the details");
-    await page.screenshot({ path: path.join(SHOTS, `${name}-details.png`) }); await page.mouse.move(5, 450); await page.waitForTimeout(600);
+    await page.screenshot({ path: path.join(SHOTS, `${name}-details${SFX}.png`) }); await page.mouse.move(5, 450); await page.waitForTimeout(600);
     ok(await fr.evaluate(() => !document.getElementById("app").classList.contains("open")), "leaving it closes them"); }
   ok(L.cardBox && L.cardBox.w <= L.rect.w - 30, `the card fits inside the glass (${Math.round(L.cardBox.w)} of ${Math.round(L.rect.w)} px)`);
   // the glass itself: visible, rounded, clear in the middle
-  const g = await page.evaluate(() => { const h = document.getElementById("lens-root"); if (!h) return null; const r = h.getBoundingClientRect(), cs = getComputedStyle(h), e = getComputedStyle(h.querySelector(".edge"));
-    return { r: { x: r.x, y: r.y, w: r.width, h: r.height }, radius: cs.borderRadius, op: cs.opacity, bf: e.backdropFilter || e.webkitBackdropFilter, pe: cs.pointerEvents }; });
-  ok(g && g.op === "1" && g.radius === "28px" && /blur/.test(g.bf) && g.pe === "none", `glass on screen: ${JSON.stringify(g && { ...g, r: undefined })}`);
+  const g = await page.evaluate(() => { const h = document.getElementById("lens-root"); if (!h) return null; const r = h.getBoundingClientRect(), cs = getComputedStyle(h);
+    const bf = [...h.querySelectorAll("*")].map(e => getComputedStyle(e).backdropFilter).filter(v => v && v !== "none");
+    return { r: { x: r.x, y: r.y, w: r.width, h: r.height }, radius: cs.borderRadius, op: cs.opacity, pe: cs.pointerEvents, backdrop: bf, rim: !!h.querySelector(".rim"), ring: !!h.querySelector(".ring") }; });
+  ok(g && g.op === "1" && g.radius === "28px" && g.pe === "none" && g.rim && g.ring && g.backdrop.length === 0, `clear glass on screen, an edge of light and no material (backdrop filters: ${g && g.backdrop.length}): ${JSON.stringify(g && { radius: g.radius, op: g.op })}`);
+  if (want.chart) {
+    const pn = await paneOf(page), gx = { l: g.r.x, r: g.r.x + g.r.w, t: g.r.y, b: g.r.y + g.r.h };
+    ok(gx.l >= pn.left - 1 && gx.r <= pn.left + pn.width + 1 && gx.t >= pn.top - 1 && gx.b <= pn.top + pn.height + 1, `the glass stays on the chart pane (glass ${Math.round(gx.l)}-${Math.round(gx.r)} x ${Math.round(gx.t)}-${Math.round(gx.b)}, pane ${Math.round(pn.left)}-${Math.round(pn.left + pn.width)} x ${Math.round(pn.top)}-${Math.round(pn.top + pn.height)}): never over the price scale or side panels`);
+    const lastX = L.drawn ? L.drawn.x0 : null;
+    if (lastX != null) ok((L.rect.w - lastX) / L.rect.w >= 0.40, `the empty side of the glass (right of the last closed candle) is ${Math.round((L.rect.w - lastX) / L.rect.w * 100)}% of its width (>= 40%)`);
+    ok(pn.bs >= 12, `candles ${pn.bs.toFixed(1)} px apart on his chart (>= 12 px, readable)`);
+  }
   // the chart under the glass still takes his clicks (the glass passes them through except its rim)
   const under = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return e ? (e.closest("#lens-root") ? "lens" : e.tagName) : null; }, [g.r.x + g.r.w / 2, g.r.y + g.r.h / 2]);
   ok(under !== "lens", `a click in the middle of the glass reaches the chart (${under})`);
@@ -118,10 +136,10 @@ async function check(name, url, want) {
   const reads0 = L.reads, r0 = L.rect;
   await page.mouse.move(g.r.x + g.r.w / 2, g.r.y + 7); await page.mouse.down();
   for (let k = 1; k <= 10; k++) await page.mouse.move(g.r.x + g.r.w / 2 - 14 * k, g.r.y + 7 + 3 * k);
-  await page.screenshot({ path: path.join(SHOTS, `${name}-dragging.png`) });
+  await page.screenshot({ path: path.join(SHOTS, `${name}-dragging${SFX}.png`) });
   await page.mouse.up();
   L = await waitRead(fr, reads0 + 1);
-  ok(L && L.rect && Math.abs(L.rect.x - (r0.x - 140)) <= 2 && Math.abs(L.rect.y - (r0.y + 30)) <= 2, `dragged by the rim: (${Math.round(r0.x)},${Math.round(r0.y)}) -> (${L && Math.round(L.rect.x)},${L && Math.round(L.rect.y)})`);
+  ok(L && L.rect && r0.x - L.rect.x >= 100 && L.rect.y >= r0.y - 1, `dragged by the rim: (${Math.round(r0.x)},${Math.round(r0.y)}) -> (${L && Math.round(L.rect.x)},${L && Math.round(L.rect.y)}) (kept inside the pane)`);
   ok(L && L.reads > reads0, `re-read after the drag (${L && L.reads} reads)`);
   // RESIZE from the bottom-right corner: +160 wide, +60 tall -> more room on the right = a longer path
   const g2 = await page.evaluate(() => { const r = document.getElementById("lens-root").getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
@@ -130,16 +148,18 @@ async function check(name, url, want) {
   for (let k = 1; k <= 10; k++) await page.mouse.move(g2.x + g2.w - 6 + 16 * k, g2.y + g2.h - 6 + 6 * k);
   await page.mouse.up();
   L = await waitRead(fr, reads1 + 1);
-  ok(L && Math.abs(L.rect.w - (g2.w + 160)) <= 2 && Math.abs(L.rect.h - (g2.h + 60)) <= 2, `resized from the corner: ${Math.round(g2.w)}x${Math.round(g2.h)} -> ${L && Math.round(L.rect.w)}x${L && Math.round(L.rect.h)}`);
-  if (want.chart && L && L.drawn) {
+  ok(L && L.rect.w > g2.w + 20 && L.rect.h >= g2.h, `resized from the corner: ${Math.round(g2.w)}x${Math.round(g2.h)} -> ${L && Math.round(L.rect.w)}x${L && Math.round(L.rect.h)} (kept inside the pane)`);
+  if (want.chart) { const pn = await paneOf(page); ok(L.rect.x + L.rect.w <= pn.left + pn.width + 1 && L.rect.y + L.rect.h <= pn.top + pn.height + 1, "after the resize the glass is still on the pane"); }
+  if (want.chart && L && L.drawn && L.drawn.mode === "message") ok(/No path|No room/.test(L.drawn.text), `after the drag and resize the glass still says why there is no path: "${L.drawn.text}"`);
+  if (want.chart && L && L.drawn && L.drawn.mode === "chart") {
     ok(L.H >= Math.min(50, H0), `room for ${L.H} candles now (was ${H0})`);
     const pn = await paneOf(page), t = await timeAt(page, L.drawn.x0 + L.rect.x - pn.left);
     ok(t === L.lastClosed.t, "after the drag and resize the path is still anchored on the last closed candle");
   }
-  await page.waitForTimeout(1200); await page.screenshot({ path: path.join(SHOTS, `${name}-final.png`) });
+  await page.waitForTimeout(1200); await page.screenshot({ path: path.join(SHOTS, `${name}-final${SFX}.png`) });
   // clip of the glass alone, for a close look
   const gb = await page.evaluate(() => { const r = document.getElementById("lens-root").getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
-  await page.screenshot({ path: path.join(SHOTS, `${name}-glass.png`), clip: { x: Math.max(0, gb.x - 20), y: Math.max(0, gb.y - 20), width: Math.min(1440 - Math.max(0, gb.x - 20), gb.width + 40), height: Math.min(900 - Math.max(0, gb.y - 20), gb.height + 40) } });
+  await page.screenshot({ path: path.join(SHOTS, `${name}-glass${SFX}.png`), clip: { x: Math.max(0, gb.x - 20), y: Math.max(0, gb.y - 20), width: Math.min(1440 - Math.max(0, gb.x - 20), gb.width + 40), height: Math.min(900 - Math.max(0, gb.y - 20), gb.height + 40) } });
   // Esc closes it
   await page.keyboard.press("Escape"); await page.waitForTimeout(700);
   ok(!(await page.evaluate(() => !!document.getElementById("lens-root"))), "Esc closes the glass");
