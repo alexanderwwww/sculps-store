@@ -44,7 +44,7 @@ send.addEventListener("click", async () => {
     if (s.p) { const p = document.createElement("p"); inner.appendChild(p); for (const w of s.p.split(" ")) { p.textContent += (p.textContent ? " " : "") + w; await sleep(15); } }
     if (s.li) { let ul = inner.querySelector("ul:last-child"); if (!ul) { ul = document.createElement("ul"); inner.appendChild(ul); } const li = document.createElement("li"); li.textContent = s.li; ul.appendChild(li); }
   }
-  if (stop) stop.remove();
+  if (stop && !mock.stickyStop) stop.remove();
 });
 </script>
 </body></html>

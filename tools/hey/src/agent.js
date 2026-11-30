@@ -99,7 +99,13 @@
       if (all !== last) { last = all; lastChange = Date.now(); }
       if (Date.now() - beat > 4000) { beat = Date.now(); post({ type: "status", state: "thinking", text: `thinking… ${Math.round((Date.now() - sentAt) / 1000)}s` }); }
       const quiet = Date.now() - lastChange;
-      if (blocks.length && !stop && quiet >= (sawStop ? STABLE_MS() : STABLE_NO_STOP_MS())) {
+      // claude.ai/code shows a "Stop" button even when idle (seen on Alex's page 30 Nov: stop:true on every
+      // report), so a visible Stop cannot block the answer forever: a finished 🎙 part, or long quiet, ends it.
+      const done = blocks.length && (
+        (!stop && quiet >= (sawStop ? STABLE_MS() : STABLE_NO_STOP_MS())) ||
+        (/🎙/.test(all) && quiet >= (CFG().micQuietMs || 4000)) ||
+        quiet >= (CFG().hardQuietMs || 15000));
+      if (done) {
         const text = speakable(answerText(blocks, sentEl));
         return { ok: true, text, lang: lang(text), blocks: blocks.length, sawStop };
       }

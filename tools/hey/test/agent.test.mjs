@@ -122,6 +122,21 @@ async function waitFor(p, pred, ms = 40000) {
   ok(e && /chat box/.test(e.text), "signed out → says the chat box is missing: " + (e && e.text));
   await p.close();
 }
+// 10. The real claude.ai/code page keeps a "Stop" button visible even when idle (Alex's page, 30 Nov):
+//     a 🎙 answer is still read after a short quiet, and a plain answer after the hard quiet window.
+{
+  const p = await page(() => { mock.stickyStop = true; mock.script.push([{ p: "Saved it." }, { p: "🎙 Done, I saved it." }], [{ p: "Plain answer, no mic mark." }]); });
+  const t = Date.now();
+  await p.evaluate(() => { __hey.send("save it"); });
+  const r = await waitFor(p, (m) => m.type === "reply", 20000);
+  ok(r && r.text === "Done, I saved it.", "sticky Stop + 🎙 answer is read: " + JSON.stringify(r && r.text));
+  ok(Date.now() - t < 12000, "and quickly (" + (Date.now() - t) + " ms)");
+  await p.evaluate(() => { __hey.send("plain"); });
+  const t2 = Date.now();
+  let r2 = null; while (Date.now() - t2 < 30000 && !r2) { r2 = (await out(p)).filter((m) => m.type === "reply")[1] || null; await p.waitForTimeout(300); }
+  ok(r2 && r2.text === "Plain answer, no mic mark.", "sticky Stop + plain answer still read after the hard quiet: " + JSON.stringify(r2 && r2.text));
+  await p.close();
+}
 await browser.close();
 console.log(fails ? `${fails} FAILED, ${oks} ok` : `ALL OK (${oks})`);
 process.exit(fails ? 1 : 0);
