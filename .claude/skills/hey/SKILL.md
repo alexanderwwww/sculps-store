@@ -62,3 +62,5 @@ Messages from the bar arrive as `🎙 <what he said>`. hey reads out the part of
 3. The bar appears at the top of the screen. Click the words on the bar → your chat opens → sign in with **email** (Google sign-in does not work inside apps) → open the chat you want hey to talk to.
 4. Press ⌥ Space and talk. Allow the Microphone and Speech Recognition when macOS asks.
 5. For ⌘ Caps Lock: click the amber line on the bar → System Settings opens at Accessibility → switch on **HeyShell**.
+
+## 30 Nov 2026: Alex: "trash app lol fuck it" after first voice test (transcribed "lolacus"). PARKED. Do not work on hey until he raises it.
