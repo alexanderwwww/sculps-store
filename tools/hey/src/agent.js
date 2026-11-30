@@ -10,10 +10,13 @@
   if (window.__hey) return;
   const AGENT_BUILD = 3;
   const MARK = "🎙";
-  const STABLE_MS = 3000, STABLE_NO_STOP_MS = 6000, MAX_WAIT_MS = 20 * 60 * 1000;
+  // Timings can be changed live from version.json (rule 36) without a new build.
+  const CFG = () => window.__heyCfg || {};
+  const STABLE_MS = () => CFG().stableMs || 3000, STABLE_NO_STOP_MS = () => CFG().stableNoStopMs || 6000, MAX_WAIT_MS = () => CFG().maxWaitMs || 20 * 60 * 1000;
 
   const post = (m) => {
-    try { window.webkit.messageHandlers.hey.postMessage(m); } catch (e) { /* not inside the app (tests) */ }
+    if (typeof window.__heyPost === "function") { try { window.__heyPost(m); } catch (e) {} }   // the Chrome extension
+    else try { window.webkit.messageHandlers.hey.postMessage(m); } catch (e) { /* not inside the Mac app (tests) */ }
     try { (window.__heyOut || (window.__heyOut = [])).push(m); } catch (e) {}
   };
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -86,7 +89,7 @@
   async function waitAnswer(sentText, sentAt) {
     const probe = norm(sentText).slice(0, 40);
     let sentEl = null, last = "", lastChange = Date.now(), sawStop = false, beat = 0;
-    while (Date.now() - sentAt < MAX_WAIT_MS) {
+    while (Date.now() - sentAt < MAX_WAIT_MS()) {
       await sleep(500);
       if (!sentEl || !sentEl.isConnected) sentEl = findSent(probe);
       if (!sentEl) continue;
@@ -96,7 +99,7 @@
       if (all !== last) { last = all; lastChange = Date.now(); }
       if (Date.now() - beat > 4000) { beat = Date.now(); post({ type: "status", state: "thinking", text: `thinking… ${Math.round((Date.now() - sentAt) / 1000)}s` }); }
       const quiet = Date.now() - lastChange;
-      if (blocks.length && !stop && quiet >= (sawStop ? STABLE_MS : STABLE_NO_STOP_MS)) {
+      if (blocks.length && !stop && quiet >= (sawStop ? STABLE_MS() : STABLE_NO_STOP_MS())) {
         const text = speakable(answerText(blocks, sentEl));
         return { ok: true, text, lang: lang(text), blocks: blocks.length, sawStop };
       }

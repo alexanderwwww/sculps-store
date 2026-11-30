@@ -1,8 +1,29 @@
 ---
 name: hey
-description: hey — Alex's Jarvis-style voice bar for his Mac (small floating glass bar, always on top). He presses ⌘ Caps Lock (or ⌥ Space) and talks; hey types his words into his Claude Code chat on claude.ai/code and reads Claude's answer out loud. Load when he says hey, the voice bar, Jarvis, "talk to you", the talk key, or when a chat message starts with 🎙.
+description: hey — Alex's Jarvis-style voice bar, now a CHROME EXTENSION (switched 30 Nov 2026; the Mac app build 3 is the way back). A floating glass bar on his claude.ai/code tab: he presses ⌘ Caps Lock (or ⌥ Space / ⌘⇧9) and talks; hey types his words into the chat and reads Claude's 🎙 answer out loud, like ChatGPT voice mode. Load when he says hey, the voice bar, Jarvis, "talk to you", the talk key, or when a chat message starts with 🎙.
 ---
-# hey (built 30 Nov 2026, build 3)
+# hey
+
+## 30 Nov 2026: Alex switched hey to a Chrome extension only (no Mac app)
+"make it ONLY a Google Chrome extension … it must talk." The Mac app (build 3, below) stays published as the way back.
+
+### hey ext build 1 (published 30 Nov 2026)
+- Zip: https://kerberos.gardenbuddystore.workers.dev/media/hey-ext-1-77442f68345e1cb7.zip (downloaded back byte-identical). version.json on the hey worker carries `"ext": {build, zip, sha256, config}` (ext FIRST in the JSON: the Mac launcher's sed takes the LAST "build").
+- Code: `tools/hey/ext/` — `build.mjs` (content.js = one IIFE: config + bar markup + `src/agent.js` + `ext/src/content.js`), `src/background.js`, `src/bar-shadow.html`, `BUILD`, `pack.sh [--publish]`. Test: `tools/hey/test/ext.test.mjs` (real Chromium, extension loaded, stand-in chat + stub worker) 34/34; agent loop 19/19.
+- Install (clicks): download the zip → double-click it (a **hey** folder appears) → Chrome: chrome://extensions → Developer mode on (top right) → **Load unpacked** → pick the hey folder → open claude.ai/code (sign in) → the bar appears at the top → press ⌘ Caps Lock (or click the mic) → **Allow** the microphone for claude.ai once. Pin the hey icon (puzzle piece → pin).
+- Ears: Chrome's webkitSpeechRecognition in the claude.ai tab — **Chrome sends the audio to Google to transcribe**. One language at a time: EN/ΕΛ chip on the bar (Chrome cannot run two recognisers at once, so no Auto here).
+- Voice (ChatGPT voice-mode feel, Alex 30 Nov): speechSynthesis with the most natural voice: Google's network voices first ("Google US English", "Google UK English Female", Greek Google/el-GR), then enhanced/premium, then local; ⋯ menu lists voices per language, click = choose + a sample. Rate 1.0. Spoken **sentence by sentence (≤200 characters per piece)** because Chrome cuts long utterances at ~15 s (tested: 14-sentence answer → 8 pieces, all spoken).
+- Conversation: ALWAYS chip = listens until hey is closed; after it speaks it listens again by itself (tested: two turns). While it talks the ears stay on: words that match what it is saying (≥60% of the words) are its own echo and ignored; anything else = he cut in → it stops at once and sends his words (tested). The talk key also stops it.
+- Talk keys and what works where: ⌘ + Caps Lock inside the claude.ai page (keydown/keyup with metaKey; macOS sends Caps Lock as keydown when it turns ON and keyup when OFF, both handled, 400 ms de-bounce; tested in Chromium) — only while that tab has focus, and the Caps Lock light DOES toggle (a web page cannot put it back). **⌥ Space** (chrome.commands "talk") — while Chrome is the front app, any tab: it finds his claude.ai tab and starts listening there without switching tabs. **⌘⇧9** (chrome.commands "talk-anywhere", global:true — Chrome only allows Ctrl/⌘+Shift+0-9 as global) — from any app while Chrome is running. Changeable at chrome://extensions/shortcuts. Toolbar icon = bring the bar back + listen. Not proven: Google's recognition starting in a background (not visible) tab — Chrome may refuse; if so, ⌥ Space/⌘⇧9 only work while the claude tab is the visible one.
+- Close (× on the bar): recognition aborted and never restarted, voice cancelled, bar removed, `on:false` stored (tested: nothing listens after close). The icon or a shortcut opens it again.
+- Updates (rule 35, MV3 limit): an unpacked extension cannot replace its own files, and MV3 forbids downloaded code. So: timings (stableMs, stableNoStopMs, maxWaitMs, quietMs) come live from version.json `ext.config`; a new build shows an amber "build N ↓" chip on the bar (different in either direction) — one click downloads it; then chrome://extensions → reload. Build number on the bar ("b1") and in the ⋯ menu.
+- Orders: same `cmd.json` as below (say/send/listen/stop/dump/reload), polled every 30 s by the extension. Reports: `push:hey-ext-*` in client_events (installed, ext-start, page, mic-denied, ears-error, cmd-done, dump-reply).
+- Glass: in a web page backdrop-filter works, and on claude.ai's light page white type needs a dark glass: rgba(16,18,26,.62) + blur 18 + saturate 170%, rims kept. Looked at over the light chat.
+
+## How Claude answers a 🎙 message (Alex, 30 Nov: like ChatGPT voice mode)
+Answer conversationally, short, like a person talking — not a report. Do the work as usual, then end with the spoken part starting with 🎙: one to four plain sentences, no lists, tables, code or links (say "the link"), Greek if he spoke Greek. hey reads only that part out loud.
+
+# The Mac app (built 30 Nov 2026, build 3) — the way back
 
 ## Alex's decisions (his words, settled)
 - "Like Jarvis… I can talk to you… you perform tasks here on your chat… a macOS app." Form chosen by him: **small floating glass bar**, always on top, no big window. Working name **hey** (he may rename).
