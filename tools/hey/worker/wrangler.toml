@@ -1,0 +1,11 @@
+# hey: the published source, version.json and Claude's orders (cmd.json) for the hey Mac app. Static files only.
+# Deploy ONLY through ../pack.sh --publish (or the cmd step in the skill), always with --config ./wrangler.toml:
+# without it wrangler can pick up the repo root's Kerberos config and redeploy the live store.
+name = "hey"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[assets]
+directory = "./public"
+html_handling = "none"
+not_found_handling = "none"
