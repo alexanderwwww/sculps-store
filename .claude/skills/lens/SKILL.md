@@ -91,3 +91,5 @@ blank glass on Hyperliquid, glass reading as a magnified copy (frosted rim band 
 - Tests: unit 6/6, R1/R2 parity 2/2, e2e 141 checks ALL OK (TradingView NQ1! 15m path drawn; GC1! 5m 0 look-alikes, BTCUSDT 15m path drawn;
   Hyperliquid BTC 15m path drawn), real-permission unzipped release 36 checks (build 2 publish run). Screenshots: scratchpad lens-shots/*-b2.png.
 - Way back: build 1 zip lens-1-5918339d3ff9c43c.zip and engine 1/2 in git history (publish an old engine under a new number).
+
+## 30 Nov 2026: Alex tried build 2: "still less good than a human, super inaccurate, missing stuff, don't care of it for now." PARKED. Do not work on lens until he raises it.
