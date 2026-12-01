@@ -98,3 +98,4 @@ no payout cap (Kraken support pages). First payout early, small, to prove the pi
 - 2 Dec 2026: FundedProFX instant (ad 70% off to 7 Dec, 25K $89.70): rejected. Trustpilot rating hidden (guideline breach), 44% 1-star, 2026 payout denials (martingale/layering/copy), first split 60%, 5-day min, 10% withdrawal cap, MT4/MT5, entity unclear.
 - 2 Dec 2026: Alex made ~+$500 on MFFU 25K eval toward $1,500 target. Reminded: 50% consistency, keep any day under ~$750.
 - 2 Dec 2026: Hola Prime Futures Direct 25K $348: Trustpilot 4.6/4.5K, $1,000 EOD trailing, ~2.5% soft daily, 90%, first payout cap $1,000, min $250, 5 winning days $100+, KYC interview, complaints (payout locked, device-sharing breach, 2% risk rule). Advised: not worth it vs passing MFFU.
+- 2 Dec 2026: Alex will NEVER trade the 9:30 NY open (16:30 Athens) Nasdaq candle ("most cancerous time"). Do not propose open-candle setups.
