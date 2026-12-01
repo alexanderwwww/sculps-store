@@ -96,3 +96,4 @@ no payout cap (Kraken support pages). First payout early, small, to prove the pi
 - 30 Nov 2026: GetLeveraged Turbo Trade (Saint Lucia): $8.88 start + $540.12 after passing ($100K), 6% target, 3% daily, 6% trailing, 1:30. Rejected: pay-later.
 - 30 Nov 2026 17:56 Athens (Alex screenshot): MFFU account NOT closed. In Progress, net -$56.13, balance $24,943.87, DD line $24,000, target $1,500. He traded a lot today learning. Limits applied again; last time it reopened by itself (likely at session end 23:10 Athens). Correct the 29 Nov "closed" note.
 - 2 Dec 2026: FundedProFX instant (ad 70% off to 7 Dec, 25K $89.70): rejected. Trustpilot rating hidden (guideline breach), 44% 1-star, 2026 payout denials (martingale/layering/copy), first split 60%, 5-day min, 10% withdrawal cap, MT4/MT5, entity unclear.
+- 2 Dec 2026: Alex made ~+$500 on MFFU 25K eval toward $1,500 target. Reminded: 50% consistency, keep any day under ~$750.
