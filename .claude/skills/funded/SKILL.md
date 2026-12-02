@@ -106,3 +106,4 @@ no payout cap (Kraken support pages). First payout early, small, to prove the pi
 - 2 Dec 2026 (Lucid site screenshot): Direct 25K $230.30 (list $329), $1K EOD, no DLL, on-demand payouts OFF, 20% consistency, 2 mini/20 micro, min 5 days to payout, max 5 accounts. 50K $360.50: $2K EOD, DLL $1,200 below initial trail, on-demand ON, LucidScale DLL 60% of peak EOD above trail, 4 mini/40 micro. 100K $490: $3.5K, DLL $2,100, 6 mini.
 - 2 Dec 2026: Alex chose LucidDirect 25K ($230.30). Corrected him: first payout needs +$1,500 (not $500); $500 is the minimum withdrawal.
 - 2 Dec 2026: LucidFlex 25K ~$53: NO activation fee after passing (Lucid support article 12945790), upgrade in 5-30 min; reset ~$45. Funded: no consistency, no DLL, no buffer, 5 days of +$100, withdraw up to 50% of profit max $1,000, 90%.
+- 2 Dec 2026: Alex settles on LucidFlex 25K (~$53) as the best for him.
