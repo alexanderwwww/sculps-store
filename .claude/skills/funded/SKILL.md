@@ -108,3 +108,4 @@ no payout cap (Kraken support pages). First payout early, small, to prove the pi
 - 2 Dec 2026: LucidFlex 25K ~$53: NO activation fee after passing (Lucid support article 12945790), upgrade in 5-30 min; reset ~$45. Funded: no consistency, no DLL, no buffer, 5 days of +$100, withdraw up to 50% of profit max $1,000, 90%.
 - 2 Dec 2026: Alex settles on LucidFlex 25K (~$53) as the best for him.
 - 2 Dec 2026: Alex bought LucidFlex 25K; connecting TradingView via Tradovate (Demo tab, Lucid credentials).
+- 2 Dec 2026 17:28 Athens: LucidFlex 25K live on trader.tradovate.com, account LFE025101689600001, $25,020.80, DLL $600, floor $24,000. Use MGCG7 (gold front, Feb) and MNQZ6 (Nasdaq, until mid-Dec roll to H7).
