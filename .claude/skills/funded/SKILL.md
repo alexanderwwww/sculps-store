@@ -100,3 +100,4 @@ no payout cap (Kraken support pages). First payout early, small, to prove the pi
 - 2 Dec 2026: Hola Prime Futures Direct 25K $348: Trustpilot 4.6/4.5K, $1,000 EOD trailing, ~2.5% soft daily, 90%, first payout cap $1,000, min $250, 5 winning days $100+, KYC interview, complaints (payout locked, device-sharing breach, 2% risk rule). Advised: not worth it vs passing MFFU.
 - 2 Dec 2026: Alex will NEVER trade the 9:30 NY open (16:30 Athens) Nasdaq candle ("most cancerous time"). Do not propose open-candle setups.
 - 2 Dec 2026: MFFU 25K eval closed (hit $1K EOD drawdown after high-volume trade, per Alex). Suggested: Lucid Flex 25K ~$53 (has $600 DLL) or MFFU again with CLUB 40% (~$87); max 2 MNQ + stop.
+- 2 Dec 2026: Trusted instant pick: LucidDirect 25K $329 list (~$230 with VAULT), EOD trailing, first payout after $1,500 profit then $1,250, max $1,000/payout (90%), 20% consistency, Tradovate/TradingView. Hola Prime Direct $348 second.
