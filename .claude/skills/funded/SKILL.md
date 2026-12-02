@@ -101,3 +101,4 @@ no payout cap (Kraken support pages). First payout early, small, to prove the pi
 - 2 Dec 2026: Alex will NEVER trade the 9:30 NY open (16:30 Athens) Nasdaq candle ("most cancerous time"). Do not propose open-candle setups.
 - 2 Dec 2026: MFFU 25K eval closed (hit $1K EOD drawdown after high-volume trade, per Alex). Suggested: Lucid Flex 25K ~$53 (has $600 DLL) or MFFU again with CLUB 40% (~$87); max 2 MNQ + stop.
 - 2 Dec 2026: Trusted instant pick: LucidDirect 25K $329 list (~$230 with VAULT), EOD trailing, first payout after $1,500 profit then $1,250, max $1,000/payout (90%), 20% consistency, Tradovate/TradingView. Hola Prime Direct $348 second.
+- LucidDirect 25K detail (3rd-party, Nov 2026): $1,000 EOD trail, locks at $25,100 once a day closes >= $26,100; no DLL; 2 NQ/20 MNQ; 20% consistency; first payout $1,500 (≈5 days x $300), then $1,250; min $500 max $1,000 (=$900); paid ~2 business days via WorkMarket/crypto; 5 payouts then live review; KYC; no reset.
