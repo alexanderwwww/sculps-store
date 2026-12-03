@@ -110,3 +110,4 @@ no payout cap (Kraken support pages). First payout early, small, to prove the pi
 - 2 Dec 2026: Alex bought LucidFlex 25K; connecting TradingView via Tradovate (Demo tab, Lucid credentials).
 - 2 Dec 2026 17:28 Athens: LucidFlex 25K live on trader.tradovate.com, account LFE025101689600001, $25,020.80, DLL $600, floor $24,000. Use MGCG7 (gold front, Feb) and MNQZ6 (Nasdaq, until mid-Dec roll to H7).
 - 3 Dec 2026: Core Funded (corefunded.io) rejected: CFD on Match-Trader, Trustpilot 3.4 from 2 reviews, Instant 10K actually $215, 3%/5% static, payout cap 50% of profit max $2,500, crypto cap $500, discretionary payout denial.
+- 3 Dec 2026 18:48 Athens: LucidFlex balance $25,414.40, today +$789.80 (best day). 50% consistency -> pass at $26,579.60 (+$1,165.20 more), keep days < $789.
