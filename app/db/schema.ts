@@ -1787,6 +1787,53 @@ export const maMessages = pgTable(
   (t) => [index("ma_messages_offer_idx").on(t.offerId, t.createdAt)],
 );
 
+/**
+ * Mysterious Archive on-page chat (4 Dec 2026): a conversation started from the
+ * "Make an offer" panel on a piece. No account: the message first, then the
+ * number to text back. Tables are created by scripts/ma-chats.sql.
+ */
+export const maChats = pgTable(
+  "ma_chats",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    storeId: uuid("store_id").notNull(),
+    productId: uuid("product_id").notNull(),
+    variantId: uuid("variant_id").notNull(),
+    productTitle: text("product_title").notNull(),
+    productHandle: text("product_handle").notNull(),
+    productImage: text("product_image"),
+    /** E.164 */
+    phone: text("phone").notNull(),
+    phoneCountry: text("phone_country"),
+    phoneDisplay: text("phone_display"),
+    /** customer messages, oldest first */
+    messages: jsonb("messages").$type<{ body: string; at: string }[]>().notNull().default([]),
+    pageUrl: text("page_url"),
+    ip: text("ip"),
+    userAgent: text("user_agent"),
+    tokenHash: text("token_hash").notNull(),
+    /** what the push services and Resend answered for the newest message */
+    notify: jsonb("notify").$type<{ push: number[]; email: { ok: boolean; reason?: string } | null; at: string }>(),
+    repliedAt: timestamp("replied_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("ma_chats_store_idx").on(t.storeId, t.createdAt), index("ma_chats_ip_idx").on(t.ip, t.createdAt)],
+);
+
+/** Browsers (the Home-Screen "MA Admin" app) that are pushed every new chat. */
+export const maChatPush = pgTable("ma_chat_push", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  storeId: uuid("store_id").notNull(),
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  label: text("label"),
+  lastStatus: integer("last_status"),
+  lastSentAt: timestamp("last_sent_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
 /** Mysterious Archive owner inbox: a private owner code, its sessions, and sign-in attempts (for lockout). */
 export const maOwnerCodes = pgTable("ma_owner_codes", {
   id: uuid("id").primaryKey().defaultRandom(),

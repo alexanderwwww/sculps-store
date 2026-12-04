@@ -177,7 +177,8 @@ async function send(
   }
 
   try {
-    const response = await fetch("https://api.resend.com/emails", {
+    // RESEND_API_URL exists only so a local test can answer for Resend; it is never set on the live Worker.
+    const response = await fetch((env as unknown as { RESEND_API_URL?: string }).RESEND_API_URL || "https://api.resend.com/emails", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${env.RESEND_API_KEY}`,

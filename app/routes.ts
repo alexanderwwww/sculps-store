@@ -7,6 +7,9 @@ export default [
   route("archive/api/:op", "routes/archive.api.tsx"),
   route("archive/account", "routes/archive.account.tsx"),
   route("archive/owner", "routes/archive.owner.tsx"),
+  // MA Admin: the chats from the "Make an offer" panel, as a Home-Screen app. Opened by the key in the address.
+  route("archive/admin/chats", "routes/archive.admin.chats.tsx"),
+  route("archive/admin/manifest.webmanifest", "routes/archive.admin.manifest.tsx"),
   route("archive/:handle?", "routes/archive.tsx"),
   route("healthz", "routes/healthz.ts"),
   // Apple Pay will not show until Stripe can fetch this from the live domain.

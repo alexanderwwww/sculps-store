@@ -117,7 +117,7 @@ function WelcomePopup({percent,query}:{percent:number;query:string}){
   let seen=false;
   try{seen=localStorage.getItem('ma_welcome_v1')==='1';}catch{}
   if(seen)return;
-  const t=setTimeout(()=>setOpen(true),3500);
+  const t=setTimeout(()=>{if(!document.body.dataset.maChat)setOpen(true);},3500);
   return()=>clearTimeout(t);
  },[]);
  const close=()=>{setOpen(false);try{localStorage.setItem('ma_welcome_v1','1');}catch{}};

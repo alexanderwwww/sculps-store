@@ -97,6 +97,47 @@ export async function action({ request, context, params }: Route.ActionArgs) {
     }
   }
 
+  // On-page chat from the "Make an offer" panel (4 Dec 2026): message first, then the phone to text back. No account.
+  if (params.op === "chat-send" || params.op === "chat-more") {
+    const chat = await import("~/lib/ma-chat.server");
+    const res =
+      params.op === "chat-send"
+        ? await chat.createChat(context.db, env, context.cloudflare.ctx, store, { variantId: text("variantId"), message: text("message"), phone: text("phone"), country: text("country"), pageUrl: text("pageUrl"), trap: text("company") }, request)
+        : await chat.addChatMessage(context.db, env, context.cloudflare.ctx, store, { id: text("id"), token: text("token"), message: text("message") }, request);
+    return json(res, { status: res.ok ? 200 : 400 });
+  }
+
+  // MA Admin (the Home-Screen app at /archive/admin/chats): opened by the long key in its address, no sign-in (AGENTS rule 34).
+  // A wrong key answers exactly like an unknown op.
+  if (params.op.startsWith("admin-")) {
+    const chat = await import("~/lib/ma-chat.server");
+    if (!chat.adminKeyOk(text("k"))) return json({ ok: false, reason: "Unknown request." }, { status: 404 });
+    switch (params.op) {
+      case "admin-list":
+        return json({ ok: true, chats: await chat.listChats(context.db, store.id), devices: await chat.pushSubscriptionCount(context.db, store.id) });
+      case "admin-replied": {
+        const ok = await chat.setChatReplied(context.db, store.id, text("id"), text("replied") !== "0");
+        return json({ ok }, { status: ok ? 200 : 400 });
+      }
+      case "admin-subscribe": {
+        let sub: unknown = null;
+        try { sub = JSON.parse(text("subscription")); } catch { /* refused below */ }
+        const res = await chat.savePushSubscription(context.db, store.id, (sub ?? {}) as Parameters<typeof chat.savePushSubscription>[2], text("label"));
+        return json(res, { status: res.ok ? 200 : 400 });
+      }
+      case "admin-unsubscribe":
+        await chat.removePushSubscription(context.db, store.id, text("endpoint"));
+        return json({ ok: true });
+      case "admin-testpush": {
+        const statuses = await chat.pushChat(context.db, env, store.id, { title: "MA Admin", body: "Notifications are on.", url: chat.adminChatsPath(url.searchParams.has("store") ? `store=${store.slug}` : ""), tag: "ma-admin-test" });
+        const ok = statuses.some((s) => s >= 200 && s < 300);
+        return json({ ok, statuses, reason: ok ? undefined : statuses.length ? "The phone's notification service refused it. Tap Enable notifications again." : "No device has notifications on yet." });
+      }
+      default:
+        return json({ ok: false, reason: "Unknown request." }, { status: 404 });
+    }
+  }
+
   // Owner tool op (Alex 26 Nov: "only the Stripe link"): makes a one-off Stripe Payment Link for a piece. Not reachable without
   // the OPS_TOKEN worker secret (unknown token -> 404, same as an unknown op).
   if (params.op === "ops-paylink") {
