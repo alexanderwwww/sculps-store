@@ -222,7 +222,7 @@
    "tested": {
     "n": 10
    },
-   "tested_at": "2026-12-03 16:41",
+   "tested_at": "2026-12-04 16:41",
    "status": "rejected",
    "history": [
     {
@@ -256,7 +256,7 @@
    "tested": {
     "n": 50
    },
-   "tested_at": "2026-12-03 16:41",
+   "tested_at": "2026-12-04 16:41",
    "status": "rejected",
    "history": [
     {
@@ -292,7 +292,7 @@
     "n": 20,
     "funding_cap": 0.3
    },
-   "tested_at": "2026-12-03 16:41",
+   "tested_at": "2026-12-04 16:41",
    "status": "rejected",
    "history": [
     {
@@ -363,7 +363,7 @@
     "cap": 0.6,
     "hold": 24
    },
-   "tested_at": "2026-12-03 16:41",
+   "tested_at": "2026-12-04 16:41",
    "status": "rejected",
    "history": [
     {
@@ -401,7 +401,7 @@
     "v": 4,
     "dir": -1
    },
-   "tested_at": "2026-12-03 16:41",
+   "tested_at": "2026-12-04 16:41",
    "status": "rejected",
    "history": [
     {
@@ -439,7 +439,7 @@
     "v": 4,
     "dir": 1
    },
-   "tested_at": "2026-12-03 16:41",
+   "tested_at": "2026-12-04 16:41",
    "status": "rejected",
    "history": [
     {
@@ -511,7 +511,7 @@
    "tested": {
     "n": 10
    },
-   "tested_at": "2026-12-03 16:41",
+   "tested_at": "2026-12-04 16:41",
    "status": "rejected",
    "history": [
     {
@@ -625,7 +625,7 @@
     "cap": 0.3,
     "hold": 24
    },
-   "tested_at": "2026-12-03 16:41",
+   "tested_at": "2026-12-04 16:41",
    "status": "rejected",
    "history": [
     {
@@ -656,7 +656,7 @@
     "cap": 0.6,
     "hold": 24
    },
-   "tested_at": "2026-12-03 16:41",
+   "tested_at": "2026-12-04 16:41",
    "status": "rejected",
    "history": [
     {
@@ -694,7 +694,7 @@
     "v": 4,
     "dir": -1
    },
-   "tested_at": "2026-12-03 16:41",
+   "tested_at": "2026-12-04 16:41",
    "status": "rejected",
    "history": [
     {
@@ -732,7 +732,7 @@
     "v": 4,
     "dir": 1
    },
-   "tested_at": "2026-12-03 16:41",
+   "tested_at": "2026-12-04 16:41",
    "status": "rejected",
    "history": [
     {
@@ -842,7 +842,7 @@
    "tested": {
     "n": 50
    },
-   "tested_at": "2026-12-03 16:41",
+   "tested_at": "2026-12-04 16:41",
    "status": "rejected",
    "history": [
     {
@@ -918,7 +918,7 @@
     "cap": 0.3,
     "hold": 24
    },
-   "tested_at": "2026-12-03 16:41",
+   "tested_at": "2026-12-04 16:41",
    "status": "rejected",
    "history": [
     {
@@ -949,7 +949,7 @@
     "cap": 0.6,
     "hold": 24
    },
-   "tested_at": "2026-12-03 16:41",
+   "tested_at": "2026-12-04 16:41",
    "status": "rejected",
    "history": [
     {
@@ -987,7 +987,7 @@
     "v": 4,
     "dir": -1
    },
-   "tested_at": "2026-12-03 16:41",
+   "tested_at": "2026-12-04 16:41",
    "status": "rejected",
    "history": [
     {
@@ -1025,7 +1025,7 @@
     "v": 4,
     "dir": 1
    },
-   "tested_at": "2026-12-03 16:41",
+   "tested_at": "2026-12-04 16:41",
    "status": "rejected",
    "history": [
     {
@@ -1095,7 +1095,7 @@
    ]
   }
  },
- "updated": "2026-12-03 16:41",
+ "updated": "2026-12-04 16:41",
  "last_collect": {
   "notes": {
    "trend_ma": [
@@ -1131,24 +1131,24 @@
    "ctx": {
     "BTC": {
      "funding": 1.25e-05,
-     "oi": 52705.6072799999,
-     "premium": 0.0
+     "oi": 43560.9441,
+     "premium": -0.0001843686
     },
     "ETH": {
      "funding": 1.25e-05,
-     "oi": 801207.4664000003,
-     "premium": -0.0005058489
+     "oi": 808377.4794000005,
+     "premium": 0.0
     },
     "SOL": {
      "funding": 1.25e-05,
-     "oi": 4494498.3199999975,
-     "premium": -0.0004635514
+     "oi": 4366372.4399999995,
+     "premium": 0.0003377082
     }
    },
    "whales": {
-    "fills": 1640,
-    "maker": 699,
-    "with_trend": 1640,
+    "fills": 366,
+    "maker": 225,
+    "with_trend": 366,
     "wallets": 12
    }
   }
