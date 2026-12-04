@@ -112,3 +112,4 @@ no payout cap (Kraken support pages). First payout early, small, to prove the pi
 - 3 Dec 2026: Core Funded (corefunded.io) rejected: CFD on Match-Trader, Trustpilot 3.4 from 2 reviews, Instant 10K actually $215, 3%/5% static, payout cap 50% of profit max $2,500, crypto cap $500, discretionary payout denial.
 - 3 Dec 2026 18:48 Athens: LucidFlex balance $25,414.40, today +$789.80 (best day). 50% consistency -> pass at $26,579.60 (+$1,165.20 more), keep days < $789.
 - 3 Dec 2026 (Lucid dashboard): LucidFlex 25K DLL version uses 40% consistency (not 50%). Target now $26,975 ($1,975), $1,561 left, best day $789.80. Trust the dashboard over third-party numbers.
+- 4 Dec 2026 13:53 Athens: LucidFlex $26,533, profit $1,532, best day ~$1,118 -> target $27,797 ($2,796), $1,263 left, MLL $24,414. Plan: stop today, then $400-500/day x3, keep days < $1,100.
