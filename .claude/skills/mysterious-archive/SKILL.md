@@ -254,3 +254,8 @@ Stripe closed MA. Buy now, Add to bag, the Bag link and the Klarna/Cash App row 
 
 ## 2026-12-04 belt strap removed
 - Alex: "delete it" for the size 34 Cross Patch Leather Belt Strap (handle `cross-patch-leather-belt-strap-34`, id d48b6f03, added 28 Nov). Taken off the site with `status='draft', archive_hidden=true` (row, photos and text kept). Live check: product page 404, not in the catalogue. To relist (he mentioned size 36 first): set status back to `active`, `archive_hidden=false`, and change the size in title/handle.
+
+## 2026-12-05 hoodie tag check (white red-scroll, floral sleeves, "Fuck You" hem)
+- Supplier listing photos (Chinese marketplace, zip-up, size S): wash tag reads RN#77600 CA#45831, 100% COTTON/COTON, MADE IN U.S.A.; CH barcode tab 003-060496.
+- RN 77600 is registered to Binder Salem Company Inc dba B & H Company, Gardena CA (knit tops); the same RN + CA#45831 pair is reported on Urban Outfitters tees. Authentication guides give RN# 95024 for Chrome Hearts care tags. No source found tying 77600 to Chrome Hearts. Tag is two languages, guides describe five.
+- Told Alex: not to be listed under the Authenticated badge until a paid authenticator clears it or the tag is matched to a store-bought piece. Asking prices for the red scroll hoodie: $1,200-$1,899.
