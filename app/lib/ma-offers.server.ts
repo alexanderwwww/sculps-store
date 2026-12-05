@@ -895,6 +895,47 @@ export async function paymentLinkStatus(db: DB, env: Env, storeId: string, link:
   return { ok: true, id: pl.id, url: pl.url, active: pl.active, methods: pl.payment_method_types, restrictions: pl.restrictions ?? null, sessions };
 }
 
+/** Read-only: one payment intent with every attempt made on it, and the account's dispute count (admin tool, evidence for
+ *  processor letters). GET calls only: nothing is created, charged or changed. Card data is brand, last 4 and issuer country. */
+export async function paymentIntentEvidence(db: DB, env: Env, storeId: string, piId: string): Promise<Record<string, unknown>> {
+  if (!/^pi_[A-Za-z0-9]+$/.test(piId)) return { ok: false, reason: "Payment intent id needed." };
+  const [row] = await db.select().from(paymentProviders).where(and(eq(paymentProviders.storeId, storeId), eq(paymentProviders.provider, "stripe"))).limit(1);
+  if (!row) return { ok: false, reason: "No Stripe provider on this store." };
+  const key = await decryptSecret(env, row.secretKeyEnc);
+  if (!key) return { ok: false, reason: "The Stripe secret key could not be read." };
+  const get = async (path: string) => {
+    const res = await fetch(`https://api.stripe.com/v1${path}`, { headers: { Authorization: `Bearer ${key}` } });
+    return { status: res.status, body: (await res.json()) as any };
+  };
+  const pi = await get(`/payment_intents/${piId}`);
+  if (pi.status !== 200) return { ok: false, step: "payment_intent", status: pi.status, reason: pi.body?.error?.message ?? null };
+  const ch = await get(`/charges?payment_intent=${piId}&limit=20`);
+  const disputes = await get(`/disputes?limit=100`);
+  const card = (pm: any) => {
+    const c = pm?.card ?? pm?.card_present ?? null;
+    return c ? { brand: c.brand ?? null, last4: c.last4 ?? null, funding: c.funding ?? null, country: c.country ?? null, wallet: c.wallet?.type ?? null, checks: c.checks ?? null, three_d_secure: c.three_d_secure?.result ?? null } : { type: pm?.type ?? null };
+  };
+  const e = pi.body.last_payment_error ?? null;
+  return {
+    ok: true,
+    intent: {
+      id: pi.body.id, status: pi.body.status, amount: pi.body.amount, currency: pi.body.currency, created: pi.body.created,
+      canceled_at: pi.body.canceled_at ?? null, cancellation_reason: pi.body.cancellation_reason ?? null,
+      last_error: e ? { type: e.type ?? null, code: e.code ?? null, decline_code: e.decline_code ?? null, message: e.message ?? null, advice_code: e.advice_code ?? null, network_decline_code: e.network_decline_code ?? null, card: card(e.payment_method), billing_name: e.payment_method?.billing_details?.name ?? null } : null,
+    },
+    charges_status: ch.status,
+    charges: (ch.body?.data ?? []).map((c: any) => ({
+      id: c.id, created: c.created, status: c.status, paid: c.paid, amount: c.amount, failure_code: c.failure_code ?? null, failure_message: c.failure_message ?? null,
+      outcome: c.outcome ? { type: c.outcome.type ?? null, network_status: c.outcome.network_status ?? null, reason: c.outcome.reason ?? null, risk_level: c.outcome.risk_level ?? null, seller_message: c.outcome.seller_message ?? null, network_decline_code: c.outcome.network_decline_code ?? null, advice_code: c.outcome.advice_code ?? null } : null,
+      card: card(c.payment_method_details), billing_name: c.billing_details?.name ?? null, billing_country: c.billing_details?.address?.country ?? null, billing_zip: c.billing_details?.address?.postal_code ?? null,
+      disputed: c.disputed ?? false, refunded: c.refunded ?? false,
+    })),
+    disputes_status: disputes.status,
+    disputes_total: Array.isArray(disputes.body?.data) ? disputes.body.data.length : null,
+    disputes_error: disputes.status === 200 ? null : disputes.body?.error?.message ?? null,
+  };
+}
+
 export async function createPaymentLink(db: DB, env: Env, storeId: string, name: string, cents: number, image: string, methods = ""): Promise<Record<string, unknown>> {
   if (!name || !Number.isFinite(cents) || cents < 100) return { ok: false, reason: "Name and amount needed." };
   const [row] = await db.select().from(paymentProviders).where(and(eq(paymentProviders.storeId, storeId), eq(paymentProviders.provider, "stripe"))).limit(1);

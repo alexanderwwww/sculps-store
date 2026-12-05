@@ -125,6 +125,11 @@ export async function action({ request, context, params }: Route.ActionArgs) {
         const res = await chat.savePushSubscription(context.db, store.id, (sub ?? {}) as Parameters<typeof chat.savePushSubscription>[2], text("label"));
         return json(res, { status: res.ok ? 200 : 400 });
       }
+      case "admin-stripepi": {
+        // Read-only evidence lookup for one payment (GET calls to Stripe only; nothing is charged or changed).
+        const offers = await import("~/lib/ma-offers.server");
+        return json(await offers.paymentIntentEvidence(context.db, env, store.id, text("pi")));
+      }
       case "admin-unsubscribe":
         await chat.removePushSubscription(context.db, store.id, text("endpoint"));
         return json({ ok: true });

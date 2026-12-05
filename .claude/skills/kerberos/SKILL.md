@@ -625,3 +625,9 @@ Do not redeploy the Worker for this: Codex's live release is not on this branch.
 
 ## 2026-10-20 outage: Neon quota
 blackreaper.us and the admin returned Cloudflare 1101 (the worker threw). The cause was Neon answering HTTP 402 "exceeded the quota" on the free plan. The code was not the problem. Alex upgraded at https://console.neon.tech/app/billing and the site came back with no redeploy (healthz `{"ok":true,"db":"up"}`). If 1101 appears again, first test the DB directly with `neon(process.env.DATABASE_URL)` before touching code.
+
+## 2026-12-05 20:05 Athens: R2 (media storage) is OFF on the Cloudflare account
+- Found while deploying: `wrangler deploy` fails with "R2 binding error for bucket 'gardenbuddy-media': Please enable R2 through the Cloudflare Dashboard [code 10136]"; the R2 API answers code 10042 with the same text. Every `/media/...` URL on mysteriousarchive.com and blackreaper.us returns 500, so product photos and logos are down on all stores. Photos were loading at ~12:50 Athens the same day.
+- The API token cannot read billing, so the cause is not confirmed from here. Fix is Alex's, in the Cloudflare dashboard: R2 Object Storage page (it asks to enable R2 / add a payment method) and Billing.
+- No deploy can go out until R2 is back. Live worker is still version 5d12239b (4 Dec). Waiting in the repo, NOT deployed: read-only `admin-stripepi` op (paymentIntentEvidence in ma-offers.server.ts) to read one Stripe payment for the letter to Stripe.
+- After R2 is back: check a /media URL returns 200, then deploy, then read pi_3UgxReQLdkw3Dr0q0Ke9LxKc.
