@@ -18,3 +18,4 @@
 - 2026-11-27 DgOCr--qtYd trademello: TradingView Volume footprint (buy/sell per price, delta). Real feature, hype title, untested as an edge.
 - 2026-11-27 DgNE988KyeK Level Radar (good bad bitcoin): % chance NQ touches PDH/PDL, overnight H/L, opening range before close; calibrated over 16y per creator. Worth a test as a target/bias.
 - DgS6nSgxq_u: 9 EMA x VWAP 3m (FiFi Trades) — tested, loses on BTC and Nasdaq; Pine at tools/tradingview/ema9-vwap.pine
+- DgmgQpeMCpi (6 Dec 2026): affiliate ad for MyFundedPerps $5K Elite at $36, crypto-perps prop firm, new, payout record unverified. Untested.
