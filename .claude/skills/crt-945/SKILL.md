@@ -94,3 +94,4 @@ scores zero minus fees there. Only real candles can show whether the 9:45 move e
 
 | 2026-11-24 | NQ 5m, 60 days (examples.py) | 13 setups in 50 sessions | 6 wins, 7 losses, avg -0.01R after costs: breakeven. Chart: charts/crt10-nq-24nov.png |
 | 2026-11-24 | XYZ100 (Kraken, Alex by hand) | LONG 0.6029 @ 26,342 after the 16:45 candle closed back above the 10:00-14:00 4H low (26,202) after the 26,085 sweep | closed early, about +$30. First live CRT trade. Lesson: the 4H range is the 10:00-14:00 Athens candle (Kraken/Hyperliquid 4h), not 09-13 |
+- 9 Dec 2026: the daily 16:45 call script now lives in the repo (`python3 .claude/skills/crt-945/nq1645.py <out.png> --wait`; Hyperliquid xyz:XYZ100 5m, range = the 10:00-14:00 Athens 4h candle on the UTC grid, read-only). The copy in the session scratchpad was lost when the container was replaced. Call of 9 Dec, 16:45 Athens: range 26,485 / 26,377, price 26,784 (high side taken at 14:35, never back inside) = no setup.
