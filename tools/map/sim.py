@@ -54,7 +54,7 @@ def cme_hours(rows):
     return out
 
 
-def run(rows, length=10, back_bars=2, swing_n=2, asia=("18:00", "00:00"), london=("02:00", "05:00"),
+def run(rows, length=10, back_bars=2, swing_n=2, asia=("20:00", "00:00"), london=("02:00", "05:00"), ny=("09:30", "11:00"),
         show_taken=True, show_week=True, tick=0.25, gap_mult=1.5, keep_all=False):
     n = len(rows)
     T = [r[0] for r in rows]; H = [r[2] for r in rows]; L = [r[3] for r in rows]; C = [r[4] for r in rows]
@@ -65,7 +65,8 @@ def run(rows, length=10, back_bars=2, swing_n=2, asia=("18:00", "00:00"), london
     d_hi = d_lo = d_thi = d_tlo = None
     w_hi = w_lo = None
     sess = {"Asia": dict(rng=asia, hi=None, lo=None, thi=None, tlo=None, was=False),
-            "London": dict(rng=london, hi=None, lo=None, thi=None, tlo=None, was=False)}
+            "London": dict(rng=london, hi=None, lo=None, thi=None, tlo=None, was=False),
+            "NY morning": dict(rng=ny, hi=None, lo=None, thi=None, tlo=None, was=False)}
     prev_day_key = prev_week_key = None
 
     def add_level(price, t0, name, is_high, tol):
@@ -132,8 +133,8 @@ def run(rows, length=10, back_bars=2, swing_n=2, asia=("18:00", "00:00"), london
         changed = False
 
         if new_day and d_hi is not None:
-            add_level(d_hi, d_thi, "Yest. high", True, tol)
-            add_level(d_lo, d_tlo, "Yest. low", False, tol)
+            add_level(d_hi, d_thi, "Yesterday high", True, tol)
+            add_level(d_lo, d_tlo, "Yesterday low", False, tol)
             changed = True
         if show_week and new_week and w_hi is not None:
             add_level(w_hi, T[i], "Last week high", True, tol)
@@ -250,7 +251,7 @@ def render(rows, res, out, view=700, title="map"):
         if not o.shown:
             continue
         col = red if o.is_high else green
-        ax.plot([max(a, x_of(o.t0)), n + 60], [o.price] * 2, color=col, lw=2 if o.eq else 1, ls="-" if o.named else "--", zorder=1)
+        ax.plot([max(a, x_of(o.t0)), n - 1], [o.price] * 2, color=col, lw=2 if o.eq else 1, ls="-" if o.named else "--", zorder=1)
         if ymin <= o.price <= ymax:
             ax.text(right, o.price, f"{o.title()}  {o.price:,.2f}", color=col, fontsize=8.5, va="center", ha="left")
     for m in res["marks"]:
