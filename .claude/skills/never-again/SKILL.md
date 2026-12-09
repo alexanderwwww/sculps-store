@@ -154,3 +154,10 @@ The phone pad died on load ("__name is not defined": the worker bundle wraps inj
 
 ## A "simulation" that bought on the real wallet (25 Nov 05:29-05:36 Athens)
 `engine.py --replay REC --live` run by hand (not through test/sim.mjs) had no stand-in lines, so it drove Alex's REAL GMGN tab and bought 3 old recorded coins (wif twice, Mill) at 0.1 SOL: wallet 0.557 -> ~0.53 SOL. Rule: the sim now refuses unless AGENT_LINE and DEGEN_GMGN_BASE point at 127.0.0.1. Before any test that has "live" in its flags, check which line it talks to.
+
+## 9 Dec 2026: a new question buried under the old task (Korea vs the indicator code)
+- What happened: Alex asked a side question mid-task ("where would a seller like me ship to in Korea?"). The answer went out as two lines above a 400-line code block, twice. He read it as no answer, interrupted twice and exploded ("Tell me an area, idiot", "Fuck your stupid code and show me an area in Korea in the map").
+- Rule: when he asks a new question while something else is running, the NEXT message is that answer and nothing else. No code, no status of the other task in the same message. The other task waits for its own message.
+- "Where" means a place: name it in the first three words (Seoul, Gangnam). "Show me on the map" means a picture of a map, sent as an image; "in the world map" means zoomed out to the world first.
+- Look at a generated map before sending: the first tile source returned "API KEY REQUIRED" placeholders. Esri World_Street_Map tiles served through a local http page rendered fine, with English names.
+- Also this day: a six-agent research workflow ran into his 5-hour usage limit and returned nothing. Read sources directly with small scripts; no agent fan-out on his account without knowing the budget.
