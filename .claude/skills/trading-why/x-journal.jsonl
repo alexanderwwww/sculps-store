@@ -5481,3 +5481,5 @@
 {"t": 1796831048.463, "athens": "2026-12-09 17:44:08", "job": "whales", "event": "alert", "wallet": "0xb695651daa495f59dd2725c6fe98322d8b51a92d", "src": "proven", "name": null, "coin": "BTC", "change_usd": -260620, "now_usd": -24953536.45}
 {"t": 1796831048.66, "athens": "2026-12-09 17:44:08", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
 {"t": 1796831053.664, "athens": "2026-12-09 17:44:13", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
+{"t": 1796831058.734, "athens": "2026-12-09 17:44:18", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
+{"t": 1796831063.58, "athens": "2026-12-09 17:44:23", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
