@@ -1,0 +1,410 @@
+//@version=6
+indicator("map", overlay = true, max_lines_count = 200, max_labels_count = 200, max_bars_back = 500)
+
+// map v4 (draft): a liquidity map.
+// A line = stops resting there. Red = above a high, green = below a low. Solid = a named level, dashed = a swing on this chart.
+// When price takes a level the line ends on that candle and turns grey.
+// "swept ..." on a candle = price went through the level and CLOSED back. A wick is not a break: wait for the close.
+
+string G1 = "Levels (where the stops are)"
+bool   showDay   = input.bool(true, "Yesterday's high and low", group = G1)
+bool   showWeek  = input.bool(true, "Last week's high and low", group = G1)
+bool   showAsia  = input.bool(true, "Asia session high and low", group = G1)
+bool   showLon   = input.bool(true, "London session high and low", group = G1)
+bool   showSwing = input.bool(true, "Nearest swing highs and lows on this chart", group = G1)
+int    swingN    = input.int(2, "Swings shown on each side", minval = 1, maxval = 6, group = G1)
+bool   showTaken = input.bool(true, "Leave a grey trace where a level was taken", group = G1)
+
+string G2 = "Panel"
+bool   showTbl   = input.bool(true, "Show the panel", group = G2)
+string tblPos    = input.string("Bottom right", "Panel position", options = ["Top right", "Top center", "Bottom right", "Bottom left", "Bottom center"], group = G2)
+bool   showTrend = input.bool(true, "Show the 1h / 4h / day trend", group = G2)
+
+string G3 = "Fine tuning"
+int    len       = input.int(10, "Swing size (candles on each side)", minval = 2, maxval = 50, group = G3)
+int    backBars  = input.int(2, "Sweep: candles allowed to close back", minval = 0, maxval = 5, group = G3, tooltip = "0 = the same candle must close back. 2 = that candle or one of the next two.")
+string asiaS     = input.session("1800-0000", "Asia hours (New York time)", group = G3)
+string lonS      = input.session("0200-0500", "London hours (New York time)", group = G3)
+float  gapMult   = input.float(1.5, "Smallest distance between two drawn swings (x ATR)", minval = 0.0, step = 0.25, group = G3)
+int    labOff    = input.int(3, "Text distance to the right of price (candles)", minval = 1, maxval = 50, group = G3)
+
+const string TZ = "America/New_York"
+color cHi  = color.new(#d64545, 0)
+color cLo  = color.new(#1f9d55, 0)
+color cOld = color.new(#8a8f98, 30)
+
+type Level
+    float  price
+    int    t0
+    string name
+    bool   isHigh
+    bool   named
+    bool   eq      = false
+    bool   out     = false
+    int    outBars = 0
+    int    tOut    = na
+    line   ln      = na
+    label  lb      = na
+
+var array<Level> lv     = array.new<Level>()
+var array<line>  traces = array.new<line>()
+var array<label> marks  = array.new<label>()
+var string lastSig = "nothing yet"
+var int    lastBar = na
+
+int   barMs = timeframe.in_seconds() * 1000
+float atr   = nz(ta.atr(14))
+float tol   = math.max(atr * 0.1, syminfo.mintick)
+float gap   = math.max(atr * gapMult, syminfo.mintick * 4)
+
+method title(Level this) =>
+    this.named ? this.name : this.eq ? (this.isHigh ? "equal highs" : "equal lows") : (this.isHigh ? "swing high" : "swing low")
+
+method show(Level this) =>
+    if na(this.ln)
+        color c = this.isHigh ? cHi : cLo
+        this.ln := line.new(this.t0, this.price, this.t0 + barMs, this.price, xloc = xloc.bar_time, extend = extend.right, color = c, style = this.named ? line.style_solid : line.style_dashed, width = this.eq ? 2 : 1)
+        this.lb := label.new(bar_index + labOff, this.price, this.title() + "  " + str.tostring(this.price, format.mintick), style = label.style_label_left, color = color.new(c, 100), textcolor = c, size = size.small)
+
+method hide(Level this) =>
+    if not na(this.ln)
+        line.delete(this.ln)
+        label.delete(this.lb)
+        this.ln := na
+        this.lb := na
+
+method redraw(Level this) =>
+    if not na(this.ln)
+        this.hide()
+        this.show()
+
+method retire(Level this, int tEnd) =>
+    if not na(this.ln)
+        label.delete(this.lb)
+        if showTaken
+            this.ln.set_extend(extend.none)
+            this.ln.set_x2(math.max(tEnd, this.t0 + barMs))
+            this.ln.set_color(cOld)
+            this.ln.set_style(line.style_dotted)
+            this.ln.set_width(1)
+            traces.push(this.ln)
+            if traces.size() > 8
+                line.delete(traces.shift())
+        else
+            line.delete(this.ln)
+        this.ln := na
+        this.lb := na
+
+dropName(string full, string part) =>
+    string a = str.replace(full, part + " + ", "")
+    str.replace(a, " + " + part, "")
+
+addLevel(float price, int t0, string name, bool isHigh) =>
+    bool named = name != ""
+    bool skip  = false
+    if lv.size() > 0
+        for i = lv.size() - 1 to 0
+            Level o = lv.get(i)
+            if o.isHigh == isHigh
+                if named and o.named and o.name == name
+                    o.hide()
+                    lv.remove(i)
+                else if named and o.named and str.contains(o.name, name)
+                    o.name := dropName(o.name, name)
+                    o.redraw()
+                else if math.abs(o.price - price) <= tol
+                    if named and o.named
+                        o.name := o.name + " + " + name
+                        o.redraw()
+                        skip := true
+                    else if named
+                        o.hide()
+                        lv.remove(i)
+                    else
+                        if not o.named and not o.eq
+                            o.eq := true
+                            o.redraw()
+                        skip := true
+    if not skip
+        Level n = Level.new(price, t0, name, isHigh, named)
+        lv.push(n)
+        if named
+            n.show()
+    not skip
+
+// keep memory small: at most 30 swings per side
+trimSwings() =>
+    for side = 0 to 1
+        bool hiSide = side == 0
+        int count = 0
+        if lv.size() > 0
+            for i = lv.size() - 1 to 0
+                Level o = lv.get(i)
+                if not o.named and o.isHigh == hiSide
+                    count += 1
+                    if count > 30
+                        o.hide()
+                        lv.remove(i)
+    true
+
+// draw only the nearest swings on each side, never two texts on top of each other; the rest wait in memory
+refreshSwings() =>
+    for side = 0 to 1
+        bool hiSide = side == 0
+        array<int>   picked = array.new<int>()
+        array<float> busy   = array.new<float>()
+        if lv.size() > 0
+            for i = 0 to lv.size() - 1
+                Level o = lv.get(i)
+                if o.named and o.isHigh == hiSide
+                    busy.push(o.price)
+        if showSwing and lv.size() > 0
+            for k = 1 to swingN
+                int   best  = -1
+                float bestP = na
+                for i = 0 to lv.size() - 1
+                    Level o = lv.get(i)
+                    if not o.named and o.isHigh == hiSide and not o.out and not picked.includes(i)
+                        bool free = true
+                        if busy.size() > 0
+                            for j = 0 to busy.size() - 1
+                                if math.abs(busy.get(j) - o.price) < gap
+                                    free := false
+                        if free and (na(bestP) or (hiSide ? o.price < bestP : o.price > bestP))
+                            bestP := o.price
+                            best  := i
+                if best >= 0
+                    picked.push(best)
+                    busy.push(bestP)
+        if lv.size() > 0
+            for i = 0 to lv.size() - 1
+                Level o = lv.get(i)
+                if not o.named and o.isHigh == hiSide
+                    if picked.includes(i) or (o.out and not na(o.ln))
+                        o.show()
+                    else
+                        o.hide()
+    true
+
+sessionRange(string sess) =>
+    var float hi  = na
+    var float lo  = na
+    var int   tHi = na
+    var int   tLo = na
+    bool inS   = not na(time(timeframe.period, sess, TZ))
+    bool ended = not inS and inS[1]
+    if inS and not inS[1]
+        hi  := high
+        lo  := low
+        tHi := time
+        tLo := time
+    else if inS
+        if high > hi
+            hi  := high
+            tHi := time
+        if low < lo
+            lo  := low
+            tLo := time
+    [ended, hi, lo, tHi, tLo]
+
+toDate() =>
+    var float wh = na
+    var float wl = na
+    if timeframe.change("W") or na(wh)
+        wh := high
+        wl := low
+    else
+        wh := math.max(wh, high)
+        wl := math.min(wl, low)
+    [wh, wl]
+
+trendOf(string tf) =>
+    [c, m] = request.security(syminfo.tickerid, tf, [close, ta.sma(close, 20)])
+    na(m) ? 0 : c > m ? 1 : -1
+
+// ---- data ----
+[pdh, pdl] = request.security(syminfo.tickerid, "D", [high[1], low[1]], lookahead = barmerge.lookahead_on)
+[pwh, pwl] = request.security(syminfo.tickerid, "W", [high[1], low[1]], lookahead = barmerge.lookahead_on)
+string tfCheck = timeframe.in_seconds() < 3600 ? "60" : timeframe.period
+[wtdH, wtdL] = request.security(syminfo.tickerid, tfCheck, toDate())
+[asiaEnd, asiaH, asiaL, asiaTH, asiaTL] = sessionRange(asiaS)
+[lonEnd, lonH, lonL, lonTH, lonTL] = sessionRange(lonS)
+float ph = ta.pivothigh(high, len, len)
+float pl = ta.pivotlow(low, len, len)
+int t1h = trendOf("60")
+int t4h = trendOf("240")
+int tD  = trendOf("D")
+
+bool newDay  = timeframe.change("D")
+bool newWeek = timeframe.change("W")
+bool intra   = timeframe.isintraday
+bool done    = barstate.isconfirmed
+
+var float dHi  = na
+var float dLo  = na
+var int   dTHi = na
+var int   dTLo = na
+
+bool changed = false
+
+// ---- new levels (only once a candle has closed) ----
+if done
+    if newDay
+        if showDay and intra and not na(pdh) and not na(pdl)
+            int tH = not na(dHi) and math.abs(dHi - pdh) < syminfo.mintick / 2 ? dTHi : time
+            int tL = not na(dLo) and math.abs(dLo - pdl) < syminfo.mintick / 2 ? dTLo : time
+            addLevel(pdh, tH, "Yest. high", true)
+            addLevel(pdl, tL, "Yest. low", false)
+            changed := true
+    if showWeek and (intra or timeframe.isdaily) and not na(pwh) and not na(pwl)
+        if newWeek
+            addLevel(pwh, time, "Last week high", true)
+            addLevel(pwl, time, "Last week low", false)
+            changed := true
+        else if bar_index == 0
+            if na(wtdH) or wtdH <= pwh
+                addLevel(pwh, time, "Last week high", true)
+            if na(wtdL) or wtdL >= pwl
+                addLevel(pwl, time, "Last week low", false)
+            changed := true
+    if showAsia and intra and asiaEnd and not na(asiaH)
+        addLevel(asiaH, asiaTH, "Asia high", true)
+        addLevel(asiaL, asiaTL, "Asia low", false)
+        changed := true
+    if showLon and intra and lonEnd and not na(lonH)
+        addLevel(lonH, lonTH, "London high", true)
+        addLevel(lonL, lonTL, "London low", false)
+        changed := true
+    if not na(ph)
+        addLevel(ph, time[len], "", true)
+        changed := true
+    if not na(pl)
+        addLevel(pl, time[len], "", false)
+        changed := true
+
+// running high / low of the current trading day, with the candle that made each
+if newDay or na(dHi)
+    dHi  := high
+    dLo  := low
+    dTHi := time
+    dTLo := time
+else
+    if high > dHi
+        dHi  := high
+        dTHi := time
+    if low < dLo
+        dLo  := low
+        dTLo := time
+
+// ---- what this candle did to the levels ----
+string sweptHi = ""
+string sweptLo = ""
+bool   plainHi = false
+bool   plainLo = false
+if done and lv.size() > 0
+    for i = lv.size() - 1 to 0
+        Level o = lv.get(i)
+        bool through = o.isHigh ? high > o.price : low < o.price
+        bool backIn  = o.isHigh ? close < o.price : close > o.price
+        int  verdict = 0
+        if not o.out
+            if through
+                if backIn
+                    verdict := 1
+                else if backBars == 0
+                    verdict := 2
+                else
+                    o.out     := true
+                    o.outBars := 0
+                    o.tOut    := time
+        else
+            o.outBars += 1
+            if backIn
+                verdict := 1
+            else if o.outBars >= backBars
+                verdict := 2
+        if verdict > 0
+            bool strong = o.named or o.eq
+            if verdict == 1
+                if o.isHigh
+                    if strong
+                        sweptHi := sweptHi == "" ? o.title() : sweptHi + " + " + o.title()
+                    else
+                        plainHi := true
+                else
+                    if strong
+                        sweptLo := sweptLo == "" ? o.title() : sweptLo + " + " + o.title()
+                    else
+                        plainLo := true
+                lastSig := (o.isHigh ? "highs swept" : "lows swept") + (strong ? " (" + o.title() + ")" : "")
+                lastBar := bar_index
+            else if strong
+                lastSig := o.title() + (o.isHigh ? " broken (closed above)" : " broken (closed below)")
+                lastBar := bar_index
+            o.retire(verdict == 1 ? time : nz(o.tOut, time))
+            lv.remove(i)
+            changed := true
+
+if sweptHi != ""
+    marks.push(label.new(bar_index, high, "swept " + sweptHi, yloc = yloc.abovebar, style = label.style_label_down, color = cHi, textcolor = color.white, size = size.small))
+    alert("map " + syminfo.ticker + ": highs swept (" + sweptHi + "), candle closed back below", alert.freq_once_per_bar_close)
+if sweptLo != ""
+    marks.push(label.new(bar_index, low, "swept " + sweptLo, yloc = yloc.belowbar, style = label.style_label_up, color = cLo, textcolor = color.white, size = size.small))
+    alert("map " + syminfo.ticker + ": lows swept (" + sweptLo + "), candle closed back above", alert.freq_once_per_bar_close)
+if marks.size() > 40
+    label.delete(marks.shift())
+
+plotshape(plainLo and sweptLo == "", title = "Swing low swept", style = shape.triangleup, location = location.belowbar, color = cLo, size = size.tiny, display = display.pane)
+plotshape(plainHi and sweptHi == "", title = "Swing high swept", style = shape.triangledown, location = location.abovebar, color = cHi, size = size.tiny, display = display.pane)
+
+if changed
+    trimSwings()
+    refreshSwings()
+
+// ---- keep the texts just right of the last candle ----
+if barstate.islast and lv.size() > 0
+    for i = 0 to lv.size() - 1
+        Level o = lv.get(i)
+        if not na(o.lb)
+            o.lb.set_x(bar_index + labOff)
+
+// ---- the panel ----
+tblWhere = tblPos == "Top right" ? position.top_right : tblPos == "Top center" ? position.top_center : tblPos == "Bottom left" ? position.bottom_left : tblPos == "Bottom center" ? position.bottom_center : position.bottom_right
+var table t = table.new(tblWhere, 2, 4, bgcolor = color.new(#14161a, 0), border_width = 0, frame_width = 1, frame_color = color.new(color.gray, 50))
+arrow(int d) =>
+    d > 0 ? "▲" : d < 0 ? "▼" : "–"
+if showTbl and barstate.islast
+    Level up  = na
+    Level dn  = na
+    Level up2 = na
+    Level dn2 = na
+    if lv.size() > 0
+        for i = 0 to lv.size() - 1
+            Level o = lv.get(i)
+            if o.isHigh and o.price > close and (o.named or not na(o.ln)) and (na(up) or o.price < up.price)
+                up := o
+            if not o.isHigh and o.price < close and (o.named or not na(o.ln)) and (na(dn) or o.price > dn.price)
+                dn := o
+        for i = 0 to lv.size() - 1
+            Level o = lv.get(i)
+            if o.named and o.isHigh and not na(up) and o.price > up.price and (na(up2) or o.price < up2.price)
+                up2 := o
+            if o.named and not o.isHigh and not na(dn) and o.price < dn.price and (na(dn2) or o.price > dn2.price)
+                dn2 := o
+    string upTxt = na(up) ? "none on this chart" : up.title() + "  " + str.tostring(up.price, format.mintick) + "  (+" + str.tostring(up.price - close, format.mintick) + ")"
+    string dnTxt = na(dn) ? "none on this chart" : dn.title() + "  " + str.tostring(dn.price, format.mintick) + "  (" + str.tostring(dn.price - close, format.mintick) + ")"
+    if not na(up2)
+        upTxt := upTxt + "\nthen " + up2.title() + "  " + str.tostring(up2.price, format.mintick)
+    if not na(dn2)
+        dnTxt := dnTxt + "\nthen " + dn2.title() + "  " + str.tostring(dn2.price, format.mintick)
+    string agoTxt = na(lastBar) ? "" : ", " + str.tostring(bar_index - lastBar) + " candles ago"
+    color cTxt = color.new(#b8bcc4, 0)
+    table.cell(t, 0, 0, "STOPS ABOVE", text_color = cTxt, text_size = size.small, text_halign = text.align_left, text_valign = text.align_top)
+    table.cell(t, 1, 0, upTxt, text_color = cHi, text_size = size.normal, text_halign = text.align_left)
+    table.cell(t, 0, 1, "STOPS BELOW", text_color = cTxt, text_size = size.small, text_halign = text.align_left, text_valign = text.align_top)
+    table.cell(t, 1, 1, dnTxt, text_color = cLo, text_size = size.normal, text_halign = text.align_left)
+    table.cell(t, 0, 2, "LAST", text_color = cTxt, text_size = size.small, text_halign = text.align_left)
+    table.cell(t, 1, 2, lastSig + agoTxt, text_color = color.white, text_size = size.normal, text_halign = text.align_left)
+    if showTrend
+        table.cell(t, 0, 3, "TREND", text_color = cTxt, text_size = size.small, text_halign = text.align_left)
+        table.cell(t, 1, 3, "1h " + arrow(t1h) + "   4h " + arrow(t4h) + "   day " + arrow(tD), text_color = color.white, text_size = size.normal, text_halign = text.align_left)
