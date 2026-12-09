@@ -222,7 +222,7 @@
    "tested": {
     "n": 10
    },
-   "tested_at": "2026-12-08 14:37",
+   "tested_at": "2026-12-09 14:39",
    "status": "rejected",
    "history": [
     {
@@ -256,7 +256,7 @@
    "tested": {
     "n": 50
    },
-   "tested_at": "2026-12-08 14:37",
+   "tested_at": "2026-12-09 14:39",
    "status": "rejected",
    "history": [
     {
@@ -292,7 +292,7 @@
     "n": 20,
     "funding_cap": 0.3
    },
-   "tested_at": "2026-12-08 14:37",
+   "tested_at": "2026-12-09 14:39",
    "status": "rejected",
    "history": [
     {
@@ -363,7 +363,7 @@
     "cap": 0.6,
     "hold": 24
    },
-   "tested_at": "2026-12-08 14:37",
+   "tested_at": "2026-12-09 14:39",
    "status": "rejected",
    "history": [
     {
@@ -401,7 +401,7 @@
     "v": 4,
     "dir": -1
    },
-   "tested_at": "2026-12-08 14:37",
+   "tested_at": "2026-12-09 14:39",
    "status": "rejected",
    "history": [
     {
@@ -439,7 +439,7 @@
     "v": 4,
     "dir": 1
    },
-   "tested_at": "2026-12-08 14:37",
+   "tested_at": "2026-12-09 14:39",
    "status": "rejected",
    "history": [
     {
@@ -511,7 +511,7 @@
    "tested": {
     "n": 10
    },
-   "tested_at": "2026-12-08 14:37",
+   "tested_at": "2026-12-09 14:39",
    "status": "rejected",
    "history": [
     {
@@ -625,7 +625,7 @@
     "cap": 0.3,
     "hold": 24
    },
-   "tested_at": "2026-12-08 14:37",
+   "tested_at": "2026-12-09 14:39",
    "status": "rejected",
    "history": [
     {
@@ -656,7 +656,7 @@
     "cap": 0.6,
     "hold": 24
    },
-   "tested_at": "2026-12-08 14:37",
+   "tested_at": "2026-12-09 14:39",
    "status": "rejected",
    "history": [
     {
@@ -694,7 +694,7 @@
     "v": 4,
     "dir": -1
    },
-   "tested_at": "2026-12-08 14:37",
+   "tested_at": "2026-12-09 14:39",
    "status": "rejected",
    "history": [
     {
@@ -732,7 +732,7 @@
     "v": 4,
     "dir": 1
    },
-   "tested_at": "2026-12-08 14:37",
+   "tested_at": "2026-12-09 14:39",
    "status": "rejected",
    "history": [
     {
@@ -842,7 +842,7 @@
    "tested": {
     "n": 50
    },
-   "tested_at": "2026-12-08 14:37",
+   "tested_at": "2026-12-09 14:39",
    "status": "rejected",
    "history": [
     {
@@ -918,7 +918,7 @@
     "cap": 0.3,
     "hold": 24
    },
-   "tested_at": "2026-12-08 14:37",
+   "tested_at": "2026-12-09 14:39",
    "status": "rejected",
    "history": [
     {
@@ -949,7 +949,7 @@
     "cap": 0.6,
     "hold": 24
    },
-   "tested_at": "2026-12-08 14:37",
+   "tested_at": "2026-12-09 14:39",
    "status": "rejected",
    "history": [
     {
@@ -987,7 +987,7 @@
     "v": 4,
     "dir": -1
    },
-   "tested_at": "2026-12-08 14:37",
+   "tested_at": "2026-12-09 14:39",
    "status": "rejected",
    "history": [
     {
@@ -1025,7 +1025,7 @@
     "v": 4,
     "dir": 1
    },
-   "tested_at": "2026-12-08 14:37",
+   "tested_at": "2026-12-09 14:39",
    "status": "rejected",
    "history": [
     {
@@ -1095,7 +1095,7 @@
    ]
   }
  },
- "updated": "2026-12-08 14:37",
+ "updated": "2026-12-09 14:39",
  "last_collect": {
   "notes": {
    "trend_ma": [
@@ -1117,7 +1117,7 @@
     ".claude/skills/trading-lab/SKILL.md",
     ".claude/skills/trading-lab/insider-wallets-2026-11-22.md",
     ".claude/skills/trading-lab/reels/DgOCr--qtYd.md",
-    ".claude/skills/trading-lab/reels/INDEX.md"
+    ".claude/skills/trading-lab/reels/DgscQVNOt1-.md"
    ],
    "donchian": [
     ".claude/skills/edge-lab/SKILL.md",
@@ -1131,24 +1131,24 @@
    "ctx": {
     "BTC": {
      "funding": 1.25e-05,
-     "oi": 46073.98746,
-     "premium": -0.0004595684
+     "oi": 45484.4439000002,
+     "premium": -0.0005154483
     },
     "ETH": {
      "funding": 1.25e-05,
-     "oi": 781454.4877999999,
-     "premium": -0.0005147387
+     "oi": 747649.9214,
+     "premium": -0.0008175501
     },
     "SOL": {
-     "funding": 1.25e-05,
-     "oi": 4239275.660000001,
-     "premium": -0.0005451081
+     "funding": 4.6184e-06,
+     "oi": 4185890.0,
+     "premium": -0.0010153024
     }
    },
    "whales": {
-    "fills": 219,
-    "maker": 208,
-    "with_trend": 219,
+    "fills": 70,
+    "maker": 69,
+    "with_trend": 70,
     "wallets": 12
    }
   }
