@@ -54,8 +54,39 @@ def cme_hours(rows):
     return out
 
 
+def htf_events(rows, tf_ms, fvg_min):
+    buckets, first_idx = [], {}
+    for i, r in enumerate(rows):
+        b = r[0] // tf_ms * tf_ms
+        first_idx.setdefault(b, i)
+        if not buckets or buckets[-1][0] != b:
+            buckets.append([b, r[2], r[3], r[4]])
+        else:
+            x = buckets[-1]; x[1] = max(x[1], r[2]); x[2] = min(x[2], r[3]); x[3] = r[4]
+    atr = None
+    for k, b in enumerate(buckets):
+        tr = b[1] - b[2] if k == 0 else max(b[1] - b[2], abs(b[1] - buckets[k - 1][3]), abs(b[2] - buckets[k - 1][3]))
+        atr = tr if atr is None else (atr * 13 + tr) / 14
+        b.append(atr)
+    out = {}
+    for k in range(2, len(buckets) - 1):
+        A, C = buckets[k - 2], buckets[k]
+        i_create = first_idx[buckets[k + 1][0]]
+        up, dn = C[2] - A[1], A[2] - C[1]
+        if up > 0 and up >= fvg_min * C[4]:
+            out.setdefault(i_create, []).append(dict(top=C[2], bottom=A[1], bull=True, t0=A[0]))
+        if dn > 0 and dn >= fvg_min * C[4]:
+            out.setdefault(i_create, []).append(dict(top=A[2], bottom=C[1], bull=False, t0=A[0]))
+    return out
+
+
+def tf_name(ms):
+    m = ms // 60000
+    return f"{m}m" if m < 60 else f"{m // 60}h"
+
+
 def run(rows, length=10, back_bars=2, swing_n=3, asia=("20:00", "00:00"), london=("02:00", "05:00"), ny=("09:30", "11:00"),
-        show_taken=True, show_week=True, tick=0.25, gap_mult=1.5, keep_all=False, fvg_min=0.3, fvg_n=3):
+        show_taken=True, show_week=True, tick=0.25, gap_mult=1.5, keep_all=False, fvg_min=0.3, fvg_n=3, fvg_tfs=(5, 15)):
     n = len(rows)
     T = [r[0] for r in rows]; H = [r[2] for r in rows]; L = [r[3] for r in rows]; C = [r[4] for r in rows]
     bar_ms = T[1] - T[0]
@@ -68,6 +99,8 @@ def run(rows, length=10, back_bars=2, swing_n=3, asia=("20:00", "00:00"), london
             "London": dict(rng=london, hi=None, lo=None, thi=None, tlo=None, was=False),
             "NY morning": dict(rng=ny, hi=None, lo=None, thi=None, tlo=None, was=False)}
     prev_day_key = prev_week_key = None
+    tag1 = tf_name(bar_ms)
+    htf = {tf_name(m * 60000): htf_events(rows, m * 60000, fvg_min) for m in fvg_tfs if m * 60000 > bar_ms}
 
     def add_level(price, t0, name, is_high, tol):
         named = name != ""
@@ -173,18 +206,23 @@ def run(rows, length=10, back_bars=2, swing_n=3, asia=("20:00", "00:00"), london
             w_hi, w_lo = max(w_hi, H[i]), min(w_lo, L[i])
         prev_day_key, prev_week_key = day_key, week_key
 
-        # fair value gaps: filled ones go, a new 3-candle gap is added, only the newest fvg_n per side stay
-        gaps[:] = [g for g in gaps if not ((L[i] <= g["bottom"]) if g["bull"] else (H[i] >= g["top"]))]
+        # fair value gaps: new 3-candle gaps of this chart and of the higher timeframes, newest fvg_n per side and timeframe, filled ones go
+        fresh = []
         if i >= 2:
             up, dn = L[i] - H[i - 2], L[i - 2] - H[i]
             if up > 0 and up >= fvg_min * atr:
-                gaps.append(dict(top=L[i], bottom=H[i - 2], bull=True, i0=i - 2))
+                fresh.append(dict(top=L[i], bottom=H[i - 2], bull=True, t0=T[i - 2], tag=tag1))
             if dn > 0 and dn >= fvg_min * atr:
-                gaps.append(dict(top=L[i - 2], bottom=H[i], bull=False, i0=i - 2))
-            for side in (True, False):
-                mine = [g for g in gaps if g["bull"] == side]
-                for g in mine[:-fvg_n]:
-                    gaps.remove(g)
+                fresh.append(dict(top=L[i - 2], bottom=H[i], bull=False, t0=T[i - 2], tag=tag1))
+        for tag, ev in htf.items():
+            for g in ev.get(i, []):
+                fresh.append(dict(g, tag=tag))
+        for g in fresh:
+            gaps.append(g)
+            mine = [x for x in gaps if x["bull"] == g["bull"] and x["tag"] == g["tag"]]
+            for x in mine[:-fvg_n]:
+                gaps.remove(x)
+        gaps[:] = [g for g in gaps if not ((L[i] <= g["bottom"]) if g["bull"] else (H[i] >= g["top"]))]
 
         swept_hi, swept_lo, plain_hi, plain_lo = [], [], False, False
         for j in range(len(lv) - 1, -1, -1):
@@ -269,10 +307,10 @@ def render(rows, res, out, view=700, title="map"):
             ax.text(right, o.price, f"{'$$' if o.eq else '$'} {o.title()}  {o.price:,.2f}", color=col, fontsize=8.5, va="center", ha="left")
     for g in res["gaps"]:
         col = green if g["bull"] else red
-        x0 = max(a, g["i0"])
-        ax.add_patch(Rectangle((x0, g["bottom"]), n + 2 - x0, g["top"] - g["bottom"], facecolor=col, alpha=0.16, edgecolor=col, lw=0.6, zorder=0))
-        if ymin <= g["bottom"] <= ymax:
-            ax.text(n + 1.5, (g["top"] + g["bottom"]) / 2, "FVG", color=col, fontsize=7, va="center", ha="right")
+        x0 = max(a, x_of(g["t0"]))
+        ax.add_patch(Rectangle((x0, g["bottom"]), n + 25 - x0, g["top"] - g["bottom"], facecolor=col, alpha=0.16, edgecolor=col, lw=0.6, zorder=0))
+        if ymin <= (g["top"] + g["bottom"]) / 2 <= ymax:
+            ax.text(n + 24, (g["top"] + g["bottom"]) / 2, g["tag"] + " FVG", color=col, fontsize=7, va="center", ha="right")
     for m in res["marks"]:
         if m["i"] < a: continue
         r = rows[m["i"]]
