@@ -26,7 +26,7 @@ class Level:
             return self.name
         if self.eq:
             return "equal highs" if self.is_high else "equal lows"
-        return "swing high" if self.is_high else "swing low"
+        return "liquidity"
 
 
 def in_session(ny, start, end):
@@ -54,12 +54,12 @@ def cme_hours(rows):
     return out
 
 
-def run(rows, length=10, back_bars=2, swing_n=2, asia=("20:00", "00:00"), london=("02:00", "05:00"), ny=("09:30", "11:00"),
-        show_taken=True, show_week=True, tick=0.25, gap_mult=1.5, keep_all=False):
+def run(rows, length=10, back_bars=2, swing_n=3, asia=("20:00", "00:00"), london=("02:00", "05:00"), ny=("09:30", "11:00"),
+        show_taken=True, show_week=True, tick=0.25, gap_mult=1.5, keep_all=False, fvg_min=0.3, fvg_n=3):
     n = len(rows)
     T = [r[0] for r in rows]; H = [r[2] for r in rows]; L = [r[3] for r in rows]; C = [r[4] for r in rows]
     bar_ms = T[1] - T[0]
-    lv, traces, marks, tris = [], [], [], []
+    lv, traces, marks, tris, gaps = [], [], [], [], []
     last_sig, last_bar = "nothing yet", None
     atr = None
     d_hi = d_lo = d_thi = d_tlo = None
@@ -173,6 +173,19 @@ def run(rows, length=10, back_bars=2, swing_n=2, asia=("20:00", "00:00"), london
             w_hi, w_lo = max(w_hi, H[i]), min(w_lo, L[i])
         prev_day_key, prev_week_key = day_key, week_key
 
+        # fair value gaps: filled ones go, a new 3-candle gap is added, only the newest fvg_n per side stay
+        gaps[:] = [g for g in gaps if not ((L[i] <= g["bottom"]) if g["bull"] else (H[i] >= g["top"]))]
+        if i >= 2:
+            up, dn = L[i] - H[i - 2], L[i - 2] - H[i]
+            if up > 0 and up >= fvg_min * atr:
+                gaps.append(dict(top=L[i], bottom=H[i - 2], bull=True, i0=i - 2))
+            if dn > 0 and dn >= fvg_min * atr:
+                gaps.append(dict(top=L[i - 2], bottom=H[i], bull=False, i0=i - 2))
+            for side in (True, False):
+                mine = [g for g in gaps if g["bull"] == side]
+                for g in mine[:-fvg_n]:
+                    gaps.remove(g)
+
         swept_hi, swept_lo, plain_hi, plain_lo = [], [], False, False
         for j in range(len(lv) - 1, -1, -1):
             o = lv[j]
@@ -212,17 +225,17 @@ def run(rows, length=10, back_bars=2, swing_n=2, asia=("20:00", "00:00"), london
                 lv.pop(j)
                 changed = True
         if swept_hi:
-            marks.append(dict(i=i, t=T[i], side="hi", text="swept " + " + ".join(reversed(swept_hi))))
+            marks.append(dict(i=i, t=T[i], side="hi", text="SWEEP " + " + ".join(reversed(swept_hi))))
             if not keep_all: del marks[:-40]
         if swept_lo:
-            marks.append(dict(i=i, t=T[i], side="lo", text="swept " + " + ".join(reversed(swept_lo))))
+            marks.append(dict(i=i, t=T[i], side="lo", text="SWEEP " + " + ".join(reversed(swept_lo))))
             if not keep_all: del marks[:-40]
         if plain_lo and not swept_lo: tris.append(dict(i=i, side="lo"))
         if plain_hi and not swept_hi: tris.append(dict(i=i, side="hi"))
         if changed:
             trim(); refresh(gap)
 
-    return dict(levels=lv, traces=traces, marks=marks, tris=tris, last_sig=last_sig, last_bar=last_bar, n=n, bar_ms=bar_ms)
+    return dict(levels=lv, traces=traces, marks=marks, tris=tris, gaps=gaps, last_sig=last_sig, last_bar=last_bar, n=n, bar_ms=bar_ms)
 
 
 def render(rows, res, out, view=700, title="map"):
@@ -253,7 +266,13 @@ def render(rows, res, out, view=700, title="map"):
         col = red if o.is_high else green
         ax.plot([max(a, x_of(o.t0)), n - 1], [o.price] * 2, color=col, lw=2 if o.eq else 1, ls="-" if o.named else "--", zorder=1)
         if ymin <= o.price <= ymax:
-            ax.text(right, o.price, f"{o.title()}  {o.price:,.2f}", color=col, fontsize=8.5, va="center", ha="left")
+            ax.text(right, o.price, f"{'$$' if o.eq else '$'} {o.title()}  {o.price:,.2f}", color=col, fontsize=8.5, va="center", ha="left")
+    for g in res["gaps"]:
+        col = green if g["bull"] else red
+        x0 = max(a, g["i0"])
+        ax.add_patch(Rectangle((x0, g["bottom"]), n + 2 - x0, g["top"] - g["bottom"], facecolor=col, alpha=0.16, edgecolor=col, lw=0.6, zorder=0))
+        if ymin <= g["bottom"] <= ymax:
+            ax.text(n + 1.5, (g["top"] + g["bottom"]) / 2, "FVG", color=col, fontsize=7, va="center", ha="right")
     for m in res["marks"]:
         if m["i"] < a: continue
         r = rows[m["i"]]
@@ -264,8 +283,10 @@ def render(rows, res, out, view=700, title="map"):
     for t in res["tris"]:
         if t["i"] < a: continue
         r = rows[t["i"]]
-        if t["side"] == "hi": ax.plot(t["i"], r[2] + (hi - lo) * 0.012, marker="v", color=red, ms=4, zorder=5)
-        else: ax.plot(t["i"], r[3] - (hi - lo) * 0.012, marker="^", color=green, ms=4, zorder=5)
+        if t["side"] == "hi":
+            ax.plot(t["i"], r[2] + (hi - lo) * 0.012, marker="v", color=red, ms=4, zorder=5); ax.text(t["i"], r[2] + (hi - lo) * 0.022, "sweep", color=red, fontsize=6, ha="center", va="bottom")
+        else:
+            ax.plot(t["i"], r[3] - (hi - lo) * 0.012, marker="^", color=green, ms=4, zorder=5); ax.text(t["i"], r[3] - (hi - lo) * 0.022, "sweep", color=green, fontsize=6, ha="center", va="top")
     close = rows[-1][4]
     ups = [o for o in res["levels"] if o.is_high and o.price > close and o.shown]
     dns = [o for o in res["levels"] if (not o.is_high) and o.price < close and o.shown]
@@ -274,8 +295,8 @@ def render(rows, res, out, view=700, title="map"):
     up2 = min([o for o in ups if o.named and upl and o.price > upl.price], key=lambda o: o.price, default=None)
     dn2 = max([o for o in dns if o.named and dnl and o.price < dnl.price], key=lambda o: o.price, default=None)
     ago = "" if res["last_bar"] is None else f", {n - 1 - res['last_bar']} candles ago"
-    panel = [("STOPS ABOVE", "none on this chart" if not upl else f"{upl.title()}  {upl.price:,.2f}  (+{upl.price - close:,.2f})" + (f"  then {up2.title()} {up2.price:,.2f}" if up2 else ""), red),
-             ("STOPS BELOW", "none on this chart" if not dnl else f"{dnl.title()}  {dnl.price:,.2f}  ({dnl.price - close:,.2f})" + (f"  then {dn2.title()} {dn2.price:,.2f}" if dn2 else ""), green),
+    panel = [("LIQ. ABOVE", "none on this chart" if not upl else f"{upl.title()}  {upl.price:,.2f}  (+{upl.price - close:,.2f})" + (f"  then {up2.title()} {up2.price:,.2f}" if up2 else ""), red),
+             ("LIQ. BELOW", "none on this chart" if not dnl else f"{dnl.title()}  {dnl.price:,.2f}  ({dnl.price - close:,.2f})" + (f"  then {dn2.title()} {dn2.price:,.2f}" if dn2 else ""), green),
              ("LAST", res["last_sig"] + ago, "white")]
     y0 = 0.035
     for k, (lab, val, col) in enumerate(reversed(panel)):
@@ -293,7 +314,7 @@ def main():
     opt = {sys.argv[k]: sys.argv[k + 1] for k in range(1, len(sys.argv) - 1) if sys.argv[k].startswith("--")}
     rows = cme_hours(json.load(open(args[0])))
     view = int(args[2]) if len(args) > 2 else 700
-    res = run(rows, length=int(opt.get("--len", 10)), back_bars=int(opt.get("--back", 2)), swing_n=int(opt.get("--swings", 2)))
+    res = run(rows, length=int(opt.get("--len", 10)), back_bars=int(opt.get("--back", 2)), swing_n=int(opt.get("--swings", 3)))
     f = lambda t: dt.datetime.fromtimestamp(t / 1000, NY).strftime("%a %H:%M")
     print(f"bars {len(rows)}  {f(rows[0][0])} -> {f(rows[-1][0])} NY   last close {rows[-1][4]}")
     print("ACTIVE LEVELS (drawn):")
