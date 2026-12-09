@@ -631,3 +631,4 @@ blackreaper.us and the admin returned Cloudflare 1101 (the worker threw). The ca
 - The API token cannot read billing, so the cause is not confirmed from here. Fix is Alex's, in the Cloudflare dashboard: R2 Object Storage page (it asks to enable R2 / add a payment method) and Billing.
 - No deploy can go out until R2 is back. Live worker is still version 5d12239b (4 Dec). Waiting in the repo, NOT deployed: read-only `admin-stripepi` op (paymentIntentEvidence in ma-offers.server.ts) to read one Stripe payment for the letter to Stripe.
 - After R2 is back: check a /media URL returns 200, then deploy, then read pi_3UgxReQLdkw3Dr0q0Ke9LxKc.
+- 9 Dec 2026: R2 still OFF (4th day). Alex noticed himself ("my pictures aren't loading why"). Same answer from the API (10042). Told him again: dash.cloudflare.com > R2 Object Storage. Nothing deleted; photos return when R2 is enabled. Undeployed `admin-stripepi` still waiting.
