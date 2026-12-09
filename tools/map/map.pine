@@ -1,43 +1,48 @@
 //@version=6
-indicator("map", overlay = true, max_boxes_count = 50, max_lines_count = 50, max_labels_count = 100, max_bars_back = 500)
+indicator("map", overlay = true, max_boxes_count = 50, max_lines_count = 100, max_labels_count = 100, max_bars_back = 500)
 
-// map v2: simple. Two lines (where the stops are), one buy zone, one sell zone, BUY / SELL marks on the candle, a small panel.
+// map v3: trade liquidity.
+// Dashed lines = where the stops are (untaken highs and lows, plus yesterday's high and low).
+// A line disappears the moment price takes it. BUY / SELL marks sit on the candle that swept it.
+// Everything is drawn on the candles and prices, so it follows the chart when you zoom, drag or change the timeframe.
 // Every signal waits for the candle to CLOSE. A wick is not a break.
 
 len        = input.int(10, "Swing size (bigger = fewer, stronger levels)", minval = 2)
+maxLv      = input.int(3, "Liquidity lines per side", minval = 1, maxval = 10)
+showDay    = input.bool(true, "Show yesterday's high and low")
 showZones  = input.bool(true, "Show buy zone and sell zone")
 keep       = input.int(1, "Zones on screen per side", minval = 1, maxval = 10)
 showStruct = input.bool(false, "Show BOS / CHOCH text")
-showSweeps = input.bool(true, "Show small sweep arrows")
 showTbl    = input.bool(true, "Show the panel")
 tblPos     = input.string("Bottom right", "Panel position", options = ["Top right", "Top center", "Bottom right", "Bottom left", "Bottom center"])
-eqTol      = input.float(0.10, "Equal highs/lows: how close (x ATR)", step = 0.05, minval = 0.0)
 
 cUp   = color.new(#1f9d55, 0)
 cDn   = color.new(#d64545, 0)
 cGrey = color.new(#b8bcc4, 0)
+cDay  = color.new(#e0a800, 0)
 
-atr = ta.atr(14)
-ph  = ta.pivothigh(high, len, len)
-pl  = ta.pivotlow(low, len, len)
+ph = ta.pivothigh(high, len, len)
+pl = ta.pivotlow(low, len, len)
 
 var float swH      = na
 var int   swHBar   = na
 var bool  hBroken  = true
-var bool  hSwept   = false
-var bool  hEqual   = false
 var float swL      = na
 var int   swLBar   = na
 var bool  lBroken  = true
-var bool  lSwept   = false
-var bool  lEqual   = false
 var int   trend    = 0
 var string lastSig = "nothing yet"
 var int   lastBar  = na
-var line  hLine    = na
-var line  lLine    = na
+var array<line> hiL  = array.new<line>()
+var array<line> loL  = array.new<line>()
 var array<box> bullZ = array.new<box>()
 var array<box> bearZ = array.new<box>()
+
+addLevel(array<line> arr, int fromBar, float price, color c) =>
+    ln = line.new(fromBar, price, bar_index, price, extend = extend.right, color = c, style = line.style_dashed, width = 1)
+    array.push(arr, ln)
+    if array.size(arr) > maxLv
+        line.delete(array.shift(arr))
 
 addZone(array<box> arr, int leftBar, float top, float bottom, color c, string txt) =>
     b = box.new(leftBar, top, bar_index, bottom, border_color = color.new(c, 30), bgcolor = color.new(c, 82), extend = extend.right, text = txt, text_color = color.new(c, 0), text_size = size.small, text_halign = text.align_right, text_valign = text.align_center)
@@ -66,34 +71,32 @@ originOffset(bool bull, int fromBar) =>
                 break
     found
 
-// ---- where the stops sit ----
+// ---- yesterday's high and low: the stops everyone can see ----
+[pdh, pdl] = request.security(syminfo.tickerid, "D", [high[1], low[1]], lookahead = barmerge.lookahead_on)
+bool dayOn = showDay and timeframe.isintraday
+var bool pdhTaken = false
+var bool pdlTaken = false
+if timeframe.change("D")
+    pdhTaken := false
+    pdlTaken := false
+plot(dayOn and not pdhTaken ? pdh : na, title = "Yesterday's high", color = cDay, style = plot.style_linebr, linewidth = 1)
+plot(dayOn and not pdlTaken ? pdl : na, title = "Yesterday's low", color = cDay, style = plot.style_linebr, linewidth = 1)
+
+// ---- new swing points: new liquidity lines ----
 if not na(ph)
-    hEqual  := not na(swH) and math.abs(ph - swH) <= eqTol * atr
     swH     := ph
     swHBar  := bar_index - len
     hBroken := false
-    hSwept  := false
-    line.delete(hLine)
-    hLine := line.new(swHBar, swH, bar_index, swH, extend = extend.right, color = cDn, style = line.style_dashed, width = hEqual ? 2 : 1)
-
+    addLevel(hiL, swHBar, swH, cDn)
 if not na(pl)
-    lEqual  := not na(swL) and math.abs(pl - swL) <= eqTol * atr
     swL     := pl
     swLBar  := bar_index - len
     lBroken := false
-    lSwept  := false
-    line.delete(lLine)
-    lLine := line.new(swLBar, swL, bar_index, swL, extend = extend.right, color = cUp, style = line.style_dashed, width = lEqual ? 2 : 1)
+    addLevel(loL, swLBar, swL, cUp)
 
-// ---- events, only on a closed candle ----
-bool done      = barstate.isconfirmed
-bool breakUp   = done and not na(swH) and not hBroken and close > swH
-bool breakDn   = done and not na(swL) and not lBroken and close < swL
-bool sweepHigh = done and not na(swH) and not hBroken and not hSwept and high > swH and close < swH
-bool sweepLow  = done and not na(swL) and not lBroken and not lSwept and low < swL and close > swL
-bool chochUp   = breakUp and trend == -1
-bool chochDn   = breakDn and trend == 1
+bool done = barstate.isconfirmed
 
+// ---- is this candle inside a buy zone / sell zone? ----
 bool inBull = false
 bool inBear = false
 if array.size(bullZ) > 0
@@ -107,23 +110,62 @@ if array.size(bearZ) > 0
         if high >= box.get_bottom(b) and low <= box.get_top(b)
             inBear := true
 
-bool buySetup  = sweepLow and inBull
-bool sellSetup = sweepHigh and inBear
+// ---- liquidity taken: the line goes away; wick through and close back = sweep ----
+bool sweepHigh = false
+bool sweepLow  = false
+if done and array.size(hiL) > 0
+    for i = array.size(hiL) - 1 to 0
+        ln = array.get(hiL, i)
+        float lv = line.get_y1(ln)
+        if high > lv
+            if close < lv
+                sweepHigh := true
+            line.delete(ln)
+            array.remove(hiL, i)
+if done and array.size(loL) > 0
+    for i = array.size(loL) - 1 to 0
+        ln = array.get(loL, i)
+        float lv = line.get_y1(ln)
+        if low < lv
+            if close > lv
+                sweepLow := true
+            line.delete(ln)
+            array.remove(loL, i)
+
+bool daySweepHigh = false
+bool daySweepLow  = false
+if done and dayOn and not na(pdh) and not pdhTaken and high > pdh
+    pdhTaken := true
+    if close < pdh
+        sweepHigh := true
+        daySweepHigh := true
+if done and dayOn and not na(pdl) and not pdlTaken and low < pdl
+    pdlTaken := true
+    if close > pdl
+        sweepLow := true
+        daySweepLow := true
+
+// A sweep is a BUY / SELL when it happens inside a zone, or when it is yesterday's high or low.
+bool buySetup  = sweepLow and (inBull or daySweepLow)
+bool sellSetup = sweepHigh and (inBear or daySweepHigh)
 
 if sweepHigh
-    hSwept  := true
-    lastSig := sellSetup ? "SELL: sweep inside the red zone" : "highs swept"
+    lastSig := daySweepHigh ? "SELL: yesterday's high swept" : sellSetup ? "SELL: highs swept inside the red zone" : "highs swept"
     lastBar := bar_index
 if sweepLow
-    lSwept  := true
-    lastSig := buySetup ? "BUY: sweep inside the green zone" : "lows swept"
+    lastSig := daySweepLow ? "BUY: yesterday's low swept" : buySetup ? "BUY: lows swept inside the green zone" : "lows swept"
     lastBar := bar_index
+
+// ---- trend: a CLOSE through the last swing ----
+bool breakUp = done and not na(swH) and not hBroken and close > swH
+bool breakDn = done and not na(swL) and not lBroken and close < swL
+bool chochUp = breakUp and trend == -1
+bool chochDn = breakDn and trend == 1
 
 if breakUp
     hBroken := true
     lastSig := chochUp ? "trend flipped UP" : "broke the high, still UP"
     lastBar := bar_index
-    line.delete(hLine)
     if showStruct
         label.new(bar_index, swH, chochUp ? "CHOCH" : "BOS", style = label.style_label_up, color = color.new(cUp, 100), textcolor = cUp, size = size.small)
     if showZones
@@ -135,7 +177,6 @@ if breakDn
     lBroken := true
     lastSig := chochDn ? "trend flipped DOWN" : "broke the low, still DOWN"
     lastBar := bar_index
-    line.delete(lLine)
     if showStruct
         label.new(bar_index, swL, chochDn ? "CHOCH" : "BOS", style = label.style_label_down, color = color.new(cDn, 100), textcolor = cDn, size = size.small)
     if showZones
@@ -157,11 +198,29 @@ if done and array.size(bearZ) > 0
             box.delete(b)
             array.remove(bearZ, i)
 
-// ---- marks on the candles (they move with the chart) ----
+// ---- marks on the candles ----
 plotshape(buySetup, title = "BUY", style = shape.labelup, location = location.belowbar, color = cUp, text = "BUY", textcolor = color.white, size = size.small)
 plotshape(sellSetup, title = "SELL", style = shape.labeldown, location = location.abovebar, color = cDn, text = "SELL", textcolor = color.white, size = size.small)
-plotshape(showSweeps and sweepLow and not buySetup, title = "Lows swept", style = shape.triangleup, location = location.belowbar, color = cUp, size = size.tiny)
-plotshape(showSweeps and sweepHigh and not sellSetup, title = "Highs swept", style = shape.triangledown, location = location.abovebar, color = cDn, size = size.tiny)
+plotshape(sweepLow and not buySetup, title = "Lows swept", style = shape.triangleup, location = location.belowbar, color = cUp, size = size.tiny)
+plotshape(sweepHigh and not sellSetup, title = "Highs swept", style = shape.triangledown, location = location.abovebar, color = cDn, size = size.tiny)
+
+// ---- nearest untaken stops, for the panel ----
+float nearUp = na
+float nearDn = na
+if array.size(hiL) > 0
+    for i = 0 to array.size(hiL) - 1
+        float lv = line.get_y1(array.get(hiL, i))
+        if lv > close and (na(nearUp) or lv < nearUp)
+            nearUp := lv
+if array.size(loL) > 0
+    for i = 0 to array.size(loL) - 1
+        float lv = line.get_y1(array.get(loL, i))
+        if lv < close and (na(nearDn) or lv > nearDn)
+            nearDn := lv
+if dayOn and not pdhTaken and not na(pdh) and pdh > close and (na(nearUp) or pdh < nearUp)
+    nearUp := pdh
+if dayOn and not pdlTaken and not na(pdl) and pdl < close and (na(nearDn) or pdl > nearDn)
+    nearDn := pdl
 
 // ---- the panel ----
 tblWhere = tblPos == "Top right" ? position.top_right : tblPos == "Top center" ? position.top_center : tblPos == "Bottom left" ? position.bottom_left : tblPos == "Bottom center" ? position.bottom_center : position.bottom_right
@@ -170,14 +229,14 @@ if showTbl and barstate.islast
     string bigTxt = trend == 1 ? "TREND UP: look to BUY" : trend == -1 ? "TREND DOWN: look to SELL" : "WAIT"
     color  bigCol = trend == 1 ? cUp : trend == -1 ? cDn : cGrey
     string agoTxt = na(lastBar) ? "" : ", " + str.tostring(bar_index - lastBar) + " candles ago"
-    string stopsTxt = "stops above " + (na(swH) or hBroken ? "taken" : str.tostring(swH, format.mintick)) + "   stops below " + (na(swL) or lBroken ? "taken" : str.tostring(swL, format.mintick))
+    string stopsTxt = "stops above " + (na(nearUp) ? "none" : str.tostring(nearUp, format.mintick)) + "   stops below " + (na(nearDn) ? "none" : str.tostring(nearDn, format.mintick))
     table.cell(t, 0, 0, bigTxt, text_color = bigCol, text_size = size.large, text_halign = text.align_left)
     table.cell(t, 0, 1, "Last: " + lastSig + agoTxt, text_color = color.white, text_size = size.normal, text_halign = text.align_left)
     table.cell(t, 0, 2, stopsTxt, text_color = cGrey, text_size = size.small, text_halign = text.align_left)
 
 // ---- alerts ----
-alertcondition(buySetup, "BUY", "map: BUY, lows swept inside the green zone")
-alertcondition(sellSetup, "SELL", "map: SELL, highs swept inside the red zone")
+alertcondition(buySetup, "BUY", "map: BUY, lows swept")
+alertcondition(sellSetup, "SELL", "map: SELL, highs swept")
 alertcondition(sweepLow, "Lows swept", "map: lows swept, candle closed back above")
 alertcondition(sweepHigh, "Highs swept", "map: highs swept, candle closed back below")
 alertcondition(chochUp or chochDn, "Trend flipped", "map: the trend flipped")
