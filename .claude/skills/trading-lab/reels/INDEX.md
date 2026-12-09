@@ -19,3 +19,4 @@
 - 2026-11-27 DgNE988KyeK Level Radar (good bad bitcoin): % chance NQ touches PDH/PDL, overnight H/L, opening range before close; calibrated over 16y per creator. Worth a test as a target/bias.
 - DgS6nSgxq_u: 9 EMA x VWAP 3m (FiFi Trades) — tested, loses on BTC and Nasdaq; Pine at tools/tradingview/ema9-vwap.pine
 - DgmgQpeMCpi (6 Dec 2026): affiliate ad for MyFundedPerps $5K Elite at $36, crypto-perps prop firm, new, payout record unverified. Untested.
+- DgscQVNOt1- (9 Dec 2026): Smart Money Concepts map on MNQ 5m (liquidity, order block, BOS, CHOCH, FVG; wait for the close). Educational, illustrative chart, untested on MNQ; see sweep-fvg for the crypto test.
