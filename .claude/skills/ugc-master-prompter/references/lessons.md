@@ -171,3 +171,10 @@ Cite key: [xugc skill] = `.claude/skills/xugc/SKILL.md` (section named) | [bible
 - The plate is traced by SAM 2.1 small (CPU, ~3 s per frame) seeded with his exact gold area on frame 34; where the tracker loses the plate, the gold area is carried to a face-on frame with a SIFT homography on the flower engraving (planar plate) and the tracker is re-seeded there. The tracker grabs the band or a claw when the plate is hidden (frames 187-195, 288-347 here): only segments checked by eye are used.
 - Edge: the look-up's dark orange band at the plate edge read as a painted outline on other angles. Use 1/3 of the band width at half strength (k=3, strength 0.5).
 - Output keeps his exact timing (constant 30 fps, 393 frames) and copies his audio untouched.
+
+### 2026-12-10 (night): the gold top done right, in one render
+- Alex's ask: his own phone video plus his gold frame, rendered in Higgsfield. What worked: **Higgsfield `kling4_0`, `mode: video-edit`, 720p, `duration: 13`, 9:16**, the source video as `video_references` and his gold frame as `image_references`, one edit instruction (change only the plate face and its side walls; claws, fins, band, its lettering, hand, motion and timing unchanged). Result: same framing and motion frame for frame, 24 fps, 13.04 s; plate gold on every visible frame including the fast turn at 9 s; claws silver; band lettering intact. 39 credits, about 3 minutes.
+- Rejected in the same batch: `gemini_omni_flash_1_2` `mode: edit` (31.5 credits). It re-generated the motion and framing, so it was no longer his video.
+- Quotes for this 13 s clip on 2026-12-10: `kling_video_edit` pro 26, `gemini_omni_flash_1_2` edit 31.5, `kling4_0` video-edit 39, `hf_mult_replace_object` 98, `seedance_2_5` video_edit 99.
+- Lesson: for "change one part of my real video", go straight to a video-edit engine with the source video and his edited frame. Frame-by-frame tracing took the whole evening and still missed a fast turn.
+- Put his original sound back on the render: `ffmpeg -i render.mp4 -i source.mp4 -map 0:v -map 1:a -c copy -shortest out.mp4`.
