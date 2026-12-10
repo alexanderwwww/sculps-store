@@ -197,3 +197,8 @@ Cite key: [xugc skill] = `.claude/skills/xugc/SKILL.md` (section named) | [bible
 - The look held only while the angle matched the reference: 0.0 to about 1.5 s match the approved frame (gold L 81 C 20, hallmark lines L 59). From 1.9 s on the hallmark is as dark as before (lines L 19 to 44) and the gold goes back to yellow (C 27 to 34).
 - Lesson: one reference frame from the first second does not carry a whole video. Give the edit references from every angle the plate shows (start, middle, end), made in the approved look, before paying for a full pass.
 - Sent to Alex as is with the drift stated. He declined the next upload, so the fix (2 more Nano Banana frames at 184 and 296 + one more 39-credit pass) waits for his word.
+- 23:10 Athens, reference frames for the later angles (frames 184 and 296 of the marble base):
+  - Nano Banana Pro with the approved FULL frame as image 2 copied that frame's composition (start angle) instead of editing image 1. 4 credits lost.
+  - With only a close-up of the ring top as image 2, it reshaped the plate on 184 and left 296 unchanged. 4 more credits lost.
+  - What worked: recolor only the gold top of the real frames to the approved frame's numbers (tools/ring-video/anchor_tint.py): hue 80, chroma 20, surface L about 82, cross lines lifted and given the approved warm line colour (hue 72, chroma 26). Geometry untouched, nothing else moved by more than 1 grey level.
+  - Alex: "Before you do the video I must approve the frame colors." Sheet sent for approval; the next pass (base 8572bd58, image refs = approved frame + the two recolored frames, prompt gold2/edit_prompt_v4.txt) waits for his word.
