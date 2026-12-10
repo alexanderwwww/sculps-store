@@ -207,3 +207,12 @@ Cite key: [xugc skill] = `.claude/skills/xugc/SKILL.md` (section named) | [bible
 - Frames that WORK on Higgsfield for any angle: Nano Banana Pro 2k 9:16, refs = [the video frame, IMG_0539 crop a6570829], the exact prompt of job 32971005 ("Edit image 1. Change only the square gold top plate ... like in image 2 ... Everything else in image 1 stays exactly the same ..."). Jobs 3fc5a463 (7.7 s) and 03df87e6 (12.3 s): angle kept, cross light.
 - Do NOT pass a full scene frame as a style reference (it copies that composition), and do not pass a close-up of a different angle (it reshapes the plate).
 - Next pass priced: kling4_0 video-edit with start_image = 32971005 and end_image = 03df87e6 pinned, plus all three frames as references, 39 credits (quote PFRmVGeQEz38tQKEaIoORA). Genjutsu replace-object priced 98 credits at 720p.
+
+## 2026-12-11 00:50 Athens — ring: light cross from start to end, 0 credits (Alex: "Fix the frames yourself… with 19 credits… just edit the part exactly where the black mark is")
+- Base = Higgsfield pass 1 (job 0956fa90, kling4_v3.mp4): its start already matched the approved frame and it has the shine; the marble render (kling4_v2) gave a flat cream look (v6, never sent).
+- Script: tools/ring-video/hallmark_video.py `<out> 22 82 0.72` (gold C 22, hue 82, cross lines = 0.72 x the gold right around them).
+  - Gold top: hue + chroma only (shine kept), pixels weighted by gold colour inside the traced top; per-frame numbers smoothed over ±5 frames, chroma never boosted.
+  - Cross: the densest cluster of engraved lines inside the top's convex hull; each line pixel lifted to 0.72 x its local gold (closing 31 px), so light and shade end the same; lifted pixels take the warm line colour in a/b (hue-angle blending turned near-black spots blue).
+  - Guards that each fixed a real defect: a traced top must be big and compact AND the base render must show the top within 4 frames (pass 1's yellowish skin and the warm-lit band lettering were read as gold); skin = pinkish AND bright around (the shaded face of the top is brownish but dark).
+- Proof on the final render (ring_v21): 313 frames, sound kept; 0 luma bytes changed away from the top; band lettering frames 84-130 untouched; cross line/gold ratio p10-p90 0.63-0.77; checked every frame of the hard moments (1.8-2.0 s, 7.5-8.5 s).
+- Left as Higgsfield rendered it: an orange reflection on the lower bevel at 11.2-11.6 s (touching it risked the finger next to it).
