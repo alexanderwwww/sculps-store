@@ -11,6 +11,11 @@ const PASS = [
   /^\/webhooks\//,
   /^\/\.well-known\//,
 ];
+// Branded payment links (Alex, 11 Dec 2026: "give the link a custom link"). Open to everyone, lock or no lock:
+// each path sends the buyer straight to the processor's checkout. Add a line per piece; remove it once the piece sells.
+const PAY = {
+  "/pay/cocktail-ring": "https://square.link/u/jYaRyPNy", // Cocktail Ring 22K Gold, $7,350, Square link SQRMZUAYHNKQO5J7
+};
 const COOKIE = "ma_gate";
 const YEAR = 60 * 60 * 24 * 365;
 
@@ -100,6 +105,9 @@ export default {
       url.protocol = "https:";
       return new Response(null, { status: 301, headers: { Location: url.toString() } });
     }
+
+    const pay = PAY[url.pathname.replace(/\/+$/, "").toLowerCase()];
+    if (pay) return new Response(null, { status: 302, headers: { Location: pay, "Cache-Control": "no-store" } });
 
     if (PASS.some((re) => re.test(url.pathname))) return forward(request, env);
 
