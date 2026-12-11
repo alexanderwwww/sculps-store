@@ -6851,3 +6851,5 @@
 {"t": 1797003682.62, "athens": "2026-12-11 17:41:22", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
 {"t": 1797003687.753, "athens": "2026-12-11 17:41:27", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
 {"t": 1797003692.572, "athens": "2026-12-11 17:41:32", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
+{"t": 1797003697.653, "athens": "2026-12-11 17:41:37", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
+{"t": 1797003702.578, "athens": "2026-12-11 17:41:42", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
