@@ -270,3 +270,4 @@ Stripe closed MA. Buy now, Add to bag, the Bag link and the Klarna/Cash App row 
 
 ## 2026-12-10 the site is behind a code lock (Alex's order while the photos are down)
 - mysteriousarchive.com shows a black "MYSTERIOUS ARCHIVE / PRIVATE ACCESS" page with one code field. Code is in tools/gate/.keys.json. Entering it once per device keeps it open for a year. Customers cannot browse or buy until he says "open it". Details and the unlock step: kerberos skill, 10 Dec entry.
+- 11 Dec 2026: Square payment link for the Cocktail Ring 22K Gold, $7,350, on the new MA Square account: https://square.link/u/jYaRyPNy (photo IMG_0549 on the item; details in the payments skill).
