@@ -6619,3 +6619,6 @@
 {"t": 1797002567.58, "athens": "2026-12-11 17:22:47", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
 {"t": 1797002572.625, "athens": "2026-12-11 17:22:52", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
 {"t": 1797002577.691, "athens": "2026-12-11 17:22:57", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
+{"t": 1797002582.913, "athens": "2026-12-11 17:23:02", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
+{"t": 1797002587.581, "athens": "2026-12-11 17:23:07", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
+{"t": 1797002592.568, "athens": "2026-12-11 17:23:12", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
