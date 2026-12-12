@@ -102,3 +102,10 @@ out or reverse the position" and "why would you long that? ... that was obvious 
   had a losing stretch over $3,000 (more than a 50K account's $2,000 max loss at 2 contracts).
 - Code: tools/supercomputer/edgetests/gold/gold_watch2.py + watch2_report.py (DATA=<duka1m folder> OUT=<folder>); its first step checks it
   reproduces the validated run_watch on all 8 earlier runs; the repo copy gave identical results to the scratch run.
+
+## 12 Dec 2026, Alex's swing-flip rule (tools/supercomputer/edgetests/gold/flip30.py)
+Alex, looking at 2 Jul: after New York's high, short on the 30-min validation down, ride it, and when it reverses and validates up, close and go long. Window 16:30 Athens (NY) to 16:00 next day, 2 MGC, real costs. Validation = a 30-min close beyond the candle that made the extreme AND at least SW points back from that extreme.
+- No swing filter: flips ~7x/day, last6 -8,873.
+- SW 35 pts: last6 +19,596 (269 trades, 70/131 win days, worst day -2,209, worst run -5,865); prev6 +6,249 (worst run -20,742).
+- SW 15: +6,923 / +2,054. SW 25: +15,159 / +842. SW 50: +8,544 / +9,851.
+- FIRST gold rule positive in BOTH 6-month periods. 2 Jul goes from -1,785 to +1,139.
