@@ -1,4 +1,9 @@
 # Reel DaN2apuMzTA (sent by Alex 12 Dec 2026 05:28 Athens: "Watch that and explain me on gold now")
+
+## ALEX'S LAW (12 Dec 2026, said angrily, also in the reel): New York's close decides Asia's side
+If New York closes all the way UP, we NEVER long it in Asia. We short it. If New York closes all the way DOWN, we never short it, we long it.
+"What's the point of you long that?" Any gold system, backtest or live bot must block trades in New York's direction after the close. No exceptions.
+
 - Author: Jan Hottiger (@algo.jan, "quant trader", Swiss), 30 Jun 2026, 10.3k likes. Tests @bard.fx's "ASIAN SESSION GOLD GLITCH,
   simple entry model". Downloaded with yt-dlp (sound), transcribed (faster-whisper small; pass a numpy array, av 14 breaks decode_audio).
 - Rule, read off the EA comment on screen ("Asia Session NY Level Sweep Reversal v1.0", #property copyright "bard v1.0"):
@@ -115,3 +120,4 @@ Alex, looking at 2 Jul: after New York's high, short on the 30-min validation do
   - NY-close rule alone (trade against NY's 16:30-23:00 move at 23:30, out 03:30): last6 best +3,519 ($400 stop, 98 trades, 56% wins, run -1,729); prev6 negative in every variant. Weak alone.
   - "Never enter in the direction of a big 30m candle" (body >= 20 pts) on top of swing-flip: last6 +24,400 (was +23,776), worst day -1,483 (was -1,858), run -3,994; prev6 +25,307 (was +11,123), run -20,377 (was -23,615). Better in both periods. Take-profit-on-big-candle did not help further.
   - Alex on 16 Nov -1,002: NY closed up around 23:00-01:00, bot longed the top; his rule says Asia reverses, so both trades were the opposite of his rule.
+- 12 Dec NY law tested (nylaw.py, on swing-flip SW35 + $400 stop + big-candle 20 filter; no longs after NY 16:30-23:00 closes up >= N pts, no shorts after it closes down): N=15 best. last6 +24,758 (was +24,400), worst day -1,231 (was -1,483), 10 Dec -420 (was -1,241), win 42.7%, run -4,060; prev6 +17,676 (was +25,307), run -16,437. N=0: last6 +16,976.
