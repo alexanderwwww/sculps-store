@@ -169,3 +169,4 @@ Alex, looking at 2 Jul: after New York's high, short on the 30-min validation do
   2) SHORT at the 10 Dec morning top ~07:00-09:00 NY (14:00-16:00 Athens, London/NY morning high) ~3815, ride down all day to ~3650 at 21:00 NY.
   3) LONG from the bottom 10 Dec ~21:00-23:00 NY (04:00-06:00 Athens) ~3650, ride up to ~3740 by 11 Dec 02:30-05:00 NY, out there.
   Bot instead took two 30-min scalps (LONG 9 Dec 21:30, SHORT 10 Dec 21:30). Lesson: hold the big leg top->bottom, not scalps.
+- 12 Dec: remade Alex's 3 drawn trades on real candles at 15 micro (his size now: 'each size you use is 15 micro'): SHORT 9 Dec 16:00 NY 3833.7->21:00 3765.7 +$10,125; SHORT 10 Dec 08:30 3783.0->21:30 3646.2 +$20,445; LONG 11 Dec 00:30 3653.4->06:30 3736.9 +$12,462; total +$43,032 vs bot +$3,430 on 15 micro. Posted as msg 50. SIZE = 15 micro from now on.

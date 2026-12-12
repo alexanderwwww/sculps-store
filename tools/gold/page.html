@@ -208,7 +208,7 @@ async function loadThread(){
   const m=await api("/api/messages?limit=60");
   $("thread").innerHTML=m.map(x=>`<div class="msg ${x.author}"><div class="who">${x.author==="alex"?"You":"Claude"} · ${fmtDT.format(new Date(x.created_at))}</div><div>${(x.text||"").replace(/[&<]/g,c=>c==="&"?"&amp;":"&lt;").replace(/\n/g,"<br>")}</div>${(x.files||[]).length?`<div class="media">${x.files.map(f=>f.type.startsWith("image/")?`<img src="/api/file/${f.id}" loading="lazy" alt="">`:f.type.startsWith("video/")?`<video src="/api/file/${f.id}" controls playsinline preload="metadata"></video>`:`<a href="/api/file/${f.id}" target="_blank">${f.name.replace(/[&<]/g,"")}</a>`).join("")}</div>`:""}${x.drawings&&x.drawings.length?`<div class="open" data-id="${x.id}">Open on chart (${x.drawings.length} drawing${x.drawings.length>1?"s":""})</div>`:""}</div>`).join("");
   $("thread").onclick=async e=>{const el=e.target.closest(".open");if(!el)return;const x=m.find(k=>String(k.id)===el.dataset.id);
-    await loadWindow(x.t_from,x.t_to);tr.drawings=JSON.parse(JSON.stringify(x.drawings)).filter(d=>d.type!=="trade");window.scrollTo({top:0,behavior:"smooth"});};
+    await loadWindow(x.t_from,x.t_to);const dd=JSON.parse(JSON.stringify(x.drawings));const mine=dd.filter(d=>d.type==="trade");if(mine.length)tr.extra=mine;tr.drawings=dd.filter(d=>d.type!=="trade");window.scrollTo({top:0,behavior:"smooth"});};
 }
 async function initTrain(){
   if(tr)return;tr=makeChart("trWrap","trChart","trOv");enableDrawing(tr);
