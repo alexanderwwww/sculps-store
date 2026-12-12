@@ -130,3 +130,4 @@ Alex, looking at 2 Jul: after New York's high, short on the 30-min validation do
   only one positive in all 3 periods: turn 1.2% no stop: +9,426 / +25,575 / +513 (worst day -2,253). Turn 1.2% stop 0.75%: +7,939 / +16,825 / -181 (worst day -1,877).
   Jun-Dec 2025 negative in 11 of 12 settings.
 - 12 Dec $1,000 stop (stop1000.py/json, 2 MGC, all 5 moves): turn 1.2%: +6,602 / +23,970 / +198 = +30,770 over 18 months, 52% wins, worst day -2,020 (no stop: +35,514, worst day -2,253). Turn 0.9%: +10,597 / +17,432 / -5,795. Turn 0.6%: +12,509 / +22,080 / -8,093.
+- 12 Dec last month 11 Nov-11 Dec, DOUBLE size 4 MGC (lastmonth.py): turn 1.2% no stop +10,222 (29 trades, 59% wins, 10 win days of 23, worst day -1,111, best +2,910, run -1,691). Turn 1.2% stop 50 pts +8,916 (worst day -2,020). Turn 0.9% stop 0.5% +6,975 (40% wins, run -4,785).
