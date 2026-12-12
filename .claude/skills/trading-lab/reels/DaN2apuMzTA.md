@@ -109,3 +109,4 @@ Alex, looking at 2 Jul: after New York's high, short on the 30-min validation do
 - SW 35 pts: last6 +19,596 (269 trades, 70/131 win days, worst day -2,209, worst run -5,865); prev6 +6,249 (worst run -20,742).
 - SW 15: +6,923 / +2,054. SW 25: +15,159 / +842. SW 50: +8,544 / +9,851.
 - FIRST gold rule positive in BOTH 6-month periods. 2 Jul goes from -1,785 to +1,139.
+- 12 Dec, Alex: tight stop then re-enter when price closes back past the entry (stopre.py), last6, 2 MGC: no stop +19,596 (43% wins, worst run -5,865); $50 -374 (gold noise, 808 trades); $100 +11,062; $200 +16,383; $300 +22,425 (33%, worst run -3,601); $400 +23,776 (38%, worst run -3,850, BEST); $500 +19,057; $700 +17,217.
