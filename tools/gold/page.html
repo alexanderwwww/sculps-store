@@ -231,9 +231,6 @@ async function initTrain(){
   document.querySelectorAll(".tool[data-t]").forEach(b=>b.onclick=()=>setTool(b.dataset.t));
   document.querySelectorAll(".sw").forEach(s=>s.onclick=()=>{tr.color=s.dataset.c;document.querySelectorAll(".sw").forEach(z=>z.classList.toggle("on",z===s));});
   $("undo").onclick=()=>tr.drawings.pop();$("clear").onclick=()=>{if(confirm("Clear all drawings?"))tr.drawings=[];};
-  const days=await api("/api/days");const last=days.length?days[0].day:new Date().toISOString().slice(0,10);
-  $("tDay").value=last;$("tDay").onchange=()=>loadTrainDay($("tDay").value);
-  await loadTrainDay(last);await loadThread();
   let picked=[];
   const showPicked=(msg)=>{$("fileList").innerHTML=picked.map((f,i)=>`<span class="fchip">${f.name.replace(/[&<]/g,"")} · ${(f.size/1048576).toFixed(1)} MB${msg&&msg[i]?" · "+msg[i]:""}</span>`).join("");};
   $("fileIn").onchange=e=>{picked=picked.concat([...e.target.files]).filter(f=>{if(f.size>200*1048576){alert(f.name+" is over 200 MB");return false;}return true;});e.target.value="";showPicked();};
@@ -248,6 +245,9 @@ async function initTrain(){
     try{const st={},files=[];for(let i=0;i<picked.length;i++)files.push(await upload(picked[i],i,st));const vr=tr.chart.timeScale().getVisibleLogicalRange();const a=tr.times[Math.max(0,Math.floor(vr.from))],b=tr.times[Math.min(tr.times.length-1,Math.ceil(vr.to))];
       await api("/api/messages",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({author:"alex",text,t_from:a*1000,t_to:b*1000,drawings:tr.drawings,files})});
       $("msgText").value="";tr.drawings=[];picked=[];showPicked();await loadThread();}catch(e){alert("Not sent: "+e.message);}finally{$("send").disabled=false;}};
+  const days=await api("/api/days");const last=days.length?days[0].day:new Date().toISOString().slice(0,10);
+  $("tDay").value=last;$("tDay").onchange=()=>loadTrainDay($("tDay").value);
+  await loadTrainDay(last);await loadThread();
   setInterval(loadThread,20000);
 }
 function tab(which){$("tBot").classList.toggle("on",which==="bot");$("tTrain").classList.toggle("on",which==="train");$("vBot").hidden=which!=="bot";$("vTrain").hidden=which!=="train";if(which==="train")initTrain();try{localStorage.setItem("goldTab",which);}catch(e){}}

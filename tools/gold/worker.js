@@ -10,12 +10,14 @@ const num = (v, d) => { const n = Number(v); return Number.isFinite(n) ? n : d; 
 // Files (photos, videos) live in Neon in 1 MB chunks, because R2 is switched off on the account.
 const CH = 1048576, MAXF = 200 * 1048576;
 const HEX = Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, "0"));
+const HL = new Uint8Array(128); for (let i = 0; i < 16; i++) { HL["0123456789abcdef".charCodeAt(i)] = i; HL["0123456789ABCDEF".charCodeAt(i)] = i; }
 const toHex = u8 => { let s = "\\x"; for (let i = 0; i < u8.length; i++) s += HEX[u8[i]]; return s; };
 function fromDb(v) {
   if (v instanceof Uint8Array) return v;
   if (v && v.type === "Buffer" && Array.isArray(v.data)) return new Uint8Array(v.data);
-  const h = String(v).replace(/^\\x/, ""); const u = new Uint8Array(h.length / 2);
-  for (let i = 0; i < u.length; i++) u[i] = parseInt(h.substr(i * 2, 2), 16);
+  // fast hex decode (char-code lookup): parseInt per byte ran out of CPU on files over ~90 MB
+  const h = String(v), o = h.startsWith("\\x") ? 2 : 0, n = (h.length - o) >> 1, u = new Uint8Array(n);
+  for (let i = 0, j = o; i < n; i++, j += 2) u[i] = (HL[h.charCodeAt(j)] << 4) | HL[h.charCodeAt(j + 1)];
   return u;
 }
 async function ensureFiles(sql) {
@@ -105,13 +107,18 @@ export default {
         }
         head["content-length"] = String(z - a + 1);
         const c0 = Math.floor(a / CH), c1 = Math.floor(z / CH);
+        // 8 chunks (8 MB) per database read, so a 200 MB file stays well under the worker's per-request call limit
         let ci = c0;
         const stream = new ReadableStream({
           async pull(ctrl) {
             if (ci > c1) { ctrl.close(); return; }
-            const [row] = await sql`select data from gold_file_chunks where file_id = ${id} and i = ${ci}`;
-            const u = fromDb(row.data), s0 = ci === c0 ? a - ci * CH : 0, s1 = ci === c1 ? z - ci * CH + 1 : u.length;
-            ctrl.enqueue(u.subarray(s0, s1)); ci++;
+            const hi = Math.min(c1, ci + 7);
+            const rows = await sql`select i, data from gold_file_chunks where file_id = ${id} and i >= ${ci} and i <= ${hi} order by i`;
+            for (const row of rows) {
+              const k = row.i, u = fromDb(row.data), s0 = k === c0 ? a - k * CH : 0, s1 = k === c1 ? z - k * CH + 1 : u.length;
+              ctrl.enqueue(u.subarray(s0, s1));
+            }
+            ci = hi + 1;
           },
         });
         return new Response(stream, { status, headers: head });
