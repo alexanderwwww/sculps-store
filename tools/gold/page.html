@@ -40,6 +40,11 @@ main{max-width:1280px;margin:0 auto;padding:14px 16px 40px}
 .compose{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
 .compose textarea{flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;min-height:44px;resize:vertical}
 .send{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:0 18px;font-weight:700;font-size:15px;cursor:pointer}
+.attach{display:flex;align-items:center;justify-content:center;width:44px;border:1px solid var(--line);border-radius:10px;font-size:22px;font-weight:700;cursor:pointer;color:var(--acc);background:#fff}
+.files{display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 10px}.files:empty{display:none}
+.fchip{font-size:12px;border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:#fafaf7}
+.media{margin-top:6px;display:flex;flex-direction:column;gap:6px}.media img,.media video{max-width:100%;max-height:420px;border-radius:8px;border:1px solid var(--line)}
+.media a{color:var(--acc);font-weight:600}
 .thread{margin-top:12px;display:flex;flex-direction:column;gap:8px}
 .msg{max-width:86%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px}
 .msg.alex{align-self:flex-end;background:#eef3ff;border-color:#d7e1ff}
@@ -94,7 +99,8 @@ main{max-width:1280px;margin:0 auto;padding:14px 16px 40px}
         <span class="sw" data-c="#16181d" style="background:#16181d"></span>
       </div>
       <div class="chartwrap" id="trWrap"><div class="chart" id="trChart"></div><canvas class="ov" id="trOv"></canvas></div>
-      <div class="compose"><textarea id="msgText" placeholder="Tell Claude what you drew…"></textarea><button class="send" id="send">Send</button></div>
+      <div class="compose"><label class="attach" title="Attach photos, videos or files">＋<input type="file" id="fileIn" multiple hidden></label><textarea id="msgText" placeholder="Tell Claude what you drew…"></textarea><button class="send" id="send">Send</button></div>
+      <div class="files" id="fileList"></div>
     </div>
     <div class="thread" id="thread"></div>
   </section>
@@ -216,7 +222,7 @@ async function loadTrainDay(day){const[a,b]=dayWindow(day);const rows=await api(
 function setTool(t){tr.tool=t;document.querySelectorAll(".tool[data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===t));tr.wrap.classList.toggle("drawing",t!=="cursor");tr.chart.applyOptions({handleScroll:t==="cursor",handleScale:t==="cursor"});}
 async function loadThread(){
   const m=await api("/api/messages?limit=60");
-  $("thread").innerHTML=m.map(x=>`<div class="msg ${x.author}"><div class="who">${x.author==="alex"?"You":"Claude"} · ${fmtDT.format(new Date(x.created_at))}</div><div>${(x.text||"").replace(/[&<]/g,c=>c==="&"?"&amp;":"&lt;").replace(/\n/g,"<br>")}</div>${x.drawings&&x.drawings.length?`<div class="open" data-id="${x.id}">Open on chart (${x.drawings.length} drawing${x.drawings.length>1?"s":""})</div>`:""}</div>`).join("");
+  $("thread").innerHTML=m.map(x=>`<div class="msg ${x.author}"><div class="who">${x.author==="alex"?"You":"Claude"} · ${fmtDT.format(new Date(x.created_at))}</div><div>${(x.text||"").replace(/[&<]/g,c=>c==="&"?"&amp;":"&lt;").replace(/\n/g,"<br>")}</div>${(x.files||[]).length?`<div class="media">${x.files.map(f=>f.type.startsWith("image/")?`<img src="/api/file/${f.id}" loading="lazy" alt="">`:f.type.startsWith("video/")?`<video src="/api/file/${f.id}" controls playsinline preload="metadata"></video>`:`<a href="/api/file/${f.id}" target="_blank">${f.name.replace(/[&<]/g,"")}</a>`).join("")}</div>`:""}${x.drawings&&x.drawings.length?`<div class="open" data-id="${x.id}">Open on chart (${x.drawings.length} drawing${x.drawings.length>1?"s":""})</div>`:""}</div>`).join("");
   $("thread").onclick=async e=>{const el=e.target.closest(".open");if(!el)return;const x=m.find(k=>String(k.id)===el.dataset.id);
     const rows=await api(`/api/candles?from=${x.t_from}&to=${x.t_to}`);setData(tr,rows);tr.drawings=JSON.parse(JSON.stringify(x.drawings));tr.chart.timeScale().fitContent();window.scrollTo({top:0,behavior:"smooth"});};
 }
@@ -228,10 +234,20 @@ async function initTrain(){
   const days=await api("/api/days");const last=days.length?days[0].day:new Date().toISOString().slice(0,10);
   $("tDay").value=last;$("tDay").onchange=()=>loadTrainDay($("tDay").value);
   await loadTrainDay(last);await loadThread();
-  $("send").onclick=async()=>{const text=$("msgText").value.trim();if(!text&&!tr.drawings.length)return;$("send").disabled=true;
-    try{const vr=tr.chart.timeScale().getVisibleLogicalRange();const a=tr.times[Math.max(0,Math.floor(vr.from))],b=tr.times[Math.min(tr.times.length-1,Math.ceil(vr.to))];
-      await api("/api/messages",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({author:"alex",text,t_from:a*1000,t_to:b*1000,drawings:tr.drawings})});
-      $("msgText").value="";tr.drawings=[];await loadThread();}catch(e){alert("Not sent: "+e.message);}finally{$("send").disabled=false;}};
+  let picked=[];
+  const showPicked=(msg)=>{$("fileList").innerHTML=picked.map((f,i)=>`<span class="fchip">${f.name.replace(/[&<]/g,"")} · ${(f.size/1048576).toFixed(1)} MB${msg&&msg[i]?" · "+msg[i]:""}</span>`).join("");};
+  $("fileIn").onchange=e=>{picked=picked.concat([...e.target.files]).filter(f=>{if(f.size>200*1048576){alert(f.name+" is over 200 MB");return false;}return true;});e.target.value="";showPicked();};
+  async function upload(f,i,st){const s=await api("/api/upload/start",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({name:f.name,type:f.type||"application/octet-stream",size:f.size})});
+    const n=Math.ceil(f.size/s.chunk);let next=0,doneN=0;
+    const one=async k=>{const part=f.slice(k*s.chunk,(k+1)*s.chunk);let ok=false;
+      for(let tries=0;tries<4&&!ok;tries++){try{const r=await fetch(`/api/upload/${s.id}/${k}`,{method:"PUT",body:part});ok=r.ok;}catch(e){}if(!ok)await new Promise(r=>setTimeout(r,800*(tries+1)));}
+      if(!ok)throw new Error("upload failed: "+f.name);doneN++;st[i]=Math.round(100*doneN/n)+"%";showPicked(st);};
+    await Promise.all(Array.from({length:Math.min(4,n)},async()=>{while(next<n){const k=next++;await one(k);}}));
+    await api(`/api/upload/${s.id}/done`,{method:"POST"});return{id:s.id,name:f.name,type:f.type||"application/octet-stream"};}
+  $("send").onclick=async()=>{const text=$("msgText").value.trim();if(!text&&!tr.drawings.length&&!picked.length)return;$("send").disabled=true;
+    try{const st={},files=[];for(let i=0;i<picked.length;i++)files.push(await upload(picked[i],i,st));const vr=tr.chart.timeScale().getVisibleLogicalRange();const a=tr.times[Math.max(0,Math.floor(vr.from))],b=tr.times[Math.min(tr.times.length-1,Math.ceil(vr.to))];
+      await api("/api/messages",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({author:"alex",text,t_from:a*1000,t_to:b*1000,drawings:tr.drawings,files})});
+      $("msgText").value="";tr.drawings=[];picked=[];showPicked();await loadThread();}catch(e){alert("Not sent: "+e.message);}finally{$("send").disabled=false;}};
   setInterval(loadThread,20000);
 }
 function tab(which){$("tBot").classList.toggle("on",which==="bot");$("tTrain").classList.toggle("on",which==="train");$("vBot").hidden=which!=="bot";$("vTrain").hidden=which!=="train";if(which==="train")initTrain();try{localStorage.setItem("goldTab",which);}catch(e){}}
