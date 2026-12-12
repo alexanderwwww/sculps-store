@@ -238,6 +238,8 @@ async function initTrain(){
   setInterval(loadThread,20000);
 }
 initTrain();
+// self-update: when a new page is deployed, an open tab reloads itself (no stale numbers)
+(async()=>{let mine=null;const chk=async()=>{try{const b=(await api("/api/build?"+Date.now())).build;if(mine===null){mine=b;$("status").textContent="Bot paused · paper results · build "+b;}else if(b!==mine)location.reload();}catch(e){}};await chk();setInterval(chk,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk();});})();
 </script>
 </body>
 </html>
