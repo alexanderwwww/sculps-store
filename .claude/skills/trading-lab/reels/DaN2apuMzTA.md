@@ -125,3 +125,7 @@ Alex, looking at 2 Jul: after New York's high, short on the 30-min validation do
 - 12 Dec Alex's 10-11 Dec chart: short after the London/NY morning high sweep (~16:00 Athens, "biggest size, double"), ride down through NY into Asia, take profit on the validation the downtrend is done, then long ~12h up, close when the downtrend validates, "done for the day". Tested (twotrades.py = swing-flip SW35 + $400 stop + big-candle 20 + NY law 15, max 2 trades a day, first trade double):
   max 2: last6 +22,826 (43%, worst day -1,231, run -3,484) | prev6 +14,729 (run -9,619) | Jun-Dec 2025 -2,965 (36%).
   max 2 + first double: last6 +32,979 (run -5,596) | prev6 +21,026 | Jun-Dec 2025 -4,090.
+- 12 Dec stop/turn polish (polish.py/json; all 5 moves, max 2 trades/day, big-candle 20, NY law 15; turn and stop in % of price; 2 MGC):
+  best last6: turn 0.9% stop 0.5% (~20 pts) +19,032, 44% wins, worst day -892, run -3,489 | prev6 +10,475 | Jun-Dec 2025 -5,850.
+  only one positive in all 3 periods: turn 1.2% no stop: +9,426 / +25,575 / +513 (worst day -2,253). Turn 1.2% stop 0.75%: +7,939 / +16,825 / -181 (worst day -1,877).
+  Jun-Dec 2025 negative in 11 of 12 settings.
