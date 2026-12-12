@@ -155,3 +155,4 @@ Alex, looking at 2 Jul: after New York's high, short on the 30-min validation do
 - 12 Dec why.py (206 trades of the trend-break version, 18 months): entries 21:00-23:00 Athens (before NY close) 26 trades, 8% wins at 22:00; trades closed <2h win 6%; held >8h win 61%, +30,463.
   sim9.py WAIT (no entries 15:00-23:00, only hold): last month 4 MGC +7,008, 57%, worst day -1,368 | last6 +11,113, 59%, -900 | 18m +28,605.
   Worst days left: 24 Nov LONG 03:00 @3667 -1,368 and 13 Nov LONG 03:30 @3908 -1,099, both right after a big green spike (sweep). Testing SPIKE (sim10.py): no entry right after a big candle our way.
+- 12 Dec CURRENT VERSION = sim10.py SPIKE 20 (5 moves, double on Fib pullback, flip only on trend break, no entries before NY close 23:00, no entry right after a 20-pt candle our way): last month 4 MGC +8,405, 62% wins, worst day -961 | last6 2 MGC +9,086, 60%, -900 | 18 months +23,289, 50-62% wins, worst day -1,116, every period positive.
