@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>gold</title>
+<script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{--bg:#f6f6f3;--card:#fff;--ink:#16181d;--mute:#6b7280;--line:#e5e5e0;--up:#16a06c;--dn:#dc3545;--acc:#2f5bea;--gold:#b8892b}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.logo{font-weight:800;font-size:18px;letter-spacing:-.02em}.logo span{color:var(--gold)}
+.tabs{display:flex;gap:4px;background:#efefea;border-radius:10px;padding:3px}
+.tabs button{border:0;background:transparent;padding:7px 14px;border-radius:8px;font-weight:600;color:var(--mute);cursor:pointer}
+.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.pill{margin-left:auto;font-size:12px;padding:4px 10px;border-radius:99px;background:#fff4e0;color:#8a5a00;font-weight:600;white-space:nowrap}
+main{max-width:1280px;margin:0 auto;padding:14px 16px 40px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat b{display:block;font-size:22px;letter-spacing:-.02em}.stat small{color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--line)}
+.bar input[type=date]{border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:inherit}
+.tool{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font-weight:600;cursor:pointer;font-size:13px;color:var(--ink)}
+.tool.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tool.red{color:var(--dn)}
+.sw{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer}
+.sw.on{box-shadow:0 0 0 2px var(--ink)}
+.chartwrap{position:relative;height:min(62vh,560px);touch-action:pan-y}
+.chartwrap .chart{position:absolute;inset:0}
+.chartwrap canvas.ov{position:absolute;inset:0;z-index:3;pointer-events:none;touch-action:none}
+.chartwrap.drawing canvas.ov{pointer-events:auto}
+.days{display:flex;gap:6px;overflow-x:auto;padding:10px;border-top:1px solid var(--line)}
+.day{flex:0 0 auto;border:1px solid var(--line);border-radius:9px;padding:6px 9px;cursor:pointer;background:#fff;font-size:12px;text-align:center}
+.day b{display:block;font-size:13px}.day.on{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.pos{color:var(--up)}.neg{color:var(--dn)}
+.trades{padding:8px 12px 12px;font-size:13px}
+.trades div{padding:5px 0;border-bottom:1px dashed var(--line)}
+.compose{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+.compose textarea{flex:1;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;min-height:44px;resize:vertical}
+.send{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:0 18px;font-weight:700;font-size:15px;cursor:pointer}
+.thread{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:86%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+.msg.alex{align-self:flex-end;background:#eef3ff;border-color:#d7e1ff}
+.msg .who{font-size:11px;color:var(--mute);margin-bottom:3px}
+.msg .open{margin-top:6px;font-size:12px;color:var(--acc);cursor:pointer;font-weight:600}
+.note{color:var(--mute);font-size:12px;padding:6px 12px}
+@media (max-width:640px){.stat b{font-size:18px}.tabs button{padding:7px 10px}.pill{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">gold<span>.</span></div>
+  <div class="tabs"><button id="tBot" class="on">Bot</button><button id="tTrain">Training</button></div>
+  <div class="pill" id="status">Bot paused · paper results</div>
+</header>
+<main>
+  <section id="vBot">
+    <div class="stats">
+      <div class="stat"><small>Profit, last month (4 micro)</small><b id="sP">…</b></div>
+      <div class="stat"><small>Win rate</small><b id="sW">…</b></div>
+      <div class="stat"><small>Worst day</small><b id="sD">…</b></div>
+    </div>
+    <div class="card">
+      <div class="bar"><b id="botTitle">Gold, 30-min, Athens time</b></div>
+      <div class="chartwrap" id="botWrap"><div class="chart" id="botChart"></div><canvas class="ov" id="botOv"></canvas></div>
+      <div class="days" id="days"></div>
+      <div class="trades" id="tradeList"></div>
+    </div>
+    <div class="note">Gold spot price (XAUUSD); the futures (MGC) price about 25-30 points higher. Results are from the test on real gold candles, with costs.</div>
+  </section>
+
+  <section id="vTrain" hidden>
+    <div class="card">
+      <div class="bar">
+        <input type="date" id="tDay" title="Day">
+        <button class="tool on" data-t="cursor">Move</button>
+        <button class="tool" data-t="trend">Line</button>
+        <button class="tool" data-t="hline">Level</button>
+        <button class="tool" data-t="box">Box</button>
+        <button class="tool" data-t="long">Long</button>
+        <button class="tool" data-t="short">Short</button>
+        <button class="tool" data-t="arrow">Arrow</button>
+        <button class="tool" data-t="text">Text</button>
+        <button class="tool" data-t="brush">Brush</button>
+        <button class="tool" data-t="erase">Erase</button>
+        <button class="tool" id="undo">Undo</button>
+        <button class="tool red" id="clear">Clear</button>
+        <span class="sw on" data-c="#2f5bea" style="background:#2f5bea"></span>
+        <span class="sw" data-c="#dc3545" style="background:#dc3545"></span>
+        <span class="sw" data-c="#16a06c" style="background:#16a06c"></span>
+        <span class="sw" data-c="#b8892b" style="background:#b8892b"></span>
+        <span class="sw" data-c="#16181d" style="background:#16181d"></span>
+      </div>
+      <div class="chartwrap" id="trWrap"><div class="chart" id="trChart"></div><canvas class="ov" id="trOv"></canvas></div>
+      <div class="compose"><textarea id="msgText" placeholder="Tell Claude what you drew…"></textarea><button class="send" id="send">Send</button></div>
+    </div>
+    <div class="thread" id="thread"></div>
+  </section>
+</main>
+<script>
+const TZ="Europe/Athens";
+const fmtT=new Intl.DateTimeFormat("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit",hour12:false});
+const fmtD=new Intl.DateTimeFormat("en-GB",{timeZone:TZ,day:"2-digit",month:"short"});
+const fmtDT=new Intl.DateTimeFormat("en-GB",{timeZone:TZ,day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:false});
+const usd=v=>(v>=0?"+":"−")+"$"+Math.abs(Math.round(v)).toLocaleString("en-US");
+const $=id=>document.getElementById(id);
+async function api(p,o){const r=await fetch(p,o);if(!r.ok)throw new Error(p+" "+r.status);return r.json();}
+
+// Athens wall-clock -> UTC ms
+function athensMs(dateStr,h,m){
+  const guess=Date.UTC(+dateStr.slice(0,4),+dateStr.slice(5,7)-1,+dateStr.slice(8,10),h,m);
+  for(const off of [2,3]){const t=guess-off*3600e3;const p=new Intl.DateTimeFormat("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit",hour12:false}).format(t);if(p===String(h).padStart(2,"0")+":"+String(m).padStart(2,"0"))return t;}
+  return guess-2*3600e3;
+}
+function prevWeekday(dateStr){const d=new Date(dateStr+"T12:00:00Z");do{d.setUTCDate(d.getUTCDate()-1);}while([0,6].includes(d.getUTCDay()));return d.toISOString().slice(0,10);}
+function dayWindow(day){return[athensMs(prevWeekday(day),16,30),athensMs(day,16,0)];}
+
+// ---------- chart + drawing layer ----------
+function makeChart(wrapId,chartId,ovId){
+  const wrap=$(wrapId),el=$(chartId),ov=$(ovId),ctx=ov.getContext("2d");
+  const chart=LightweightCharts.createChart(el,{autoSize:true,layout:{background:{color:"#ffffff"},textColor:"#4b5563",fontSize:12},
+    grid:{vertLines:{color:"#f1f1ee"},horzLines:{color:"#f1f1ee"}},rightPriceScale:{borderColor:"#e5e5e0"},
+    timeScale:{borderColor:"#e5e5e0",timeVisible:true,secondsVisible:false,tickMarkFormatter:t=>fmtT.format(t*1000)},
+    localization:{timeFormatter:t=>fmtDT.format(t*1000)},crosshair:{mode:0}});
+  const series=chart.addCandlestickSeries({upColor:"#16a06c",downColor:"#dc3545",borderVisible:false,wickUpColor:"#16a06c",wickDownColor:"#dc3545"});
+  const S={wrap,el,ov,ctx,chart,series,times:[],drawings:[],extra:[],draft:null,tool:"cursor",color:"#2f5bea"};
+  // time <-> x through the bar index, so drawings sit exactly on the candles and keep their place when zooming
+  S.tToX=t=>{const a=S.times;if(!a.length)return null;let lo=0,hi=a.length-1;
+    if(t<=a[0])return chart.timeScale().logicalToCoordinate((t-a[0])/1800);
+    if(t>=a[hi])return chart.timeScale().logicalToCoordinate(hi+(t-a[hi])/1800);
+    while(hi-lo>1){const m=(lo+hi)>>1;if(a[m]<=t)lo=m;else hi=m;}
+    return chart.timeScale().logicalToCoordinate(lo+(t-a[lo])/Math.max(1,a[hi]-a[lo]));};
+  S.xToT=x=>{const a=S.times,l=chart.timeScale().coordinateToLogical(x);if(l==null||!a.length)return null;
+    const i=Math.floor(l),f=l-i;if(i<0)return a[0]+l*1800;if(i>=a.length-1)return a[a.length-1]+(l-(a.length-1))*1800;return a[i]+f*(a[i+1]-a[i]);};
+  S.pToY=p=>series.priceToCoordinate(p);S.yToP=y=>series.coordinateToPrice(y);
+  function size(){const r=wrap.getBoundingClientRect(),d=devicePixelRatio||1;ov.width=r.width*d;ov.height=r.height*d;ov.style.width=r.width+"px";ov.style.height=r.height+"px";ctx.setTransform(d,0,0,d,0,0);}
+  new ResizeObserver(size).observe(wrap);size();
+  function frame(){render(S);requestAnimationFrame(frame);}requestAnimationFrame(frame);
+  return S;
+}
+function setData(S,rows){
+  const data=rows.map(r=>({time:Math.floor(r[0]/1000),open:r[1],high:r[2],low:r[3],close:r[4]}));
+  S.series.setData(data);S.times=data.map(d=>d.time);
+}
+function label(ctx,x,y,txt,col,bg){ctx.font="600 12px -apple-system,Inter,sans-serif";const w=ctx.measureText(txt).width+10;ctx.fillStyle=bg||"#fff";ctx.globalAlpha=.92;ctx.fillRect(x,y-14,w,18);ctx.globalAlpha=1;ctx.strokeStyle=col;ctx.lineWidth=1;ctx.strokeRect(x,y-14,w,18);ctx.fillStyle=col;ctx.fillText(txt,x+5,y);}
+function drawOne(S,d){
+  const c=S.ctx,P=d.pts.map(q=>[S.tToX(q.t),S.pToY(q.p)]);if(P.some(q=>q[0]==null||q[1]==null))return;
+  c.strokeStyle=d.color||"#2f5bea";c.fillStyle=d.color||"#2f5bea";c.lineWidth=2;c.setLineDash([]);
+  const W=S.ov.width/(devicePixelRatio||1);
+  if(d.type==="trend"&&P.length>1){c.beginPath();c.moveTo(...P[0]);c.lineTo(...P[1]);c.stroke();}
+  else if(d.type==="hline"){c.beginPath();c.moveTo(0,P[0][1]);c.lineTo(W,P[0][1]);c.stroke();label(c,W-90,P[0][1]-3,d.pts[0].p.toFixed(1),d.color);}
+  else if(d.type==="box"&&P.length>1){c.globalAlpha=.15;c.fillRect(P[0][0],P[0][1],P[1][0]-P[0][0],P[1][1]-P[0][1]);c.globalAlpha=1;c.strokeRect(P[0][0],P[0][1],P[1][0]-P[0][0],P[1][1]-P[0][1]);}
+  else if((d.type==="long"||d.type==="short")&&P.length>1){
+    const e=d.pts[0].p,tg=d.pts[1].p,st=d.stop!=null?d.stop:e-(tg-e)/2,x0=P[0][0],x1=Math.max(P[1][0],x0+40),ye=P[0][1],yt=P[1][1],ys=S.pToY(st);
+    c.globalAlpha=.22;c.fillStyle="#16a06c";c.fillRect(x0,Math.min(ye,yt),x1-x0,Math.abs(yt-ye));c.fillStyle="#dc3545";c.fillRect(x0,Math.min(ye,ys),x1-x0,Math.abs(ys-ye));c.globalAlpha=1;
+    c.strokeStyle="#16181d";c.beginPath();c.moveTo(x0,ye);c.lineTo(x1,ye);c.stroke();
+    label(c,x0+2,Math.min(ye,yt)+16,(d.type==="long"?"LONG ":"SHORT ")+"@"+e.toFixed(1),"#16181d");
+    label(c,x0+2,(d.type==="long"?yt:yt+16),"TP "+tg.toFixed(1)+" ("+Math.abs(tg-e).toFixed(1)+")","#0a7d4f");
+    label(c,x0+2,(d.type==="long"?ys+16:ys),"SL "+st.toFixed(1),"#c21f37");}
+  else if(d.type==="arrow"&&P.length>1){const[a,b]=P;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke();const g=Math.atan2(b[1]-a[1],b[0]-a[0]);c.beginPath();c.moveTo(...b);c.lineTo(b[0]-12*Math.cos(g-.45),b[1]-12*Math.sin(g-.45));c.lineTo(b[0]-12*Math.cos(g+.45),b[1]-12*Math.sin(g+.45));c.closePath();c.fill();}
+  else if(d.type==="text"){c.font="700 14px -apple-system,Inter,sans-serif";c.fillText(d.text||"",P[0][0],P[0][1]);}
+  else if(d.type==="brush"&&P.length>1){c.lineJoin="round";c.lineCap="round";c.beginPath();c.moveTo(...P[0]);for(const q of P.slice(1))c.lineTo(...q);c.stroke();}
+  else if(d.type==="trade"&&P.length>1){const won=d.usd>0,col=won?"#0a7d4f":"#c21f37";c.strokeStyle="#16181d";c.setLineDash([6,4]);c.beginPath();c.moveTo(...P[0]);c.lineTo(...P[1]);c.stroke();c.setLineDash([]);
+    c.fillStyle=d.side>0?"#16a06c":"#dc3545";c.beginPath();const[x,y]=P[0],s=d.side>0?1:-1;c.moveTo(x,y+2*s);c.lineTo(x-7,y+14*s);c.lineTo(x+7,y+14*s);c.closePath();c.fill();
+    label(c,P[0][0]-30,P[0][1]+(d.side>0?32:-20),(d.side>0?"LONG ":"SHORT ")+fmtT.format(d.pts[0].t*1000)+" @"+d.pts[0].p.toFixed(0),d.side>0?"#0a7d4f":"#c21f37");
+    label(c,P[1][0]+6,P[1][1]+(won?-6:18),"OUT "+fmtT.format(d.pts[1].t*1000)+" "+(won?"WON ":"LOST ")+"$"+Math.abs(Math.round(d.usd)).toLocaleString("en-US"),col);}
+}
+function render(S){const c=S.ctx,r=S.wrap.getBoundingClientRect();c.clearRect(0,0,r.width,r.height);for(const d of S.extra)drawOne(S,d);for(const d of S.drawings)drawOne(S,d);if(S.draft)drawOne(S,S.draft);}
+
+// pointer drawing on the training chart (mouse and touch)
+function enableDrawing(S){
+  const ov=S.ov;let down=false;
+  const pt=e=>{const r=ov.getBoundingClientRect();const x=e.clientX-r.left,y=e.clientY-r.top;const t=S.xToT(x),p=S.yToP(y);return t==null||p==null?null:{t:Math.round(t),p:+p.toFixed(2),x,y};};
+  ov.addEventListener("pointerdown",e=>{const q=pt(e);if(!q)return;e.preventDefault();ov.setPointerCapture(e.pointerId);
+    if(S.tool==="erase"){let best=-1,bd=24;S.drawings.forEach((d,i)=>{for(const k of d.pts){const x=S.tToX(k.t),y=S.pToY(k.p);const dd=Math.hypot(x-q.x,y-q.y);if(dd<bd){bd=dd;best=i;}}if(d.type==="hline"){const dd=Math.abs(S.pToY(d.pts[0].p)-q.y);if(dd<bd){bd=dd;best=i;}}});if(best>=0)S.drawings.splice(best,1);return;}
+    if(S.tool==="hline"){S.drawings.push({type:"hline",color:S.color,pts:[{t:q.t,p:q.p}]});return;}
+    if(S.tool==="text"){const s=prompt("Text");if(s)S.drawings.push({type:"text",color:S.color,text:s,pts:[{t:q.t,p:q.p}]});return;}
+    down=true;S.draft={type:S.tool,color:S.color,pts:[{t:q.t,p:q.p},{t:q.t,p:q.p}]};});
+  ov.addEventListener("pointermove",e=>{if(!down||!S.draft)return;const q=pt(e);if(!q)return;e.preventDefault();
+    if(S.draft.type==="brush")S.draft.pts.push({t:q.t,p:q.p});else S.draft.pts[1]={t:q.t,p:q.p};});
+  const up=()=>{if(!down)return;down=false;const d=S.draft;S.draft=null;if(!d)return;
+    const a=d.pts[0],b=d.pts[d.pts.length-1];if(d.type!=="brush"&&Math.abs(S.tToX(a.t)-S.tToX(b.t))<4&&Math.abs(S.pToY(a.p)-S.pToY(b.p))<4)return;
+    if(d.type==="long"||d.type==="short")d.stop=+(a.p-(b.p-a.p)/2).toFixed(2);
+    if(d.type==="brush"&&d.pts.length>200){const k=Math.ceil(d.pts.length/200);d.pts=d.pts.filter((_,i)=>i%k===0||i===d.pts.length-1);}
+    S.drawings.push(d);};
+  ov.addEventListener("pointerup",up);ov.addEventListener("pointercancel",up);
+}
+
+// ---------- Bot tab ----------
+const bot=makeChart("botWrap","botChart","botOv");
+async function showDay(day){
+  document.querySelectorAll(".day").forEach(x=>x.classList.toggle("on",x.dataset.day===day));
+  const[a,b]=dayWindow(day);
+  const[rows,trades]=await Promise.all([api(`/api/candles?from=${a-6*3600e3}&to=${b+3*3600e3}`),api(`/api/trades?from=${a}&to=${b}`)]);
+  setData(bot,rows);
+  bot.extra=trades.map(t=>({type:"trade",side:t.side,usd:t.usd,pts:[{t:t.t_in/1000,p:t.entry},{t:t.t_out/1000,p:t.exit}]}));
+  bot.chart.timeScale().fitContent();
+  const tot=trades.reduce((s,t)=>s+t.usd,0);
+  $("botTitle").innerHTML=`${fmtD.format(a)} 16:30 → ${fmtD.format(b)} 16:00 Athens · day <span class="${tot>=0?"pos":"neg"}">${usd(tot)}</span> on 4 micro`;
+  $("tradeList").innerHTML=trades.length?trades.map(t=>`<div><b class="${t.side>0?"pos":"neg"}">${t.side>0?"LONG":"SHORT"}</b> ${fmtT.format(t.t_in)} @${t.entry.toFixed(1)} → OUT ${fmtT.format(t.t_out)} @${t.exit.toFixed(1)} · <b class="${t.usd>=0?"pos":"neg"}">${t.usd>=0?"WON":"LOST"} $${Math.abs(Math.round(t.usd)).toLocaleString("en-US")}</b> <span style="color:#6b7280">(${t.kind})</span></div>`).join(""):'<div style="color:#6b7280">No trades this day.</div>';
+}
+async function loadBot(){
+  const[st,days]=await Promise.all([api("/api/stats?days=30"),api("/api/days")]);
+  $("sP").textContent=usd(st.profit);$("sP").className=st.profit>=0?"pos":"neg";
+  $("sW").textContent=st.win+"%";$("sD").textContent=usd(st.worst);$("sD").className="neg";
+  $("days").innerHTML=days.map(d=>`<div class="day" data-day="${d.day}">${fmtD.format(new Date(d.day+"T12:00:00Z"))}<b class="${d.usd>=0?"pos":"neg"}">${usd(d.usd)}</b></div>`).join("");
+  $("days").onclick=e=>{const el=e.target.closest(".day");if(el)showDay(el.dataset.day);};
+  if(days.length)showDay(days[0].day);
+}
+
+// ---------- Training tab ----------
+let tr=null;
+async function loadTrainDay(day){const[a,b]=dayWindow(day);const rows=await api(`/api/candles?from=${a-6*3600e3}&to=${b+3*3600e3}`);setData(tr,rows);tr.chart.timeScale().fitContent();tr.win=[a,b];}
+function setTool(t){tr.tool=t;document.querySelectorAll(".tool[data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===t));tr.wrap.classList.toggle("drawing",t!=="cursor");tr.chart.applyOptions({handleScroll:t==="cursor",handleScale:t==="cursor"});}
+async function loadThread(){
+  const m=await api("/api/messages?limit=60");
+  $("thread").innerHTML=m.map(x=>`<div class="msg ${x.author}"><div class="who">${x.author==="alex"?"You":"Claude"} · ${fmtDT.format(new Date(x.created_at))}</div><div>${(x.text||"").replace(/[&<]/g,c=>c==="&"?"&amp;":"&lt;").replace(/\n/g,"<br>")}</div>${x.drawings&&x.drawings.length?`<div class="open" data-id="${x.id}">Open on chart (${x.drawings.length} drawing${x.drawings.length>1?"s":""})</div>`:""}</div>`).join("");
+  $("thread").onclick=async e=>{const el=e.target.closest(".open");if(!el)return;const x=m.find(k=>String(k.id)===el.dataset.id);
+    const rows=await api(`/api/candles?from=${x.t_from}&to=${x.t_to}`);setData(tr,rows);tr.drawings=JSON.parse(JSON.stringify(x.drawings));tr.chart.timeScale().fitContent();window.scrollTo({top:0,behavior:"smooth"});};
+}
+async function initTrain(){
+  if(tr)return;tr=makeChart("trWrap","trChart","trOv");enableDrawing(tr);
+  document.querySelectorAll(".tool[data-t]").forEach(b=>b.onclick=()=>setTool(b.dataset.t));
+  document.querySelectorAll(".sw").forEach(s=>s.onclick=()=>{tr.color=s.dataset.c;document.querySelectorAll(".sw").forEach(z=>z.classList.toggle("on",z===s));});
+  $("undo").onclick=()=>tr.drawings.pop();$("clear").onclick=()=>{if(confirm("Clear all drawings?"))tr.drawings=[];};
+  const days=await api("/api/days");const last=days.length?days[0].day:new Date().toISOString().slice(0,10);
+  $("tDay").value=last;$("tDay").onchange=()=>loadTrainDay($("tDay").value);
+  await loadTrainDay(last);await loadThread();
+  $("send").onclick=async()=>{const text=$("msgText").value.trim();if(!text&&!tr.drawings.length)return;$("send").disabled=true;
+    try{const vr=tr.chart.timeScale().getVisibleLogicalRange();const a=tr.times[Math.max(0,Math.floor(vr.from))],b=tr.times[Math.min(tr.times.length-1,Math.ceil(vr.to))];
+      await api("/api/messages",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({author:"alex",text,t_from:a*1000,t_to:b*1000,drawings:tr.drawings})});
+      $("msgText").value="";tr.drawings=[];await loadThread();}catch(e){alert("Not sent: "+e.message);}finally{$("send").disabled=false;}};
+  setInterval(loadThread,20000);
+}
+function tab(which){$("tBot").classList.toggle("on",which==="bot");$("tTrain").classList.toggle("on",which==="train");$("vBot").hidden=which!=="bot";$("vTrain").hidden=which!=="train";if(which==="train")initTrain();try{localStorage.setItem("goldTab",which);}catch(e){}}
+$("tBot").onclick=()=>tab("bot");$("tTrain").onclick=()=>tab("train");
+loadBot();let first="bot";try{first=localStorage.getItem("goldTab")||"bot";}catch(e){}tab(first);
+</script>
+</body>
+</html>
