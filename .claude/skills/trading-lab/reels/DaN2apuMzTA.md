@@ -30,3 +30,20 @@
 - **Verdict: hype as sold. Reclaim + full-NY-session version = paper only** until the Dukascopy 2024-26 real-gold run confirms both halves.
 - Monday 14 Dec levels (GC futures, Friday 11 Dec NY 08:00-17:00 ET): high 3,756.4, low 3,704.3 (Kraken index 3,732.07 / 3,685.55;
   GC ran $13-24 above the index). Asia window Mon 01:00-10:00 Athens. Chart sent: gold-monday-asia-levels.png.
+
+## 12 Dec 2026 13:30-13:45 Athens: Alex's corrections and his reversal version (scripts: tools/supercomputer/edgetests/gold/)
+- Alex: "we don't play liquidity exactly on the line"; the 8 Dec loss had the stop "right on the candle". His version, in his
+  words: at the New York -> Asia transition see the position and reverse it, wait for the validation of the 30-minute candles,
+  play the opposite position, 2 contracts, stop loss "at the logical place". Answer given: past the top of the reversal (the
+  extreme since the Asia open) + about half a 30-min candle of room (Asia 30-min candle median 8.5 pts, average 10.1 -> ~5 pts).
+- Reading tested (gold_reverse.py, sent to him for correction): NY direction = 08:00-17:00 NY close vs open; validation = an Asia
+  (18:00-03:00 NY) 30-min candle CLOSES past the last confirmed 30-min swing (pivot, 2 candles each side) against NY's move;
+  entry at that close, 2 MGC ($20/pt); stop = extreme since the Asia open +/- room; exits NY range / 2R / 3R / none, flat 16:40 NY.
+- Kraken real gold 5 Aug-11 Dec 2026: NY-range target + 5 pts room: 66 trades, 47% win, +$1,674, avg stop $531, worst
+  stretch -$5,533; + 10 pts room: 59% win, +$5,912, worst -$4,479; entries 07:00-09:00 Athens only, 2R: 37 trades, 51% win,
+  +$8,787, avg stop $803, worst -$2,195, Lucid 50K replay from each start day 18 pass / 5 fail / 14 open.
+- The size problem: 2 MGC with a logical stop = $500-800 a trade against Lucid's $2,000 max loss (3 losses end the test).
+- Alex's 07:00-09:00 Athens window for the ORIGINAL sweep rule: window_test.py (A rule as is / B sweep+entry 07-09 / C entries
+  07-09). Pending: the same tests on Dukascopy XAUUSD 1m 2025-01 -> 2026-12 (download running) before any verdict.
+- MT5 question (13:25): his "machine" = MetaTrader 5 Strategy Tester; the EA ("Asia Session NY Level Sweep Reversal v1.0") was
+  AI-written and compiled in MetaEditor; IC Markets data since 1 Jan 2026, $100k per pair, forex crosses only on screen.
