@@ -237,3 +237,20 @@ Alex, 11 Dec: "we must establish it fr and make it sure that is not gonna be on 
   UMUCUJY4NYDOU2Q7 (square.link/u/JMl0W28d) and a first $2,000 link without the note, 3AUSE5MK56FT7JW7 (P52AJONV). Branded
   mysteriousarchive.com/pay/cocktail-ring -> WxwGOC99 (ma-gate version 21dde3b6; way back = the 11 Dec 15:40 UTC version). Site still locked.
   Script: tools/square-link/reprice.py <usd> <old link id> "<why>" ["<note>"] (stops if any payment exists or the old order is not an unpaid draft).
+- Krepling Pay (Alex 12 Dec 2026 14:43 Athens: "krepling lets connect and see wassup", screenshot of merchant.krepling.com Connect "Save your secret key";
+  Merchant Id + secret stored in .dev.vars as KREPLING_MERCHANT_ID / KREPLING_SECRET_KEY, gitignored). Workflow krepling-check (2 agents, read-only), 15:11 Athens:
+  - Who: Krepling Inc., Chattanooga TN (founders Liam and Travis Gerada; ~$3M seed; e-commerce platform since ~2020, Krepling Pay GA 1 Jul 2025).
+    Cards processed by TSYS (Global Payments; status API + plugin code), sponsor banks Wells Fargo, Synovus, Deutsche Bank; dashboard also names RS2
+    per account. No Stripe underneath. Tiny footprint: WooCommerce plugin 10 installs, 0 reviews (G2 0, no Trustpilot/BBB); no complaints found.
+  - Terms: jewelry is on the HIGH-RISK list (AUP Exhibit B): approval only after enhanced due diligence with a personal guarantee and 3 months of
+    processing statements; KYC tier high risk = average ticket > $5K; refuses MATCH-listed merchants and "excessive chargebacks or refunds".
+    Luxury resale / designer / clothing not named anywhere. Counterfeit reports -> suspension. Terms allow reserves, withholding and immediate suspension
+    ("Existing funds may be held until resolution") although the marketing says "money is never held". Fees 2.5% + 30c (homepage says 25c),
+    $15 per dispute (returned if won), payouts T+2. Activation: 6 steps incl. proof of entity, 3 months statements, ownership, SSN or passport; review
+    checks the LIVE website and its products (mysteriousarchive.com is behind the code lock); until Live only demo payments.
+  - API: the stored key was REFUSED on every read: GET gateway.krepling.com/api/server/one-time-payments/ -> 403 {"detail":"Invalid API key secret."}
+    (likely a character misread from the screenshot; the secret is shown once, so a fresh key with the Copy button is needed). Even a working key reads
+    only payments/plans/subscriptions; account status, bank and verification are dashboard-only (Connect -> Account status). No payment links, no
+    hosted page for a non-WordPress site, no working sandbox (docs promise sk_test_, product has none) -> payments rule 22 blocks a live switch.
+    Integration path if wanted: hosted card fields (pci.krepling.com tokenize) + server charge, shaped like the Square on-site path
+    (square.server.ts / checkout.square.tsx / square-reconcile), new 'krepling' payment_providers row. Evidence: scratchpad/krepling/research/.
