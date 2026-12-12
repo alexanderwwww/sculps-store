@@ -1,5 +1,10 @@
 # Reel DaN2apuMzTA (sent by Alex 12 Dec 2026 05:28 Athens: "Watch that and explain me on gold now")
 
+## ALEX IS THE BOSS OF THE SYSTEM (12 Dec 2026, angry: "You never listen to me... You are not the boss here. I tell you what to do.")
+Code his rules exactly as he says them, never swap in my own version. And the bot WATCHES the chart: on every candle it checks for a change of character
+(the trend breaking: a close beyond the last swing) and gets out or stays out before a loss grows. A loss taken while the chart was changing character is the bot not watching.
+Late entries are banned: the direction is chosen early; no new trade, add or flip in the late hours (06:00-13:00 Athens), only hold or exit.
+
 ## ALEX'S LAW (12 Dec 2026, said angrily, also in the reel): New York's close decides Asia's side
 If New York closes all the way UP, we NEVER long it in Asia. We short it. If New York closes all the way DOWN, we never short it, we long it.
 "What's the point of you long that?" Any gold system, backtest or live bot must block trades in New York's direction after the close. No exceptions.
