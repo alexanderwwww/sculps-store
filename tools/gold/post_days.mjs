@@ -4,7 +4,7 @@ import { neon } from "@neondatabase/serverless";
 const sql = neon(process.env.DATABASE_URL);
 const N = +(process.argv[2] || 10), MIC = +(process.argv[3] || 20), K = MIC / 4;
 const U = "https://gold.gardenbuddystore.workers.dev/api/messages";
-const tf = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Athens", hour: "2-digit", minute: "2-digit", hour12: false });
+const tf = new Intl.DateTimeFormat("en-GB", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hour12: false });
 const days = (await sql`select distinct day from gold_trades order by day desc limit ${N}`).map(r => r.day).reverse();
 for (const day of days) {
   const T = await sql`select side, entry, exit, t_in, t_out, usd, kind from gold_trades where day = ${day} order by t_in`;
@@ -18,6 +18,6 @@ for (const day of days) {
     lines.push(`#${n + 1} ${side} ${tf.format(Number(t.t_in))} @${t.entry.toFixed(1)} → OUT ${tf.format(Number(t.t_out))} @${t.exit.toFixed(1)} · ${won ? "WON" : "LOST"} $${Math.abs(Math.round(u)).toLocaleString("en-US")} (${t.kind})`);
   });
   const text = `${day} · my trades on ${MIC} micro · day ${tot >= 0 ? "+" : "−"}$${Math.abs(Math.round(tot)).toLocaleString("en-US")}\n${lines.join("\n")}\nDraw where it should have been and send.`;
-  const r = await fetch(U, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ author: "claude", text, t_from: t0 - 8 * 3600e3, t_to: t1 + 3 * 3600e3, drawings }) });
+  const r = await fetch(U, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ author: "claude", text, t_from: Math.max(t1 + 6 * 3600e3, t0 + 6 * 3600e3) - 48 * 3600e3, t_to: Math.max(t1 + 6 * 3600e3, t0 + 6 * 3600e3), drawings }) });
   console.log(day, Math.round(tot), (await r.json()).id);
 }

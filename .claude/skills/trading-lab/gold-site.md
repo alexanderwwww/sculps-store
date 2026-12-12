@@ -21,3 +21,4 @@ URL: https://gold.gardenbuddystore.workers.dev  (Cloudflare worker "gold", code 
 - 12 Dec 20:08: Alex "test the system there so I can correct you". node tools/gold/post_days.mjs 10 20 posted the last 10 trading days
   (30 Nov - 11 Dec) as Claude messages, every trade drawn (arrow entry->exit, LONG/SHORT HERE and OUT/WON/LOST labels), sized 20 micro
   (Alex: "should be 20"). His corrections arrive as author "alex" messages; read them with /api/messages and code exactly what he draws.
+- 12 Dec: Alex 'it's New York time, no Athens time'. Site shows America/New_York everywhere (axis, labels, day posts); the session windows are still computed in Athens internally. Day posts use 48h windows.

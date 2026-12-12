@@ -68,7 +68,7 @@ main{max-width:1280px;margin:0 auto;padding:14px 16px 40px}
       <div class="stat"><small>Worst day</small><b id="sD">…</b></div>
     </div>
     <div class="card">
-      <div class="bar"><b id="botTitle">Gold, 30-min, Athens time</b></div>
+      <div class="bar"><b id="botTitle">Gold, 30-min, New York time</b></div>
       <div class="chartwrap" id="botWrap"><div class="chart" id="botChart"></div><canvas class="ov" id="botOv"></canvas></div>
       <div class="days" id="days"></div>
       <div class="trades" id="tradeList"></div>
@@ -106,7 +106,7 @@ main{max-width:1280px;margin:0 auto;padding:14px 16px 40px}
   </section>
 </main>
 <script>
-const TZ="Europe/Athens";
+const TZ="America/New_York";
 const fmtT=new Intl.DateTimeFormat("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit",hour12:false});
 const fmtD=new Intl.DateTimeFormat("en-GB",{timeZone:TZ,day:"2-digit",month:"short"});
 const fmtDT=new Intl.DateTimeFormat("en-GB",{timeZone:TZ,day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit",hour12:false});
@@ -117,7 +117,7 @@ async function api(p,o){const r=await fetch(p,o);if(!r.ok)throw new Error(p+" "+
 // Athens wall-clock -> UTC ms
 function athensMs(dateStr,h,m){
   const guess=Date.UTC(+dateStr.slice(0,4),+dateStr.slice(5,7)-1,+dateStr.slice(8,10),h,m);
-  for(const off of [2,3]){const t=guess-off*3600e3;const p=new Intl.DateTimeFormat("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit",hour12:false}).format(t);if(p===String(h).padStart(2,"0")+":"+String(m).padStart(2,"0"))return t;}
+  for(const off of [2,3]){const t=guess-off*3600e3;const p=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Athens",hour:"2-digit",minute:"2-digit",hour12:false}).format(t);if(p===String(h).padStart(2,"0")+":"+String(m).padStart(2,"0"))return t;}
   return guess-2*3600e3;
 }
 function prevWeekday(dateStr){const d=new Date(dateStr+"T12:00:00Z");do{d.setUTCDate(d.getUTCDate()-1);}while([0,6].includes(d.getUTCDay()));return d.toISOString().slice(0,10);}
@@ -207,12 +207,12 @@ const bot=makeChart("botWrap","botChart","botOv");
 async function showDay(day){
   document.querySelectorAll(".day").forEach(x=>x.classList.toggle("on",x.dataset.day===day));
   const[a,b]=dayWindow(day);
-  const[rows,trades]=await Promise.all([api(`/api/candles?from=${a-6*3600e3}&to=${b+3*3600e3}`),api(`/api/trades?from=${a}&to=${b}`)]);
+  const[rows,trades]=await Promise.all([api(`/api/candles?from=${b+3*3600e3-48*3600e3}&to=${b+3*3600e3}`),api(`/api/trades?from=${a}&to=${b}`)]);
   setData(bot,rows);
   bot.extra=trades.map(t=>({type:"trade",side:t.side,usd:t.usd,size:t.size,pts:[{t:t.t_in/1000,p:t.entry},{t:t.t_out/1000,p:t.exit}]}));
   bot.chart.timeScale().fitContent();
   const tot=trades.reduce((s,t)=>s+t.usd,0);
-  $("botTitle").innerHTML=`${fmtD.format(a)} 16:30 → ${fmtD.format(b)} 16:00 Athens · day <span class="${tot>=0?"pos":"neg"}">${usd(tot)}</span> on 4 micro`;
+  $("botTitle").innerHTML=`${fmtDT.format(a)} → ${fmtDT.format(b)} New York · day <span class="${tot>=0?"pos":"neg"}">${usd(tot)}</span> on 4 micro`;
   $("tradeList").innerHTML=trades.length?trades.map(t=>`<div><b class="${t.side>0?"pos":"neg"}">${t.side>0?"LONG":"SHORT"}</b> ${fmtT.format(t.t_in)} @${t.entry.toFixed(1)} → OUT ${fmtT.format(t.t_out)} @${t.exit.toFixed(1)} · <b class="${t.usd>=0?"pos":"neg"}">${t.usd>=0?"WON":"LOST"} $${Math.abs(Math.round(t.usd)).toLocaleString("en-US")}</b> <span style="color:#6b7280">(${t.kind})</span></div>`).join(""):'<div style="color:#6b7280">No trades this day.</div>';
 }
 async function loadBot(){
@@ -226,7 +226,7 @@ async function loadBot(){
 
 // ---------- Training tab ----------
 let tr=null;
-async function loadTrainDay(day){const[a,b]=dayWindow(day);const rows=await api(`/api/candles?from=${a-6*3600e3}&to=${b+3*3600e3}`);setData(tr,rows);tr.chart.timeScale().fitContent();tr.win=[a,b];}
+async function loadTrainDay(day){const[a,b]=dayWindow(day);const rows=await api(`/api/candles?from=${b+3*3600e3-48*3600e3}&to=${b+3*3600e3}`);setData(tr,rows);tr.chart.timeScale().fitContent();tr.win=[a,b];}
 function setTool(t){tr.tool=t;document.querySelectorAll(".tool[data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===t));tr.wrap.classList.toggle("drawing",t!=="cursor");tr.chart.applyOptions({handleScroll:t==="cursor",handleScale:t==="cursor"});}
 async function loadThread(){
   const m=await api("/api/messages?limit=60");
