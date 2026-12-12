@@ -164,3 +164,8 @@ Alex, looking at 2 Jul: after New York's high, short on the 30-min validation do
 - 12 Dec sim13.py: adding the base size up to 2 more times (4 -> 8 -> 12 micro) gives the same numbers as one add (last month +9,753, last6 4 MGC +18,013): the second Fibonacci add never triggers.
 - 12 Dec fullday.py, 23 Nov (+5,260 on 4 MGC): LONG 01:00 @3574 after NY closed down (+3,185), Fib add LONG 04:30 @3591 (+2,495), but the 04:00-candle trade went SHORT 04:30 @3584 AGAINST the open long and lost -420. Fix: the 04:00 trade may only go the same way as an open position (never against it).
 - 12 Dec sim14.py, map's trend (close vs 20-bar average on 1h/4h/day) as the day's direction, entries only that way, on the current version: none beats the plain version (last month +8,405 / 62% / -961; 18m +23,289). 1h: last month +8,405, last6 +9,826 (64%), 18m +21,361. 4h: last month only 2 trades +1,800, 18m +16,312, worst day -1,025. Day: 18m +10,135. The NY law trades AGAINST New York's move, which is usually also the 1h/4h trend, so the map trend filter blocks the best trades.
+- 12 Dec, Alex's first drawing on the gold site (msg 49, window 9 Dec 12:00 -> 11 Dec 12:00 NY). His trades (NY time / Athens):
+  1) SHORT at the 9 Dec top ~16:00-17:00 NY (23:00-00:00 Athens, the NY close top) ~3855, ride down to ~3780.
+  2) SHORT at the 10 Dec morning top ~07:00-09:00 NY (14:00-16:00 Athens, London/NY morning high) ~3815, ride down all day to ~3650 at 21:00 NY.
+  3) LONG from the bottom 10 Dec ~21:00-23:00 NY (04:00-06:00 Athens) ~3650, ride up to ~3740 by 11 Dec 02:30-05:00 NY, out there.
+  Bot instead took two 30-min scalps (LONG 9 Dec 21:30, SHORT 10 Dec 21:30). Lesson: hold the big leg top->bottom, not scalps.
