@@ -74,3 +74,31 @@ Audit (workflow verify-gold-backtests, 2 independent re-implementations, numbers
 validation candle, exited time stops at 16:41 and through holiday closures. The 18:00 reopen minute in this bid-only data is ~3x wider
 than normal (bid rises +2.0 pts open to close on 82% of evenings), so results that depend on filling at 18:00:00 are not real fills:
 trade 1 entered at 18:05 turns +$1,904 into -$384 (last 6 months). A live version must enter after the reopen minute.
+
+## 12 Dec 2026, 15:00 Athens: the no-stop version, watched, and Alex's "it didn't close bullish" direction
+Alex: "run a simulation again with the same winning rate of 80%, but be there and observe the trades ... if it goes super wrong, take the money
+out or reverse the position" and "why would you long that? ... that was obvious a downtrend ... the market didn't close bullish".
+- Why it bought on Mon 28 Sep: Fri 25 Sep New York opened 4302.8 (15:00 Athens), high 4309.2 at 15:00, low 4254.4 at 17:00, bounced to 4295 by
+  22:00, closed 4282.8 (red). The rule only asks which extreme came last; the low came before the bounce, so it read "up" and bought to 4297.
+- Watch = a 30-min candle CLOSES past the level the trade leans on (trade 1 BUY: New York's low, SELL: its high; trade 2: the Asia extreme).
+  "Out" = exit at that close. "Reverse" = exit and open the other side, no stop, closed if a 30-min candle closes back past the level,
+  when trade 2 starts, or at 23:40 Athens.
+- Results, 2 MGC, real Dukascopy bid, same costs (entry at the reopen / 5 min later):
+  | version | last 6 months (12 Jun-11 Dec) | 6 months before (12 Dec-11 Jun) |
+  | no stop (80% wins) | +6,369 | -7,431 |
+  | watched, out | +5,485 / +2,721 (62% wins, worst trade -1,690) | -5,000 / -6,386 (59%) |
+  | watched, reverse | +6,493 / +3,729 (52%) | -6,698 / -8,083 (worst trade -6,030 on 29 Jan, the gold crash) |
+  | watched, reverse, no target (ride to 23:40) | +27,060 / +23,995 | -8,442 / -11,123 |
+  Ride is trend days: last 6 months top 5 days = +14,689 (19 Aug: bought 4333, out 4519); 6 months before top 5 = +19,804, all other days -28,247.
+- 28 Sep watched + reverse: bought 4276 at 01:00, 03:00 candle closed below New York's low, out 4249 at 03:30 (-543), sold there and rode it to
+  23:40 at 4116 (+2,651): day +2,108 instead of -3,202.
+- Alex's direction (sell when New York didn't close bullish), watched, out:
+  | target | last 6 | before |
+  | last New York low (old target) | -4,649 | +4,907 |  (28 Sep skipped: Monday opened 4275.9, already below that low 4279.2)
+  | next New York low still below the entry | -984 | -2,547 |  (28 Sep: +118, target 4269.8 hit at once)
+  | no target, ride | -1,793 | -10,573 |  (28 Sep: +3,186)
+  Reading "didn't close bullish" as the whole session (close below the New York open) instead of the last 2 hours: worse (-6,647 / -3,074).
+- 72 variants run (3 directions x 3 targets x out/reverse x 2 entry times x 2 periods): none made money in both 6-month periods, and every one
+  had a losing stretch over $3,000 (more than a 50K account's $2,000 max loss at 2 contracts).
+- Code: tools/supercomputer/edgetests/gold/gold_watch2.py + watch2_report.py (DATA=<duka1m folder> OUT=<folder>); its first step checks it
+  reproduces the validated run_watch on all 8 earlier runs; the repo copy gave identical results to the scratch run.

@@ -89,7 +89,9 @@ def walk(a, t1m, t_from, side, stop, tgt, cut_ms, until_ms=None, max_gap_min=10)
 
 def pnl(side, e, x): return (e - x if side == "sell" else x - e) - COMM
 
-def run(a, d0, d1, stops=True, stop_pct=0.0017, rr2=2.26, side_cfg=None, t1_delay=0):
+def run(a, d0, d1, stops=True, stop_pct=0.0017, rr2=2.26, side_cfg=None, t1_delay=0, stop_mode="pct", room=2.0):
+    """stop_mode 'structure': trade 1's stop goes `room` points past New York's extreme (below the NY low for a BUY), trade 2's past
+    the Asia extreme it reversed from (below the sweep low for a BUY); targets stay as in cfg (rr x entry x pct)."""
     cfg = side_cfg or {"sell": (stop_pct, rr2), "buy": (stop_pct, rr2)}
     C = thirty(a); t1m = a[:, 0].astype(np.int64); days = sorted({tday(c[0]) for c in C}); out = []
     idx_day = {}
@@ -132,6 +134,7 @@ def run(a, d0, d1, stops=True, stop_pct=0.0017, rr2=2.26, side_cfg=None, t1_dela
         if t_in1 is not None and (trig is None or t_in1 < trig[1]) and ((s1 == "sell" and o1 > liq) or (s1 == "buy" and o1 < liq)):
             e1 = o1 + (SPREAD if s1 == "buy" else 0.0); dist = e1 * cfg[s1][0]
             st1 = (e1 + dist if s1 == "sell" else e1 - dist) if stops else None
+            if stops and stop_mode == "structure": st1 = H + room if s1 == "sell" else L - room
             w = walk(a, t1m, t_in1, s1, st1, liq, cut, until_ms=trig[1] if trig else None)
             if w:
                 p = pnl(s1, e1, w[1]); rec["t1"] = dict(side=s1, t_in=t_in1, e=round(float(e1), 2), stop=None if st1 is None else round(float(st1), 2), tgt=round(float(liq), 2),
@@ -143,12 +146,104 @@ def run(a, d0, d1, stops=True, stop_pct=0.0017, rr2=2.26, side_cfg=None, t1_dela
             e2 = px + (SPREAD if s2 == "buy" else 0.0)
             dist = e2 * pct2
             st2 = ((e2 - dist) if s2 == "buy" else (e2 + dist)) if stops else None
+            if stops and stop_mode == "structure": st2 = ext - room if s2 == "buy" else ext + room
             tg2 = e2 + rr * dist if s2 == "buy" else e2 - rr * dist
             w = walk(a, t1m, t_in, s2, st2, tg2, cut)
             if w:
                 p = pnl(s2, e2, w[1]); rec["t2"] = dict(side=s2, t_in=int(t_in), e=round(float(e2), 2), stop=None if st2 is None else round(float(st2), 2), tgt=None if tg2 is None else round(float(tg2), 2),
                                                         lvl=round(float(lvl), 2), ext=round(float(ext), 2), t_out=w[0], x=round(float(w[1]), 2), how=w[2], pts=round(float(p), 2), usd=round(float(p * USD_PT), 2))
         if "t1" in rec or "t2" in rec: out.append(rec)
+    return out
+
+def close_beyond(C, i_from, t_until, side, level, after_ms=0):
+    """first 30-min candle (index >= i_from, opening at/after after_ms) whose CLOSE is beyond `level` against a `side` position and that
+    closes by t_until -> close time (ms), or None"""
+    for i in range(i_from, len(C)):
+        c = C[i]
+        if c[0] < after_ms: continue
+        if c[0] + 1800000 > t_until: return None
+        if (side == "buy" and c[4] < level) or (side == "sell" and c[4] > level): return int(c[0] + 1800000)
+    return None
+
+def run_watch(a, d0, d1, action="reverse", direction="reverse_ny", side_cfg=None, t1_delay=0):
+    """Alex, 12 Dec: the no-stop version, but "be there and observe the trades ... if it goes super wrong, take the money out or reverse
+    the position". Super wrong = a 30-min candle CLOSES past the level the trade leans on: trade 1 BUY -> New York's low (SELL -> its high);
+    trade 2 -> the Asia extreme it reversed from. action 'close': out at that close. action 'reverse': out, and the opposite side opens
+    there (no stop), closed by the same watch if a 30-min candle closes back past the level, by trade 2 starting, or at 16:40 NY.
+    direction 'reverse_ny': trade 1 as before (against New York's main move, by which extreme came last). direction 'follow_close':
+    trade 1 follows how New York closed after 15:00 NY (close below the 15:00 NY price -> SELL), and leans on the high/low made since
+    15:00 NY. Targets as in side_cfg (trade 1: the liquidity; trade 2: rr x entry x pct)."""
+    cfg = side_cfg or HIS
+    C = thirty(a); t1m = a[:, 0].astype(np.int64); days = sorted({tday(c[0]) for c in C}); out = []
+    idx_day = {}
+    for i, c in enumerate(C): idx_day.setdefault(tday(c[0]), []).append(i)
+    def leg_trade(side, t_in, e, tgt, level, cut, i_from, until_ms):
+        """one watched position -> list of (side, t_in, e, t_out, x, how)"""
+        brk = close_beyond(C, i_from, min(cut, until_ms or cut), side, level, after_ms=t_in - 1799999)
+        w = walk(a, t1m, t_in, side, None, tgt, brk or cut, until_ms=until_ms)
+        if not w: return []
+        if not (brk and w[2] == "time" and w[0] >= brk - 60000): return [(side, t_in, e, w[0], w[1], w[2])]
+        legs = [(side, t_in, e, w[0], w[1], "watched: out")]
+        if action == "reverse":
+            k = bisect.bisect_left(t1m, w[0]); s2_ = "sell" if side == "buy" else "buy"
+            if k < len(t1m):
+                e2 = float(a[k, 1]) + (SPREAD if s2_ == "buy" else 0.0)
+                back = close_beyond(C, i_from, min(cut, until_ms or cut), s2_, level, after_ms=int(t1m[k]))
+                w2 = walk(a, t1m, int(t1m[k]), s2_, None, None, back or cut, until_ms=until_ms)
+                if w2: legs.append((s2_, int(t1m[k]), e2, w2[0], w2[1], "watched: reversed, " + ("level taken back" if back and w2[0] >= back - 60000 and w2[2] == "time" else w2[2])))
+        return legs
+    for n, d in enumerate(days):
+        if not (d0 <= d <= d1) or n == 0: continue
+        nd = days[n - 1]
+        nyi = [i for i in idx_day[nd] if 480 <= m_of(C[i][0]) < 1020]
+        asia = [i for i in idx_day[d] if m_of(C[i][0]) >= 1080 or m_of(C[i][0]) < 180]
+        if len(nyi) < 14 or not asia: continue
+        H = max(C[i][2] for i in nyi); L = min(C[i][3] for i in nyi)
+        if direction == "reverse_ny":
+            tH = max(C[i][0] for i in nyi if C[i][2] == H); tL = max(C[i][0] for i in nyi if C[i][3] == L)
+            s1 = "sell" if tH > tL else "buy"; lvl1 = H if s1 == "sell" else L
+        else:
+            late = [i for i in nyi if m_of(C[i][0]) >= 900]
+            if not late: continue
+            c_close, p15 = C[nyi[-1]][4], C[late[0]][1]
+            if c_close == p15: continue
+            s1 = "sell" if c_close < p15 else "buy"
+            lvl1 = max(C[i][2] for i in late) if s1 == "sell" else min(C[i][3] for i in late)
+        s2 = "buy" if s1 == "sell" else "sell"
+        pl = pivots(C, nyi[0], nyi[-1], "low" if s1 == "sell" else "high")
+        if not pl: continue
+        liq = C[pl[-1]][3] if s1 == "sell" else C[pl[-1]][2]
+        cut = dt.datetime.combine(d, dt.time(16, 40), NY).timestamp() * 1000
+        i0 = asia[0]
+        swept = False; trig = None; ext = None
+        for i in asia:
+            c = C[i]
+            ext = (c[3] if ext is None else min(ext, c[3])) if s1 == "sell" else (c[2] if ext is None else max(ext, c[2]))
+            if not swept and ((s1 == "sell" and c[3] < liq) or (s1 == "buy" and c[2] > liq)): swept = True
+            if not swept: continue
+            if not (m_of(c[0]) >= 1080 or m_of(c[0]) < 180): break
+            pv = [j for j in pivots(C, i - 40, i, "high" if s2 == "buy" else "low") if j + 1 < i]
+            if not pv: continue
+            lvl = C[pv[-1]][2] if s2 == "buy" else C[pv[-1]][3]
+            if (s2 == "buy" and c[4] > lvl) or (s2 == "sell" and c[4] < lvl):
+                trig = (i, c[0] + 1800000, c[4], lvl, ext); break
+        rec = dict(day=str(d), s1=s1, liq=round(float(liq), 2), lvl1=round(float(lvl1), 2), legs=[])
+        t_in1, o1 = int(C[i0][0]), float(C[i0][1])
+        if t1_delay:
+            k = bisect.bisect_left(t1m, t_in1 + t1_delay * 60000)
+            if k >= len(t1m): continue
+            t_in1, o1 = int(t1m[k]), float(a[k, 1])
+        if (trig is None or t_in1 < trig[1]) and ((s1 == "sell" and o1 > liq) or (s1 == "buy" and o1 < liq)):
+            e1 = o1 + (SPREAD if s1 == "buy" else 0.0)
+            rec["legs"] += [("t1",) + x for x in leg_trade(s1, t_in1, e1, liq, lvl1, cut, i0, trig[1] if trig else None)]
+        if trig:
+            i, t_in, px, lvl, ext_ = trig
+            pct2, rr = cfg[s2]; e2 = px + (SPREAD if s2 == "buy" else 0.0)
+            tg2 = e2 + rr * e2 * pct2 if s2 == "buy" else e2 - rr * e2 * pct2
+            rec["legs"] += [("t2",) + x for x in leg_trade(s2, int(t_in), e2, tg2, ext_, cut, i + 1, None)]
+        rec["legs"] = [dict(trade=x[0], side=x[1], t_in=int(x[2]), e=round(float(x[3]), 2), t_out=int(x[4]), x=round(float(x[5]), 2), how=x[6],
+                            usd=round(float(pnl(x[1], x[3], x[5]) * USD_PT), 2)) for x in rec["legs"]]
+        if rec["legs"]: out.append(rec)
     return out
 
 def lucid(days):
