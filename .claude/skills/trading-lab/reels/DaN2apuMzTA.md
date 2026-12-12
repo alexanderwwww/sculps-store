@@ -1,0 +1,32 @@
+# Reel DaN2apuMzTA (sent by Alex 12 Dec 2026 05:28 Athens: "Watch that and explain me on gold now")
+- Author: Jan Hottiger (@algo.jan, "quant trader", Swiss), 30 Jun 2026, 10.3k likes. Tests @bard.fx's "ASIAN SESSION GOLD GLITCH,
+  simple entry model". Downloaded with yt-dlp (sound), transcribed (faster-whisper small; pass a numpy array, av 14 breaks decode_audio).
+- Rule, read off the EA comment on screen ("Asia Session NY Level Sweep Reversal v1.0", #property copyright "bard v1.0"):
+  1 mark the HIGH and LOW of New York session final hours; 2 during Asia, gold sweeps one of those levels; 3 enter IMMEDIATELY the
+  opposite way (NY high swept = SELL, NY low swept = BUY); 4 TP = opposite NY level; 5 SL = beyond the sweep wick + buffer.
+  "~90% win rate claimed by the trader".
+- His backtest screen (MT5 optimization, IC Markets, $100k each, "since the beginning of 2026"): ONLY forex crosses, no XAUUSD in the
+  rows shown: AUDCAD +16,634 (103 trades, PF 2.01), AUDCHF +14,305, EURNZD +13,219, USDCHF +12,521, EURCHF +7,736, EURJPY +6,393,
+  CHFJPY +5,475, AUDJPY +3,282, AUDNZD +987 = the "$80,000". These are the top 9 of 25 symbols sorted by result (cherry-picked);
+  the optimization dots show losers. He says the modelling quality was low and more tests are coming. Marketing hype on the title.
+
+## Our test (12 Dec 2026), scripts in the session scratchpad: gold_asia_bt.py (grid), kr_fetch.py, duka_fetch.py
+- Data: Kraken Futures PF_XAUUSD "spot" (the gold index) 1m, 5 Aug-11 Dec 2026 (185k rows, listing date = 5 Aug 2026); proxy:
+  Binance PAXGUSDT 1m 2025-2026 (0.01 ticks; 2022-24 are $1 ticks with 14-30% empty minutes, unusable). Dukascopy XAUUSD 1m is
+  slow here (17 s a file, 429/503): a 2024-2026 download runs in the background. Yahoo intraday 429s; query2 daily/5m worked later.
+- Sessions on the New York clock (DST handled), CME hours only. Costs: spread $0.25 + commission $0.07/oz + $0.10 stop slippage.
+  Grid 192 = NY window (last 2h/3h/4h before 17:00, or full 08:00-17:00) x Asia (18:00-03:00 / 20:00-00:00 ET) x 1/5/15m x
+  immediate/reclaim (candle closes back inside) x buffer 0.01/0.03% x TP opposite level / 2R.
+- **The claim:** Asia trades through the late-NY high or low on 96% of nights (88/92 real gold; 487/507 proxy). True, and it is
+  why the chart looks perfect. Reaching the opposite level afterwards: ~66-70% eventually, far less before the stop.
+- **Literal rule (last 3h 14-17 ET, Asia 18-03, 5m, immediate, TP opposite): LOSES.** Real gold 88 trades, win 12.5%, -0.42R
+  (no costs -0.17R). Proxy 2025-26: 487 trades, win 18%, -0.26R; 2025 -0.25R, 2026 -0.27R.
+- **Reclaim version on the FULL NY session high/low** (wait for the sweep candle to close back inside; stop beyond the wick +
+  buffer; TP the other side): real gold Aug-Dec 24/24 versions positive (5m 0.01%: 64 trades, 30% win, +1.19R, PF 2.56, DD 23R;
+  15m: 61 trades, +0.92R). Proxy: 23/24 positive overall BUT 2025 negative (5m: -0.25R) and 2026 positive (+0.69R) = regime, not
+  proven. Proxy vs real gold on the overlap: corr 0.34, same sign 114/192 = PAXG is a weak stand-in.
+- Tiny-stop "immediate" rows with +0.8R averages are lotteries (7-20% win, 50-120R drawdowns, $1-3 stops) and flip sign between
+  the proxy and real gold. Do not use.
+- **Verdict: hype as sold. Reclaim + full-NY-session version = paper only** until the Dukascopy 2024-26 real-gold run confirms both halves.
+- Monday 14 Dec levels (GC futures, Friday 11 Dec NY 08:00-17:00 ET): high 3,756.4, low 3,704.3 (Kraken index 3,732.07 / 3,685.55;
+  GC ran $13-24 above the index). Asia window Mon 01:00-10:00 Athens. Chart sent: gold-monday-asia-levels.png.

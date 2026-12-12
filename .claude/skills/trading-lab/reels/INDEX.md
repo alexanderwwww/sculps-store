@@ -20,3 +20,4 @@
 - DgS6nSgxq_u: 9 EMA x VWAP 3m (FiFi Trades) — tested, loses on BTC and Nasdaq; Pine at tools/tradingview/ema9-vwap.pine
 - DgmgQpeMCpi (6 Dec 2026): affiliate ad for MyFundedPerps $5K Elite at $36, crypto-perps prop firm, new, payout record unverified. Untested.
 - DgscQVNOt1- (9 Dec 2026): Smart Money Concepts map on MNQ 5m (liquidity, order block, BOS, CHOCH, FVG; wait for the close). Educational, illustrative chart, untested on MNQ; see sweep-fvg for the crypto test.
+- DaN2apuMzTA (12 Dec 2026): algo.jan tests bard.fx "Asian session gold glitch" (Asia sweeps the NY final-hours high/low, fade it, TP the other side, "90% win"). Tested: literal rule LOSES (real gold Aug-Dec 88 trades 12.5% win -0.42R; 2y proxy -0.26R); full-NY + close-back-inside version positive Aug-Dec only (2025 proxy negative). Paper only.
