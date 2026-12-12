@@ -31,10 +31,13 @@ export default {
     const url = new URL(req.url);
     const p = url.pathname;
     if (req.method === "OPTIONS") return new Response(null, { headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "GET,POST,PUT", "access-control-allow-headers": "content-type" } });
-    if (p === "/api/build") { let h = 0; for (let i = 0; i < PAGE.length; i++) h = (h * 31 + PAGE.charCodeAt(i)) | 0; return new Response(JSON.stringify({ build: (h >>> 0).toString(36) }), { headers: { "content-type": "application/json", "cache-control": "no-store" } }); }
     if (p === "/" || p === "/index.html") return new Response(PAGE, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     if (!p.startsWith("/api/")) return new Response("Not found", { status: 404 });
     const sql = neon(env.DATABASE_URL);
+    if (p === "/api/build") { // page build + bot-trades version: an open tab reloads when either changes
+      let h = 0; for (let i = 0; i < PAGE.length; i++) h = (h * 31 + PAGE.charCodeAt(i)) | 0;
+      const [v] = await sql`select count(*)::int n, coalesce(round(sum(usd)::numeric),0)::text s from gold_trades`;
+      return new Response(JSON.stringify({ build: (h >>> 0).toString(36) + "." + v.n + "." + v.s }), { headers: { "content-type": "application/json", "cache-control": "no-store" } }); }
     try {
       if (p === "/api/candles") {
         const to = num(url.searchParams.get("to"), Date.now());
