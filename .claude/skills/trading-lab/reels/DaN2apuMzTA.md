@@ -141,3 +141,6 @@ Alex, looking at 2 Jul: after New York's high, short on the 30-min validation do
   KEEP+ADD 0.3%: 18m +45,906 (last month +20,303) but worst day -5,294, run -23,234.
   KEEP+ADD 0.6%: 18m +40,518, last month +20,459 (worst day -2,338), Jun-Dec 2025 -29.
   ADD 0.6% without KEEP: 18m +23,418, last month +14,701 (58% wins, worst day -1,111, run -1,691), last6 +14,337.
+- 12 Dec Fibonacci observing (sim7.py): double only after a 38.2-61.8 pullback of the move that closes back our way (FIB); bank everything if it pulls back past 78.6 (PROT). KEEP on, add after 0.6% profit.
+  FIB: 18m +36,174 (last month +19,260, last6 +11,001, prev6 +22,800, Jun-Dec 2025 +2,373 = positive in all periods; plain double was -29 there). Worst day last month still -2,338.
+  FIB+PROT 0.786: 18m +37,294, same last month. PROT alone (no FIB): 18m +41,638, prev6 worst day -1,967. 78.6 protect rarely fires.
