@@ -62,7 +62,7 @@ main{max-width:1280px;margin:0 auto;padding:14px 16px 40px}
 <main>
   <section id="vTrain">
     <div class="stats">
-      <div class="stat"><small>Profit, last month (15 micro)</small><b id="sP">…</b></div>
+      <div class="stat"><small>Profit, last month</small><b id="sP">…</b></div>
       <div class="stat"><small>Win rate</small><b id="sW">…</b></div>
       <div class="stat"><small>Worst day</small><b id="sD">…</b></div>
     </div>
@@ -201,7 +201,7 @@ async function loadWindow(f,t){const[rows,trades]=await Promise.all([api(`/api/c
 async function loadTrainDay(day){document.querySelectorAll(".day").forEach(x=>x.classList.toggle("on",x.dataset.day===day));
   const[a,b]=dayWindow(day);const t1=b+3*3600e3,t0=t1-48*3600e3;const trades=await loadWindow(t0,t1);tr.win=[a,b];
   const tot=trades.reduce((s,t)=>s+t.usd*MIC,0);
-  $("botTitle").innerHTML=`48 hours: ${fmtDT.format(t0)} → ${fmtDT.format(t1)} New York · <span class="${tot>=0?"pos":"neg"}">${usd(tot)}</span> on 15 micro · draw on it and press Send`;
+  $("botTitle").innerHTML=`48 hours: ${fmtDT.format(t0)} → ${fmtDT.format(t1)} New York · <span class="${tot>=0?"pos":"neg"}">${usd(tot)}</span> on ${trades.length?trades[0].size:3} micro · draw on it and press Send`;
   $("tradeList").innerHTML=trades.length?trades.map((t,i)=>`<div>#${i+1} <b class="${t.side>0?"pos":"neg"}">${t.side>0?"LONG":"SHORT"}</b> ${fmtDT.format(t.t_in)} @${t.entry.toFixed(1)} → OUT ${fmtDT.format(t.t_out)} @${t.exit.toFixed(1)} · <b class="${t.usd>=0?"pos":"neg"}">${t.usd>=0?"WON":"LOST"} $${Math.abs(Math.round(t.usd*MIC)).toLocaleString("en-US")}</b></div>`).join(""):'<div style="color:#6b7280">No trades in these 48 hours.</div>';}
 function setTool(t){tr.tool=t;document.querySelectorAll(".tool[data-t]").forEach(b=>b.classList.toggle("on",b.dataset.t===t));tr.wrap.classList.toggle("drawing",t!=="cursor");tr.chart.applyOptions({handleScroll:t==="cursor",handleScale:t==="cursor"});}
 async function loadThread(){
