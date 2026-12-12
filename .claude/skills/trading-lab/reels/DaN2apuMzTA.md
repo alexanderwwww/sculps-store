@@ -137,3 +137,7 @@ Alex, looking at 2 Jul: after New York's high, short on the 30-min validation do
   KEEP (don't close a winning trade at 23:00): +30,857 over 18m but worst day -2,919, run -13,845.
   STRUCT (no long in lower highs+lows): +19,398. RUN (no chase after 0.6-0.9% run): blocks most trades, +7,527 / +11,967. All three together: +2,681.
   Verdict: as coded, the fixes do not add money; the 11 Nov long was in an uptrend (higher highs), so the structure rule did not block it.
+- 12 Dec double size on the second confirmation (sim6.py: add the same size once the trade is ADD% in profit and a 30m candle closes at a new extreme our way; exits with the first; last month at 4 MGC, others 2 MGC):
+  KEEP+ADD 0.3%: 18m +45,906 (last month +20,303) but worst day -5,294, run -23,234.
+  KEEP+ADD 0.6%: 18m +40,518, last month +20,459 (worst day -2,338), Jun-Dec 2025 -29.
+  ADD 0.6% without KEEP: 18m +23,418, last month +14,701 (58% wins, worst day -1,111, run -1,691), last6 +14,337.
