@@ -22,6 +22,7 @@ class X:
         s.mode = "live" if live else "dry"; s.V = {}; s.spy = SPY.Spy(s.S); s.st = core.load_state(); s.jobs = jobs; s.repaired = {}
         s.wc = None; s.wc_lock = threading.Lock(); s.wc_thread = False
         s.crt = None; s.crt_lock = threading.Lock(); s.crt_thread = False
+        s.fut_v = None; s.fut_lock = threading.Lock(); s.fut_thread = False
         s.delay = float(os.environ.get("X_WHY_DELAY", s.S["all"]["why_delay_s"]))
         journal("x", "start", mode=s.mode, press=s.press, line=core.line_url(), jobs=jobs)
     def v(s, name):
@@ -163,6 +164,23 @@ class X:
             except Exception as e:
                 msg = f"{type(e).__name__}: {e}"; status("crt-hl", "ERROR " + msg[:160]); journal("x", "job_error", which="crt_hl", error=msg, trace=traceback.format_exc()[-800:])
             time.sleep(max(0.5, float(s.S["strategies"]["crt_hl"].get("poll_s", 5)) - (time.time() - t0)))
+    def job_futures(s):
+        """Alex, 12 Dec 2026: "build something so you can trade yourself ... the whole session ... we do it Monday" (x/futures.py):
+        every futures rule on the Lucid account (venue x/tvfut.py). Live it runs in its own thread every futures.poll_s seconds,
+        so a 5-minute candle close is acted on at once; a rule presses only when its mode is "live" (Alex's switch)."""
+        import futures, tvfut
+        F = s.S.get("futures") or {}
+        if not F.get("on"): return status("futures", "off (settings futures.on)")
+        with s.fut_lock:
+            if s.fut_v is None: s.fut_v = tvfut.LucidTV(s.S, s.press)
+            futures.cycle(F, venue=s.fut_v, why_delay=s.delay)
+    def fut_loop(s):
+        while True:
+            t0 = time.time()
+            try: s.job_futures()
+            except Exception as e:
+                msg = f"{type(e).__name__}: {e}"; status("futures", "ERROR " + msg[:160]); journal("x", "job_error", which="futures", error=msg, trace=traceback.format_exc()[-800:])
+            time.sleep(max(0.5, float((s.S.get("futures") or {}).get("poll_s", 5)) - (time.time() - t0)))
     def job_kraken_read(s):
         try: eq = s.v("kraken").read_page(); status("kraken-read", f"equity ${eq:,.2f} -> {os.path.basename(s.v('kraken').file)}")
         except CursorError as e: status("kraken-read", f"NOT READ: {e}"); s.repair("kraken", str(e))
@@ -330,7 +348,7 @@ class X:
         s.repaired[venue] = time.time(); host = s.v(venue).host
         r = core.line({"type": "reload", "tab": host}, 30); journal("x", "repair", venue=venue, host=host, error=err[:200], result=r)
 
-    JOBS = ["crt_hl", "whale_copy", "kraken_read", "whales", "mnq", "orb", "hl_scalp", "daily_trend", "learned", "learn", "council"]  # 16:35 rules first
+    JOBS = ["crt_hl", "whale_copy", "futures", "kraken_read", "whales", "mnq", "orb", "hl_scalp", "daily_trend", "learned", "learn", "council"]  # 16:35 rules first
     def quiet_for_open(s):
         """Mon-Fri 16:33-16:41 Athens: rules with a 60 s WHY wait (+ up to limit_wait_s for the fill) start no NEW entry, so the
         serial loop is free for the 16:35-16:40 opening-range entries (orb, mnq), which run first in every round."""
@@ -340,6 +358,7 @@ class X:
         for name in s.jobs or s.JOBS:
             if name == "whale_copy" and s.wc_thread: continue  # live: its own thread polls every few seconds
             if name == "crt_hl" and s.crt_thread: continue
+            if name == "futures" and s.fut_thread: continue
             try: getattr(s, f"job_{name}")()
             except Exception as e:
                 msg = f"{type(e).__name__}: {e}"; status(name, "ERROR " + msg[:160]); journal("x", "job_error", which=name, error=msg, trace=traceback.format_exc()[-800:])
@@ -366,12 +385,15 @@ def child(a):
         x.wc_thread = True; threading.Thread(target=x.wc_loop, daemon=True).start()
     if cycles is None and "crt_hl" in (jobs or X.JOBS) and x.S["strategies"].get("crt_hl", {}).get("on"):
         x.crt_thread = True; threading.Thread(target=x.crt_loop, daemon=True).start()
+    if cycles is None and "futures" in (jobs or X.JOBS) and (x.S.get("futures") or {}).get("on"):
+        x.fut_thread = True; threading.Thread(target=x.fut_loop, daemon=True).start()
     while cycles is None or n < cycles:
         x.tick(); n += 1
         now = watched(); ch = sorted(os.path.relpath(f, core.SC) for f in set(now) | set(seen) if now.get(f) != seen.get(f))
         if ch and cycles is None:
             x.wc_lock.acquire(timeout=180)  # never cut a whale copy off in the middle of an order
             x.crt_lock.acquire(timeout=180)  # nor the CRT trade (its state resumes from crt-hl-state.json)
+            x.fut_lock.acquire(timeout=240)  # nor a futures order (its state resumes from x-state.json "futures")
             journal("x", "reload", changed=ch); os._exit(3)  # the supervisor starts the new code at once
         if cycles is None or n < cycles: time.sleep(every)
     journal("x", "stop", rounds=n)

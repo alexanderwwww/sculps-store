@@ -58,7 +58,9 @@
    "day_stop_loss_usd": -450,
    "day_stop_profit_usd": 900,
    "slip_ticks_on_stop": 1,
-   "_limits": "Nasdaq on TradingView PAPER, sized exactly as the funded MNQ account would be: $150/trade, day stop -$450 / +$900. 1 MNQ = $2/pt = 2 units of NAS100USD."
+   "_limits": "Nasdaq on TradingView PAPER, sized exactly as the funded MNQ account would be: $150/trade, day stop -$450 / +$900. 1 MNQ = $2/pt = 2 units of NAS100USD.",
+   "hold": true,
+   "_hold": "12 Dec 2026: held. The TradingView panel on the bot laptop becomes the Lucid account (Tradovate) for the futures job; papertrade.py checks no broker, so a tvpaper order could land on the funded account. Nasdaq paper runs in the futures job's own paper book."
   },
   "fundednext": {
    "max_risk_per_trade_usd": 150,
@@ -68,6 +70,113 @@
    "slip_ticks_on_stop": 1,
    "account_file": "/tmp/fundednext-account.json",
    "_status": "NOT CONNECTED. The reader refuses every trade until FundedNext is connected; Nasdaq runs on tvpaper meanwhile."
+  },
+  "lucid": {
+   "_what": "Alex's Lucid futures account (LucidFlex 50K, CQG data) traded through TradingView's order panel with the Tradovate broker connected, on the bot laptop's Chrome (x/tvfut.py). Orders only through the cursor.",
+   "host": "www.tradingview.com",
+   "account": null,
+   "_account": "the Lucid account id exactly as TradingView prints it with Tradovate connected (read with x/tvfut_probe.py). Empty = the venue presses nothing.",
+   "exchange_prefix": {
+    "MGC": "COMEX",
+    "MNQ": "CME_MINI"
+   },
+   "contracts": {
+    "MGC": "auto",
+    "MNQ": "auto"
+   },
+   "_contracts": "auto = the front month by CME's calendar (tvfut.front_month); a full TradingView symbol here overrides it",
+   "page_words": {
+    "_what": "TradingView order panel words and selectors: candidates in order, 'css:<selector>' or a pattern of the words; the venue uses the first candidate that matches exactly ONE shown control. The data-name / data-qa-id ones were read on his real page 27 Nov 2026 (Paper Trading broker); the rest are checked by tvfut_probe.py before the first order.",
+    "broker": "Tradovate",
+    "paper_broker": null,
+    "ticket": "[data-name=order-panel]",
+    "dialog": "[role=dialog],[role=alertdialog]",
+    "open_panel": [
+     "^Trade$",
+     "css:[data-name=order-panel-button]"
+    ],
+    "buy_button": [
+     "css:[data-name=side-control-buy]"
+    ],
+    "sell_button": [
+     "css:[data-name=side-control-sell]"
+    ],
+    "market_tab": [
+     "^Market$"
+    ],
+    "quantity": [
+     "css:input[aria-label=Quantity]",
+     "css:input[aria-label=Contracts]",
+     "css:input[aria-label=Units]",
+     "css:input[data-qa-id*=quantity-input]"
+    ],
+    "tp_switch": [
+     "css:input[data-qa-id=order-ticket-take-profit-checkbox-bracket]"
+    ],
+    "sl_switch": [
+     "css:input[data-qa-id=order-ticket-stop-loss-checkbox-bracket]"
+    ],
+    "tp_price": [
+     "css:input[data-qa-id=order-ticket-take-profit-input]",
+     "css:input[data-qa-id*=take-profit-input]"
+    ],
+    "sl_price": [
+     "css:input[data-qa-id=order-ticket-stop-loss-input]",
+     "css:input[data-qa-id*=stop-loss-input]"
+    ],
+    "place": [
+     "css:[data-name=place-and-modify-button]"
+    ],
+    "buy_word": "^\\s*Buy\\b",
+    "sell_word": "^\\s*Sell\\b",
+    "market_word": "\\b(MKT|Market)\\b",
+    "dialog_any": [
+     "css:[role=dialog]",
+     "css:[role=alertdialog]"
+    ],
+    "dialog_confirm": [
+     "^(Confirm|Place order|Send order|Place|Send)\\b",
+     "^(Buy|Sell)\\b"
+    ],
+    "dialog_cancel": [
+     "^(Cancel|Back|No)$"
+    ],
+    "dialog_close_confirm": [
+     "^(Close|Close position|Confirm|Yes|OK)$"
+    ],
+    "balance": [
+     "^(Account )?balance$",
+     "^Cash balance$",
+     "^Net liq(uidation)?( value)?$"
+    ],
+    "positions_tab": "^Positions( \\d+)?$",
+    "orders_tab": "^Orders( \\d+)?$",
+    "positions_headers": [
+     "Symbol",
+     "Side",
+     "Avg"
+    ],
+    "orders_headers": [
+     "Symbol",
+     "Side",
+     "Type",
+     "Status"
+    ],
+    "positions_none": "^no (open )?positions",
+    "orders_none": "^no (open |working )?orders",
+    "col_symbol": "^Symbol",
+    "col_side": "^Side",
+    "col_qty": "^(Qty|Quantity)",
+    "col_avg": "^Avg",
+    "col_tp": "^Take ?profit",
+    "col_sl": "^Stop ?loss",
+    "col_status": "^Status",
+    "col_type": "^Type",
+    "working_word": "working|inactive|pending|placing|accepted|new",
+    "short_word": "\\b(Short|Sell)\\b",
+    "row_close": "^(close|close position)$|close-position|^[×✕]$",
+    "row_cancel": "^(cancel|cancel order)$|cancel-order|^[×✕]$"
+   }
   }
  },
  "schedule": {
@@ -341,5 +450,60 @@
  "_live_override_hold": "Alex 24 Nov 2026 ~14:45 Athens: 'fuck it, hold the Hyperliquid money for the Nasdaq candle.' He trades xyz:XYZ100 himself at 16:45 with the $43.44. daily_trend:*, hl_scalp and whale_copy removed from live_override.",
  "_live_override_set_crt_hl": "Alex 24 Nov 2026 17:00 Athens: 'trade it, bro' -> crt_hl live on Hyperliquid (xyz:XYZ100, the 16:45 Nasdaq candle), the ONLY Hyperliquid rule; then 'trade the move as long as it goes' (TP1 half at the midpoint, the rest trails 0.5%, out at 22:55).",
  "_live_override_off_crt_hl": "Alex 25 Nov 2026 12:15 Athens: 'on Hyperliquid I will tell you how to position. You will not trade it automatically because you will make a mistake.' -> crt_hl off and out of live_override. The 16:37 call still tells him the setup; he gives the order.",
- "_live_override_set_crt_hl_25nov": "Alex 25 Nov 2026 16:00 Athens: 'On Hyperliquid, can you do the trade? But do it when the candle do the retest.' -> crt_hl live again in retest mode."
+ "_live_override_set_crt_hl_25nov": "Alex 25 Nov 2026 16:00 Athens: 'On Hyperliquid, can you do the trade? But do it when the candle do the retest.' -> crt_hl live again in retest mode.",
+ "futures": {
+  "_what": "x/futures.py: the all-session futures job on the Lucid account (Alex, 12 Dec 2026: 'build something so you can trade yourself ... trade all day ... we do it Monday'). A rule trades the account only when its mode is 'live' (Alex's switch); otherwise its paper book runs with the same exits.",
+  "on": true,
+  "plan": "lucidflex_50k",
+  "venue": "lucid",
+  "poll_s": 5,
+  "plans": {
+   "lucidflex_50k": {
+    "start_balance": 50000,
+    "max_minis": 4,
+    "drawdown_usd": 2000,
+    "drawdown_type": "eod",
+    "drawdown_lock_balance": 50100,
+    "daily_loss_limit_usd": 1200,
+    "profit_target_usd": 3000,
+    "consistency_pct": 0.4,
+    "news_ok": true,
+    "_source": "support.lucidtrading.com 12945790 (eval: $3,000 target, $2,000 EOD MLL, 40% consistency), 12945815 (EOD trail, locks at start + $100), 16226050 (optional soft DLL; $1,200 from the checkout code), 11404728 (news allowed on Flex), 11404729 (flat by 4:45 PM ET), 11508978 (MGC $0.80 / MNQ $0.50 per side). Read 12 Dec 2026."
+   }
+  },
+  "risk": {
+   "max_risk_per_trade_usd": 150,
+   "fee_rt_usd": {
+    "MGC": 1.6,
+    "MNQ": 1.0
+   },
+   "day_stop_usd": 450,
+   "dll_margin_usd": 300,
+   "floor_margin_usd": 300,
+   "max_trades_day": 4,
+   "max_contracts": 10,
+   "last_entry_min_ny": 990,
+   "flat_min_ny": 1000,
+   "late_s": 90,
+   "news_before_min": 5,
+   "news_after_min": 5,
+   "avoid_news_anyway": true,
+   "consistency_safety": 0.9,
+   "paper_spread_pts": {
+    "MGC": 0.25,
+    "MNQ": 0.5
+   },
+   "paper_delay_s": 70,
+   "live_check_s": 20,
+   "_what": "the bot's own limits, tighter than Lucid's: $150 a trade, -$450 a day (DLL $1,200 keeps $300 spare), never within $300 of the $2,000 floor, 4 trades a day, no entries after 16:30 New York, flat 16:40 (Lucid closes at 16:45), 5 minutes either side of red-folder news"
+  },
+  "rules": {
+   "gold_asia": {
+    "on": true,
+    "mode": "paper",
+    "sym": "MGC",
+    "_note": "reel DaN2apuMzTA: +1.19R on real gold Aug-Dec 2026 but -0.25R in 2025 (PAXG): paper until both halves agree"
+   }
+  }
+ }
 }

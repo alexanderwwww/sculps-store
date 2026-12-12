@@ -79,4 +79,7 @@ cd "$D"; start perp "perp_paper.py$" "python3 -u perp_paper.py" /tmp/perp-paper.
 # log /tmp/daytrade.log, prints recorded to /home/user/degen-rec/xyz100-trades-YYYYMMDD.jsonl. --tv = the TradingView PAPER
 # mirror (1 MNQZ2026), blocked while /tmp/daytrade-tv-halt exists. No exchange order, no signing. Skill: .claude/skills/daytrade.
 # + the level radar (system "radar", radar.py, frozen model radar_model.json), signals to /tmp/daytrade-signals.jsonl.
-cd "$D/.."; start daytrade "daytrade/bot.py --tv$" "python3 -u /home/user/sculps-store/tools/supercomputer/daytrade/bot.py --tv" /tmp/daytrade.log
+# 12 Dec 2026: WITHOUT --tv. The bot laptop's TradingView panel becomes Alex's Lucid account (Tradovate broker) for X's futures job
+# (x/futures.py + x/tvfut.py, the ONLY job that may touch TradingView now). The paper mirror checked only the words "Paper Trading" on
+# the page, never the broker, so it could have placed on the funded account. Its own paper journal keeps running.
+cd "$D/.."; start daytrade "daytrade/bot.py$" "python3 -u /home/user/sculps-store/tools/supercomputer/daytrade/bot.py" /tmp/daytrade.log
