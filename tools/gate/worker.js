@@ -1,4 +1,5 @@
 // ma-gate — the code lock in front of mysteriousarchive.com. See wrangler.jsonc for what it is and how to remove it.
+import { checkout } from "./checkout.js";
 
 // Paths that always go straight to the shop: the owner's tools, payment webhooks, Apple Pay's domain check, files.
 const PASS = [
@@ -10,11 +11,15 @@ const PASS = [
   /^\/assets\//,
   /^\/webhooks\//,
   /^\/\.well-known\//,
+  /^\/archive-logo-script\.png$/,
 ];
 // Branded payment links (Alex, 11 Dec 2026: "give the link a custom link"). Open to everyone, lock or no lock:
 // each path sends the buyer straight to the processor's checkout. Add a line per piece; remove it once the piece sells.
+// A string sends the buyer to that address. An object opens our own Square checkout page (Alex, 12 Dec 2026: "create a
+// custom checkout with Square"): item, price and notes are read live from the Square payment link named in `link`, and
+// `fallback` is where the buyer goes if Square cannot be reached.
 const PAY = {
-  "/pay/cocktail-ring": "https://square.link/u/WxwGOC99", // Cocktail Ring 22K Gold, $2,000 partial payment (note "Partial payment"), Square link FZMMPUXQXXG465AG; the $7,350 and $7,000 links were deleted
+  "/pay/cocktail-ring": { link: "FZMMPUXQXXG465AG", fallback: "https://square.link/u/WxwGOC99" }, // Cocktail Ring 22K Gold, $2,000 partial payment (note "Partial payment")
 };
 const COOKIE = "ma_gate";
 const YEAR = 60 * 60 * 24 * 365;
@@ -107,7 +112,8 @@ export default {
     }
 
     const pay = PAY[url.pathname.replace(/\/+$/, "").toLowerCase()];
-    if (pay) return new Response(null, { status: 302, headers: { Location: pay, "Cache-Control": "no-store" } });
+    if (typeof pay === "string") return new Response(null, { status: 302, headers: { Location: pay, "Cache-Control": "no-store" } });
+    if (pay) return checkout(request, env, pay);
 
     if (PASS.some((re) => re.test(url.pathname))) return forward(request, env);
 
