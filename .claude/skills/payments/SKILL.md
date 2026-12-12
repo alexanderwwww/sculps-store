@@ -254,3 +254,9 @@ Alex, 11 Dec: "we must establish it fr and make it sure that is not gonna be on 
     hosted page for a non-WordPress site, no working sandbox (docs promise sk_test_, product has none) -> payments rule 22 blocks a live switch.
     Integration path if wanted: hosted card fields (pci.krepling.com tokenize) + server charge, shaped like the Square on-site path
     (square.server.ts / checkout.square.tsx / square-reconcile), new 'krepling' payment_providers row. Evidence: scratchpad/krepling/research/.
+  - 12 Dec, Alex: "Can you make payment links with Krepling and I check out on the link if they accept me?" Checked the dashboard's own code
+    (merchant.krepling.com bundle): NO payment-link feature. The only "Copy link" is the receipt link (Transactions -> Receipt, "share it for proof
+    of payment"). The Checkout Builder has a layout "Krepling-hosted page: a standalone page on pay.krepling.com ... Krepling sets up the hosted page
+    for your store" (a store-cart checkout, set up by their team, not a link per item). No "demo" or test-payment string anywhere in the dashboard.
+    What works for us once the account is Live: our own /pay/<piece> page with Krepling's hosted card fields + server charge. No self-payment to
+    test (rules 18/22); ask Krepling support for the sk_test_ keys the docs promise before the first real order.
