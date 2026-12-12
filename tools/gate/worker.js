@@ -14,7 +14,7 @@ const PASS = [
 // Branded payment links (Alex, 11 Dec 2026: "give the link a custom link"). Open to everyone, lock or no lock:
 // each path sends the buyer straight to the processor's checkout. Add a line per piece; remove it once the piece sells.
 const PAY = {
-  "/pay/cocktail-ring": "https://square.link/u/JMl0W28d", // Cocktail Ring 22K Gold, $7,000, Square link UMUCUJY4NYDOU2Q7 (the $7,350 link was deleted)
+  "/pay/cocktail-ring": "https://square.link/u/WxwGOC99", // Cocktail Ring 22K Gold, $2,000 partial payment (note "Partial payment"), Square link FZMMPUXQXXG465AG; the $7,350 and $7,000 links were deleted
 };
 const COOKIE = "ma_gate";
 const YEAR = 60 * 60 * 24 * 365;
