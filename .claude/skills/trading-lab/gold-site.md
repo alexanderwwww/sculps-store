@@ -18,3 +18,6 @@ URL: https://gold.gardenbuddystore.workers.dev  (Cloudflare worker "gold", code 
   request can only make ~50 sub-requests (1 read per chunk cut files at 49 MB), and parseInt hex decoding ran out of CPU at ~90 MB.
   Tested: 150 MB video from the phone uploads in ~10 s, plays, downloads byte-identical; range across a chunk boundary exact.
   The database was 1.1 GB before any video; every video adds its own size there.
+- 12 Dec 20:08: Alex "test the system there so I can correct you". node tools/gold/post_days.mjs 10 20 posted the last 10 trading days
+  (30 Nov - 11 Dec) as Claude messages, every trade drawn (arrow entry->exit, LONG/SHORT HERE and OUT/WON/LOST labels), sized 20 micro
+  (Alex: "should be 20"). His corrections arrive as author "alex" messages; read them with /api/messages and code exactly what he draws.
