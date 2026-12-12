@@ -265,3 +265,9 @@ Alex, 11 Dec: "we must establish it fr and make it sure that is not gonna be on 
   next card link = Airwallex Payments with the LLC (review 1-2 business days -> Mon/Tue; foreign card 4.30% + $0.30 = $86.30 on $2,000), or myPOS
   if the Greek business is still registered (up to 72 business hours); at $2,000 Escrow.com by card is possible (card cap $5,000; seller paid after
   inspection); today without a card = international wire to Mercury. If his card blocks overseas online payments, every link fails the same way.
+- 12 Dec 2026 15:20 Athens, Alex: "check the account if the links is possible to work" -> Square read-only (tools/square-link/account_check.py):
+  merchant "mysterious archive" US ACTIVE (created 3 Dec); location LHHPJDT56SA9Z ACTIVE, capabilities CREDIT_CARD_PROCESSING + AUTOMATIC_TRANSFERS,
+  MCC 5691, website_url EMPTY (no website on the account; the site is behind the code lock), Instagram set; bank CHECKING VERIFIED; payments since
+  1 Dec = 0 of any status (whether declined attempts are listed is not documented in the SDK), payouts 0, disputes 0; only link = FZMMPUXQXXG465AG
+  $2,000 DRAFT with "Partial payment"; checkout: Apple Pay, Google Pay, Cash App, bank (ACH) on, Afterpay $10-$2,000, coupons on, customer notes off.
+  No Airwallex key exists anywhere (.dev.vars, tools/*/.keys.json, env), so Airwallex cannot be read yet.
