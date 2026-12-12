@@ -1,0 +1,18 @@
+{
+ "sources": { "hyperliquid": true, "kraken": true, "bitcoin": true, "xrpl": true, "ethereum": true, "solana": false },
+ "solana": { "enabled": false },
+ "xrpl": { "url": "wss://s1.ripple.com" },
+ "watcher": {
+  "alarmSec": 10,
+  "kraken": "auto",
+  "krakenPollSec": 10,
+  "sizingPerTick": 4,
+  "priceEverySec": 30,
+  "priceKeepSec": 10800,
+  "slowEverySec": 600,
+  "thresholdsSaveSec": 600,
+  "retention": { "maxEvents": 50000, "maxDays": 14 },
+  "ethHttp": "https://ethereum-rpc.publicnode.com",
+  "streamReplay": 50
+ }
+}

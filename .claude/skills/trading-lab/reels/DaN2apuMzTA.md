@@ -1,0 +1,104 @@
+# Reel DaN2apuMzTA (sent by Alex 12 Dec 2026 05:28 Athens: "Watch that and explain me on gold now")
+- Author: Jan Hottiger (@algo.jan, "quant trader", Swiss), 30 Jun 2026, 10.3k likes. Tests @bard.fx's "ASIAN SESSION GOLD GLITCH,
+  simple entry model". Downloaded with yt-dlp (sound), transcribed (faster-whisper small; pass a numpy array, av 14 breaks decode_audio).
+- Rule, read off the EA comment on screen ("Asia Session NY Level Sweep Reversal v1.0", #property copyright "bard v1.0"):
+  1 mark the HIGH and LOW of New York session final hours; 2 during Asia, gold sweeps one of those levels; 3 enter IMMEDIATELY the
+  opposite way (NY high swept = SELL, NY low swept = BUY); 4 TP = opposite NY level; 5 SL = beyond the sweep wick + buffer.
+  "~90% win rate claimed by the trader".
+- His backtest screen (MT5 optimization, IC Markets, $100k each, "since the beginning of 2026"): ONLY forex crosses, no XAUUSD in the
+  rows shown: AUDCAD +16,634 (103 trades, PF 2.01), AUDCHF +14,305, EURNZD +13,219, USDCHF +12,521, EURCHF +7,736, EURJPY +6,393,
+  CHFJPY +5,475, AUDJPY +3,282, AUDNZD +987 = the "$80,000". These are the top 9 of 25 symbols sorted by result (cherry-picked);
+  the optimization dots show losers. He says the modelling quality was low and more tests are coming. Marketing hype on the title.
+
+## Our test (12 Dec 2026), scripts in the session scratchpad: gold_asia_bt.py (grid), kr_fetch.py, duka_fetch.py
+- Data: Kraken Futures PF_XAUUSD "spot" (the gold index) 1m, 5 Aug-11 Dec 2026 (185k rows, listing date = 5 Aug 2026); proxy:
+  Binance PAXGUSDT 1m 2025-2026 (0.01 ticks; 2022-24 are $1 ticks with 14-30% empty minutes, unusable). Dukascopy XAUUSD 1m is
+  slow here (17 s a file, 429/503): a 2024-2026 download runs in the background. Yahoo intraday 429s; query2 daily/5m worked later.
+- Sessions on the New York clock (DST handled), CME hours only. Costs: spread $0.25 + commission $0.07/oz + $0.10 stop slippage.
+  Grid 192 = NY window (last 2h/3h/4h before 17:00, or full 08:00-17:00) x Asia (18:00-03:00 / 20:00-00:00 ET) x 1/5/15m x
+  immediate/reclaim (candle closes back inside) x buffer 0.01/0.03% x TP opposite level / 2R.
+- **The claim:** Asia trades through the late-NY high or low on 96% of nights (88/92 real gold; 487/507 proxy). True, and it is
+  why the chart looks perfect. Reaching the opposite level afterwards: ~66-70% eventually, far less before the stop.
+- **Literal rule (last 3h 14-17 ET, Asia 18-03, 5m, immediate, TP opposite): LOSES.** Real gold 88 trades, win 12.5%, -0.42R
+  (no costs -0.17R). Proxy 2025-26: 487 trades, win 18%, -0.26R; 2025 -0.25R, 2026 -0.27R.
+- **Reclaim version on the FULL NY session high/low** (wait for the sweep candle to close back inside; stop beyond the wick +
+  buffer; TP the other side): real gold Aug-Dec 24/24 versions positive (5m 0.01%: 64 trades, 30% win, +1.19R, PF 2.56, DD 23R;
+  15m: 61 trades, +0.92R). Proxy: 23/24 positive overall BUT 2025 negative (5m: -0.25R) and 2026 positive (+0.69R) = regime, not
+  proven. Proxy vs real gold on the overlap: corr 0.34, same sign 114/192 = PAXG is a weak stand-in.
+- Tiny-stop "immediate" rows with +0.8R averages are lotteries (7-20% win, 50-120R drawdowns, $1-3 stops) and flip sign between
+  the proxy and real gold. Do not use.
+- **Verdict: hype as sold. Reclaim + full-NY-session version = paper only** until the Dukascopy 2024-26 real-gold run confirms both halves.
+- Monday 14 Dec levels (GC futures, Friday 11 Dec NY 08:00-17:00 ET): high 3,756.4, low 3,704.3 (Kraken index 3,732.07 / 3,685.55;
+  GC ran $13-24 above the index). Asia window Mon 01:00-10:00 Athens. Chart sent: gold-monday-asia-levels.png.
+
+## 12 Dec 2026 13:30-13:45 Athens: Alex's corrections and his reversal version (scripts: tools/supercomputer/edgetests/gold/)
+- Alex: "we don't play liquidity exactly on the line"; the 8 Dec loss had the stop "right on the candle". His version, in his
+  words: at the New York -> Asia transition see the position and reverse it, wait for the validation of the 30-minute candles,
+  play the opposite position, 2 contracts, stop loss "at the logical place". Answer given: past the top of the reversal (the
+  extreme since the Asia open) + about half a 30-min candle of room (Asia 30-min candle median 8.5 pts, average 10.1 -> ~5 pts).
+- Reading tested (gold_reverse.py, sent to him for correction): NY direction = 08:00-17:00 NY close vs open; validation = an Asia
+  (18:00-03:00 NY) 30-min candle CLOSES past the last confirmed 30-min swing (pivot, 2 candles each side) against NY's move;
+  entry at that close, 2 MGC ($20/pt); stop = extreme since the Asia open +/- room; exits NY range / 2R / 3R / none, flat 16:40 NY.
+- Kraken real gold 5 Aug-11 Dec 2026: NY-range target + 5 pts room: 66 trades, 47% win, +$1,674, avg stop $531, worst
+  stretch -$5,533; + 10 pts room: 59% win, +$5,912, worst -$4,479; entries 07:00-09:00 Athens only, 2R: 37 trades, 51% win,
+  +$8,787, avg stop $803, worst -$2,195, Lucid 50K replay from each start day 18 pass / 5 fail / 14 open.
+- The size problem: 2 MGC with a logical stop = $500-800 a trade against Lucid's $2,000 max loss (3 losses end the test).
+- Alex's 07:00-09:00 Athens window for the ORIGINAL sweep rule: window_test.py (A rule as is / B sweep+entry 07-09 / C entries
+  07-09). Pending: the same tests on Dukascopy XAUUSD 1m 2025-01 -> 2026-12 (download running) before any verdict.
+- MT5 question (13:25): his "machine" = MetaTrader 5 Strategy Tester; the EA ("Asia Session NY Level Sweep Reversal v1.0") was
+  AI-written and compiled in MetaEditor; IC Markets data since 1 Jan 2026, $100k per pair, forex crosses only on screen.
+
+## 12 Dec 2026, afternoon: Alex's two-trade method and the 23:30 reverse trade, on 12 months of real gold
+Alex's method (his markup on the 24 Nov chart): "First you short it and then you long it, so it's 2 trades." Trade 1 at the Asia open
+(18:00 NY = 01:00 Athens) against New York's main move, target = the last confirmed NY 30-min swing (the liquidity); trade 2 after Asia
+takes that level and a 30-min candle closes past the last swing the other way (by 03:00 NY = 10:00 Athens), reversed. Stops "like the
+examples": every short 0.10% stop with a 4.74x target, every long 0.17% with 2.26x (bard.fx's two gold positions, Jan 2025). 2 MGC.
+Third test (Alex: "around 3 or 4 o'clock the New York market always reverses to Asia ... try 4:30"): trade A at 15:00-16:30 NY
+(22:00-23:30 Athens) against New York's move since 08:00 NY, held into the Asia open. Alex: "we gonna do a different wallet that lets
+all hours" (Lucid must be flat by 4:45 PM ET, so trade A needs another account).
+Dukascopy XAUUSD 1-min, costs as the scripts. Code: tools/supercomputer/edgetests/gold/gold_two_v2.py, gold_three_v2.py.
+
+| His two trades | Last 6 months (12 Jun-11 Dec 2026) | 6 months before (12 Dec 2025-11 Jun 2026) |
+|---|---|---|
+| His stops | 171 trades, 32% wins, +$2,490, worst stretch -$3,220 | 152, 24%, -$1,202, stretch -$3,022 |
+| ... trade 1 / trade 2 | +$1,904 / +$586 | +$1,015 / -$2,216 |
+| His stops, trade 1 entered 5 min after the open | +$202 | -$1,854 |
+| No stop (same targets) | 171, 80%, +$6,369, worst trade -$3,202, stretch -$5,947 | 152, 75%, -$7,431, worst trade -$4,106, stretch -$10,262 |
+| 23:30 trade A held into the Asia open, his stops | 103, 50%, +$6 | 98, 37%, -$2,134 |
+| All three, his stops | +$2,496 | -$3,336 |
+Did gold turn after 23:30 into the Asia open? 54% and 51% of evenings (avg +0.40 / -0.81 pts): a coin flip. From 22:00 it kept New
+York's direction on 53% / 57%. Always-BUY at 16:30 NY beat trade A in both periods at the 18:05 exit: the reopen has a bid drift, not
+a reversal.
+Audit (workflow verify-gold-backtests, 2 independent re-implementations, numbers reproduced to the cent after the fixes): v1
+(gold_two.py) used the 16:30 NY swing as the level although only the 18:00 Asia candle confirmed it (lookahead), dropped the 02:30-03:00
+validation candle, exited time stops at 16:41 and through holiday closures. The 18:00 reopen minute in this bid-only data is ~3x wider
+than normal (bid rises +2.0 pts open to close on 82% of evenings), so results that depend on filling at 18:00:00 are not real fills:
+trade 1 entered at 18:05 turns +$1,904 into -$384 (last 6 months). A live version must enter after the reopen minute.
+
+## 12 Dec 2026, 15:00 Athens: the no-stop version, watched, and Alex's "it didn't close bullish" direction
+Alex: "run a simulation again with the same winning rate of 80%, but be there and observe the trades ... if it goes super wrong, take the money
+out or reverse the position" and "why would you long that? ... that was obvious a downtrend ... the market didn't close bullish".
+- Why it bought on Mon 28 Sep: Fri 25 Sep New York opened 4302.8 (15:00 Athens), high 4309.2 at 15:00, low 4254.4 at 17:00, bounced to 4295 by
+  22:00, closed 4282.8 (red). The rule only asks which extreme came last; the low came before the bounce, so it read "up" and bought to 4297.
+- Watch = a 30-min candle CLOSES past the level the trade leans on (trade 1 BUY: New York's low, SELL: its high; trade 2: the Asia extreme).
+  "Out" = exit at that close. "Reverse" = exit and open the other side, no stop, closed if a 30-min candle closes back past the level,
+  when trade 2 starts, or at 23:40 Athens.
+- Results, 2 MGC, real Dukascopy bid, same costs (entry at the reopen / 5 min later):
+  | version | last 6 months (12 Jun-11 Dec) | 6 months before (12 Dec-11 Jun) |
+  | no stop (80% wins) | +6,369 | -7,431 |
+  | watched, out | +5,485 / +2,721 (62% wins, worst trade -1,690) | -5,000 / -6,386 (59%) |
+  | watched, reverse | +6,493 / +3,729 (52%) | -6,698 / -8,083 (worst trade -6,030 on 29 Jan, the gold crash) |
+  | watched, reverse, no target (ride to 23:40) | +27,060 / +23,995 | -8,442 / -11,123 |
+  Ride is trend days: last 6 months top 5 days = +14,689 (19 Aug: bought 4333, out 4519); 6 months before top 5 = +19,804, all other days -28,247.
+- 28 Sep watched + reverse: bought 4276 at 01:00, 03:00 candle closed below New York's low, out 4249 at 03:30 (-543), sold there and rode it to
+  23:40 at 4116 (+2,651): day +2,108 instead of -3,202.
+- Alex's direction (sell when New York didn't close bullish), watched, out:
+  | target | last 6 | before |
+  | last New York low (old target) | -4,649 | +4,907 |  (28 Sep skipped: Monday opened 4275.9, already below that low 4279.2)
+  | next New York low still below the entry | -984 | -2,547 |  (28 Sep: +118, target 4269.8 hit at once)
+  | no target, ride | -1,793 | -10,573 |  (28 Sep: +3,186)
+  Reading "didn't close bullish" as the whole session (close below the New York open) instead of the last 2 hours: worse (-6,647 / -3,074).
+- 72 variants run (3 directions x 3 targets x out/reverse x 2 entry times x 2 periods): none made money in both 6-month periods, and every one
+  had a losing stretch over $3,000 (more than a 50K account's $2,000 max loss at 2 contracts).
+- Code: tools/supercomputer/edgetests/gold/gold_watch2.py + watch2_report.py (DATA=<duka1m folder> OUT=<folder>); its first step checks it
+  reproduces the validated run_watch on all 8 earlier runs; the repo copy gave identical results to the scratch run.

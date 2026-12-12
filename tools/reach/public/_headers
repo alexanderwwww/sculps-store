@@ -1,0 +1,5 @@
+/download/version.txt
+  Cache-Control: no-store
+/download/reach.exe
+  Cache-Control: no-cache
+  Content-Disposition: attachment; filename="reach.exe"

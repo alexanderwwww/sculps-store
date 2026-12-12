@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Supercomputer X office</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="harness-banner">TEST HARNESS · fake extension · nothing here is a real trade</div>
+<div id="backdrop"></div>
+<main id="world">
+  <section id="stage" class="room" data-room="office">
+    <canvas id="office" aria-label="The SUPERCOMPUTER office: seven desks, the chief, the live wall chart"></canvas>
+    <div id="overlay">
+      <nav id="ticker" class="ov" aria-label="Markets"></nav>
+      <div id="wall-labels"></div>
+      <div id="statusline" class="ov"></div>
+      <div id="menubox" class="ov win">
+        <div id="menu" role="menu"></div>
+        <div class="rule"></div>
+        <div class="np-label">Net profit</div>
+        <div id="netprofit">$0.00</div>
+      </div>
+      <div id="dialog" class="ov win"><p><b id="dlg-who"></b><span id="dlg-text"></span></p><i class="more">▼</i></div>
+      <div id="hits"></div>
+    </div>
+  </section>
+  <section id="radar-room" class="room" data-room="radar">
+    <canvas id="radar" aria-label="RADAR: where the big money moves, live"></canvas>
+    <div class="room-tag">RADAR · BIG MONEY</div>
+  </section>
+  <section id="home-room" class="room" data-room="home">
+    <canvas id="home" aria-label="HOME: Alex and Perla"></canvas>
+    <div class="room-tag">HOME</div>
+    <div id="buttons" aria-label="Alex and Perla"></div>
+  </section>
+  <section id="board" class="win panel" aria-label="Radar board">
+    <header><b>RADAR</b><span id="board-meta">reading the top 100 Hyperliquid wallets…</span></header>
+    <div class="grid">
+      <div class="cell"><h3 class="up">BIGGEST LONGS</h3><ol id="b-longs"></ol></div>
+      <div class="cell"><h3 class="dn">BIGGEST SHORTS</h3><ol id="b-shorts"></ol></div>
+      <div class="cell"><h3>LONG vs SHORT</h3><ol id="b-split"></ol></div>
+      <div class="cell"><h3 class="gold">MONEY MOVING</h3><ol id="b-moving"></ol></div>
+    </div>
+  </section>
+  <section id="house" class="win panel" aria-label="Home">
+    <div class="cam"><canvas id="cam" width="128" height="112"></canvas><span id="cam-cap">HOME CAM</span></div>
+    <div class="house-side">
+      <p id="who-alex"><b>ALEX</b> <span></span></p>
+      <p id="who-perla"><b>PERLA</b> <span></span></p>
+    </div>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="foot"><span id="link"></span><span id="build"></span><span id="clock"></span></div>
+
+<dialog id="dlg-limits" class="win">
+  <form method="dialog">
+    <h2>LIMITS</h2>
+    <div class="fields"></div>
+    <div class="row"><button value="cancel" class="mi"><span class="arrow">▶</span>BACK</button><button value="save" class="mi on"><span class="arrow">▶</span>SAVE</button></div>
+  </form>
+</dialog>
+<dialog id="dlg-grok" class="win">
+  <form method="dialog">
+    <h2>GROK · X DESK</h2>
+    <p class="fine">No xAI key yet. Copy this prompt into Grok, then paste his whole answer. His call is ONE vote for the CHIEF for 15 minutes.</p>
+    <textarea id="grok-prompt" rows="7" readonly></textarea>
+    <div class="row"><button id="grok-copy" class="mi on"><span class="arrow">▶</span>COPY PROMPT FOR GROK</button></div>
+    <textarea id="grok-paste" rows="4" placeholder="Paste Grok's answer here"></textarea>
+    <p id="grok-msg" class="fine"></p>
+    <div class="row"><button value="close" class="mi"><span class="arrow">▶</span>DONE</button></div>
+  </form>
+</dialog>
+<script type="module">
+// ?harness=1 loads the fake extension end (tests only; the page shows a red banner while it runs)
+if (new URLSearchParams(location.search).get("harness") === "1") await import("./test/fake-extension.js");
+await import("./src/main.js");
+</script>
+</body>
+</html>

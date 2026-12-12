@@ -1,0 +1,15 @@
+// ma-gate: a code lock in front of mysteriousarchive.com (Alex, 10 Dec 2026: "put code on my website, no one can enter").
+// It answers on the mysteriousarchive.com custom domain. Visitors see a code page; with the right code they get a cookie and
+// every request is handed, unchanged, to the main shop worker (kerberos) through a service binding.
+// The shop itself is not touched. To UNLOCK: attach the mysteriousarchive.com custom domain back to the "kerberos" worker.
+{
+  "name": "ma-gate",
+  "main": "./worker.js",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": true,
+  "services": [{ "binding": "SHOP", "service": "kerberos" }],
+  "vars": {
+    "GATE_HOST": "mysteriousarchive.com",
+    "GATE_CODE": "499259"
+  }
+}

@@ -1,0 +1,4 @@
+dist/
+memory/out/
+memory/__pycache__/
+worker/public/mem3/

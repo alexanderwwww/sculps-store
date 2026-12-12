@@ -1,0 +1,82 @@
+---
+name: btc-whales
+description: Everything measured about how Bitcoin trades (6 years of 5m/15m candles: when people trade, when the day's high and low form, what big candles and volume spikes do next) and about the whales (Hyperliquid named whales and the leaderboard's biggest winners, their BTC flow around the big dips and lifts of the last 6 months, who holds what now). Load before any BTC call, whale read, or "when do people trade".
+---
+# Bitcoin and its whales — measured, not guessed (Alex, 23 Nov 2026: "run a calculation and see when people actually trade
+# Bitcoin, pattern and volume on 5 and 15 minute candles over 6 years … learn everything about Bitcoin and whales … dig deeper
+# on whales and current whales, their trades on the big dips and lifts the past 6 months")
+
+Scripts (rerun any time, live data): `hours6y.py` (Binance BTCUSDT 5m, Nov 2020 – Oct 2026, 630,725 candles) and
+`whales6m.py` (Hyperliquid fills, leaderboard, positions).
+
+## When people actually trade BTC (Athens time, 6 years)
+| Athens | volume share | avg 5m range | what happens |
+|---|---|---|---|
+| **15:00–19:00** | **29% of all volume in 4 hours** (17:00 alone 6.8%) | 0.24–0.30% | US data 15:30, US open 16:30. The day's high or low is made here ~21% of days |
+| 22:00–00:59 | 11% | 0.22–0.24% | US close / Asia open: ~27% of the day's highs and lows land 22:00–00:59 (part of that is the midnight day line) |
+| 03:00 | 4.0% | 0.23% | Asia session bump |
+| **06:00–09:00** | ~3.1% per hour, quietest | 0.17% | dead zone: moves too small for fees |
+- Weekdays 16% of weekly volume each, **Saturday and Sunday 9.6% each** (40% less): weekend breakouts are thin.
+- No hour has a direction bias worth trading (every hour's average return is within ±0.04%).
+- **Big 15m candles (top 2%, body ≥ 0.92%) reverse a little more than they continue: 53% vs 47%**, avg −0.06% the next hour.
+  Chasing a big candle is wrong more often than right.
+- **5m volume spikes (5× the 24h average) do not follow through:** 47% continue, avg −0.01%. A spike is a fight, not a signal.
+
+## Whales (Hyperliquid, last 6 months)
+Limit of the data: Hyperliquid's fill history only goes back about 10,000 fills per wallet, so for very active wallets (Ninja)
+the record covers recent weeks, not 6 months. Everything below is what the API returned, nothing filled in.
+- 19 big moves in 6 months (day ±4% or 4h ±3%). BTC went from ~77K to ~61K.
+- **Ninja was positioned on the wrong side before big moves 4 of 5 times** (net buying $17–163M into the Nov drops, e.g. +$163M
+  in the 24h before the −4.9% day on 20 Nov). Ninja is a scalper who gets run over on the big moves; do not copy his side into a big move.
+- **The leaderboard's big winners are SHORT now (23 Nov 2026, 02:40 Athens):**
+  - LB "181M" `0x7fdafde5…` SHORT 877 BTC ($53.6M) from 62,693, +$1.35M
+  - LB "101M" `0x45d26f28…` SHORT 436 BTC ($26.7M) from **77,001** (shorted the top), +$6.9M
+  - Tier S #2 `0xecb63caa…` SHORT 168 BTC ($10.3M) from 61,299
+  - Tier A #10 `0xfc667adb…` SHORT 306 BTC ($18.7M) from 59,163, −$0.6M
+  - only LB "71M" `0x8af700ba…` is LONG 204 BTC ($12.5M) from 64,777, −$0.7M
+- So the whale side right now is **short**, and the wallet that called the 77K top is still holding.
+
+## How this is used
+1. Real trades only inside 15:00–19:00 Athens (or the 22:00–01:00 turn) where the moves pay for the fees.
+2. Never chase a big 15m candle or a volume spike; wait for the retest.
+3. Whale side = the big winners' open positions (LB 181M, LB 101M, Tier S #2), not Ninja's latest burst.
+4. Rerun whales6m.py before a call; positions change.
+
+## Consolidations and breakouts (ranges6y.py, 6 years)
+994 times BTC sat 12 hours inside a 1.5% range:
+- It broke up 53% and down 47% of the time; the break went with the 7-day trend only 51%. With the 7-day trend down 5%+, down 55%.
+- **54% of first breaks were fake:** back inside the range 12 hours later.
+- Real breaks ran a median **2.2%** in the next 24h (top quarter 2.2%+ for all breaks).
+- Rule: in a range, never trade the first poke out. Trade the break that **holds a retest** of the range edge, with the whales'
+  side, and aim for about 2%. That is the clear call. (Alex, 23 Nov: "now it's not time for us to enter and force a trade.")
+
+## Meme whales and insiders (23 Nov 2026)
+GMGN's Smart / KOL / Monitor lists do not render in a background tab (0 rows read). The per-coin numbers DO (Insiders,
+Snipers, Dev, Top 10, Phishing on the token page) and memetrade.py checks them. Wallet-level meme whale tracking and X
+narrative need the GMGN tab in front or Grok (Alex: "we need Grok for that").
+
+## Alex's break-and-retest rule tested (retest6y.py, 6 years BTC 15m, 3,628 setups)
+- Mechanical version (12h range ≤ 3%, 15m close out, retest within 6h holds): before fees **+0.02R**, i.e. a coin flip with a
+  tiny edge. With taker fees (0.12% round trip) and a tight stop: −0.30R. The fee is the killer when the stop is tight.
+- Stop on the far side of the range (wide) + **limit orders (maker 0.04% round trip)**: −0.02R; in the **15:00–19:00 Athens
+  window +0.006R, 58% wins**. Breakeven, not a profit machine by itself.
+- So the rule is the entry FORM (it keeps every trade at a clear level with a clear stop), and the edge has to come from the
+  other checks on top: whale side, the price machine, the busy window. Use limit orders, not market, wherever possible.
+- paperloop.py trades exactly this on paper (break-retest + machine agreeing) and grades every call into
+  `.claude/skills/drifting/paper-calls.json` before anything goes to Kraken.
+
+## Whale tiers by long-term proof (tiers.py, rerun before a call; snapshot 23 Nov 2026 ~03:15 Athens)
+413 Hyperliquid whales ($1M+ accounts) made money all-time AND this month AND this week. Tier S = $50M+ all-time profit,
+A = $10M+, B = $2M+. The top 20 (tiers.json) on BTC right now: **SHORT $247M vs LONG $16.5M** (15 to 1). ETH also heavily short.
+Copy candidate if it keeps proving itself: **Tier S #2 `0xecb63caa…`** ($232M all-time, +$27M month, +$5.6M week, $85M account,
+short BTC/ETH/SOL/HYPE now) — the one already flagged as the wallet that sells tops. Copy only on Hyperliquid, after its
+forward record holds; on Kraken Prop whales give the side only.
+
+## Who is copyable (proven.py, research worker, 23 Nov 2026 ~05:40 Athens; proven.json)
+- **14 of the 19 top wallets are market makers / HFT (4,000–180,000 fills a day): NOT copyable.** Their "position" is quoting
+  inventory. That includes Tier S #2 `0xecb63caa…`, which we had been copying. Its "shorts" were market-making stock.
+- Directional, copyable: `0x15a4f009…` (A: 1 losing month in 10, 61% wins over 46 trades, ~28 h hold; ETH short $52M from
+  2,002), `0x8e096995…` (S: $61M all-time, swing, BTC short 294 BTC from 64,360), `0x418aa6bf…` (A, borderline: 99.6% maker
+  fills but 373 h holds), `0x807a2e2e…`, `0x45d26f28…` (S, $100M but a $39M drawdown), `0x6859da14…` (holds for weeks).
+- No wallet is smooth: positive weeks 48–66%, losing months 30–45%. Copy the side and the patience, never blindly.
+- whalecopy.py now follows `0x15a4f009` + `0x8e096995` (out of a coin when they disagree).

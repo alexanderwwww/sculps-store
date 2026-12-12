@@ -1,0 +1,9 @@
+<!doctype html><html><head><meta charset="utf-8"><title>office (TEST STAND-IN)</title></head><body style="background:#111;color:#ccc;font:12px monospace">
+<div id="s">office stand-in: the real amethystus Link (tools/amethystus/src/link.js)</div>
+<script type="module">
+import { Link } from "/tools/amethystus/src/link.js";
+const got = []; let status = null;
+const link = new Link({ build: "test", onMessage: (m) => got.push(m), onStatus: (st) => { status = st; document.getElementById("s").textContent = JSON.stringify(st); } });
+window.__office = { link, got, status: () => status, send: (t, p) => link.send(t, p), last: (t) => [...got].reverse().find((m) => m.type === t) || null, all: (t) => got.filter((m) => m.type === t) };
+link.start();
+</script></body></html>

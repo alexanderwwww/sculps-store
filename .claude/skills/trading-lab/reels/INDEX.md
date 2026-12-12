@@ -1,0 +1,23 @@
+# Reel ideas index (trading). Status: hype / worth a test / already have it / tested
+| Reel | Author | Idea | Status |
+|---|---|---|---|
+| DfCZEuORN1A | mariodecentralized | Grok Bot "trading desk": 6 bots in one group chat (Scout, News, Charts, Skeptic...). Prompt only via DM funnel. | already have the idea (Desk roles in trading-lab); no results shown |
+| Dfb63WTjys7 | msbintel | HyperGrok: free open-source 7-agent desk for Hyperliquid, only one agent can trade. Repo: galleonlabs/hypergrok-trading-desk (MIT). | worth a read: process is good; it ships NO strategy (its own FAQ) |
+| Dfxbu9zTkhr | tatelalk | "Claude + live market data", comment "bot" and follow for the platform. No method shown. | hype (pure funnel) |
+| iclosegreen reel (screenshots 2026-11-16) | iclosegreen | Open-source trading projects list: Hummingbot (market making/execution, Apache-2.0), NautilusTrader (Rust backtest/live engine), skfolio (portfolio optimization), Freqtrade (crypto bot with backtesting), Kronos (financial foundation model). "Comment GIT for the list". | evaluated 2026-11-16 (trading-lab section 6): Freqtrade USE first (R2), skfolio USE (sizing), Nautilus + Hummingbot maybe later, Kronos skip. Tools are real; none ships a strategy or profit record |
+| DfkhxoEMtmX | taloslabs.ai | Game-dev skills; "comment GAME" for the guide. | done: gamedev skills installed |
+| Liquid leaderboard screenshot | tradeplug21 | Copy-trading leaderboard (Liquid app: Trade/Predict/Leaderboard/Co-Invest). | untested; check what Liquid is |
+- 2026-11-16 batch: bunjiai, nickafischer, ECC, OpenBB, Paperclip: see 2026-11-16-batch.md
+- Dd28Al4Oz9n · Erick Jablonski · 15m two-candle open range, opposite-side stop, 1:1, exit if entry candle closes back inside · untested
+- orb-retest-1to3 · pasted transcript · NY 15m opening range, break, 1m retest + rejection, stop 20-25 NQ points, 1:3 · untested, backtest queued 2026-11-22
+- 2026-11-22 algovistra-sweep-fvg.md — sweep + FVG retest. Tested with fees: not an edge alone; timing tool only (skill sweep-fvg).
+- fomo-family.md — fomo.family trading app reel: referral funnel, login-walled data, no auto copy; not adopted
+- setuprush-tap-trading.md: tap-the-grid 'scalping' = binary-option gambling, hype; took the big on-chart money pop-up idea
+- DfzvCycviZ_.md: VWAP + 9 EMA (RoboQuant ad) = loses on crypto and NQ/ES, hype
+- DgI6OW-S4oR · bennnytrades · TradeX ORB Sniper v3.6 (NQ 15m, V1-V4 ORB modes, comment-'orb' funnel) · tested 24 Nov: pre-market range 1:1 breakout +0.11R on 25 unseen trades (CRT same days -0.08R); 96%-win scalp -0.03R out of sample = hype. orb-sniper/orb.py
+- 2026-11-27 DgOCr--qtYd trademello: TradingView Volume footprint (buy/sell per price, delta). Real feature, hype title, untested as an edge.
+- 2026-11-27 DgNE988KyeK Level Radar (good bad bitcoin): % chance NQ touches PDH/PDL, overnight H/L, opening range before close; calibrated over 16y per creator. Worth a test as a target/bias.
+- DgS6nSgxq_u: 9 EMA x VWAP 3m (FiFi Trades) — tested, loses on BTC and Nasdaq; Pine at tools/tradingview/ema9-vwap.pine
+- DgmgQpeMCpi (6 Dec 2026): affiliate ad for MyFundedPerps $5K Elite at $36, crypto-perps prop firm, new, payout record unverified. Untested.
+- DgscQVNOt1- (9 Dec 2026): Smart Money Concepts map on MNQ 5m (liquidity, order block, BOS, CHOCH, FVG; wait for the close). Educational, illustrative chart, untested on MNQ; see sweep-fvg for the crypto test.
+- DaN2apuMzTA (12 Dec 2026): algo.jan tests bard.fx "Asian session gold glitch" (Asia sweeps the NY final-hours high/low, fade it, TP the other side, "90% win"). Tested: literal rule LOSES (real gold Aug-Dec 88 trades 12.5% win -0.42R; 2y proxy -0.26R); full-NY + close-back-inside version positive Aug-Dec only (2025 proxy negative). Paper only.

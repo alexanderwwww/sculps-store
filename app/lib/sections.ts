@@ -54,8 +54,22 @@ export const SECTIONS: SectionDef[] = [
       heading,
       subheading,
       { name: "badge", label: "Badge above heading", kind: "text" },
+      { name: "banner", label: "Banner above the title", kind: "text", help: "One short line in a dark bar above the title, linking down to the holograms section if the page has one. Leave empty for none." },
+      { name: "bannerSub", label: "Banner second line", kind: "text", help: "The small line under the banner headline. Optional." },
       { name: "ctaLabel", label: "Button label", kind: "text" },
       { name: "reassurance", label: "Line under the button", kind: "text" },
+      {
+        name: "bundleTitle",
+        label: "Bundle box title",
+        kind: "text",
+        help: "The line across the top of the bundle box, e.g. Choose your yard. Blank and the box has no lid.",
+      },
+      {
+        name: "bundleNote",
+        label: "Bundle box footnote",
+        kind: "text",
+        help: "One line under the options — the deadline, the shipping promise, whatever earns the click.",
+      },
     ],
     blocks: {
       label: "Product image",
@@ -70,13 +84,35 @@ export const SECTIONS: SectionDef[] = [
     type: "video_faq",
     label: "Video with FAQ",
     hint: "A video beside the questions people ask before buying",
-    fields: [heading, subheading, { name: "video", label: "Video", kind: "video" }],
+    fields: [
+      heading,
+      subheading,
+      { name: "video", label: "Video", kind: "video" },
+      {
+        name: "still",
+        label: "Photo instead of the video",
+        kind: "image",
+        help: "Shown in the phone frame until there is a clip to put there. Its own picture, so hiding another section can never empty this one.",
+      },
+    ],
     blocks: {
       label: "Question",
       addLabel: "Add question",
       fields: [
         { name: "question", label: "Question", kind: "text" },
         { name: "answer", label: "Answer", kind: "textarea" },
+        {
+          name: "image",
+          label: "Photo reply",
+          kind: "image",
+          help: "Sent as a picture straight after the answer. A photo answers 'does it need plugging in' faster than a sentence does.",
+        },
+        {
+          name: "quick",
+          label: "Tappable",
+          kind: "text",
+          help: "Put yes here and this one waits as a button the visitor can tap, instead of playing automatically.",
+        },
       ],
     },
   },
@@ -95,10 +131,33 @@ export const SECTIONS: SectionDef[] = [
     },
   },
   {
+    /*
+     * The finished ad cards, swiped. Unlike social_proof_images (plain photos,
+     * three at most, nothing written on them) these are made panels with their
+     * own headlines, so they get their own section and show every card.
+     */
+    type: "ad_cards",
+    label: "Swipe cards",
+    hint: "Finished square cards with their own words, swiped one after another",
+    fields: [heading, subheading],
+    blocks: {
+      label: "Card",
+      addLabel: "Add card",
+      fields: [
+        { name: "image", label: "Card", kind: "image" },
+        { name: "caption", label: "Caption", kind: "text" },
+      ],
+    },
+  },
+  {
     type: "video_clips",
     label: "Video clips",
     hint: "Short clips of the product in use",
-    fields: [heading, subheading],
+    fields: [
+      heading,
+      subheading,
+      { name: "bullets", label: "Bullet points", kind: "textarea", help: "One per line" },
+    ],
     blocks: {
       label: "Clip",
       addLabel: "Add clip",
@@ -111,9 +170,27 @@ export const SECTIONS: SectionDef[] = [
   {
     type: "product_grid",
     label: "Product grid",
-    hint: "The bundle options laid out side by side",
-    fields: [heading, subheading, { name: "footnote", label: "Footnote", kind: "text" }],
-    blocks: null,
+    hint: "What comes in the set. With no items it falls back to the bundles.",
+    fields: [
+      heading,
+      subheading,
+      { name: "footnote", label: "Footnote", kind: "text" },
+      {
+        name: "image",
+        label: "Artwork",
+        kind: "image",
+        help: "Set this and the section renders the picture instead of building the layout itself.",
+      },
+    ],
+    blocks: {
+      label: "Item",
+      addLabel: "Add item",
+      fields: [
+        { name: "image", label: "Photo", kind: "image" },
+        { name: "title", label: "Name", kind: "text" },
+        { name: "note", label: "Size or detail", kind: "text" },
+      ],
+    },
   },
   {
     type: "trust_icons",
@@ -199,7 +276,16 @@ export const SECTIONS: SectionDef[] = [
     type: "reviews",
     label: "Reviews",
     hint: "Pulled from the Reviews screen — one source of truth",
-    fields: [heading, subheading],
+    fields: [
+      heading,
+      subheading,
+      {
+        name: "direction",
+        label: "Which way the wall moves",
+        kind: "text",
+        help: "Put across here for rows sliding sideways. Anything else, or blank, and it drifts upwards in columns.",
+      },
+    ],
     blocks: null,
     externalSource: "reviews",
   },
@@ -247,6 +333,138 @@ export const SECTIONS: SectionDef[] = [
           kind: "text",
           help: "Leave blank if you haven't measured it. It shows as 'Spec pending' on the live page — never guess a number.",
         },
+      ],
+    },
+  },
+  {
+    type: "before_after",
+    label: "Before & after",
+    hint: "Real customer pairs only",
+    fields: [heading, subheading, { name: "footnote", label: "Footnote", kind: "text" }],
+    blocks: {
+      label: "Pair",
+      addLabel: "Add pair",
+      fields: [
+        { name: "before", label: "Before image", kind: "image" },
+        { name: "after", label: "After image", kind: "image" },
+        { name: "name", label: "Name", kind: "text" },
+        { name: "weeks", label: "Weeks", kind: "text", help: "Weeks between the two photos, as the customer gave it" },
+        { name: "note", label: "Note", kind: "text" },
+      ],
+    },
+  },
+  {
+    /**
+     * Two sides of the same product, with the photograph between them and the
+     * messages that led to the night floating around it. Built as a section
+     * type rather than a one-off because "his and hers", "work and play" and
+     * "indoors and out" are the same shape every time.
+     */
+    type: "split_picks",
+    label: "This side / that side",
+    hint: "One photo split two ways, with messages floating around it",
+    fields: [
+      { name: "image", label: "Photo", kind: "image" },
+      heading,
+      subheading,
+      { name: "leftTitle", label: "Left label", kind: "text" },
+      { name: "leftNote", label: "Left line", kind: "text" },
+      { name: "rightTitle", label: "Right label", kind: "text" },
+      { name: "rightNote", label: "Right line", kind: "text" },
+    ],
+    blocks: {
+      label: "Message",
+      addLabel: "Add message",
+      fields: [
+        { name: "text", label: "Message", kind: "text" },
+        {
+          name: "side",
+          label: "Who sent it",
+          kind: "text",
+          help: "them or us — 'us' is the blue bubble on the right, 'them' the grey one on the left",
+        },
+        { name: "at", label: "Time", kind: "text" },
+      ],
+    },
+  },
+  {
+    /**
+     * One photograph the size of the screen, with the words laid over it in
+     * real type rather than burnt into the picture. The words stay editable
+     * here and stay sharp on a phone, and a price that changes later does not
+     * mean regenerating a photo.
+     */
+    type: "photo_banner",
+    label: "Photo banner",
+    hint: "One full-width photo with a headline and a button over it",
+    fields: [
+      { name: "image", label: "Photo", kind: "image" },
+      heading,
+      subheading,
+      { name: "ctaLabel", label: "Button label", kind: "text" },
+      { name: "ctaHref", label: "Button link", kind: "url" },
+      { name: "note", label: "Line under the button", kind: "text" },
+    ],
+    blocks: null,
+  },
+  {
+    /**
+     * The other six things this shop sells, on the page for the seventh.
+     *
+     * A one-product store never needed this. A store with a Reaper, an
+     * archway and a projector does: the yard is the purchase, not the object,
+     * and nobody buys a yard one page at a time. It builds itself from what
+     * the store has live, so adding a product puts it in front of every other
+     * product without anybody editing seven pages.
+     */
+    type: "recommendations",
+    label: "Goes with this",
+    hint: "The rest of the range, built from what the store sells",
+    fields: [
+      heading,
+      subheading,
+      { name: "ctaLabel", label: "Button label", kind: "text" },
+    ],
+    blocks: null,
+  },
+  {
+    /**
+     * The wall of vertical clips.
+     *
+     * Everything else on a product page is the shop talking. This is the
+     * bit where it stops: six phone-shaped pictures of the thing in somebody
+     * else's garden, moving past on their own. It carries no copy beyond a
+     * heading because the pictures are the argument.
+     */
+    type: "ugc_wall",
+    label: "UGC wall",
+    hint: "Vertical phone clips, moving on their own",
+    fields: [heading, subheading],
+    blocks: {
+      label: "Clips",
+      addLabel: "Add a clip",
+      fields: [
+        { name: "image", label: "Picture", kind: "image" },
+        { name: "caption", label: "Caption", kind: "text" },
+      ],
+    },
+  },
+  {
+    type: "holo_grid",
+    label: "Hologram grid",
+    hint: "Every scene it can throw, in two drifting rows",
+    fields: [
+      { name: "kicker", label: "Small line above the heading", kind: "text" },
+      heading,
+      subheading,
+      { name: "ctaLabel", label: "Button label", kind: "text" },
+    ],
+    blocks: {
+      label: "Holograms",
+      addLabel: "Add a hologram",
+      fields: [
+        { name: "image", label: "Picture", kind: "image" },
+        { name: "caption", label: "Name", kind: "text" },
       ],
     },
   },

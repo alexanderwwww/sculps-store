@@ -1,0 +1,509 @@
+{
+ "_what": "Supercomputer X: Alex's ONE settings file. Every limit, size, window and switch lives here; edit here, never in code. Facts about a venue (balance, fees, tick, size decimals, leverage cap) are NOT here: they are read live before every trade.",
+ "all": {
+  "max_read_age_s": 120,
+  "min_net_r_at_target": 0.5,
+  "max_fee_share_of_target": 0.2,
+  "taker_slippage": 0.0002,
+  "why_delay_s": 60,
+  "_why_delay_s": "the WHY shows on the TV (sc-why) and in /tmp/hl-why-next.txt this many seconds before the order; touch /tmp/hl-stop to cancel",
+  "leverage_cap": 20,
+  "_leverage_cap": "Alex 24 Nov 2026 ~11:30 Athens: 'on Hyperliquid there is no 5x, it's 40, 10, 20, otherwise I lose the money.' Overrides reborn's 5x for Hyperliquid. Risk per stop stays 1.5%."
+ },
+ "accounts": {
+  "hyperliquid": {
+   "address": "0x654A6C36ac8f61057b8bC0f8cf1508210F9F259a",
+   "host": "app.hyperliquid.xyz",
+   "risk_pct_per_stop": 0.015,
+   "max_leverage": 20,
+   "max_notional_x_equity": 20.0,
+   "limit_wait_s": 90,
+   "limit_away": 0.001,
+   "limit_reposts": 3,
+   "_limits": "council 24 Nov: 1.5% risk per stop, max 3x. Entries are maker post-only LIMIT orders through the cursor; cancelled after limit_wait_s or when price runs limit_away from the order; never chased with a market order.",
+   "hold": true,
+   "_hold": "Alex 24 Nov 2026 ~14:45 Athens: 'fuck it, hold the Hyperliquid money for the Nasdaq candle.' He trades xyz:XYZ100 himself at 16:45 with the $43.44. hold=true: X refuses EVERY entry on Hyperliquid (daily_trend, hl_scalp, orb, learned, whale_copy), live or paper; Kraken and TradingView paper untouched. Set false only when Alex says.",
+   "hold_except": [
+    "crt_hl"
+   ],
+   "_hold_except": "Alex 24 Nov 2026 17:00 Athens: 'trade it, bro' -> the CRT 9:45 Nasdaq candle (crt_hl) is the ONLY rule allowed on the held Hyperliquid account. Every other Hyperliquid rule stays refused."
+  },
+  "kraken": {
+   "host": "pro.kraken.com",
+   "max_risk_per_trade_usd": 25,
+   "death_line_usd": 4850,
+   "risk_pct_per_stop": 0.05,
+   "max_leverage": 5,
+   "max_notional_x_equity": 3.0,
+   "account_file": "kraken-account.json",
+   "_limits": "council 24 Nov: $25 per trade max (room/5), never below the $4,850 death line. account_file is written every 20 s by X's own reader from the pro.kraken.com page (in X's tmp dir). Orders: maker LIMIT at the best bid/ask through the page's own ticket (the generic cursor, same as every venue), TP/SL on it, cancelled after limit_wait_s or when price runs limit_away; never chased. market_path: the market's address on the page, {coin} = the coin in lower case.",
+   "market_path": "/trade/{coin}-usd",
+   "limit_wait_s": 90,
+   "limit_away": 0.001,
+   "limit_reposts": 3,
+   "page_words": {
+    "equity": "^(account )?(equity|account value|portfolio value|portfolio)$",
+    "_equity": "24 Nov: the Prop page captions its equity 'Portfolio' (plain text, 'Portfolio 4,984.84 USD')"
+   }
+  },
+  "tvpaper": {
+   "host": "www.tradingview.com",
+   "symbol": "OANDA:NAS100USD",
+   "units_per_contract": 2,
+   "point_value": 2.0,
+   "tick": 0.25,
+   "commission_rt_per_contract": 1.9,
+   "max_risk_per_trade_usd": 150,
+   "max_contracts": 2,
+   "day_stop_loss_usd": -450,
+   "day_stop_profit_usd": 900,
+   "slip_ticks_on_stop": 1,
+   "_limits": "Nasdaq on TradingView PAPER, sized exactly as the funded MNQ account would be: $150/trade, day stop -$450 / +$900. 1 MNQ = $2/pt = 2 units of NAS100USD.",
+   "hold": true,
+   "_hold": "12 Dec 2026: held. The TradingView panel on the bot laptop becomes the Lucid account (Tradovate) for the futures job; papertrade.py checks no broker, so a tvpaper order could land on the funded account. Nasdaq paper runs in the futures job's own paper book."
+  },
+  "fundednext": {
+   "max_risk_per_trade_usd": 150,
+   "max_contracts": 2,
+   "day_stop_loss_usd": -450,
+   "day_stop_profit_usd": 900,
+   "slip_ticks_on_stop": 1,
+   "account_file": "/tmp/fundednext-account.json",
+   "_status": "NOT CONNECTED. The reader refuses every trade until FundedNext is connected; Nasdaq runs on tvpaper meanwhile."
+  },
+  "lucid": {
+   "_what": "Alex's Lucid futures account (LucidFlex 50K, CQG data) traded through TradingView's order panel with the Tradovate broker connected, on the bot laptop's Chrome (x/tvfut.py). Orders only through the cursor.",
+   "host": "www.tradingview.com",
+   "account": null,
+   "_account": "the Lucid account id exactly as TradingView prints it with Tradovate connected (read with x/tvfut_probe.py). Empty = the venue presses nothing.",
+   "exchange_prefix": {
+    "MGC": "COMEX",
+    "MNQ": "CME_MINI"
+   },
+   "contracts": {
+    "MGC": "auto",
+    "MNQ": "auto"
+   },
+   "_contracts": "auto = the front month by CME's calendar (tvfut.front_month); a full TradingView symbol here overrides it",
+   "page_words": {
+    "_what": "TradingView order panel words and selectors: candidates in order, 'css:<selector>' or a pattern of the words; the venue uses the first candidate that matches exactly ONE shown control. The data-name / data-qa-id ones were read on his real page 27 Nov 2026 (Paper Trading broker); the rest are checked by tvfut_probe.py before the first order.",
+    "broker": "Tradovate",
+    "paper_broker": null,
+    "ticket": "[data-name=order-panel]",
+    "dialog": "[role=dialog],[role=alertdialog]",
+    "open_panel": [
+     "^Trade$",
+     "css:[data-name=order-panel-button]"
+    ],
+    "buy_button": [
+     "css:[data-name=side-control-buy]"
+    ],
+    "sell_button": [
+     "css:[data-name=side-control-sell]"
+    ],
+    "market_tab": [
+     "^Market$"
+    ],
+    "quantity": [
+     "css:input[aria-label=Quantity]",
+     "css:input[aria-label=Contracts]",
+     "css:input[aria-label=Units]",
+     "css:input[data-qa-id*=quantity-input]"
+    ],
+    "tp_switch": [
+     "css:input[data-qa-id=order-ticket-take-profit-checkbox-bracket]"
+    ],
+    "sl_switch": [
+     "css:input[data-qa-id=order-ticket-stop-loss-checkbox-bracket]"
+    ],
+    "tp_price": [
+     "css:input[data-qa-id=order-ticket-take-profit-input]",
+     "css:input[data-qa-id*=take-profit-input]"
+    ],
+    "sl_price": [
+     "css:input[data-qa-id=order-ticket-stop-loss-input]",
+     "css:input[data-qa-id*=stop-loss-input]"
+    ],
+    "place": [
+     "css:[data-name=place-and-modify-button]"
+    ],
+    "buy_word": "^\\s*Buy\\b",
+    "sell_word": "^\\s*Sell\\b",
+    "market_word": "\\b(MKT|Market)\\b",
+    "dialog_any": [
+     "css:[role=dialog]",
+     "css:[role=alertdialog]"
+    ],
+    "dialog_confirm": [
+     "^(Confirm|Place order|Send order|Place|Send)\\b",
+     "^(Buy|Sell)\\b"
+    ],
+    "dialog_cancel": [
+     "^(Cancel|Back|No)$"
+    ],
+    "dialog_close_confirm": [
+     "^(Close|Close position|Confirm|Yes|OK)$"
+    ],
+    "balance": [
+     "^(Account )?balance$",
+     "^Cash balance$",
+     "^Net liq(uidation)?( value)?$"
+    ],
+    "positions_tab": "^Positions( \\d+)?$",
+    "orders_tab": "^Orders( \\d+)?$",
+    "positions_headers": [
+     "Symbol",
+     "Side",
+     "Avg"
+    ],
+    "orders_headers": [
+     "Symbol",
+     "Side",
+     "Type",
+     "Status"
+    ],
+    "positions_none": "^no (open )?positions",
+    "orders_none": "^no (open |working )?orders",
+    "col_symbol": "^Symbol",
+    "col_side": "^Side",
+    "col_qty": "^(Qty|Quantity)",
+    "col_avg": "^Avg",
+    "col_tp": "^Take ?profit",
+    "col_sl": "^Stop ?loss",
+    "col_status": "^Status",
+    "col_type": "^Type",
+    "working_word": "working|inactive|pending|placing|accepted|new",
+    "short_word": "\\b(Short|Sell)\\b",
+    "row_close": "^(close|close position)$|close-position|^[×✕]$",
+    "row_cancel": "^(cancel|cancel order)$|cancel-order|^[×✕]$"
+   }
+  }
+ },
+ "schedule": {
+  "_what": "Athens time, Mon-Fri: [start, end, name, size factor]. Council 24 Nov: the night beats the day, so the night is full size and the day half. The GTA banner reads this.",
+  "CRYPTO": [
+   [
+    "22:00",
+    "01:00",
+    "CRYPTO NIGHT",
+    1.0
+   ],
+   [
+    "15:00",
+    "19:00",
+    "CRYPTO DAY",
+    0.5
+   ]
+  ],
+  "NASDAQ": [
+   [
+    "16:30",
+    "18:30",
+    "NASDAQ TIME",
+    1.0
+   ]
+  ]
+ },
+ "strategies": {
+  "daily_trend": {
+   "on": false,
+   "venue": "hyperliquid",
+   "coins": [
+    "BTC",
+    "ETH",
+    "SOL"
+   ],
+   "ma_days": 20,
+   "atr_days": 14,
+   "stop_atr": 2.0,
+   "target_r": 3.0,
+   "ema15": 20,
+   "_what": "THE CORE. Side = daily close vs its 20-day average, flip on the cross, held for days. Entry: a 15m bar dips to the 15m EMA20 and closes back on the trend side, inside the schedule; maker limit at that close. Stop 2 x daily ATR, target 3R, both on the order. A flip closes the old side.",
+   "_off": "Alex 24 Nov 2026 ~14:45 Athens: 'fuck it, hold the Hyperliquid money for the Nasdaq candle.' He trades xyz:XYZ100 himself at 16:45 with the $43.44. daily_trend trades only Hyperliquid: off."
+  },
+  "orb_btc": {
+   "on": true,
+   "venues": [
+    "kraken"
+   ],
+   "coin": "BTC",
+   "tgt_r": 10.0,
+   "min_stop": 0.0025,
+   "flat_at": "18:30",
+   "_what": "16:30 Athens opening range: the first 5m candle sets the side (green long, red short), stop at its other end, 10R or out at 18:30, only with the 1h AND 4h trend.",
+   "_venues": "Alex 24 Nov 2026 ~14:45 Athens: 'fuck it, hold the Hyperliquid money for the Nasdaq candle.' He trades xyz:XYZ100 himself at 16:45 with the $43.44. Hyperliquid removed from the opening range; Kraken unchanged."
+  },
+  "mnq_first5": {
+   "on": true,
+   "venue": "tvpaper",
+   "min_stop_pts": 20,
+   "max_stop_pts": 40,
+   "tgt_r": 10.0,
+   "flat_at": "23:00",
+   "_what": "Nasdaq first 5m bar after the 16:30 open: its colour is the side, stop at its other end widened to 20 pts, skipped above 40 pts (does not fit $150), 10R or out at 23:00."
+  },
+  "hl_scalp": {
+   "on": false,
+   "venue": "hyperliquid",
+   "coins": [
+    "BTC",
+    "ETH",
+    "SOL"
+   ],
+   "tf": 5,
+   "dip": "pull",
+   "dip_bars": 12,
+   "dip_atr": 1.0,
+   "min_stop": 0.0015,
+   "max_stop": 0.012,
+   "tgt_r": 1.0,
+   "max_hold_min": 90,
+   "alo_secs": 90,
+   "alo_away": 0.001,
+   "fresh_s": 90,
+   "cost_x": 3.0,
+   "leverage": 20,
+   "risk_pct_per_stop": 0.015,
+   "day_floor_pct": 0.06,
+   "_what": "Alex 24 Nov 2026 10:40 Athens: 'Apply the same rules on Hyperliquid ... You can scalp ... with leverage.' 24/7 (his order overrides the schedule for THIS rule only). 5m bar: a valid dip (>= 1 ATR pullback from the 12-bar high, no close beyond the EMA50) in the 1h+4h trend, EMA9 beyond EMA21 and rising our way, the bar closes beyond the previous bar's high (momentum resuming). Stop beyond the dip + 0.05% (0.15%-1.2%), target 1R, out at market after 90 min. Target move must be >= 3x the round trip (maker in + taker out + slip). WHY first (60 s), then the price is re-checked (late / through the stop / 3x cost) and the post-only limit goes on through the cursor with TP and SL on it. Up to 5x leverage, 1.5% risk per stop, max 3x notional (calc), one position at a time. Day floor: -6% of the day's starting equity stops this rule until the next Athens day. That is its only stop.",
+   "_test": "hlscalp/dipscalp.py, 24 months Binance 1m (Oct 2024-Nov 2026), HL fees: chosen on the first 2/3 = dip-pull 5m 1R: IS -0.158R (n 6614), OOS -0.203R (n 2817), 45% win, ~12 trades/day. Every variant tested lost after fees. Alex was told and ordered it live anyway.",
+   "_fresh_s": "a round of X takes ~70 s live (24 Nov 11:13): a 5m dip seen up to 90 s after its bar closed still counts; the price is re-checked (late / stop / 3x cost) after the WHY wait anyway",
+   "_off": "Alex 24 Nov 2026 13:05 Athens ordered whale_copy (whole margin, max leverage): hl_scalp is OFF while whale_copy runs, so the two never fight over the $43 account. Turn back on only when whale_copy is off."
+  },
+  "whale_copy": {
+   "on": false,
+   "venue": "hyperliquid",
+   "wallets": [
+    {
+     "a": "0xb83de012dba672c76a7dbbbf3e459cb59d7d6e36",
+     "name": "Tier S #1 (0xb83de012)"
+    },
+    {
+     "a": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00",
+     "name": "Tier S #2 (0xecb63caa)"
+    },
+    {
+     "a": "0x7fdafde5cfb5465924316eced2d3715494c517d1",
+     "name": "Tier S #3 (0x7fdafde5)"
+    },
+    {
+     "a": "0x45d26f28196d226497130c4bac709d808fed4029",
+     "name": "Tier S #4 (0x45d26f28)"
+    },
+    {
+     "a": "0x87f9cd15f5050a9283b8896300f7c8cf69ece2cf",
+     "name": "Tier S #5 (0x87f9cd15)"
+    },
+    {
+     "a": "0xb695651daa495f59dd2725c6fe98322d8b51a92d",
+     "name": "Tier A #1 (0xb695651d)"
+    },
+    {
+     "a": "0xdf954bbe619273a56e0cfa90dad8382195dc7d72",
+     "name": "Tier A #2 (0xdf954bbe)"
+    }
+   ],
+   "poll_s": 3,
+   "max_positions": 1,
+   "leverage": "max",
+   "margin_use": 0.9,
+   "stop_pct": 0.02,
+   "stop_liq_frac": 0.8,
+   "tp_roe": [
+    0.15,
+    0.5,
+    1.0
+   ],
+   "exit_reduce": 0.5,
+   "why_delay_s": 5,
+   "baseline_max_age_s": 120,
+   "never": [
+    "DOGE",
+    "TRUMP"
+   ],
+   "_alex": "Alex 24 Nov 2026 13:05 Athens, after hearing the risk once: 'Copy trade all 7 of them, all at the same time. Whoever moves first, it's ok. Whatever they trade, full leverage. No stop loss.' Then: 'put stop loss is ok'. Then three take profits 'like the gold' preset: +15%, +50%, +100% on the position, 1/3 each.",
+   "_what": "Polls the 7 wallets (public info API clearinghouseState) every poll_s s. A NEW open (coin was flat, or a side flip) by any of them -> same coin and side on Alex's account through the cursor: market order, leverage = the coin's max read live from meta, margin_use of the free margin (0.9 leaves room for the taker fee and the page's slippage margin check), one copy at a time, first mover wins. Positions they held at the start are never copied (baseline). Never DOGE/TRUMP, only main-list perps, skipped under the $10 minimum.",
+   "_stop": "stop_pct (2%: the only positive cell of the whale copy test, whale-playbook) from the entry on the ticket, or stop_liq_frac (80%) of the way to liquidation when that is closer, so the stop always fires first. Read back on the exchange after the fill (reborn check 7) with the liquidation price; missing or beyond liquidation -> flattened and halted.",
+   "_tp": "tp_roe = return on the position's margin (Hyperliquid's PnL %): price move = roe / leverage (+15% ROE at 40x = 0.375%). Three reduce-only GTC limits, 1/3 of the size each, placed through the page right after the fill and read back.",
+   "_exit": "the copied whale closes, cuts by exit_reduce (50%) or more from its peak since the copy, or flips -> the rest closed at market through the page, X's leftover orders cancelled by price. Overrides reborn's 5x/5% for THIS rule only (his explicit order).",
+   "_why_delay_s": "the WHY shows 5 s (not 60): copying is about speed. touch /tmp/hl-stop cancels.",
+   "_off": "Alex 24 Nov 2026 ~14:45 Athens: 'fuck it, hold the Hyperliquid money for the Nasdaq candle.' He trades xyz:XYZ100 himself at 16:45 with the $43.44. whale_copy OFF and out of live_override."
+  },
+  "crt_hl": {
+   "on": true,
+   "venue": "hyperliquid",
+   "coin": "xyz:XYZ100",
+   "range_utc": "08:00",
+   "_range": "the Hyperliquid 4h candle 08:00-12:00 UTC = 10:00-14:00 Athens (Alex's rule 24 Nov 17:00; crt-945 log: the 4H range is the 10:00-14:00 Athens candle, not 09-13)",
+   "decide_ny": "09:30",
+   "_decide": "the 15m candle 09:30-09:45 New York = 16:30-16:45 Athens; New York time so a US/EU clock change never moves it off the 9:45 candle",
+   "tab_open_ny": "09:40",
+   "_tab_open": "16:40 Athens: ONE background Hyperliquid tab on /trade/xyz:XYZ100, drawn until the book shows, max leverage set (no order), then not drawn",
+   "enter_ny": "09:46",
+   "late_min": 4,
+   "_enter": "market order at 16:46 Athens; no entry after 16:50",
+   "stop_beyond_pts": 15,
+   "tp1_frac": 0.5,
+   "trail_pct": 0.005,
+   "trail_step_pct": 0.001,
+   "_trail": "after TP1: stop to entry, then 0.5% (~130 pts) behind the best price; the stop on the exchange is moved when the trail gains 0.1% (~26 pts): new stop on first, read back, then X's old stop cancelled",
+   "time_exit_ny": "11:30",
+   "_time_exit": "18:30 Athens: out at market ONLY if TP1 has not filled",
+   "close_ny": "15:55",
+   "_close": "22:55 Athens (5 min before the US close): out at market if still open",
+   "leverage": "max",
+   "max_loss_pct": 0.25,
+   "margin_use": 0.95,
+   "_size": "the account at the coin's max leverage (meta, live: XYZ100 30x), margin_use of the free margin, capped so the stop plus both fees loses at most 25% of the account. Read on the real page 24 Nov: 0.04 XYZ100 needs $52.57 margin at 20x (more than the $43.43), so the max leverage is set on the page before the order.",
+   "why_delay_s": 5,
+   "poll_s": 5,
+   "skip_days": {
+    "2026-11-26": "US market holiday (Thanksgiving)",
+    "2026-11-27": "US half day (day after Thanksgiving)",
+    "2026-12-24": "US half day (Christmas Eve)",
+    "2026-12-25": "US market holiday (Christmas)",
+    "2027-01-01": "US market holiday (New Year)",
+    "2027-01-18": "US market holiday (Martin Luther King Jr. Day)",
+    "2027-02-15": "US market holiday (Presidents' Day)"
+   },
+   "_skip_days": "NYSE holidays and half days, New York dates. Add the rest of 2027 from nyse.com before February.",
+   "_alex": "Alex 24 Nov 2026 17:00 Athens: 'trade it, bro' (the daily Nasdaq 16:45 candle, CRT 9:45, on his Hyperliquid account, xyz:XYZ100, from Wed 25 Nov). Then: 'trade the move as long as it goes' -> TP1 half at the range midpoint, then stop to entry and trail the rest 0.5% from the best price; no 18:30 exit for that rest; out at 22:55 Athens.",
+   "_what": "Range: 4h 10:00-14:00 Athens. Between 14:00 and 16:45 price sweeps ONE side (both or none = no trade). The 16:30-16:45 15m candle closes back inside: low swept -> LONG, high swept -> SHORT. Market at 16:46, stop 15 pts beyond the sweep extreme (on the ticket), TP1 half at the midpoint (reduce-only limit), then trail. Before TP1, out at 18:30. Weekdays, no US holidays/half days. Overrides reborn's 5x/5% for THIS rule only (his explicit order, as whale_copy).",
+   "entry_mode": "retest",
+   "retest_until_ny": "11:00",
+   "retest_tol": 0.0005,
+   "_entry_mode": "Alex 25 Nov 16:00 Athens: 'on Hyperliquid can you do the trade? But do it when the candle does the retest. After one candle, don't enter right away on the 9:45 candle, wait to see where it drives.' -> the 16:45-17:00 candle must close beyond the 9:45 candle's close in the trade's direction, then entry when price comes back to that close (0.05%), until 18:00 Athens; stop, TP1 and trail unchanged."
+  }
+ },
+ "retired": {
+  "tvevery": "every-candle scalping: -1.21R on 11 graded signals (council). Never live.",
+  "bnr_15m": "15m break + retest: 655 trades over 2 years, -0.165R (council). Never live."
+ },
+ "whales": {
+  "veto_usd": 1000000,
+  "proven_file": ".claude/skills/btc-whales/proven.json",
+  "tiers_file": ".claude/skills/btc-whales/tiers.json",
+  "insiders_file": "tools/supercomputer/x/insiders.json",
+  "every_s": 300,
+  "alert_min_usd": 250000
+ },
+ "learn": {
+  "every_h": 24,
+  "paper_trades_to_live": 10,
+  "demote_last_n": 20,
+  "min_backtest_trades": 30,
+  "_what": "A rule goes to PAPER only if both halves of 2 years are positive after fees and funding; to LIVE only after paper_trades_to_live paper trades with a positive total; a live rule is demoted when its last demote_last_n trades sum below zero."
+ },
+ "live_override": [
+  "orb_btc",
+  "crt_hl"
+ ],
+ "_live_override": "rule names Alex switches live by hand, skipping the paper count, e.g. [\"daily_trend:ETH\"]. Journaled.",
+ "_live_override_set": "Alex 24 Nov ~07:50 Athens: 'GMGN, Hyperliquid, Kraken, you can go' -> council rules live at council sizes (HL 1.5%/3x, Kraken $25, death line).",
+ "page_words": {
+  "_what": "The words of the trading pages, as patterns (case-insensitive), for the generic cursor (x/pagecursor.py) on EVERY venue. Not code: if a site renames a button, change it here. An account may override any of them in accounts.<name>.page_words.",
+  "long": "^(long|buy|buy / long)$",
+  "short": "^(short|sell|sell / short)$",
+  "long_word": "\\b(long|buy)\\b",
+  "short_word": "\\b(short|sell)\\b",
+  "limit": "^limit$",
+  "market": "^market$",
+  "price": "^(limit )?price\\b",
+  "quantity": "^(quantity|size|amount)\\b",
+  "tpsl": "^(tp/sl|take profit / stop loss)$",
+  "tpsl_simple": "^simple$",
+  "take_profit": "^(take profit|tp)( at| price)?\\b(?!.*%)",
+  "stop_loss": "^(stop loss|sl)( at| price)?\\b(?!.*%)",
+  "submit": "^((long|short) \\((buy|sell)\\).*|place order)$",
+  "dialog": "[role=dialog],[role=alertdialog],dialog[open],[aria-modal=true]",
+  "confirm_order": "^(confirm|confirm order|place order)$",
+  "confirm_close": "^(close position|market close|confirm)$",
+  "cancel": "^cancel$",
+  "close": "^(close|market close|close position)$",
+  "estimate": "estimated p&?l:?\\s*([^A-Za-z]{0,80})",
+  "estimate_tolerance": 0.25,
+  "reject": "(insufficient (margin|funds|balance)[^\\n]*|order (could not|was rejected|rejected)[^\\n]*|post only order would have immediately matched[^\\n]*|minimum (order )?value[^\\n]*)",
+  "post_only_reject": "post only|would have immediately matched",
+  "equity": "^(account )?(equity|account value|portfolio value)$",
+  "available": "^available( to trade| margin| balance)?$",
+  "balance": "^balance$",
+  "positions_tab": "^positions( \\(\\d+\\))?$",
+  "orders_tab": "^(open )?orders( \\(\\d+\\))?$",
+  "positions_headers": [
+   "market|symbol|contract",
+   "size|quantity",
+   "entry"
+  ],
+  "orders_headers": [
+   "market|symbol|contract",
+   "size|quantity",
+   "type|order"
+  ],
+  "positions_none": "^no (open )?positions",
+  "orders_none": "^no (open )?orders",
+  "col_market": "market|symbol|contract",
+  "col_size": "^(size|quantity)",
+  "col_side": "^side"
+ },
+ "_live_override_set_hl_scalp": "Alex 24 Nov 2026 10:40 Athens: 'Apply the same rules on Hyperliquid as well. You can scalp. That's what I want. But there you will do it with leverage.' -> hl_scalp live (5x max, 1.5% risk, -6% day floor, 24/7).",
+ "_live_override_set_whale_copy": "Alex 24 Nov 2026 13:05 Athens: 'Copy trade all 7 of them, all at the same time. Whoever moves first, it's ok. Whatever they trade, full leverage.' -> whale_copy live (max leverage, whole margin, stop 2% or 80% to liquidation, TPs +15/+50/+100% ROE, out with the whale).",
+ "_live_override_hold": "Alex 24 Nov 2026 ~14:45 Athens: 'fuck it, hold the Hyperliquid money for the Nasdaq candle.' He trades xyz:XYZ100 himself at 16:45 with the $43.44. daily_trend:*, hl_scalp and whale_copy removed from live_override.",
+ "_live_override_set_crt_hl": "Alex 24 Nov 2026 17:00 Athens: 'trade it, bro' -> crt_hl live on Hyperliquid (xyz:XYZ100, the 16:45 Nasdaq candle), the ONLY Hyperliquid rule; then 'trade the move as long as it goes' (TP1 half at the midpoint, the rest trails 0.5%, out at 22:55).",
+ "_live_override_off_crt_hl": "Alex 25 Nov 2026 12:15 Athens: 'on Hyperliquid I will tell you how to position. You will not trade it automatically because you will make a mistake.' -> crt_hl off and out of live_override. The 16:37 call still tells him the setup; he gives the order.",
+ "_live_override_set_crt_hl_25nov": "Alex 25 Nov 2026 16:00 Athens: 'On Hyperliquid, can you do the trade? But do it when the candle do the retest.' -> crt_hl live again in retest mode.",
+ "futures": {
+  "_what": "x/futures.py: the all-session futures job on the Lucid account (Alex, 12 Dec 2026: 'build something so you can trade yourself ... trade all day ... we do it Monday'). A rule trades the account only when its mode is 'live' (Alex's switch); otherwise its paper book runs with the same exits.",
+  "on": true,
+  "plan": "lucidflex_50k",
+  "venue": "lucid",
+  "poll_s": 5,
+  "plans": {
+   "lucidflex_50k": {
+    "start_balance": 50000,
+    "max_minis": 4,
+    "drawdown_usd": 2000,
+    "drawdown_type": "eod",
+    "drawdown_lock_balance": 50100,
+    "daily_loss_limit_usd": 1200,
+    "profit_target_usd": 3000,
+    "consistency_pct": 0.4,
+    "news_ok": true,
+    "_source": "support.lucidtrading.com 12945790 (eval: $3,000 target, $2,000 EOD MLL, 40% consistency), 12945815 (EOD trail, locks at start + $100), 16226050 (optional soft DLL; $1,200 from the checkout code), 11404728 (news allowed on Flex), 11404729 (flat by 4:45 PM ET), 11508978 (MGC $0.80 / MNQ $0.50 per side). Read 12 Dec 2026."
+   }
+  },
+  "risk": {
+   "max_risk_per_trade_usd": 150,
+   "fee_rt_usd": {
+    "MGC": 1.6,
+    "MNQ": 1.0
+   },
+   "day_stop_usd": 450,
+   "dll_margin_usd": 300,
+   "floor_margin_usd": 300,
+   "max_trades_day": 4,
+   "max_contracts": 10,
+   "last_entry_min_ny": 990,
+   "flat_min_ny": 1000,
+   "late_s": 90,
+   "news_before_min": 5,
+   "news_after_min": 5,
+   "avoid_news_anyway": true,
+   "consistency_safety": 0.9,
+   "paper_spread_pts": {
+    "MGC": 0.25,
+    "MNQ": 0.5
+   },
+   "paper_delay_s": 70,
+   "live_check_s": 20,
+   "_what": "the bot's own limits, tighter than Lucid's: $150 a trade, -$450 a day (DLL $1,200 keeps $300 spare), never within $300 of the $2,000 floor, 4 trades a day, no entries after 16:30 New York, flat 16:40 (Lucid closes at 16:45), 5 minutes either side of red-folder news"
+  },
+  "rules": {
+   "gold_asia": {
+    "on": true,
+    "mode": "paper",
+    "sym": "MGC",
+    "_note": "reel DaN2apuMzTA: +1.19R on real gold Aug-Dec 2026 but -0.25R in 2025 (PAXG): paper until both halves agree"
+   }
+  }
+ }
+}

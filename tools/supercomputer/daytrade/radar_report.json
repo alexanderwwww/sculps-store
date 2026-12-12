@@ -1,0 +1,471 @@
+{
+ "model_frozen_at": "2026-11-27 14:46 Athens",
+ "train": {
+  "sessions_1h_approx": 549,
+  "first_1h": "2024-07-08",
+  "last_1h": "2026-09-16",
+  "sessions_5m": 22,
+  "first_5m": "2026-09-24",
+  "last_5m": "2026-10-23",
+  "rows": 22844
+ },
+ "test": {
+  "sessions_5m": 23,
+  "first": "2026-10-26",
+  "last": "2026-11-25",
+  "rows": 10344
+ },
+ "brier_test": 0.1069,
+ "brier_test_baserate": 0.1751,
+ "base_rate_train": 0.252,
+ "reliability_test_all": [
+  {
+   "bin": "0-10%",
+   "n": 5472,
+   "predicted": 0.021,
+   "actual": 0.042
+  },
+  {
+   "bin": "10-20%",
+   "n": 875,
+   "predicted": 0.145,
+   "actual": 0.098
+  },
+  {
+   "bin": "20-30%",
+   "n": 635,
+   "predicted": 0.247,
+   "actual": 0.178
+  },
+  {
+   "bin": "30-40%",
+   "n": 607,
+   "predicted": 0.35,
+   "actual": 0.311
+  },
+  {
+   "bin": "40-50%",
+   "n": 552,
+   "predicted": 0.451,
+   "actual": 0.413
+  },
+  {
+   "bin": "50-60%",
+   "n": 495,
+   "predicted": 0.549,
+   "actual": 0.511
+  },
+  {
+   "bin": "60-70%",
+   "n": 562,
+   "predicted": 0.652,
+   "actual": 0.557
+  },
+  {
+   "bin": "70-80%",
+   "n": 658,
+   "predicted": 0.751,
+   "actual": 0.752
+  },
+  {
+   "bin": "80-90%",
+   "n": 465,
+   "predicted": 0.84,
+   "actual": 0.86
+  },
+  {
+   "bin": "90-100%",
+   "n": 23,
+   "predicted": 0.907,
+   "actual": 0.913
+  }
+ ],
+ "reliability_test_untouched": [
+  {
+   "bin": "0-10%",
+   "n": 3856,
+   "predicted": 0.019,
+   "actual": 0.04
+  },
+  {
+   "bin": "10-20%",
+   "n": 389,
+   "predicted": 0.143,
+   "actual": 0.134
+  },
+  {
+   "bin": "20-30%",
+   "n": 253,
+   "predicted": 0.246,
+   "actual": 0.221
+  },
+  {
+   "bin": "30-40%",
+   "n": 231,
+   "predicted": 0.347,
+   "actual": 0.416
+  },
+  {
+   "bin": "40-50%",
+   "n": 169,
+   "predicted": 0.454,
+   "actual": 0.491
+  },
+  {
+   "bin": "50-60%",
+   "n": 147,
+   "predicted": 0.55,
+   "actual": 0.619
+  },
+  {
+   "bin": "60-70%",
+   "n": 114,
+   "predicted": 0.65,
+   "actual": 0.667
+  },
+  {
+   "bin": "70-80%",
+   "n": 85,
+   "predicted": 0.743,
+   "actual": 0.753
+  },
+  {
+   "bin": "80-90%",
+   "n": 35,
+   "predicted": 0.822,
+   "actual": 0.971
+  }
+ ],
+ "reliability_test_first_hour": [
+  {
+   "bin": "0-10%",
+   "n": 290,
+   "predicted": 0.033,
+   "actual": 0.1
+  },
+  {
+   "bin": "10-20%",
+   "n": 117,
+   "predicted": 0.147,
+   "actual": 0.145
+  },
+  {
+   "bin": "20-30%",
+   "n": 83,
+   "predicted": 0.246,
+   "actual": 0.145
+  },
+  {
+   "bin": "30-40%",
+   "n": 75,
+   "predicted": 0.343,
+   "actual": 0.267
+  },
+  {
+   "bin": "40-50%",
+   "n": 92,
+   "predicted": 0.458,
+   "actual": 0.467
+  },
+  {
+   "bin": "50-60%",
+   "n": 97,
+   "predicted": 0.551,
+   "actual": 0.588
+  },
+  {
+   "bin": "60-70%",
+   "n": 123,
+   "predicted": 0.656,
+   "actual": 0.667
+  },
+  {
+   "bin": "70-80%",
+   "n": 156,
+   "predicted": 0.748,
+   "actual": 0.667
+  },
+  {
+   "bin": "80-90%",
+   "n": 188,
+   "predicted": 0.847,
+   "actual": 0.83
+  },
+  {
+   "bin": "90-100%",
+   "n": 21,
+   "predicted": 0.906,
+   "actual": 0.905
+  }
+ ],
+ "reliability_test_after_first_hour": [
+  {
+   "bin": "0-10%",
+   "n": 5182,
+   "predicted": 0.021,
+   "actual": 0.039
+  },
+  {
+   "bin": "10-20%",
+   "n": 758,
+   "predicted": 0.145,
+   "actual": 0.091
+  },
+  {
+   "bin": "20-30%",
+   "n": 552,
+   "predicted": 0.247,
+   "actual": 0.183
+  },
+  {
+   "bin": "30-40%",
+   "n": 532,
+   "predicted": 0.351,
+   "actual": 0.318
+  },
+  {
+   "bin": "40-50%",
+   "n": 460,
+   "predicted": 0.449,
+   "actual": 0.402
+  },
+  {
+   "bin": "50-60%",
+   "n": 398,
+   "predicted": 0.549,
+   "actual": 0.492
+  },
+  {
+   "bin": "60-70%",
+   "n": 439,
+   "predicted": 0.651,
+   "actual": 0.526
+  },
+  {
+   "bin": "70-80%",
+   "n": 502,
+   "predicted": 0.752,
+   "actual": 0.779
+  },
+  {
+   "bin": "80-90%",
+   "n": 277,
+   "predicted": 0.836,
+   "actual": 0.881
+  },
+  {
+   "bin": "90-100%",
+   "n": 2,
+   "predicted": 0.912,
+   "actual": 1.0
+  }
+ ],
+ "reliability_train_all": [
+  {
+   "bin": "0-10%",
+   "n": 10643,
+   "predicted": 0.024,
+   "actual": 0.028
+  },
+  {
+   "bin": "10-20%",
+   "n": 2445,
+   "predicted": 0.146,
+   "actual": 0.142
+  },
+  {
+   "bin": "20-30%",
+   "n": 1689,
+   "predicted": 0.248,
+   "actual": 0.207
+  },
+  {
+   "bin": "30-40%",
+   "n": 1409,
+   "predicted": 0.349,
+   "actual": 0.299
+  },
+  {
+   "bin": "40-50%",
+   "n": 1280,
+   "predicted": 0.449,
+   "actual": 0.414
+  },
+  {
+   "bin": "50-60%",
+   "n": 1270,
+   "predicted": 0.549,
+   "actual": 0.511
+  },
+  {
+   "bin": "60-70%",
+   "n": 1472,
+   "predicted": 0.65,
+   "actual": 0.624
+  },
+  {
+   "bin": "70-80%",
+   "n": 1601,
+   "predicted": 0.75,
+   "actual": 0.798
+  },
+  {
+   "bin": "80-90%",
+   "n": 995,
+   "predicted": 0.834,
+   "actual": 0.927
+  },
+  {
+   "bin": "90-100%",
+   "n": 40,
+   "predicted": 0.912,
+   "actual": 0.95
+  }
+ ],
+ "per_level_test": {
+  "YH": {
+   "n": 1724,
+   "predicted": 0.118,
+   "actual": 0.069
+  },
+  "YL": {
+   "n": 1724,
+   "predicted": 0.135,
+   "actual": 0.193
+  },
+  "ONH": {
+   "n": 1724,
+   "predicted": 0.214,
+   "actual": 0.241
+  },
+  "ONL": {
+   "n": 1724,
+   "predicted": 0.228,
+   "actual": 0.291
+  },
+  "ORH": {
+   "n": 1724,
+   "predicted": 0.368,
+   "actual": 0.313
+  },
+  "ORL": {
+   "n": 1724,
+   "predicted": 0.331,
+   "actual": 0.244
+  }
+ },
+ "signal_rule": "radar: on each closed 1m candle from the opening range end (open+15 min) until close-30 min (19:45 Athens on the 27 Nov half day): take the untouched level (not traded since the open; opening-range levels since open+15) with the highest touch odds >= 70%; long if it is above, short if below. Price must turn toward it: the 1m candle closes in the level's direction (green for long) and beyond the previous close, the 1m footprint delta and the last-5-minute delta both agree, and the extreme of the last 10 1m bars (the swing) is in the last 5. Entry = next print + 0.25; stop = swing -/+ 1 pt (fills 0.25 worse); target = the level (fills 0.25 before it, on the first print at it); risk 2-30 pts; reward/risk in $ after $1.80/contract and slippage >= 1.5; max 2 MNQ and <= $150 risk; one trade at a time, each level once a day; flat at close-5 min. Frozen 2026-11-27 14:44 Athens.",
+ "backtest": [
+  {
+   "label": "held-out 5m days, 5m candles (swing over 10 x 5m)",
+   "trades": 0,
+   "wins": 0,
+   "win_rate": null,
+   "pts": 0,
+   "R": 0,
+   "usd_2mnq": 0,
+   "usd_at_size": 0,
+   "exits": {
+    "target": 0,
+    "stop": 0,
+    "session": 0
+   },
+   "days": 0
+  },
+  {
+   "label": "held-out days with 1m candles (Yahoo 1m, last ~30 days) = the live rule's own timeframe",
+   "trades": 5,
+   "wins": 0,
+   "win_rate": 0.0,
+   "pts": -90.5,
+   "R": -5.0,
+   "usd_2mnq": -380.0,
+   "usd_at_size": -380.0,
+   "exits": {
+    "target": 0,
+    "stop": 5,
+    "session": 0
+   },
+   "days": 4
+  },
+  {
+   "label": "training-half 5m days (in-sample, for contrast)",
+   "trades": 0,
+   "wins": 0,
+   "win_rate": null,
+   "pts": 0,
+   "R": 0,
+   "usd_2mnq": 0,
+   "usd_at_size": 0,
+   "exits": {
+    "target": 0,
+    "stop": 0,
+    "session": 0
+   },
+   "days": 0
+  }
+ ],
+ "trades_5m": [],
+ "trades_1m": [
+  {
+   "day": "2026-11-02",
+   "kind": "ORH",
+   "side": 1,
+   "odds": 0.779,
+   "kind_exit": "stop",
+   "pts": -11.5,
+   "R": -1.0,
+   "usd_2": -49.6,
+   "usd_n": -49.6,
+   "R_net_plan": 3.96
+  },
+  {
+   "day": "2026-11-02",
+   "kind": "ORL",
+   "side": -1,
+   "odds": 0.751,
+   "kind_exit": "stop",
+   "pts": -3.5,
+   "R": -1.0,
+   "usd_2": -17.6,
+   "usd_n": -17.6,
+   "R_net_plan": 18.43
+  },
+  {
+   "day": "2026-11-03",
+   "kind": "ORL",
+   "side": -1,
+   "odds": 0.711,
+   "kind_exit": "stop",
+   "pts": -21.75,
+   "R": -1.0,
+   "usd_2": -90.6,
+   "usd_n": -90.6,
+   "R_net_plan": 4.85
+  },
+  {
+   "day": "2026-11-11",
+   "kind": "ORH",
+   "side": 1,
+   "odds": 0.719,
+   "kind_exit": "stop",
+   "pts": -24.5,
+   "R": -1.0,
+   "usd_2": -101.6,
+   "usd_n": -101.6,
+   "R_net_plan": 5.02
+  },
+  {
+   "day": "2026-11-17",
+   "kind": "ORH",
+   "side": 1,
+   "odds": 0.715,
+   "kind_exit": "stop",
+   "pts": -29.25,
+   "R": -1.0,
+   "usd_2": -120.6,
+   "usd_n": -120.6,
+   "R_net_plan": 4.7
+  }
+ ]
+}

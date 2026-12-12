@@ -1,0 +1,80 @@
+Kamino SOL/BTC Market 7u3HeHxYDLhnCoErrtycNokbQYbWGzLs6JSDqGAv5PfF | USDC reserve D6q6wuQSrifJKZYpR1M8R4YawnLDtDsMmWM1NbBmgJ59 | flash fee 0.0010% | available 40807445.31 USDC
+tokens (live, verified, liquidity >= $5,000,000): SOL $751.5M, USX $29.1M, USDT $28.0M, WBTC $26.4M, USD1 $22.2M, JupUSD $17.7M, cbBTC $17.3M, ETH $14.5M, TRUMP $12.7M, RAY $11.9M
+headline size 100000 USDC | all sizes 1000,10000,100000,1000000 | dexes discovered live per token
+log -> /home/user/sculps-store/tools/flasharb/logs/scans.jsonl
+
+scan 1 @ 21/11/2026, 06:06:10 Athens | SOL $65.56 | network fee $0.0023 | 673 routes | 515 Jupiter calls | 342.7s | no-route/errors 111
+dexes: SOL[BisonFi|Scorch|ZeroFi|Kipseli|Whirlpool|Raydium CLMM|Deriverse|Meteora DLMM] USX[Whirlpool|Raydium CLMM|JupLend AMM|Manifest] USDT[Deriverse|Byreal|ZeroFi|Kipseli|BisonFi|Manifest|Hadron|PancakeSwap] WBTC[Whirlpool|Hylo Exchange|Manifest|Kipseli|Scorch|Meteora DLMM|BisonFi|Raydium CLMM] USD1[Deriverse|Scorch|Raydium CLMM|Manifest|BisonFi|Whirlpool|Kipseli|Byreal] JupUSD[Manifest|JupLend AMM|Whirlpool|Meteora DLMM|Perps|Omnipair] cbBTC[Scorch|BisonFi|GoonFi V2|Whirlpool|ZeroFi|Kipseli|Meteora DLMM|Deriverse] ETH[BisonFi|Scorch|Whirlpool|Kipseli|PancakeSwap|Perps|ZeroFi|Meteora DLMM] TRUMP[ZeroFi|Scorch|Meteora DLMM|GoonFi V2|Deriverse|BisonFi|Whirlpool|Raydium CLMM] RAY[Kipseli|Raydium CLMM|Raydium|ZeroFi|Scorch|Deriverse|BisonFi|Whirlpool]
+HEADLINE 100000 USDC -> JupUSD 100000 USDC: buy on Whirlpool, sell on Meteora DLMM, spread -2.42 bps, net $-25.15 (negative, not tradable)
+pair        size buy on (A)      sell on (B)     spread bps    gross $ flash $      net $ chk
+---------------------------------------------------------------------------------------------
+JupUSD    100000 Whirlpool       Meteora DLMM         -2.42     -24.15    1.00     -25.15 exact
+JupUSD    100000 JupLend AMM     Meteora DLMM         -2.53     -25.26    1.00     -26.26 exact
+JupUSD    100000 Manifest        Meteora DLMM         -2.66     -26.60    1.00     -27.60 est
+JupUSD    100000 JupLend AMM     Whirlpool            -2.74     -27.37    1.00     -28.37 est
+JupUSD    100000 Whirlpool       JupLend AMM          -2.75     -27.50    1.00     -28.50 est
+JupUSD    100000 Manifest        Whirlpool            -2.87     -28.73    1.00     -29.73 est
+JupUSD    100000 Manifest        JupLend AMM          -3.00     -29.98    1.00     -30.99 est
+JupUSD    100000 Meteora DLMM    Whirlpool            -3.38     -33.75    1.00     -34.75 est
+comparison sizes:
+pair        size buy on (A)      sell on (B)     spread bps    gross $ flash $      net $ chk
+---------------------------------------------------------------------------------------------
+SOL         1000 Scorch          ZeroFi                1.13       0.11    0.01       0.10 exact
+SOL         1000 BisonFi         ZeroFi               -1.35      -0.13    0.01      -0.14 exact
+SOL         1000 BisonFi         Scorch               -2.34      -0.23    0.01      -0.24 exact
+SOL         1000 Kipseli         ZeroFi               -4.09      -0.40    0.01      -0.42 exact
+SOL         1000 BisonFi         Kipseli              -6.24      -0.62    0.01      -0.63 exact
+cbBTC      10000 Scorch          GoonFi V2            -1.49      -1.48    0.10      -1.59 exact
+best any size: SOL 1000 USDC: buy on Scorch, sell on ZeroFi, spread 1.13 bps, net $0.10 PROFITABLE
+best 100000 USDC net seen so far: $-25.15
+
+scan 2 @ 21/11/2026, 06:12:08 Athens | SOL $65.66 | network fee $0.0023 | 637 routes | 452 Jupiter calls | 300.7s | no-route/errors 111
+dexes: SOL[BisonFi|Scorch|ZeroFi|Kipseli|Whirlpool|Raydium CLMM|Deriverse|Meteora DLMM] USX[Whirlpool|Raydium CLMM|JupLend AMM|Manifest] USDT[Deriverse|Byreal|ZeroFi|Kipseli|BisonFi|Manifest|Hadron|PancakeSwap] WBTC[Whirlpool|Hylo Exchange|Manifest|Kipseli|Scorch|Meteora DLMM|BisonFi|Raydium CLMM] USD1[Deriverse|Scorch|Raydium CLMM|Manifest|BisonFi|Whirlpool|Kipseli|Byreal] JupUSD[Manifest|JupLend AMM|Whirlpool|Meteora DLMM|Perps|Omnipair] cbBTC[Scorch|BisonFi|GoonFi V2|Whirlpool|ZeroFi|Kipseli|Meteora DLMM|Deriverse] ETH[BisonFi|Scorch|Whirlpool|Kipseli|PancakeSwap|Perps|ZeroFi|Meteora DLMM] TRUMP[ZeroFi|Scorch|Meteora DLMM|GoonFi V2|Deriverse|BisonFi|Whirlpool|Raydium CLMM] RAY[Kipseli|Raydium CLMM|Raydium|ZeroFi|Scorch|Deriverse|BisonFi|Whirlpool]
+HEADLINE 100000 USDC -> JupUSD 100000 USDC: buy on Whirlpool, sell on Meteora DLMM, spread -2.42 bps, net $-25.23 (negative, not tradable)
+pair        size buy on (A)      sell on (B)     spread bps    gross $ flash $      net $ chk
+---------------------------------------------------------------------------------------------
+JupUSD    100000 Whirlpool       Meteora DLMM         -2.42     -24.23    1.00     -25.23 exact
+SOL       100000 ZeroFi          BisonFi              -5.69     -56.85    1.00     -57.85 exact
+SOL       100000 Scorch          BisonFi              -8.13     -81.33    1.00     -82.33 exact
+SOL       100000 Scorch          ZeroFi              -11.96    -119.59    1.00    -120.59 exact
+JupUSD    100000 JupLend AMM     Meteora DLMM         -2.54     -25.35    1.00     -26.35 est
+JupUSD    100000 Manifest        Meteora DLMM         -2.70     -26.98    1.00     -27.99 est
+JupUSD    100000 JupLend AMM     Whirlpool            -2.74     -27.39    1.00     -28.40 est
+JupUSD    100000 Whirlpool       JupLend AMM          -2.75     -27.47    1.00     -28.47 est
+comparison sizes:
+pair        size buy on (A)      sell on (B)     spread bps    gross $ flash $      net $ chk
+---------------------------------------------------------------------------------------------
+SOL        10000 BisonFi         Scorch               -0.74      -0.73    0.10      -0.83 exact
+SOL        10000 BisonFi         Kipseli              -1.35      -1.35    0.10      -1.45 exact
+SOL        10000 Scorch          BisonFi              -1.60      -1.59    0.10      -1.69 exact
+SOL        10000 Kipseli         BisonFi              -2.38      -2.38    0.10      -2.48 exact
+SOL        10000 BisonFi         ZeroFi               -3.00      -3.00    0.10      -3.10 exact
+SOL        10000 ZeroFi          BisonFi              -3.17      -3.16    0.10      -3.26 exact
+best any size: SOL 10000 USDC: buy on BisonFi, sell on Scorch, spread -0.74 bps, net $-0.83 (negative, not tradable)
+best 100000 USDC net seen so far: $-25.15
+
+scan 3 @ 21/11/2026, 06:17:24 Athens | SOL $65.66 | network fee $0.0023 | 641 routes | 516 Jupiter calls | 343.4s | no-route/errors 118
+dexes: SOL[ZeroFi|Deriverse|BisonFi|Scorch|Archer|GoonFi V2|Kipseli|Raydium CLMM] USX[Whirlpool|Raydium CLMM|JupLend AMM|Manifest] USDT[Kipseli|Scorch|ZeroFi|Deriverse|Byreal|Manifest|PancakeSwap|Whirlpool] WBTC[BisonFi|Whirlpool|ZeroFi|Meteora DLMM|Manifest|GoonFi V2|Perps|Scorch] USD1[Scorch|Raydium CLMM|Kipseli|BisonFi|Manifest|Whirlpool|ZeroFi|Byreal] JupUSD[Manifest|JupLend AMM|Whirlpool|Meteora DLMM|Perps|Omnipair] cbBTC[BisonFi|ZeroFi|Scorch|Kipseli|Whirlpool|GoonFi V2|Deriverse|Meteora DLMM] ETH[GoonFi V2|ZeroFi|Whirlpool|BisonFi|Kipseli|PancakeSwap|Scorch|Meteora DLMM] TRUMP[Meteora DLMM|Scorch|GoonFi V2|Raydium CLMM|Kipseli|Whirlpool] RAY[BisonFi|Raydium CLMM|Scorch|Raydium|Kipseli|Whirlpool|ZeroFi|Meteora DLMM]
+HEADLINE 100000 USDC -> JupUSD 100000 USDC: buy on Whirlpool, sell on Meteora DLMM, spread -2.52 bps, net $-26.21 (negative, not tradable)
+pair        size buy on (A)      sell on (B)     spread bps    gross $ flash $      net $ chk
+---------------------------------------------------------------------------------------------
+JupUSD    100000 Whirlpool       Meteora DLMM         -2.52     -25.21    1.00     -26.21 exact
+JupUSD    100000 JupLend AMM     Meteora DLMM         -2.63     -26.26    1.00     -27.26 exact
+JupUSD    100000 Manifest        Meteora DLMM         -2.74     -27.39    1.00     -28.39 exact
+JupUSD    100000 JupLend AMM     Whirlpool            -2.74     -27.40    1.00     -28.40 est
+JupUSD    100000 Whirlpool       JupLend AMM          -2.75     -27.47    1.00     -28.47 est
+JupUSD    100000 Manifest        Whirlpool            -2.91     -29.08    1.00     -30.09 est
+JupUSD    100000 Manifest        JupLend AMM          -3.03     -30.31    1.00     -31.31 est
+JupUSD    100000 Meteora DLMM    Whirlpool            -3.36     -33.58    1.00     -34.58 est
+comparison sizes:
+pair        size buy on (A)      sell on (B)     spread bps    gross $ flash $      net $ chk
+---------------------------------------------------------------------------------------------
+SOL        10000 ZeroFi          Kipseli               2.98       2.97    0.10       2.87 exact
+SOL        10000 ZeroFi          Scorch                1.28       1.28    0.10       1.18 exact
+SOL        10000 BisonFi         Scorch                1.02       1.02    0.10       0.91 exact
+SOL        10000 BisonFi         Kipseli               0.81       0.80    0.10       0.70 exact
+SOL        10000 Scorch          BisonFi              -2.78      -2.77    0.10      -2.87 exact
+SOL        10000 ZeroFi          BisonFi              -5.30      -5.30    0.10      -5.40 exact
+best any size: SOL 10000 USDC: buy on ZeroFi, sell on Kipseli, spread 2.98 bps, net $2.87 PROFITABLE
+best 100000 USDC net seen so far: $-25.15
+
