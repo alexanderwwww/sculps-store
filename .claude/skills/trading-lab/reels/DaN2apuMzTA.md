@@ -47,3 +47,30 @@
   07-09). Pending: the same tests on Dukascopy XAUUSD 1m 2025-01 -> 2026-12 (download running) before any verdict.
 - MT5 question (13:25): his "machine" = MetaTrader 5 Strategy Tester; the EA ("Asia Session NY Level Sweep Reversal v1.0") was
   AI-written and compiled in MetaEditor; IC Markets data since 1 Jan 2026, $100k per pair, forex crosses only on screen.
+
+## 12 Dec 2026, afternoon: Alex's two-trade method and the 23:30 reverse trade, on 12 months of real gold
+Alex's method (his markup on the 24 Nov chart): "First you short it and then you long it, so it's 2 trades." Trade 1 at the Asia open
+(18:00 NY = 01:00 Athens) against New York's main move, target = the last confirmed NY 30-min swing (the liquidity); trade 2 after Asia
+takes that level and a 30-min candle closes past the last swing the other way (by 03:00 NY = 10:00 Athens), reversed. Stops "like the
+examples": every short 0.10% stop with a 4.74x target, every long 0.17% with 2.26x (bard.fx's two gold positions, Jan 2025). 2 MGC.
+Third test (Alex: "around 3 or 4 o'clock the New York market always reverses to Asia ... try 4:30"): trade A at 15:00-16:30 NY
+(22:00-23:30 Athens) against New York's move since 08:00 NY, held into the Asia open. Alex: "we gonna do a different wallet that lets
+all hours" (Lucid must be flat by 4:45 PM ET, so trade A needs another account).
+Dukascopy XAUUSD 1-min, costs as the scripts. Code: tools/supercomputer/edgetests/gold/gold_two_v2.py, gold_three_v2.py.
+
+| His two trades | Last 6 months (12 Jun-11 Dec 2026) | 6 months before (12 Dec 2025-11 Jun 2026) |
+|---|---|---|
+| His stops | 171 trades, 32% wins, +$2,490, worst stretch -$3,220 | 152, 24%, -$1,202, stretch -$3,022 |
+| ... trade 1 / trade 2 | +$1,904 / +$586 | +$1,015 / -$2,216 |
+| His stops, trade 1 entered 5 min after the open | +$202 | -$1,854 |
+| No stop (same targets) | 171, 80%, +$6,369, worst trade -$3,202, stretch -$5,947 | 152, 75%, -$7,431, worst trade -$4,106, stretch -$10,262 |
+| 23:30 trade A held into the Asia open, his stops | 103, 50%, +$6 | 98, 37%, -$2,134 |
+| All three, his stops | +$2,496 | -$3,336 |
+Did gold turn after 23:30 into the Asia open? 54% and 51% of evenings (avg +0.40 / -0.81 pts): a coin flip. From 22:00 it kept New
+York's direction on 53% / 57%. Always-BUY at 16:30 NY beat trade A in both periods at the 18:05 exit: the reopen has a bid drift, not
+a reversal.
+Audit (workflow verify-gold-backtests, 2 independent re-implementations, numbers reproduced to the cent after the fixes): v1
+(gold_two.py) used the 16:30 NY swing as the level although only the 18:00 Asia candle confirmed it (lookahead), dropped the 02:30-03:00
+validation candle, exited time stops at 16:41 and through holiday closures. The 18:00 reopen minute in this bid-only data is ~3x wider
+than normal (bid rises +2.0 pts open to close on 82% of evenings), so results that depend on filling at 18:00:00 are not real fills:
+trade 1 entered at 18:05 turns +$1,904 into -$384 (last 6 months). A live version must enter after the reopen minute.
