@@ -260,3 +260,8 @@ Alex, 11 Dec: "we must establish it fr and make it sure that is not gonna be on 
     for your store" (a store-cart checkout, set up by their team, not a link per item). No "demo" or test-payment string anywhere in the dashboard.
     What works for us once the account is Live: our own /pay/<piece> page with Krepling's hosted card fields + server charge. No self-payment to
     test (rules 18/22); ask Krepling support for the sk_test_ keys the docs promise before the first real order.
+- 12 Dec 2026 15:17 Athens, Alex: "what is another way that I can send a payment link fast?" (ring now $2,000 partial). Answered from the two verified
+  workflows of 11 Dec (card-link-options, card-like-square-eu), nothing new researched: today only Square takes his card (link live at $2,000);
+  next card link = Airwallex Payments with the LLC (review 1-2 business days -> Mon/Tue; foreign card 4.30% + $0.30 = $86.30 on $2,000), or myPOS
+  if the Greek business is still registered (up to 72 business hours); at $2,000 Escrow.com by card is possible (card cap $5,000; seller paid after
+  inspection); today without a card = international wire to Mercury. If his card blocks overseas online payments, every link fails the same way.
