@@ -14,9 +14,7 @@ for (const day of days) {
   T.forEach((t, n) => {
     const u = t.usd * K; tot += u; const won = u > 0, side = t.side > 0 ? "LONG" : "SHORT";
     const col = t.side > 0 ? "#16a06c" : "#dc3545";
-    drawings.push({ type: "arrow", color: won ? "#16a06c" : "#dc3545", pts: [{ t: Number(t.t_in) / 1000, p: t.entry }, { t: Number(t.t_out) / 1000, p: t.exit }] });
-    drawings.push({ type: "text", color: col, text: `#${n + 1} ${side} ${tf.format(Number(t.t_in))} @${t.entry.toFixed(0)}`, pts: [{ t: Number(t.t_in) / 1000, p: t.entry + (t.side > 0 ? -6 : 8) }] });
-    drawings.push({ type: "text", color: won ? "#0a7d4f" : "#c21f37", text: `#${n + 1} OUT ${tf.format(Number(t.t_out))} ${won ? "WON" : "LOST"} $${Math.abs(Math.round(u)).toLocaleString("en-US")}`, pts: [{ t: Number(t.t_out) / 1000, p: t.exit + (won ? 8 : -6) }] });
+    drawings.push({ type: "trade", side: t.side, size: MIC, usd: u, pts: [{ t: Number(t.t_in) / 1000, p: t.entry }, { t: Number(t.t_out) / 1000, p: t.exit }] });
     lines.push(`#${n + 1} ${side} ${tf.format(Number(t.t_in))} @${t.entry.toFixed(1)} → OUT ${tf.format(Number(t.t_out))} @${t.exit.toFixed(1)} · ${won ? "WON" : "LOST"} $${Math.abs(Math.round(u)).toLocaleString("en-US")} (${t.kind})`);
   });
   const text = `${day} · my trades on ${MIC} micro · day ${tot >= 0 ? "+" : "−"}$${Math.abs(Math.round(tot)).toLocaleString("en-US")}\n${lines.join("\n")}\nDraw where it should have been and send.`;
