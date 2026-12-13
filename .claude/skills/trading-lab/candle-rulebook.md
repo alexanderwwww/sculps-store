@@ -122,3 +122,13 @@ Stop under the pullback (cap 60/100 pts), target leg high (1.0) / 1.272 / 1.618 
 - Confluence on the REAL Lucid 50K Direct rules (fixed DLL $1,200 -> 60% of peak EOD profit above $52,100; MLL $2,000 EOD), 2026:
   fib 0.382-0.618 / target 1.0: +$104,776 = +$428/day, 4 burns (Jan-Mar), caught 21 of 54 big runs (>= 500 pts) with a winner.
   fib 0.618-0.786 + FVG / trail 200: +$47,939 = +$196/day, 1 burn, caught 8/54. Alex: "you don't catch the good runs" -> true, 33/54+ missed.
+
+## Indicator-gated runner (13 Dec 2026, Alex's chart: EMA 9/21/50 + VWAP + MACD + RSI + FVG) — runner.py
+Gate (2h): EMA9>21>50, MACD>signal, 50<RSI<75 (mirror for shorts) + 15m close beyond session VWAP; chop block |EMA9-EMA21| < x ATR;
+entry = 15m validation candle after a pullback (EMA21 / fib 0.382-0.618 / FVG) or (option) the fresh gate; exit = 2h close back
+beyond EMA21 or EMA9; real Lucid 50K Direct rules (DLL $1,200 -> 60% of peak, MLL $2,000 EOD), 10 micro.
+- 2026 best (no chop block, no fresh catch, stop <= 100, exit EMA21): 201 tr 29% +$96,445 = +$394/day, 6 burns, best trade +$29,562.
+  The chop block and the "mandatory fresh catch" both LOWERED 2026 profit and ADDED burns.
+- Same version by year: 2020 -$57/day (17 burns) | 2021 -$3 (9) | 2022 +$80 (5) | 2023 -$74 (15) | 2024 +$173 (4) | 2025 +$184 (6) | 2026 +$394 (6).
+  7 years ~ +$174,600 (~$25k/yr) but 4-17 burns of a $2,000 EOD account every year.
+- Alex's screenshot 13 Dec: TradingView "Order rejected: cannot place order outside of market hours" = Sunday, CME closed until 18:00 NY (01:00 Athens).
