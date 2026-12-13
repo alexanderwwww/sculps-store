@@ -1,0 +1,12 @@
+# Candle rulebook (research 13 Dec 2026, sources: TA-Lib ta_global.c defaults, StockCharts ChartSchool, Bulkowski thepatternsite.com + S&C "Eight best-performing candles", Al Brooks glossary, LuxAlgo concept library)
+Used by the pattern lab: /tmp/claude-0/s/243845055370/scratchpad/patterns (study.py = TA-Lib 61 patterns + custom SHRINK3/4, SWEEP, BOS, FVG_RETEST, SWEEP_BOS_FVG, DOUBLE, INSIDE_BREAK).
+
+Thresholds (TA-Lib defaults, avg over prior 10 bars): long body B > avgB10; very long > 3x; short < avgB10; doji B <= 0.1 x avgR10; long shadow > B; very long shadow > 2B; very short shadow < 0.1 x avgR10; near <= 0.2 x avgR5; far >= 0.6 x avgR5; equal <= 0.05 x avgR5.
+Trend context (ChartSchool): below/above EMA20 (10 for short-term), lower lows/higher highs. No minimum bar count is sourced. Confirmation: Bulkowski = close beyond the pattern's high/low; StockCharts = next 1-3 bars.
+
+Bulkowski top-10 (daily US stocks, overall rank of 103): three black crows (78% bearish reversal, #3), evening star (72%, #4), inverted hammer (trade as BEARISH continuation 65%, #6), morning star (78%, #12), piercing line (64%, #13), three inside up (65%, #20), dark cloud cover (60%, #22), three white soldiers (82% reversal but stalls, #32), three outside up (75%, #34), three outside down (69%, #39). Also: bearish engulfing 79% reversal but weak follow-through; above the stomach 66%; three-line strike #1-2 but rare.
+Near-random: hammer 60%, shooting star 59%, hanging man (59% bullish continuation), dojis ~50%, spinning tops ~50%, tweezers.
+
+Alex's shrinking red candles: no source names or tests it. Nearest: Three Stars in the South (9 samples, rank 103/103). Shrinking-body patterns that ARE tested lean CONTINUATION: advance block 64% continuation, deliberation 77% continuation. Brooks: smaller bars with tails = momentum waning, but a long needs a bull signal bar and a buy stop above its high.
+Intraday evidence: Duvinage, Mazza & Petitjean (2013), 83 candle rules on 5-min DJIA stocks: no edge after costs. Marshall, Young & Rose (2006): none on daily DJIA. -> every pattern must be proven on NQ/gold with costs.
+Price action: sweep = wick through a swing/prior-day level and close back inside (context, not trigger); FVG bull L[0] > H[2], enter first return (CE = midpoint), invalid beyond the far edge; BOS/CHoCH on body close beyond a confirmed fractal swing; double top/bottom = close beyond the middle swing (Bulkowski: Adam&Eve DB 12% failure, Eve&Eve DT 20%).
