@@ -132,3 +132,8 @@ beyond EMA21 or EMA9; real Lucid 50K Direct rules (DLL $1,200 -> 60% of peak, ML
 - Same version by year: 2020 -$57/day (17 burns) | 2021 -$3 (9) | 2022 +$80 (5) | 2023 -$74 (15) | 2024 +$173 (4) | 2025 +$184 (6) | 2026 +$394 (6).
   7 years ~ +$174,600 (~$25k/yr) but 4-17 burns of a $2,000 EOD account every year.
 - Alex's screenshot 13 Dec: TradingView "Order rejected: cannot place order outside of market hours" = Sunday, CME closed until 18:00 NY (01:00 Athens).
+- 13 Dec, Alex: "2026 only, double the size, stop loss 200, catch the momentum pop, ride it" -> ignite.py, read as 20 micro + $200 max loss
+  (= 3.5 pts of price + 1.5 cost; 200 POINTS at 20 micro would be -$8,000). Pop candle on 1m/15m with the 2h EMA/MACD/RSI gate + VWAP side,
+  body >= 0.8-1.2 ATR, close in the outer 25%, breaks the 10/20-candle high/low, volume >= 1.5-2.5x; break-even then trail.
+  72/72 versions "profitable" in 2026 but 3-6% win: best 1m: 55 tr 4% +$22,972 (+$94/day) where ONE trade is +$22,301 (the rest ~ +$671).
+  A 3.5-pt stop is inside the normal 1-minute noise: almost every entry is stopped. Not a system.
