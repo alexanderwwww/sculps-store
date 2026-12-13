@@ -103,3 +103,11 @@ Opening range 15/30/60 min from 09:30 NY, first close outside -> side (optional 
   same rule over 6 months: -$1,372, the $2k wallet burns 24 times. Not a system.
 - Best over 6 MONTHS: OR 30m, stop 40, take 200: 126 trades 21% +$7,205 (+$55/day), 4 burns; last month +$4,910 (+$213/day), 0 burns.
 - No version made $2,000-3,000/day; none ran 6 months on a $2,000 EOD wallet without burning.
+
+## 1-2 day Nasdaq swings, 10 micro, $2,000 EOD wallet — swing12.py (13 Dec 2026, Alex: "MNQ moves in one-two day directions, catch them")
+Flip on a 1h close beyond the last 4h swing high/low (2-bar pivots, NY hours 10:00-16:00 closes), hold overnight, stop / trail / max days.
+- Last 6 months (12 Jun-11 Dec 2026), best: stop 100, trail 200, max 3d: 141 tr 36% +$74,065 = +$565/day, 0 burns (best trade +$22,758).
+  Last month only +$85/day. 7 of 108 versions had 0 burns over the 6 months.
+- Same rule year by year (burns on a $2,000 EOD wallet): 2020 +$62/day (5) | 2021 -$14 (6) | 2022 +$169 (1) | 2023 +$12 (7) |
+  2024 +$318 (7) | 2025 -$170/day (25 burns) | 2026 +$556 (7). Stop 60 / trail 200 / max 1d: positive 6 of 7 years (2025 -$83/day), ~+$92/day
+  over 7 years, but burns a $2,000 wallet 0-16 times a year. Big swings carry it; the $2,000 cushion is too thin for its losing streaks.
