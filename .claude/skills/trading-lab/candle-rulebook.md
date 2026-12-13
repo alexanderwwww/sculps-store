@@ -32,3 +32,7 @@ Tests: tuning period (Jul 2025-Jun 2026), last 6 months, never-seen year Jul 202
 - 13 Dec, Alex: "30 micros minimum". At 30 micro the $2,000 day allows a full stop of 33 pts at most.
   Advance-block rule with stops 15-31 pts (144 settings): best is 55% win (stop 31, take 30); the 98% exists ONLY with the 3 ATR (~339 pt) stop.
   Searched every 15m/30m/1h cell (median ATR 26/38/55 pts) for stop <=33 pts AND >=85% win in tuning, last 6m and 2020: ZERO found.
+- 13 Dec, Alex: "hold longer, eat all the trend" + "full move per day should make at least 1k on 20 micros".
+  ride.py (98% signal small, add to 30 micro at +ADD with stop at whole-position break-even, trail): +$650/day in 2020-22 (605 days) but NEGATIVE in tuning year and last 6m (-$100/day). Not consistent.
+  daily1k.py (one trade/day, 20 micro, take 25 pts = +$1,000, stop 48 pts = -$2,000, 8 direction rules x 4 entry times 09:30-11:30 NY):
+  wins 56-75% but break-even needs ~67%; every rule is within about +-$100/day. Only one positive in all three periods: 11:30 NY, daily EMA20 and overnight agree -> +$84 / +$67 / +$30 per day, 69-70% win, trades ~half the days.
