@@ -29,3 +29,6 @@ Tests: tuning period (Jul 2025-Jun 2026), last 6 months, never-seen year Jul 202
 - DROPPED: 12h closing marubozu (loses in 2020), 2h inside-bar break (sized it loses -$4,402), 4h rickshaw man (last 6m negative).
 - Gold 12h spinning top passes all four (90-96% win) but its stop is 61+ pts = $608 on ONE micro, more than the $500 day (rule 41). Not tradeable under the rule.
 - Profit is limited by the wide 3 ATR stop vs the $2,000 day, not by the cap.
+- 13 Dec, Alex: "30 micros minimum". At 30 micro the $2,000 day allows a full stop of 33 pts at most.
+  Advance-block rule with stops 15-31 pts (144 settings): best is 55% win (stop 31, take 30); the 98% exists ONLY with the 3 ATR (~339 pt) stop.
+  Searched every 15m/30m/1h cell (median ATR 26/38/55 pts) for stop <=33 pts AND >=85% win in tuning, last 6m and 2020: ZERO found.
