@@ -18,3 +18,14 @@ Price action: sweep = wick through a swing/prior-day level and close back inside
 - Best validated (win% Dukascopy IS / OOS / Yahoo never-seen year): NQ 2h ADVANCE BLOCK traded as continuation (buy; shrinking green candles keep going up), TP 0.25 ATR SL 3 ATR, H16: 96.6% / 100% / 97.6%. NQ 12h closing marubozu follow (TP 0.25 SL 2, H8): 93.4% / 92.3% / 88.9%. NQ 2h inside-bar break against the daily trend, fade (TP 0.25 SL 3): 97.3% / 97.5% / 91.9%. Gold 12h short line follow (TP 0.25 SL 1): 86.5% / 90% / 86.2%.
 - machine.py v1 (Yahoo hourly Jul 2024-Dec 2026, one position at a time, size = $2,000 / full stop, max 15): NQ 334 trades, 95.5% win, +$23,880 ($193/wk), worst trade/day -$1,918, avg 2.4 micro. Never-seen year alone: 129 trades 93.0% +$4,571. Gold with the $500/day rule: 69 trades 82.6% -$129 (fails: the $500 limit allows only 1 micro and wide stops).
 - Alex's shrinking-red-candles reversal: SHRINK3/4 not among the validated edges; shrinking candles in a move lean CONTINUATION (advance block, Bulkowski 64%).
+
+## Machine v2 (13 Dec 2026) — only rules that pass ALL FOUR tests
+Tests: tuning period (Jul 2025-Jun 2026), last 6 months, never-seen year Jul 2024-Jun 2025 (Yahoo), 2020 COVID crash (Dukascopy Jan-Jul 2020).
+196 candidates -> 46 pass 2020 -> 13 pass all four (results/pass4.json).
+- KEEP: Nasdaq 2h ADVANCEBLOCK fade = three shrinking green candles -> BUY, take 0.25 ATR, stop 3 ATR, max 16 bars.
+  Machine v2 (Yahoo hourly Jul 2024-Dec 2026, size = what is left of the $2,000 day / full stop, cap 15):
+  118 trades, 98.3% win, +$12,998 (~$105/wk), 2 losers (10 Feb 2025 -$418, 5 Nov 2025 -$1,552), worst day -$1,429, avg 2.9 micro.
+  Per period: 2024-25 97.5% +$4,815 | IS 98.2% +$5,565 | last 6m 100% +$2,618. 2020 crash: 96.3% win, +$22/trade/micro.
+- DROPPED: 12h closing marubozu (loses in 2020), 2h inside-bar break (sized it loses -$4,402), 4h rickshaw man (last 6m negative).
+- Gold 12h spinning top passes all four (90-96% win) but its stop is 61+ pts = $608 on ONE micro, more than the $500 day (rule 41). Not tradeable under the rule.
+- Profit is limited by the wide 3 ATR stop vs the $2,000 day, not by the cap.
