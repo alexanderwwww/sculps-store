@@ -119,3 +119,6 @@ Stop under the pullback (cap 60/100 pts), target leg high (1.0) / 1.272 / 1.618 
 - ALL 48 versions positive in 2026. Most profit: fib 0.382-0.618, no FVG, target 1.0: 214 tr 23% +$93,684 = +$382/day, 5 burns.
 - Fewest burns: fib 0.5-0.786 + FVG, target 1.0: 84 tr 20% +$54,969 = +$224/day, 1 burn | fib 0.618-0.786 + FVG, trail 200: 40 tr 38% +$46,578 = +$190/day, 1 burn.
 - Win rates 12-38%: profit comes from few big winners (best +$18k-$29k). Not yet tested on 2020-2025.
+- Confluence on the REAL Lucid 50K Direct rules (fixed DLL $1,200 -> 60% of peak EOD profit above $52,100; MLL $2,000 EOD), 2026:
+  fib 0.382-0.618 / target 1.0: +$104,776 = +$428/day, 4 burns (Jan-Mar), caught 21 of 54 big runs (>= 500 pts) with a winner.
+  fib 0.618-0.786 + FVG / trail 200: +$47,939 = +$196/day, 1 burn, caught 8/54. Alex: "you don't catch the good runs" -> true, 33/54+ missed.
