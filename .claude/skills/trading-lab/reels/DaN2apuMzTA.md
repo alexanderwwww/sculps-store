@@ -279,3 +279,6 @@ Alex, looking at 2 Jul: after New York's high, short on the 30-min validation do
   - 10->30, $2,000 day stop (rule 42), enter 11:00-13:00 NY: 18 months +$108,348, 52%, 0 blown; from 1 Oct only +$11,525.
   - 3->15: entering 09:30-13:00 NY is best (+$86,226 18m at $3k stop, 0 blown); later windows cost money.
   - Window chosen on both the 18 months and Oct-Dec (not a clean out-of-sample pick).
+- 13 Dec 2026, Alex: "as the account grows increase the size and the stop loss, week by week, golden ratio rule" (gold13.py on 10->30, entries 11:30-13:00 NY, Lucid 150K $5k room, profit kept). Levels x1, 1.618, 2.618, 4.236, 6.854, 11.09; up one level after a green week if the room covers the next level; red week steps down or resets.
+  - Lucid's day limit is a fixed $3,000, so with it: best 18m = $5k/level + reset on red week +$193,687 (57%, 0 blown, max 69 micro) vs +$161,661 without growth, but from 1 Oct only +$23,733 and 1 blown. $7.5k/level reset: from 1 Oct +$59,977 0 blown, 18m +$145,164 (below no-growth).
+  - If the day stop could grow with the size (DS $3,000 x level; NOT allowed on Lucid): 18m +$846,596, 68%, 0 blown, max 100 micro, worst trade -$46,004; from 1 Oct +$84,227 ($7.5k/level, step down).
