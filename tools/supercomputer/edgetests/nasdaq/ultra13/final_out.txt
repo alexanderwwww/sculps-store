@@ -1,0 +1,62 @@
+
+##############################################################################################################
+# BEST daily-flat: {'SIG': 'choch', 'TF': 60, 'L': 3, 'BRK': 'c30', 'FILT': 'h20', 'FN': 24, 'H': 1, 'SL': None, 'SLA': 0.5, 'PF': 0.5, 'PFL': 0.1, 'TRAIL': 60, 'FLAT': True}
+== BEST daily-flat | 20 MNQ, no wallet limit
+  IS (tune here) Jul25-Jun26   profit $  +239,830 | $ +4,852/wk | 103 tr | win  60% | worst trade $ -12,495 | worst day $ -12,495 | BURNS 0 | max 20 micro
+  OOS last 6 months            profit $  +122,458 | $ +4,684/wk |  49 tr | win  63% | worst trade $ -14,584 | worst day $ -14,584 | BURNS 0 | max 20 micro
+  Aug-Dec 2025                 profit $   +69,907 | $ +3,679/wk |  42 tr | win  62% | worst trade $  -7,105 | worst day $  -7,105 | BURNS 0 | max 20 micro
+  6 months before              profit $  +185,327 | $ +7,128/wk |  50 tr | win  68% | worst trade $ -12,495 | worst day $ -12,495 | BURNS 0 | max 20 micro
+  ALL Jul25-Dec26              profit $  +362,288 | $ +4,794/wk | 152 tr | win  61% | worst trade $ -14,584 | worst day $ -14,584 | BURNS 0 | max 20 micro
+== BEST daily-flat | 1 MNQ (per contract), no limit
+  IS (tune here) Jul25-Jun26   profit $   +11,992 | $   +243/wk | 103 tr | win  60% | worst trade $    -625 | worst day $    -625 | BURNS 0 | max 1 micro
+  OOS last 6 months            profit $    +6,123 | $   +234/wk |  49 tr | win  63% | worst trade $    -729 | worst day $    -729 | BURNS 0 | max 1 micro
+  Aug-Dec 2025                 profit $    +3,495 | $   +184/wk |  42 tr | win  62% | worst trade $    -355 | worst day $    -355 | BURNS 0 | max 1 micro
+  6 months before              profit $    +9,266 | $   +356/wk |  50 tr | win  68% | worst trade $    -625 | worst day $    -625 | BURNS 0 | max 1 micro
+  ALL Jul25-Dec26              profit $   +18,114 | $   +240/wk | 152 tr | win  61% | worst trade $    -729 | worst day $    -729 | BURNS 0 | max 1 micro
+== BEST daily-flat | wallet room $2000, risk-sized {'RISK': 0.1, 'MIN1': 1.0, 'MAXQ': 40}
+  IS (tune here) Jul25-Jun26   profit $    +4,060 | $    +82/wk |  71 tr | win  55% | worst trade $    -625 | worst day $    -625 | BURNS 0 | max 1 micro
+  OOS last 6 months            profit $        +0 | $     +0/wk |   0 tr | win   0% | worst trade $      +0 | worst day $      +0 | BURNS 0 | max 0 micro
+  Aug-Dec 2025                 profit $    +3,495 | $   +184/wk |  42 tr | win  62% | worst trade $    -355 | worst day $    -355 | BURNS 0 | max 1 micro
+  6 months before              profit $    +1,335 | $    +51/wk |  18 tr | win  61% | worst trade $    -625 | worst day $    -625 | BURNS 0 | max 1 micro
+  ALL Jul25-Dec26              profit $    +4,060 | $    +54/wk |  71 tr | win  55% | worst trade $    -625 | worst day $    -625 | BURNS 0 | max 1 micro
+== BEST daily-flat | wallet room $3500, risk-sized {'RISK': 0.25, 'MIN1': 0.8, 'MAXQ': 60}
+  IS (tune here) Jul25-Jun26   profit $   +14,412 | $   +292/wk | 103 tr | win  60% | worst trade $    -744 | worst day $    -744 | BURNS 0 | max 3 micro
+  OOS last 6 months            profit $    +5,971 | $   +228/wk |  49 tr | win  63% | worst trade $    -729 | worst day $    -729 | BURNS 0 | max 2 micro
+  Aug-Dec 2025                 profit $    +2,796 | $   +147/wk |  42 tr | win  62% | worst trade $    -621 | worst day $    -621 | BURNS 0 | max 3 micro
+  6 months before              profit $   +13,303 | $   +512/wk |  50 tr | win  68% | worst trade $    -744 | worst day $    -744 | BURNS 0 | max 3 micro
+  ALL Jul25-Dec26              profit $   +20,383 | $   +270/wk | 152 tr | win  61% | worst trade $    -744 | worst day $    -744 | BURNS 0 | max 3 micro
+== BEST daily-flat | wallet room $5000, risk-sized {'RISK': 0.3, 'MIN1': 0.8, 'MAXQ': 100}
+  IS (tune here) Jul25-Jun26   profit $   +22,766 | $   +461/wk | 103 tr | win  60% | worst trade $  -1,239 | worst day $  -1,239 | BURNS 0 | max 5 micro
+  OOS last 6 months            profit $    +6,074 | $   +232/wk |  49 tr | win  63% | worst trade $  -1,088 | worst day $  -1,088 | BURNS 0 | max 3 micro
+  Aug-Dec 2025                 profit $    +2,355 | $   +124/wk |  42 tr | win  62% | worst trade $    -931 | worst day $    -931 | BURNS 0 | max 5 micro
+  6 months before              profit $   +23,114 | $   +889/wk |  50 tr | win  68% | worst trade $  -1,239 | worst day $  -1,239 | BURNS 0 | max 5 micro
+  ALL Jul25-Dec26              profit $   +28,840 | $   +382/wk | 152 tr | win  61% | worst trade $  -1,239 | worst day $  -1,239 | BURNS 0 | max 5 micro
+  20 MNQ split  long: {'IS (tune here) Jul25-Jun26': 71001, 'OOS last 6 months': 965, 'Aug-Dec 2025': 20042, '6 months before': 56555, 'ALL Jul25-Dec26': 71966}
+                short: {'IS (tune here) Jul25-Jun26': 188589, 'OOS last 6 months': 117853, 'Aug-Dec 2025': 80075, '6 months before': 118321, 'ALL Jul25-Dec26': 306442}
+  look-ahead (harness): (True, 'identical orders before every cut') | wallet: (True, 'identical orders before every cut')
+  look-ahead (random cuts): (True, 'identical orders before 12 random cuts')
+
+##############################################################################################################
+# BEST_NIGHT overnight: {'SIG': 'agree', 'L4': 3, 'L1': 1, 'L30': 3, 'FILT': 'h20', 'H': 1, 'SL': 'orig', 'SLA': 0.6, 'PF': 0.5, 'PFL': 0.1, 'TRAIL': 60, 'WSKIP': (2,), 'FLAT': False}
+== BEST_NIGHT overnight | 20 MNQ, no wallet limit
+  IS (tune here) Jul25-Jun26   profit $  +271,024 | $ +5,483/wk | 160 tr | win  46% | worst trade $ -14,150 | worst day $ -21,311 | BURNS 0 | max 20 micro
+  OOS last 6 months            profit $   +50,066 | $ +1,915/wk |  86 tr | win  43% | worst trade $ -21,591 | worst day $ -23,267 | BURNS 0 | max 20 micro
+  Aug-Dec 2025                 profit $   +40,803 | $ +2,148/wk |  63 tr | win  46% | worst trade $  -7,990 | worst day $ -20,774 | BURNS 0 | max 20 micro
+  6 months before              profit $  +248,772 | $ +9,568/wk |  78 tr | win  51% | worst trade $ -14,150 | worst day $ -21,311 | BURNS 0 | max 20 micro
+  ALL Jul25-Dec26              profit $  +321,089 | $ +4,249/wk | 246 tr | win  45% | worst trade $ -21,591 | worst day $ -23,267 | BURNS 0 | max 20 micro
+== BEST_NIGHT overnight | 1 MNQ (per contract), no limit
+  IS (tune here) Jul25-Jun26   profit $   +13,551 | $   +274/wk | 160 tr | win  46% | worst trade $    -708 | worst day $  -1,066 | BURNS 0 | max 1 micro
+  OOS last 6 months            profit $    +2,503 | $    +96/wk |  86 tr | win  43% | worst trade $  -1,080 | worst day $  -1,163 | BURNS 0 | max 1 micro
+  Aug-Dec 2025                 profit $    +2,040 | $   +107/wk |  63 tr | win  46% | worst trade $    -400 | worst day $  -1,039 | BURNS 0 | max 1 micro
+  6 months before              profit $   +12,439 | $   +478/wk |  78 tr | win  51% | worst trade $    -708 | worst day $  -1,066 | BURNS 0 | max 1 micro
+  ALL Jul25-Dec26              profit $   +16,054 | $   +212/wk | 246 tr | win  45% | worst trade $  -1,080 | worst day $  -1,163 | BURNS 0 | max 1 micro
+== BEST_NIGHT overnight | wallet room $6000, risk-sized {'RISK': 0.2, 'MIN1': 0.8, 'MAXQ': 240}
+  IS (tune here) Jul25-Jun26   profit $   +22,385 | $   +453/wk | 160 tr | win  46% | worst trade $  -1,140 | worst day $  -1,759 | BURNS 0 | max 9 micro
+  OOS last 6 months            profit $    -4,099 | $   -157/wk |  17 tr | win  18% | worst trade $    -875 | worst day $  -1,120 | BURNS 0 | max 3 micro
+  Aug-Dec 2025                 profit $    +2,149 | $   +113/wk |  63 tr | win  46% | worst trade $    -595 | worst day $  -1,759 | BURNS 0 | max 8 micro
+  6 months before              profit $   +23,709 | $   +912/wk |  78 tr | win  51% | worst trade $  -1,140 | worst day $  -1,424 | BURNS 0 | max 9 micro
+  ALL Jul25-Dec26              profit $   +18,286 | $   +242/wk | 177 tr | win  44% | worst trade $  -1,140 | worst day $  -1,759 | BURNS 0 | max 9 micro
+  20 MNQ split  long: {'IS (tune here) Jul25-Jun26': 183559, 'OOS last 6 months': 1301, 'Aug-Dec 2025': 38789, '6 months before': 151161, 'ALL Jul25-Dec26': 184859}
+                short: {'IS (tune here) Jul25-Jun26': 87465, 'OOS last 6 months': 48765, 'Aug-Dec 2025': 2015, '6 months before': 97612, 'ALL Jul25-Dec26': 136230}
+  look-ahead (harness): (True, 'identical orders before every cut') | wallet: (True, 'identical orders before every cut')
+  look-ahead (random cuts): (True, 'identical orders before 12 random cuts')
