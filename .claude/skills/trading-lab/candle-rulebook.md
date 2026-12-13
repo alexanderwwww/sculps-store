@@ -96,3 +96,10 @@ No new trade once the day is red. Learn 2020-11 Jun 2026, test last 6 months, Lu
   Every NQ version with 20+ micro burns the Lucid in Sep 2026 (3 stops in a row = -$6,000 > $5,000 room).
 - GOLD best (1h, pull 2, daily+4h, take 5R): learn 198 tr 37% +$11,081; test 13 tr 38% +$1,022, never burned (closest $2,956).
 - Win rates 18-38%: confirmed-trend entries are big-move trades, not high-win-rate trades.
+
+## One big Nasdaq move a day, 10 micro, Lucid 50K Direct ($2,000 EOD trail) — bigday.py (13 Dec 2026, Alex: "2,000-3,000 per day")
+Opening range 15/30/60 min from 09:30 NY, first close outside -> side (optional daily-trend filter), stop range/40/80 pts, exit hold/trail/take. 108 versions.
+- Best LAST MONTH (11 Nov-11 Dec): OR 15m + trend filter, stop = range, hold to 16:40: 9 trades 44% +$27,632 = +$1,201/day, but one day +$20,624;
+  same rule over 6 months: -$1,372, the $2k wallet burns 24 times. Not a system.
+- Best over 6 MONTHS: OR 30m, stop 40, take 200: 126 trades 21% +$7,205 (+$55/day), 4 burns; last month +$4,910 (+$213/day), 0 burns.
+- No version made $2,000-3,000/day; none ran 6 months on a $2,000 EOD wallet without burning.
