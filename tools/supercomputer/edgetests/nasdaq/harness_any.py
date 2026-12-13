@@ -124,13 +124,22 @@ def backtest(make_strategy, data=None, model='A', room=2000.0, max_micro=40, dll
             # burn check before the stop fills (price passes through to px)
             if (cum - acct0) + pos * PT * (px - avg) <= floor_rel():
                 pass  # handled below with worst_px
+            elif dll is not None and (cum - acct0) + pos * PT * (px - avg) <= sod_eq - dll:
+                pass  # the daily loss level comes before the stop: handled below
             else:
                 fill(px, 0, i, 'stop'); stop = take = None; worst_px = None
         elif pos and take is not None and ((pos > 0 and h >= take) or (pos < 0 and l <= take)):
             px = max(take, o) if pos > 0 else min(take, o)
             # the adverse side of this bar may have come first: check it
-            if (cum - acct0) + pos * PT * ((l if pos > 0 else h) - avg) > floor_rel():
+            adv = (cum - acct0) + pos * PT * ((l if pos > 0 else h) - avg)
+            if adv > floor_rel() and (dll is None or adv > sod_eq - dll):
                 fill(px, 0, i, 'take'); stop = take = None; worst_px = None
+        # 2b) soft daily loss limit reached before the floor on the adverse move
+        if dll is not None and pos and sod_eq - dll > floor_rel():
+            wpx = worst_px if worst_px is not None else (l if pos > 0 else h)
+            if (cum - acct0) + pos * PT * (wpx - avg) <= sod_eq - dll:
+                px = avg + (sod_eq - dll - (cum - acct0)) / (pos * PT)
+                fill(px, 0, i, 'DLL'); stop = take = None; blocked_day = D.days[k]; worst_px = None
         # 3) burn check at the worst price of the bar
         if pos and worst_px is not None:
             worst_eq = (cum - acct0) + pos * PT * (worst_px - avg)
