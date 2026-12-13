@@ -63,3 +63,7 @@ Lesson: a daily-candle key at entry time must be the session BEFORE today (bars.
   2020 94.3% +$2,163 | 2021 100% +$6,963 | 2022 92.7% -$511 | 2023 88.4% -$1,517 | 2024 95.6% +$3,785 | 2025 92.9% +$435 | 2026 100% +$6,247
   ALL: 325 trades, 95.1% win, +$17,565 over 7 years (~$2,500/yr). Every loser is about -$1,700 to -$2,000 (one full 3 ATR stop) and wipes ~15 winners.
   Verdict: win rate real and stable (88-100% every year); profit small and two years slightly negative.
+- 13 Dec, Alex asked for the SELL side too. Plain "3 shrinking candles" (each body smaller, same colour), 2h, 2020-2026, take 0.25 ATR stop 3 ATR:
+  shrinking GREEN -> BUY 573 tr 93.5% +$13,941 (only profitable direction) | shrinking RED -> SELL 328 tr 90.9% -$9,745 |
+  shrinking RED -> BUY (bounce) 299 tr 90.6% -$10,556 | shrinking GREEN -> SELL 529 tr 90.2% -$12,665. Daily-trend filter does not rescue the sells.
+  Every version wins ~90%; only the BUY after shrinking green makes money (Nasdaq up-drift). No sell rule.
