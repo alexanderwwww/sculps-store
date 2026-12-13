@@ -111,3 +111,11 @@ Flip on a 1h close beyond the last 4h swing high/low (2-bar pivots, NY hours 10:
 - Same rule year by year (burns on a $2,000 EOD wallet): 2020 +$62/day (5) | 2021 -$14 (6) | 2022 +$169 (1) | 2023 +$12 (7) |
   2024 +$318 (7) | 2025 -$170/day (25 burns) | 2026 +$556 (7). Stop 60 / trail 200 / max 1d: positive 6 of 7 years (2025 -$83/day), ~+$92/day
   over 7 years, but burns a $2,000 wallet 0-16 times a year. Big swings carry it; the $2,000 cushion is too thin for its losing streaks.
+
+## Confluence system, Nasdaq 2026 (13 Dec, Alex: "validation candles, Fibonacci and FVG all together") — confluence.py
+Direction = 15m close beyond the last 4h swing (leg = swing to running extreme); pullback into a fib zone; (optional) a 15m FVG of the leg
+inside the zone reached; validation = 15m trend-colour candle, body >= 0.3 ATR, closes beyond the previous candle -> enter next open.
+Stop under the pullback (cap 60/100 pts), target leg high (1.0) / 1.272 / 1.618 / trail 200. 10 micro, $2,000 EOD wallet. 2026 = 245 days:
+- ALL 48 versions positive in 2026. Most profit: fib 0.382-0.618, no FVG, target 1.0: 214 tr 23% +$93,684 = +$382/day, 5 burns.
+- Fewest burns: fib 0.5-0.786 + FVG, target 1.0: 84 tr 20% +$54,969 = +$224/day, 1 burn | fib 0.618-0.786 + FVG, trail 200: 40 tr 38% +$46,578 = +$190/day, 1 burn.
+- Win rates 12-38%: profit comes from few big winners (best +$18k-$29k). Not yet tested on 2020-2025.
