@@ -36,3 +36,17 @@ Tests: tuning period (Jul 2025-Jun 2026), last 6 months, never-seen year Jul 202
   ride.py (98% signal small, add to 30 micro at +ADD with stop at whole-position break-even, trail): +$650/day in 2020-22 (605 days) but NEGATIVE in tuning year and last 6m (-$100/day). Not consistent.
   daily1k.py (one trade/day, 20 micro, take 25 pts = +$1,000, stop 48 pts = -$2,000, 8 direction rules x 4 entry times 09:30-11:30 NY):
   wins 56-75% but break-even needs ~67%; every rule is within about +-$100/day. Only one positive in all three periods: 11:30 NY, daily EMA20 and overnight agree -> +$84 / +$67 / +$30 per day, 69-70% win, trades ~half the days.
+
+## Candle-type machine (13 Dec 2026, Alex: "only a few specific candle types") — FIRST system positive in all three periods
+combos.py: every candle -> 1 of 21 types (doji x wick | up/down x body small<0.3ATR / mid / large>0.8ATR x wick top/bottom/none).
+All 1-3 candle combos on 1h, 2h, daily, learned on IS, checked on last 6m and 2020+ (Dukascopy). 9 combos >=80% in IS, 4 survive both checks, all DAILY:
+- Yesterday a BIG GREEN day (body >0.8 ATR, no big wick), close above daily EMA20 -> LONG at 11:30 NY (18:30 Athens).
+- Yesterday a MEDIUM RED day, above EMA20 -> SHORT at 10:00 NY (17:00 Athens).
+- Yesterday a MEDIUM RED day, below EMA20 -> SHORT at 12:30 NY (19:30 Athens).
+One trade a day, 20 micro, stop 48 pts (max loss -$1,980, rule 42 holds), flat 16:45 NY. Trades about 1 day in 5.
+| take | tuning yr | last 6m | 2020+ (622 days) |
+| 25 pts | 88% win, $+128/day | 93%, $+156/day | 79%, $+67/day |
+| 40 pts | 81%, $+180/day | 82%, $+195/day | 75%, $+125/day |
+| 60 pts | 75%, $+251/day | 71%, $+236/day | 72%, $+191/day |
+| 100 pts| 62%, $+292/day | 64%, $+356/day | 69%, $+288/day |
+Per trade (TP 40): about +$850-910 average.
