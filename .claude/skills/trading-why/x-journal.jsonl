@@ -7541,3 +7541,9 @@
 {"t": 1797170292.221, "athens": "2026-12-13 15:58:12", "job": "whales", "event": "alert", "wallet": "0xf5d81a135f756ca16544e53c20fc20643ec3ad53", "src": "proven", "name": null, "coin": "BTC", "change_usd": 377890, "now_usd": 199304.4}
 {"t": 1797170292.653, "athens": "2026-12-13 15:58:12", "job": "whales", "event": "alert", "wallet": "0xfc27136e42af1732ddc9ce2605ea9bff1b959d9d", "src": "proven", "name": null, "coin": "BTC", "change_usd": 717831, "now_usd": -3077108.92}
 {"t": 1797170294.739, "athens": "2026-12-13 15:58:14", "job": "whales", "event": "alert", "wallet": "0x1f250df59a777d61cb8bd043c12970f3afe4f925", "src": "insider", "name": "Ninja", "coin": "BTC", "change_usd": -29337538, "now_usd": -35049524.38}
+{"t": 1797170341.699, "athens": "2026-12-13 15:59:01", "job": "x", "event": "reload", "changed": ["x/futures.py", "x/settings.json"]}
+{"t": 1797170341.703, "athens": "2026-12-13 15:59:01", "job": "x", "event": "worker_exit", "rc": 3, "ran_s": 558}
+{"t": 1797170342.768, "athens": "2026-12-13 15:59:02", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
+{"t": 1797170608.692, "athens": "2026-12-13 16:03:28", "job": "whales", "event": "alert", "wallet": "0x7fdafde5cfb5465924316eced2d3715494c517d1", "src": "proven", "name": "BobbyBigSize", "coin": "BTC", "change_usd": 1067418, "now_usd": -50760862.81}
+{"t": 1797170617.344, "athens": "2026-12-13 16:03:37", "job": "whales", "event": "alert", "wallet": "0x1f250df59a777d61cb8bd043c12970f3afe4f925", "src": "insider", "name": "Ninja", "coin": "BTC", "change_usd": -16523430, "now_usd": -51572954.16}
+{"t": 1797170773.139, "athens": "2026-12-13 16:06:13", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
