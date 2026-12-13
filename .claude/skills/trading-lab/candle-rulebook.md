@@ -83,3 +83,7 @@ Candle types of finished daily/4h candles (no lookahead). Nasdaq 20 micro, stop 
 - Same two adaptive versions TOGETHER on an exact Lucid 150K model (100 micros, $5,000 EOD trail locking at start+$100, soft DLL $3,000),
   12 Jun-11 Dec 2026: 32 days with a trade, +$28,293 (end $178,293), never burned, closest to the floor $2,257, worst day -$1,980,
   best day +$16,052 (57% of the profit in ONE day: check Lucid's payout consistency rule). Versions were picked on this same window.
+- 13 Dec, Alex: Nasdaq alone on Lucid 150K, 20-30 micro. 24 adaptive versions, 12 Jun-11 Dec 2026, exact Lucid 150K ($5k EOD trail, lock +$100, DLL $3k):
+  20 micro: 7/24 profitable and never burned; 30 micro: 5/24. 17-19 versions BURN, mostly in the first weeks (3 stops in a row = -$5,940 > $5,000 room).
+  Survivors are the 26-week look-backs: best (26w top 1 min 5) 20 micro +$21,992 / 30 micro +$32,988, 10 trades, 40% win, but ONE day (+$16,052 / +$24,078)
+  is most of it; closest to the floor $3,020 (20) / $2,030 (30). 30 micro breaks rule 42 (one stop -$2,970).
