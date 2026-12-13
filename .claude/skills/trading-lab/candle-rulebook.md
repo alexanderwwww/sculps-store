@@ -59,3 +59,7 @@ Reads Yahoo NQ=F: yesterday's daily candle type, the last three FINISHED 2h cand
 validated rule: 2h advance block (shrinking green) -> BUY next 2h open, take 0.25 ATR, stop 3 ATR, size $2,000 / stop, max 15.
 Live signals match the backtest data: 6 of 7 since 15 Oct 2026 (15 Oct 14:00, 27 Oct 08:00, 9 Nov 10:00 + 12:00, 19 Nov 04:00, 8 Dec 00:00 NY).
 Lesson: a daily-candle key at entry time must be the session BEFORE today (bars.htf_index / te <= entry), never searchsorted(start)-1.
+- 13 Dec, full Dukascopy 2020-2026 test of the 2h shrinking-green (advance block) BUY rule, size $2,000/stop (max 15):
+  2020 94.3% +$2,163 | 2021 100% +$6,963 | 2022 92.7% -$511 | 2023 88.4% -$1,517 | 2024 95.6% +$3,785 | 2025 92.9% +$435 | 2026 100% +$6,247
+  ALL: 325 trades, 95.1% win, +$17,565 over 7 years (~$2,500/yr). Every loser is about -$1,700 to -$2,000 (one full 3 ATR stop) and wipes ~15 winners.
+  Verdict: win rate real and stable (88-100% every year); profit small and two years slightly negative.
