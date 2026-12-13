@@ -270,3 +270,7 @@ Alex, looking at 2 Jul: after New York's high, short on the 30-min validation do
   - From 1 Oct 2026: 10->30 $3k stop +$67,391, 19 trades 47% win, 0 blown ($2k stop +$52,725, 1 blown 20 Oct). 3->15 $3k +$39,038 70% 0 blown ($2k +$37,204, 0). 30->50 +$76-91K but 2-3 blown, 16% win.
   - From 26 Sep 2026: 10->30 $3k +$68,047 48% 0 blown ($2k +$53,649, 1 blown). 3->15 $3k +$39,235 68% 0 blown. 30->50 3 blown.
   - From 1 Sep 2026: 10->30 blown 2-3; 3->15 0 blown (+$34,539 / +$36,373).
+- 13 Dec 2026, reverse when losing (rev13.py) and "the whole thing is about your validation" (val30.py), Lucid 150K $5k room, profit kept, from 1 Oct 2026:
+  - Reverse on an opposite 30m/1h validation never fires: every 10-micro loser since Oct hit the -$3,000 day stop within 0-6 bars (0-3 h, mostly the first 30 min) before any opposite validation formed. 4 of the 10 losers were entered while the 30m structure already pointed the other way.
+  - Best reverse: 10->30, $3k stop, reverse at -$1,000 same size, stop -$1,000, take +$2,000: +$72,140 (23 trades 43%) 0 blown vs +$67,391 without. 3->15: +$39,055 vs +$37,204 ($2k stop). 30->50 no help (2-3 blown).
+  - Entry only when 30m+1h+4h agree: 10->30 $3k stop from 1 Oct +$72,686, 9 trades, 56% win, 0 blown (18 months +$134,713 but 3 blown). 3->15: +$33,077 9 tr 67%. 30->50: +$102,258 but 2 blown. 30m only: 10->30 +$64,440 15 tr 40% 0 blown.
