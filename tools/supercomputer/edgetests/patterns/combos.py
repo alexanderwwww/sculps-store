@@ -19,7 +19,7 @@ for tf in ('1h','2h','1d'):
 def key_at(tf,t_entry,N,ctx):
     B,ty,ab,tt=TF[tf]; end=tt+ {'1h':3600e3,'2h':7200e3,'1d':0}[tf]
     if tf=='1d':
-        k=np.searchsorted(tt,t_entry)-1               # last completed daily bar = previous session
+        k=np.searchsorted(tt,t_entry,side='right')-2   # FIX 13 Dec: -1 was TODAY's unfinished session (lookahead); -2 = yesterday
     else:
         k=np.searchsorted(end,t_entry,side='right')-1 # last bar closed by entry time
     if k<N: return None

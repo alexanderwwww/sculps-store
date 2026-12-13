@@ -37,7 +37,10 @@ Tests: tuning period (Jul 2025-Jun 2026), last 6 months, never-seen year Jul 202
   daily1k.py (one trade/day, 20 micro, take 25 pts = +$1,000, stop 48 pts = -$2,000, 8 direction rules x 4 entry times 09:30-11:30 NY):
   wins 56-75% but break-even needs ~67%; every rule is within about +-$100/day. Only one positive in all three periods: 11:30 NY, daily EMA20 and overnight agree -> +$84 / +$67 / +$30 per day, 69-70% win, trades ~half the days.
 
-## Candle-type machine (13 Dec 2026, Alex: "only a few specific candle types") — FIRST system positive in all three periods
+## Candle-type machine (13 Dec 2026) — WITHDRAWN: LOOKAHEAD BUG
+**The daily rules below read TODAY's unfinished session (index -1 instead of -2). Fixed and rerun: ZERO daily, 1h or 2h combos survive.
+Live replay from Yahoo (yesterday's real candle) gave 52% win, -$5,060 in the last 6m. Do not use the table below.**
+(old, invalid:)
 combos.py: every candle -> 1 of 21 types (doji x wick | up/down x body small<0.3ATR / mid / large>0.8ATR x wick top/bottom/none).
 All 1-3 candle combos on 1h, 2h, daily, learned on IS, checked on last 6m and 2020+ (Dukascopy). 9 combos >=80% in IS, 4 survive both checks, all DAILY:
 - Yesterday a BIG GREEN day (body >0.8 ATR, no big wick), close above daily EMA20 -> LONG at 11:30 NY (18:30 Athens).
@@ -50,3 +53,9 @@ One trade a day, 20 micro, stop 48 pts (max loss -$1,980, rule 42 holds), flat 1
 | 60 pts | 75%, $+251/day | 71%, $+236/day | 72%, $+191/day |
 | 100 pts| 62%, $+292/day | 64%, $+356/day | 69%, $+288/day |
 Per trade (TP 40): about +$850-910 average.
+
+## candle-reader (tools/candle-reader/reader.py, 13 Dec 2026)
+Reads Yahoo NQ=F: yesterday's daily candle type, the last three FINISHED 2h candles (18:00 NY anchor), and the plan from the only
+validated rule: 2h advance block (shrinking green) -> BUY next 2h open, take 0.25 ATR, stop 3 ATR, size $2,000 / stop, max 15.
+Live signals match the backtest data: 6 of 7 since 15 Oct 2026 (15 Oct 14:00, 27 Oct 08:00, 9 Nov 10:00 + 12:00, 19 Nov 04:00, 8 Dec 00:00 NY).
+Lesson: a daily-candle key at entry time must be the session BEFORE today (bars.htf_index / te <= entry), never searchsorted(start)-1.
