@@ -87,3 +87,12 @@ Candle types of finished daily/4h candles (no lookahead). Nasdaq 20 micro, stop 
   20 micro: 7/24 profitable and never burned; 30 micro: 5/24. 17-19 versions BURN, mostly in the first weeks (3 stops in a row = -$5,940 > $5,000 room).
   Survivors are the 26-week look-backs: best (26w top 1 min 5) 20 micro +$21,992 / 30 micro +$32,988, 10 trades, 40% win, but ONE day (+$16,052 / +$24,078)
   is most of it; closest to the floor $3,020 (20) / $2,030 (30). 30 micro breaks rule 42 (one stop -$2,970).
+
+## Trend-only, validated-candle system (13 Dec 2026, Alex: "only enter with validated candles, never reverse trades") — validated.py
+Direction only with yesterday's daily close vs a rising/falling EMA20 (+ optional 4h agree); pullback of 2-3 candles; validation candle
+(trend colour, body >= 0.5 ATR, closes beyond the previous candle); stop past the pullback; NQ 20-30 micro only (skip if smaller), gold rule 41.
+No new trade once the day is red. Learn 2020-11 Jun 2026, test last 6 months, Lucid 150K model:
+- NQ best (15m, pull 2, daily+4h, take 5R): learn 265 tr 24% win +$27,733 (~$4,300/yr); test 7 tr 29% +$8,658; BURNS Lucid 150K 22 Sep 2026.
+  Every NQ version with 20+ micro burns the Lucid in Sep 2026 (3 stops in a row = -$6,000 > $5,000 room).
+- GOLD best (1h, pull 2, daily+4h, take 5R): learn 198 tr 37% +$11,081; test 13 tr 38% +$1,022, never burned (closest $2,956).
+- Win rates 18-38%: confirmed-trend entries are big-move trades, not high-win-rate trades.
