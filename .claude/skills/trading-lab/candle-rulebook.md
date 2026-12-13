@@ -80,3 +80,6 @@ Candle types of finished daily/4h candles (no lookahead). Nasdaq 20 micro, stop 
   NASDAQ 14/24 settings positive, very sensitive: best look 26w top 1: 10 trades 40% +$21,992 (+$168/day), 1 burn on $2k / 0 on $5k;
   wider picks (top 10) burn a $2k wallet 7-16 times. GOLD 18/24 positive, steadier: look 8w top 3: 22 trades 41% +$6,301 (+$48/day),
   max dd -$1,732, 0 burns; look 4w top 1: 12 trades 42% +$4,629, 0 burns. Win rates 30-45% (big-move style), worst day -$482 (rule 41 holds).
+- Same two adaptive versions TOGETHER on an exact Lucid 150K model (100 micros, $5,000 EOD trail locking at start+$100, soft DLL $3,000),
+  12 Jun-11 Dec 2026: 32 days with a trade, +$28,293 (end $178,293), never burned, closest to the floor $2,257, worst day -$1,980,
+  best day +$16,052 (57% of the profit in ONE day: check Lucid's payout consistency rule). Versions were picked on this same window.
