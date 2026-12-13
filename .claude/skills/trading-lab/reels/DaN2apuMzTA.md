@@ -266,3 +266,7 @@ Alex, looking at 2 Jul: after New York's high, short on the 30-min validation do
   - 10->30, $2,000 day stop: Oct 2, Nov 0, Dec 1, Jan 3, Feb 2, Mar-Jun 0, Jul 4, Aug 5, Sep 3.
   - 3->15, $2,000 day stop: Oct 0, Nov 0, Dec 1, Jan 1, Feb 1, Mar-Jun 0, Jul 1, Aug 1, Sep 0 (Oct start +$78,794). $3,000 stop: same blow-up pattern.
   - Sep 2026 is the danger month: every start from Jul-Sep 2026 blows at 10->30.
+- 13 Dec 2026, recent start only (Alex: "October 2026 or 26 Sep to now"), to 11 Dec 2026, Lucid 150K $5k room, profit kept:
+  - From 1 Oct 2026: 10->30 $3k stop +$67,391, 19 trades 47% win, 0 blown ($2k stop +$52,725, 1 blown 20 Oct). 3->15 $3k +$39,038 70% 0 blown ($2k +$37,204, 0). 30->50 +$76-91K but 2-3 blown, 16% win.
+  - From 26 Sep 2026: 10->30 $3k +$68,047 48% 0 blown ($2k +$53,649, 1 blown). 3->15 $3k +$39,235 68% 0 blown. 30->50 3 blown.
+  - From 1 Sep 2026: 10->30 blown 2-3; 3->15 0 blown (+$34,539 / +$36,373).
