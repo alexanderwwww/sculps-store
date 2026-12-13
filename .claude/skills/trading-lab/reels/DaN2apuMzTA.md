@@ -252,3 +252,8 @@ Alex, looking at 2 Jul: after New York's high, short on the 30-min validation do
   - The burns come from the 3-micro start, not the add: fixed 3 micro also burns (14 on $2k, 4 on $3.5k, 2 on $5k, 1 on $6k).
   - Start 2 + add 13: 0 burns on $5k/$6k, but only +$40-47K (last 6 months +$8,539, $327/wk).
   - Without any wallet: fixed 15 micro all the time +$271,716, but the worst day is -$10,938.
+- 13 Dec 2026, Alex: "as the wallet grows, money stays inside, more pillow, sizes increase". Quick run (Alex said finish now; the 3 workflows on validated entry / add methods / cushion sizing were STOPPED before results): same 3+12 Nasdaq system, harness model B (Lucid-style: floor trails until EOD peak = start + room + $100, then locks at start + $100).
+  - Profit kept in (no withdrawals), 3+12 max 15: $5k room ALL +$84,019 (last 6m +$35,912), 0 burns; $6k +$83,769, 0 burns (vs 2 and 1 burns when withdrawing, model A).
+  - Size x floor(cushion / room) per trade (start and add multiplied, cap 30): $5k ALL +$304,619 ($4,031/wk), last 6m +$183,687 ($7,026/wk), 0 burns, worst day -$21,876, max 30 micro.
+  - Same, cap 60: $5k ALL +$532,066 ($7,041/wk), last 6m +$367,373, 0 burns, worst day -$43,752.
+  - One historical path only; the bootstrap burn-probability check was not run. The scaling multiplies the 3-micro start too, so at cap 30 a trade can start with 30 micro.
