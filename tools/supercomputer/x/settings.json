@@ -174,8 +174,8 @@
     "col_type": "^Type",
     "working_word": "working|inactive|pending|placing|accepted|new",
     "short_word": "\\b(Short|Sell)\\b",
-    "row_close": "^(close|close position)$|close-position|^[×✕]$",
-    "row_cancel": "^(cancel|cancel order)$|cancel-order|^[×✕]$"
+    "row_close": "^(close|close position)$|close-position|^[\u00d7\u2715]$",
+    "row_cancel": "^(cancel|cancel order)$|cancel-order|^[\u00d7\u2715]$"
    }
   }
  },
@@ -503,6 +503,17 @@
     "mode": "paper",
     "sym": "MGC",
     "_note": "reel DaN2apuMzTA: +1.19R on real gold Aug-Dec 2026 but -0.25R in 2025 (PAXG): paper until both halves agree"
+   },
+   "shrink_green_2h": {
+    "on": true,
+    "mode": "paper",
+    "sym": "MNQ",
+    "risk": {
+     "max_risk_per_trade_usd": 1200,
+     "day_stop_usd": 2000,
+     "dll_margin_usd": 0
+    },
+    "_note": "Alex 13 Dec 2026 'trade both MNQ and MGC'. 2h three shrinking green -> buy, take 0.25 ATR, stop 3 ATR (x/shrink2h.py). 2020-2026 with flat 16:40: 93.5% win. At Dec 2026 volatility 1 micro = ~$1,200 stop = the whole Lucid 50K DLL: paper until Alex switches it to live. MGC: no gold rule fits his $500 day (rule 41)."
    }
   }
  }

@@ -149,3 +149,14 @@ He trades xyz:XYZ100 himself at 16:45 with the $43.44. settings accounts.hyperli
 entry; daily_trend and learned report "off: on hold"; hl_scalp and whale_copy off and out of live_override; orb_btc runs on Kraken only.
 Kraken and TradingView paper untouched. Switch back only when Alex says.
 17:00: crt_hl is the one exception (hold_except), live from Wed 25 Nov.
+
+## shrink_green_2h (MNQ, paper) — added 13 Dec 2026, Alex: "trade both MNQ and MGC"
+- Code x/shrink2h.py, registered in futures.RULES, settings futures.rules.shrink_green_2h (mode paper, own risk: $1,200 a trade,
+  $2,000 day = rule 42, dll_margin 0). Three GREEN 2h candles (anchored 18:00 NY) with strictly shrinking bodies -> BUY,
+  target +0.25 ATR14(2h), stop -3 ATR14(2h), flat by the futures flat time. Prints while CME is closed are ignored; the short
+  16:00-18:00 candle counts from 10 minutes (matches the Dukascopy backtest).
+- Proof: replay of 120 days of Dukascopy 1m through shrink2h.signal = 17/17 backtest signals (the 18th fired at Friday 18:00,
+  market closed). Full futures.cycle minute-by-minute over 45 days in a scratch X_JOURNAL_DIR: 1 paper trade (+$132, target),
+  3 skips "size 0" (at Dec 2026 volatility the stop is ~540+ pts = $1,090+ on ONE micro). test/test_shrink2h.py 4/4.
+- Live only on Alex's switch. MGC: no gold rule fits the $500 gold day (rule 41); gold_asia stays paper.
+- test_x.py WhaleCopyRule.test_settings fails on main state (wallet 0xb83d... not in tiers) - not from this change.

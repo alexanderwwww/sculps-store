@@ -9,7 +9,7 @@
 #   journal, then the wait (touch /tmp/hl-stop to cancel). The bot keeps its own P&L (Lucid's dashboard lags 5-30 min).
 #   Every decision is a journal row (job "futures"): why, entry, exit, skip, stopped, eod, halt.
 import json, os, time, datetime as dt
-import core, futguard as FG, news as NEWS, goldasia
+import core, futguard as FG, news as NEWS, goldasia, shrink2h
 JOB = "futures"
 
 # ---------------- feeds: 1-minute bars (t_ms, o, h, l, c), cached and topped up ----------------
@@ -54,6 +54,7 @@ FEEDS = {"gold": lambda now_s=None: kraken_gold_1m(now_s=now_s), "nasdaq": lambd
 # ---------------- rules: name -> how to read it ----------------
 RULES = {
     "gold_asia": {"sym": "MGC", "feed": "gold", "signal": goldasia.signal, "tday": goldasia.tday, "max_hold_min": 23 * 60},
+    "shrink_green_2h": {"sym": "MNQ", "feed": "nasdaq", "signal": shrink2h.signal, "tday": shrink2h.tday, "max_hold_min": 32 * 60},
 }
 
 def fee(risk, sym): f = risk["fee_rt_usd"]; return float(f.get(sym, 0.0)) if isinstance(f, dict) else float(f)
@@ -179,6 +180,7 @@ def cycle(S=None, now_s=None, feeds=None, venue=None, why_delay=None):
     cache = {}
     for name, R in RULES.items():
         cfg = S["rules"].get(name, {}); tag = f"{JOB}:{name}"
+        risk = dict(S["risk"], **(cfg.get("risk") or {}))          # a rule may carry its own limits (shrink_green_2h: Alex's $2,000 day)
         if not cfg.get("on", False): core.status(tag, "off"); continue
         if R["feed"] not in cache:
             try: cache[R["feed"]] = feeds[R["feed"]](now_s=now_s)
