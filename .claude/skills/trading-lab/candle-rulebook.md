@@ -67,3 +67,11 @@ Lesson: a daily-candle key at entry time must be the session BEFORE today (bars.
   shrinking GREEN -> BUY 573 tr 93.5% +$13,941 (only profitable direction) | shrinking RED -> SELL 328 tr 90.9% -$9,745 |
   shrinking RED -> BUY (bounce) 299 tr 90.6% -$10,556 | shrinking GREEN -> SELL 529 tr 90.2% -$12,665. Daily-trend filter does not rescue the sells.
   Every version wins ~90%; only the BUY after shrinking green makes money (Nasdaq up-drift). No sell rule.
+
+## Big moves, last 6 months, both instruments (13 Dec 2026, bigmoves.py) — learn 2020-11 Jun 2026, TEST 12 Jun-11 Dec 2026 only
+Candle types of finished daily/4h candles (no lookahead). Nasdaq 20 micro, stop 48, targets 100/150/240/hold. Gold rule 41 (stop = 20% of take, $500).
+- NASDAQ: 22 rules learned (n>=20, t>=2); only 5 fired 3+ times in the test, 1 of 5 stayed profitable. Machine (top 40): 17 trades, 24% win,
+  -$7,980 (-$61/day), max drawdown -$3,960, burns: 6 on a $2k wallet, 3 on a $5k wallet. Top 5: 3 trades +$1,980, 1 burn on $2k. NOT WORKING.
+- GOLD: 6 rules learned; 2 fired 3+ times, both profitable. Machine: 10 trades on 131 days, 40% win, +$3,452 (+$26/day), worst day -$482,
+  max drawdown -$939, 0 burns on $2k and $5k. Best: 03:00 NY (10:00 Athens) after a BIG GREEN 4h candle above daily EMA20 -> LONG, stop 6 / take 30,
+  1-micro-to-8 sizing for $500: 4 trades 50% +$3,161. Small sample; paper only.
