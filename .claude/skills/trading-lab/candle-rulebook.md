@@ -75,3 +75,8 @@ Candle types of finished daily/4h candles (no lookahead). Nasdaq 20 micro, stop 
 - GOLD: 6 rules learned; 2 fired 3+ times, both profitable. Machine: 10 trades on 131 days, 40% win, +$3,452 (+$26/day), worst day -$482,
   max drawdown -$939, 0 burns on $2k and $5k. Best: 03:00 NY (10:00 Athens) after a BIG GREEN 4h candle above daily EMA20 -> LONG, stop 6 / take 30,
   1-micro-to-8 sizing for $500: 4 trades 50% +$3,161. Small sample; paper only.
+- 13 Dec, Alex: "play different, don't trade the same rules" -> adaptive.py: every Monday re-rank all candle readings by the last
+  LOOK weeks, trade the TOP positive ones next week. Test 12 Jun-11 Dec 2026 (24 settings each; choosing the best one here is itself a fit):
+  NASDAQ 14/24 settings positive, very sensitive: best look 26w top 1: 10 trades 40% +$21,992 (+$168/day), 1 burn on $2k / 0 on $5k;
+  wider picks (top 10) burn a $2k wallet 7-16 times. GOLD 18/24 positive, steadier: look 8w top 3: 22 trades 41% +$6,301 (+$48/day),
+  max dd -$1,732, 0 burns; look 4w top 1: 12 trades 42% +$4,629, 0 burns. Win rates 30-45% (big-move style), worst day -$482 (rule 41 holds).
