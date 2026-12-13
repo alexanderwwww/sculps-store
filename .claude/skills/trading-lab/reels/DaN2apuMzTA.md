@@ -274,3 +274,8 @@ Alex, looking at 2 Jul: after New York's high, short on the 30-min validation do
   - Reverse on an opposite 30m/1h validation never fires: every 10-micro loser since Oct hit the -$3,000 day stop within 0-6 bars (0-3 h, mostly the first 30 min) before any opposite validation formed. 4 of the 10 losers were entered while the 30m structure already pointed the other way.
   - Best reverse: 10->30, $3k stop, reverse at -$1,000 same size, stop -$1,000, take +$2,000: +$72,140 (23 trades 43%) 0 blown vs +$67,391 without. 3->15: +$39,055 vs +$37,204 ($2k stop). 30->50 no help (2-3 blown).
   - Entry only when 30m+1h+4h agree: 10->30 $3k stop from 1 Oct +$72,686, 9 trades, 56% win, 0 blown (18 months +$134,713 but 3 blown). 3->15: +$33,077 9 tr 67%. 30->50: +$102,258 but 2 blown. 30m only: 10->30 +$64,440 15 tr 40% 0 blown.
+- 13 Dec 2026, Alex: "maybe you enter at the wrong time" -> RIGHT. tim13.py (entry only in a NY window; an earlier signal is held and filled at the window if its stop was not hit). Lucid 150K $5k room, profit kept:
+  - 10->30, $3,000 day stop, enter only 11:30-13:00 NY (18:30-20:00 Athens): 18 months +$161,661, 116 trades, 66% win, 0 BLOWN (was +$186,409, 54%, 3 blown); from 1 Oct 2026 +$58,739, 17 trades 53%, 0 blown.
+  - 10->30, $2,000 day stop (rule 42), enter 11:00-13:00 NY: 18 months +$108,348, 52%, 0 blown; from 1 Oct only +$11,525.
+  - 3->15: entering 09:30-13:00 NY is best (+$86,226 18m at $3k stop, 0 blown); later windows cost money.
+  - Window chosen on both the 18 months and Oct-Dec (not a clean out-of-sample pick).
