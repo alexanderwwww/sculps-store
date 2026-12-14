@@ -10,6 +10,7 @@
 #   Every decision is a journal row (job "futures"): why, entry, exit, skip, stopped, eod, halt.
 import json, os, time, datetime as dt
 import core, futguard as FG, news as NEWS, goldasia, shrink2h
+import goldrange
 JOB = "futures"
 
 # ---------------- feeds: 1-minute bars (t_ms, o, h, l, c), cached and topped up ----------------
@@ -55,6 +56,7 @@ FEEDS = {"gold": lambda now_s=None: kraken_gold_1m(now_s=now_s), "nasdaq": lambd
 RULES = {
     "gold_asia": {"sym": "MGC", "feed": "gold", "signal": goldasia.signal, "tday": goldasia.tday, "max_hold_min": 23 * 60},
     "shrink_green_2h": {"sym": "MNQ", "feed": "nasdaq", "signal": shrink2h.signal, "tday": shrink2h.tday, "max_hold_min": 32 * 60},
+    "gold_asia_range": {"sym": "MGC", "feed": "gold", "signal": goldrange.signal, "tday": goldrange.tday, "max_hold_min": 15 * 60},
 }
 
 def fee(risk, sym): f = risk["fee_rt_usd"]; return float(f.get(sym, 0.0)) if isinstance(f, dict) else float(f)

@@ -160,3 +160,12 @@ Kraken and TradingView paper untouched. Switch back only when Alex says.
   3 skips "size 0" (at Dec 2026 volatility the stop is ~540+ pts = $1,090+ on ONE micro). test/test_shrink2h.py 4/4.
 - Live only on Alex's switch. MGC: no gold rule fits the $500 gold day (rule 41); gold_asia stays paper.
 - test_x.py WhaleCopyRule.test_settings fails on main state (wallet 0xb83d... not in tiers) - not from this change.
+
+## gold_asia_range (MGC, PAPER until the Lucid page is probed) — added 14 Dec 2026, Alex: "Trade gold go"
+- Code x/goldrange.py, futures.RULES gold_asia_range, settings futures.rules.gold_asia_range (rule 41: $380 a trade, $450 day, 15 micro).
+- Asia range 18:00-02:00 NY; first minute 02:00-11:00 at/above high+0.2 BUY or at/below low-0.2 SELL; stop range middle -/+0.2;
+  target edge +/- half the range; one trade a day; flat by the bot's 16:40. Same triggers as the backtest on 216/216 days of 2026.
+- Full futures.cycle replay every 30 s on real gold 12 Nov-11 Dec 2026 (paper, scratch dirs): 17 trades, 12 wins, +$1,590, worst -$528
+  at the old $450 risk (slippage) -> risk lowered to $380.
+- LIVE needs: the bot laptop's Chrome with TradingView + Tradovate (Lucid) connected and the Supercomputer cursor answering;
+  run x/tvfut_probe.py, set accounts.lucid.account, then mode "live". 14 Dec 02:13 Athens the TradingView tab did not answer.
