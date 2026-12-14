@@ -27,5 +27,18 @@
   "orb_btc:kraken": -15.0354
  },
  "council_day": "2026-12-13",
- "last_mnq": 1796049300000
+ "last_mnq": 1796049300000,
+ "futures": {
+  "open": {},
+  "done_days": {
+   "gold_asia_range": "2026-12-14"
+  },
+  "paper": {
+   "trades": 0,
+   "usd": 0.0
+  },
+  "acct": {},
+  "pacct": {},
+  "eod": {}
+ }
 }

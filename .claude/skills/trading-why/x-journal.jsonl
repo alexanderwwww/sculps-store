@@ -7618,3 +7618,11 @@
 {"t": 1797207355.568, "athens": "2026-12-14 02:15:55", "job": "x", "event": "worker_exit", "rc": 3, "ran_s": 177}
 {"t": 1797207356.635, "athens": "2026-12-14 02:15:56", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
 {"t": 1797207444.537, "athens": "2026-12-14 02:17:24", "job": "x", "event": "repair", "venue": "kraken", "host": "pro.kraken.com", "error": "the generic cursor does not answer on pro.kraken.com: ping on pro.kraken.com: the line timed out (id mxmivthw5tq): NOT done", "result": {"timeout": true, "id": "mxmiw3s86sn"}}
+{"t": 1797207796.418, "athens": "2026-12-14 02:23:16", "job": "x", "event": "repair", "venue": "kraken", "host": "pro.kraken.com", "error": "the generic cursor does not answer on pro.kraken.com: ping on pro.kraken.com: the line timed out (id mxmj3d24503): NOT done", "result": {"timeout": true, "id": "mxmj3namtdf"}}
+{"t": 1797207797.049, "athens": "2026-12-14 02:23:17", "job": "x", "event": "reload", "changed": ["x/settings.json"]}
+{"t": 1797207797.052, "athens": "2026-12-14 02:23:17", "job": "x", "event": "worker_exit", "rc": 3, "ran_s": 440}
+{"t": 1797207798.114, "athens": "2026-12-14 02:23:18", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
+{"t": 1797207885.989, "athens": "2026-12-14 02:24:45", "job": "x", "event": "repair", "venue": "kraken", "host": "pro.kraken.com", "error": "the generic cursor does not answer on pro.kraken.com: ping on pro.kraken.com: the line timed out (id mxmj5a21z02): NOT done", "result": {"timeout": true, "id": "mxmj5kba7i3"}}
+{"t": 1797207970.439, "athens": "2026-12-14 02:26:10", "job": "whales", "event": "alert", "wallet": "0xf5d81a135f756ca16544e53c20fc20643ec3ad53", "src": "proven", "name": null, "coin": "BTC", "change_usd": 263236, "now_usd": 424994.02}
+{"t": 1797251039.256, "athens": "2026-12-14 14:23:59", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
+{"t": 1797251040.884, "athens": "2026-12-14 14:24:00", "job": "futures", "event": "skip", "rule": "gold_asia_range", "why": "late: the signal candle closed 15659 s ago"}
