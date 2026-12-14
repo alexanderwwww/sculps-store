@@ -7824,3 +7824,4 @@
 {"t": 1797285965.034, "athens": "2026-12-15 00:06:05", "job": "futures", "event": "eod", "book": "paper", "balance": 50000.0, "eod_high": 50000.0, "floor": 48000.0}
 {"t": 1797285970.036, "athens": "2026-12-15 00:06:10", "job": "futures", "event": "eod", "book": "paper", "balance": 50000.0, "eod_high": 50000.0, "floor": 48000.0}
 {"t": 1797285975.036, "athens": "2026-12-15 00:06:15", "job": "futures", "event": "eod", "book": "paper", "balance": 50000.0, "eod_high": 50000.0, "floor": 48000.0}
+{"t": 1797285980.037, "athens": "2026-12-15 00:06:20", "job": "futures", "event": "eod", "book": "paper", "balance": 50000.0, "eod_high": 50000.0, "floor": 48000.0}
