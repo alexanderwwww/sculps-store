@@ -16,8 +16,10 @@ import { xscalper } from "../../supercomputer/pine/xscalper.js";
 import { tfOf, sourceFor, aggregate } from "../../supercomputer/pine/tf.js";
 import { genericCursor } from "../../supercomputer/cursor/src/page/generic.js";
 import { setValue } from "../../supercomputer/cursor/src/page/hands.js";
+import { pnlPop } from "../../supercomputer/pnlpop.js";
+import CASHSTACK from "./cashstack.mjs";
 
-export const AGENT_V = 22; // v21 (24 Nov): the generic cursor (window.__scxRun) on every trading tab; no autopilot bar anywhere
+export const AGENT_V = 23; // v23 (15 Dec): GTA money pop + cash stack + sound on TradingView the moment a position closes (pnlpop.js)
 export const MATCHES = ["pro.kraken.com", "www.tradingview.com", "app.hyperliquid.xyz", "gmgn.ai"];
 // the GTA timer shows on these hosts; the chart signals on every page with a TradingView chart (the core also injects the
 // agent into any other page whose content script finds a TradingView charting-library frame)
@@ -233,6 +235,7 @@ export function agentCode(v, timerHosts = MATCHES) {
     // the generic cursor, the same on every venue (cursor/src/page/generic.js): x/pagecursor.py calls it through the
     // extension's background (eval on the tab), so it answers in a background tab with no content script involved
     `window.__scxRun = (c) => (${genericCursor.toString()})(c || {}, { v: ${JSON.stringify(v)}, setValue: ${setValue.toString()} }).catch((e) => ({ error: String((e && e.message) || e) }));\n` +
+    `if (location.hostname.endsWith("tradingview.com") || window.__scxPnlTest) { try { (${pnlPop.toString()})({ stack: ${JSON.stringify(CASHSTACK)} }); } catch (e) {} }\n` +
     `(${chartMain.toString()})(${JSON.stringify({ v })}, ${xscalper.toString()}, { tfOf: ${tfOf.toString()}, sourceFor: ${sourceFor.toString()}, aggregate: ${aggregate.toString()} });\nwindow.__scxV`;
 }
 const J = (o) => new Response(JSON.stringify(o), { headers: { "content-type": "application/json", "access-control-allow-origin": "*", "cache-control": "no-store" } });
