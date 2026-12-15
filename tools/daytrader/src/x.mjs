@@ -12,6 +12,7 @@ import PRICEDOWN from "./pricedown.mjs";
 import SCHED from "../../supercomputer/schedule.json";
 import EXT from "../x/ext.json";
 import ZIP from "../x/ext.zip";
+import GTAZIP from "../x/gta-money.zip"; // the small GTA Money extension (tools/moneypop), a download link for Alex
 import { xscalper } from "../../supercomputer/pine/xscalper.js";
 import { tfOf, sourceFor, aggregate } from "../../supercomputer/pine/tf.js";
 import { genericCursor } from "../../supercomputer/cursor/src/page/generic.js";
@@ -257,6 +258,7 @@ export function xRoute(u, env = {}) {
   if (u.pathname === "/x/candles") return yahooCandles(u); // Nasdaq, S&P, gold for the chart overlay (pages cannot read Yahoo: no CORS)
   if (u.pathname === "/x/version.json") return J({ v, matches, js: `agent.js?v=${v}` });
   if (u.pathname === "/x/agent.js") return new Response(agentCode(v, matches), { headers: { "content-type": "text/javascript; charset=utf-8", "access-control-allow-origin": "*", "cache-control": "no-store" } });
+  if (u.pathname === "/x/gta-money.zip") return new Response(GTAZIP, { headers: { "content-type": "application/zip", "content-disposition": "attachment; filename=gta-money-build-1.zip", "cache-control": "no-store" } });
   if (u.pathname === "/x/ext/version.json") return J(EXT);
   if (u.pathname === `/x/ext/${EXT.zip}`) return new Response(ZIP, { headers: { "content-type": "application/zip", "cache-control": "no-store" } });
   return null;
