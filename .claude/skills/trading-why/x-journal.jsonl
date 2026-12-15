@@ -9152,3 +9152,5 @@
 {"t": 1797356065.55, "athens": "2026-12-15 19:34:25", "job": "whales", "event": "alert", "wallet": "0x7fdafde5cfb5465924316eced2d3715494c517d1", "src": "proven", "name": "BobbyBigSize", "coin": "ETH", "change_usd": -918978, "now_usd": -14536297.37}
 {"t": 1797356066.357, "athens": "2026-12-15 19:34:26", "job": "whales", "event": "alert", "wallet": "0xca4903c207a0df58bf37d4bc8bbc5210726f53c8", "src": "proven", "name": null, "coin": "BTC", "change_usd": -1755142, "now_usd": -36758553.84}
 {"t": 1797356067.532, "athens": "2026-12-15 19:34:27", "job": "whales", "event": "alert", "wallet": "0xf5d81a135f756ca16544e53c20fc20643ec3ad53", "src": "proven", "name": null, "coin": "BTC", "change_usd": 331395, "now_usd": 47888.97}
+{"t": 1797359483.295, "athens": "2026-12-15 20:31:23", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
+{"t": 1797359484.324, "athens": "2026-12-15 20:31:24", "job": "futures", "event": "exit", "rule": "gold_asia", "mode": "paper", "how": "target", "price": 3713.2, "usd": 1646.24, "R": 14.516, "pts": 55.03}
