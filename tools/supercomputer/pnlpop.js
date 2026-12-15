@@ -7,8 +7,11 @@
 export function pnlPop(X) {
   if (window.__scPnlStop) { try { window.__scPnlStop(); } catch (e) {} }
   const st = { last: null, src: null, el: null, labelEl: null, stopped: false };
-  const LABELS = [/(?<!un)realized\s*(p\s*&\s*l|pnl|profit)/i, /^\s*(account\s+)?balance\s*$/i];
-  const NEAR = [LABELS[0], /(?<!\w)(account\s+)?balance/i]; // the same labels inside a row of text (no ^ $)
+  // 0 Realized P&L (open account panel), 1 the account number in TradingView's collapsed Tradovate bar ("LDE0501016896000 02 49,534.30 USD",
+  // Alex's screen 15 Dec: no Realized line there; the number next to the account id is the cash balance, which moves by the exact
+  // realized result, fees included, the moment a position closes), 2 a "Balance" label
+  const LABELS = [/(?<!un)realized\s*(p\s*&\s*l|pnl|profit)/i, /^\s*[A-Z]{2,}[A-Z0-9-]*\d{6,}\s*$/, /^\s*(account\s+)?balance\s*$/i];
+  const NEAR = [LABELS[0], /[A-Z]{2,}[A-Z0-9-]*\d{6,}/, /(?<!\w)(account\s+)?balance/i]; // the same labels inside a row of text (no ^ $)
   const num = (s) => { const m = String(s).replace(/−/g, "-").match(/([+-])?\s*\$?\s*([\d,]+(?:\.\d+)?)/); if (!m) return null; const v = parseFloat(m[2].replace(/,/g, "")); return m[1] === "-" ? -v : v; };
   // find the label element (cached), then the first number next to it inside its row
   const find = (re) => {
@@ -92,7 +95,7 @@ export function pnlPop(X) {
   const tick = () => {
     if (st.stopped) return;
     const r = read();
-    badge(r ? `$ GTA Money ${X.build || ""} · ${r.src === 0 ? "Realized P&L" : "Balance"} ${r.v.toLocaleString("en-US", { minimumFractionDigits: 2 })}` : `$ GTA Money ${X.build || ""} · open the account panel (Realized P&L not found)`, !!r); if (!r) { st.last = null; return; }                      // panel closed: start again from a fresh baseline
+    badge(r ? `$ GTA Money ${X.build || ""} · ${["Realized P&L", "Balance", "Balance"][r.src]} ${r.v.toLocaleString("en-US", { minimumFractionDigits: 2 })}` : `$ GTA Money ${X.build || ""} · account not found (open the Tradovate panel at the bottom)`, !!r); if (!r) { st.last = null; return; }                      // panel closed: start again from a fresh baseline
     if (st.last == null || st.last.src !== r.src) { st.last = r; return; }       // first read or the source changed: baseline only
     const d = Math.round((r.v - st.last.v) * 100) / 100; st.last = r;
     if (Math.abs(d) < 0.01) return;
