@@ -20,7 +20,7 @@ import { setValue } from "../../supercomputer/cursor/src/page/hands.js";
 import { pnlPop } from "../../supercomputer/pnlpop.js";
 import CASHSTACK from "./cashstack.mjs";
 
-export const AGENT_V = 25; // v25 (15 Dec): money pop reads the balance next to the account id in the collapsed Tradovate bar; v24 (15 Dec): money pop reads table panels + status badge; v23 (15 Dec): GTA money pop + cash stack + sound on TradingView the moment a position closes (pnlpop.js)
+export const AGENT_V = 27; // v27 (15 Dec): small GTA-style pop (30px, counts up, small stack), register ka-ching with coins; v26 (15 Dec): money pop fires ONCE per close (open profit to 0), the agent copy stands aside for the extension; v25 (15 Dec): money pop reads the balance next to the account id in the collapsed Tradovate bar; v24 (15 Dec): money pop reads table panels + status badge; v23 (15 Dec): GTA money pop + cash stack + sound on TradingView the moment a position closes (pnlpop.js)
 export const MATCHES = ["pro.kraken.com", "www.tradingview.com", "app.hyperliquid.xyz", "gmgn.ai"];
 // the GTA timer shows on these hosts; the chart signals on every page with a TradingView chart (the core also injects the
 // agent into any other page whose content script finds a TradingView charting-library frame)
@@ -236,7 +236,7 @@ export function agentCode(v, timerHosts = MATCHES) {
     // the generic cursor, the same on every venue (cursor/src/page/generic.js): x/pagecursor.py calls it through the
     // extension's background (eval on the tab), so it answers in a background tab with no content script involved
     `window.__scxRun = (c) => (${genericCursor.toString()})(c || {}, { v: ${JSON.stringify(v)}, setValue: ${setValue.toString()} }).catch((e) => ({ error: String((e && e.message) || e) }));\n` +
-    `if (location.hostname.endsWith("tradingview.com") || window.__scxPnlTest) { try { (${pnlPop.toString()})({ stack: ${JSON.stringify(CASHSTACK)} }); } catch (e) {} }\n` +
+    `if (location.hostname.endsWith("tradingview.com") || window.__scxPnlTest) { try { (${pnlPop.toString()})({ stack: ${JSON.stringify(CASHSTACK)}, agent: true }); } catch (e) {} }\n` +
     `(${chartMain.toString()})(${JSON.stringify({ v })}, ${xscalper.toString()}, { tfOf: ${tfOf.toString()}, sourceFor: ${sourceFor.toString()}, aggregate: ${aggregate.toString()} });\nwindow.__scxV`;
 }
 const J = (o) => new Response(JSON.stringify(o), { headers: { "content-type": "application/json", "access-control-allow-origin": "*", "cache-control": "no-store" } });
@@ -258,7 +258,7 @@ export function xRoute(u, env = {}) {
   if (u.pathname === "/x/candles") return yahooCandles(u); // Nasdaq, S&P, gold for the chart overlay (pages cannot read Yahoo: no CORS)
   if (u.pathname === "/x/version.json") return J({ v, matches, js: `agent.js?v=${v}` });
   if (u.pathname === "/x/agent.js") return new Response(agentCode(v, matches), { headers: { "content-type": "text/javascript; charset=utf-8", "access-control-allow-origin": "*", "cache-control": "no-store" } });
-  if (u.pathname === "/x/gta-money.zip") return new Response(GTAZIP, { headers: { "content-type": "application/zip", "content-disposition": "attachment; filename=gta-money-build-3.zip", "cache-control": "no-store" } });
+  if (u.pathname === "/x/gta-money.zip") return new Response(GTAZIP, { headers: { "content-type": "application/zip", "content-disposition": "attachment; filename=gta-money-build-5.zip", "cache-control": "no-store" } });
   if (u.pathname === "/x/ext/version.json") return J(EXT);
   if (u.pathname === `/x/ext/${EXT.zip}`) return new Response(ZIP, { headers: { "content-type": "application/zip", "cache-control": "no-store" } });
   return null;
