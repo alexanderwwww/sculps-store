@@ -20,7 +20,7 @@ import { setValue } from "../../supercomputer/cursor/src/page/hands.js";
 import { pnlPop } from "../../supercomputer/pnlpop.js";
 import CASHSTACK from "./cashstack.mjs";
 
-export const AGENT_V = 23; // v23 (15 Dec): GTA money pop + cash stack + sound on TradingView the moment a position closes (pnlpop.js)
+export const AGENT_V = 24; // v24 (15 Dec): money pop reads table panels + status badge; v23 (15 Dec): GTA money pop + cash stack + sound on TradingView the moment a position closes (pnlpop.js)
 export const MATCHES = ["pro.kraken.com", "www.tradingview.com", "app.hyperliquid.xyz", "gmgn.ai"];
 // the GTA timer shows on these hosts; the chart signals on every page with a TradingView chart (the core also injects the
 // agent into any other page whose content script finds a TradingView charting-library frame)
@@ -258,7 +258,7 @@ export function xRoute(u, env = {}) {
   if (u.pathname === "/x/candles") return yahooCandles(u); // Nasdaq, S&P, gold for the chart overlay (pages cannot read Yahoo: no CORS)
   if (u.pathname === "/x/version.json") return J({ v, matches, js: `agent.js?v=${v}` });
   if (u.pathname === "/x/agent.js") return new Response(agentCode(v, matches), { headers: { "content-type": "text/javascript; charset=utf-8", "access-control-allow-origin": "*", "cache-control": "no-store" } });
-  if (u.pathname === "/x/gta-money.zip") return new Response(GTAZIP, { headers: { "content-type": "application/zip", "content-disposition": "attachment; filename=gta-money-build-1.zip", "cache-control": "no-store" } });
+  if (u.pathname === "/x/gta-money.zip") return new Response(GTAZIP, { headers: { "content-type": "application/zip", "content-disposition": "attachment; filename=gta-money-build-2.zip", "cache-control": "no-store" } });
   if (u.pathname === "/x/ext/version.json") return J(EXT);
   if (u.pathname === `/x/ext/${EXT.zip}`) return new Response(ZIP, { headers: { "content-type": "application/zip", "cache-control": "no-store" } });
   return null;

@@ -17,6 +17,12 @@ export function pnlPop(X) {
     return null;
   };
   const valueNear = (lab, re) => {
+    const cell = lab.closest("th,td,[role=columnheader],[role=cell],[role=gridcell]");
+    if (cell && cell.parentElement) {
+      const row = cell.parentElement, idx = [...row.children].indexOf(cell);
+      let r = row.nextElementSibling || (row.parentElement && row.parentElement.nextElementSibling && row.parentElement.nextElementSibling.firstElementChild);
+      for (let k = 0; r && k < 3; k++, r = r.nextElementSibling) { const c = r.children[idx]; const v = c && num(c.innerText || ""); if (v != null) return v; }
+    }
     let a = lab;
     for (let i = 0; i < 4 && a; i++, a = a.parentElement) {
       const t = (a.innerText || "").replace(/\s+/g, " ");
@@ -78,9 +84,15 @@ export function pnlPop(X) {
     (document.fullscreenElement || document.body).appendChild(w); sound(win);
     clearTimeout(st.rm); st.rm = setTimeout(() => w.remove(), 3600);
   };
+  const badge = (txt, ok) => {
+    let b = document.getElementById("sc-pnlbadge");
+    if (!b) { b = document.createElement("div"); b.id = "sc-pnlbadge"; b.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:2147483645;pointer-events:none;font:600 11px -apple-system,sans-serif;padding:3px 7px;border-radius:6px;background:rgba(0,0,0,.65)"; document.body.appendChild(b); }
+    if (b.textContent !== txt) b.textContent = txt; b.style.color = ok ? "#5fd35f" : "#ffb74d";
+  };
   const tick = () => {
     if (st.stopped) return;
-    const r = read(); if (!r) { st.last = null; return; }                      // panel closed: start again from a fresh baseline
+    const r = read();
+    badge(r ? `$ GTA Money ${X.build || ""} · ${r.src === 0 ? "Realized P&L" : "Balance"} ${r.v.toLocaleString("en-US", { minimumFractionDigits: 2 })}` : `$ GTA Money ${X.build || ""} · open the account panel (Realized P&L not found)`, !!r); if (!r) { st.last = null; return; }                      // panel closed: start again from a fresh baseline
     if (st.last == null || st.last.src !== r.src) { st.last = r; return; }       // first read or the source changed: baseline only
     const d = Math.round((r.v - st.last.v) * 100) / 100; st.last = r;
     if (Math.abs(d) < 0.01) return;
@@ -89,6 +101,6 @@ export function pnlPop(X) {
   };
   st.timer = setInterval(tick, 250); tick();
   window.__scPnlPop = pop; // for a manual test from the console: __scPnlPop(425) / __scPnlPop(-180)
-  window.__scPnlStop = () => { st.stopped = true; clearInterval(st.timer); window.removeEventListener("pointerdown", unlock, true); window.removeEventListener("keydown", unlock, true); const w = document.getElementById("sc-pnlpop"); if (w) w.remove(); };
+  window.__scPnlStop = () => { st.stopped = true; clearInterval(st.timer); window.removeEventListener("pointerdown", unlock, true); window.removeEventListener("keydown", unlock, true); const w = document.getElementById("sc-pnlpop"); if (w) w.remove(); const b = document.getElementById("sc-pnlbadge"); if (b) b.remove(); };
   return "pnlpop on";
 }

@@ -9,8 +9,8 @@ const font = readFileSync(new URL("../daytrader/src/pricedown.mjs", import.meta.
 const out = new URL("./build/", import.meta.url).pathname; rmSync(out, { recursive: true, force: true }); mkdirSync(out, { recursive: true });
 writeFileSync(out + "manifest.json", JSON.stringify({ manifest_version: 3, name: "GTA Money", version: `1.0.${BUILD}`, version_name: `build ${BUILD}`,
   description: "Pops your exact profit or loss, GTA style, the moment you close a position on TradingView.",
-  content_scripts: [{ matches: ["https://*.tradingview.com/*"], js: ["pop.js"], run_at: "document_idle", all_frames: false }] }, null, 1));
-writeFileSync(out + "pop.js", `// GTA Money build ${BUILD}\n${pop}\n(function(){ try { if (!document.fonts.check('12px Pricedown')) { const b = Uint8Array.from(atob(${JSON.stringify(font)}), (c) => c.charCodeAt(0)); const f = new FontFace('Pricedown', b.buffer); f.load().then((x) => document.fonts.add(x)); } } catch (e) {} })();\npnlPop({ stack: ${JSON.stringify(stack)} });\nconsole.log('GTA Money build ${BUILD} on');\n`);
+  content_scripts: [{ matches: ["https://*.tradingview.com/*"], js: ["pop.js"], run_at: "document_idle", all_frames: true }] }, null, 1));
+writeFileSync(out + "pop.js", `// GTA Money build ${BUILD}\n${pop}\n(function(){ try { if (!document.fonts.check('12px Pricedown')) { const b = Uint8Array.from(atob(${JSON.stringify(font)}), (c) => c.charCodeAt(0)); const f = new FontFace('Pricedown', b.buffer); f.load().then((x) => document.fonts.add(x)); } } catch (e) {} })();\npnlPop({ stack: ${JSON.stringify(stack)}, build: "b${BUILD}" });\nconsole.log('GTA Money build ${BUILD} on');\n`);
 mkdirSync(new URL("./dist/", import.meta.url).pathname, { recursive: true });
 const zip = new URL(`./dist/gta-money-build-${BUILD}.zip`, import.meta.url).pathname;
 execSync(`cd ${out} && rm -f ${zip} && zip -q -r ${zip} .`); console.log(zip);
