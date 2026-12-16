@@ -9205,3 +9205,6 @@
 {"t": 1797376096.718, "athens": "2026-12-16 01:08:16", "job": "whales", "event": "alert", "wallet": "0xfc27136e42af1732ddc9ce2605ea9bff1b959d9d", "src": "proven", "name": null, "coin": "BTC", "change_usd": 599840, "now_usd": -5278361.7}
 {"t": 1797376097.162, "athens": "2026-12-16 01:08:17", "job": "whales", "event": "alert", "wallet": "0xdf954bbe619273a56e0cfa90dad8382195dc7d72", "src": "proven", "name": null, "coin": "BTC", "change_usd": 1479780, "now_usd": -40330609.7}
 {"t": 1797376098.574, "athens": "2026-12-16 01:08:18", "job": "whales", "event": "alert", "wallet": "0x1f250df59a777d61cb8bd043c12970f3afe4f925", "src": "insider", "name": "Ninja", "coin": "BTC", "change_usd": -90564000, "now_usd": 0}
+{"t": 1797376427.912, "athens": "2026-12-16 01:13:47", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "BTC", "change_usd": 702155, "now_usd": 19772579.93}
+{"t": 1797389127.039, "athens": "2026-12-16 04:45:27", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
+{"t": 1797389128.232, "athens": "2026-12-16 04:45:28", "job": "futures", "event": "skip", "rule": "gold_asia", "why": "late: the signal candle closed 627 s ago"}
