@@ -9329,3 +9329,20 @@
 {"t": 1797435923.387, "athens": "2026-12-16 17:45:23", "job": "whales", "event": "alert", "wallet": "0xe867fbdad3291530e41530301ecb77693850c78e", "src": "tier A", "name": null, "coin": "BTC", "change_usd": 1527561, "now_usd": 1527561.2}
 {"t": 1797435924.015, "athens": "2026-12-16 17:45:24", "job": "whales", "event": "alert", "wallet": "0x1f250df59a777d61cb8bd043c12970f3afe4f925", "src": "insider", "name": "Ninja", "coin": "BTC", "change_usd": 492900, "now_usd": -42866000.0}
 {"t": 1797435924.034, "athens": "2026-12-16 17:45:24", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
+{"t": 1797435928.916, "athens": "2026-12-16 17:45:28", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
+{"t": 1797435933.977, "athens": "2026-12-16 17:45:33", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
+{"t": 1797435939.074, "athens": "2026-12-16 17:45:39", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
+{"t": 1797435944.188, "athens": "2026-12-16 17:45:44", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
+{"t": 1797435949.048, "athens": "2026-12-16 17:45:49", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
+{"t": 1797435953.89, "athens": "2026-12-16 17:45:53", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
+{"t": 1797435959.068, "athens": "2026-12-16 17:45:59", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
+{"t": 1797435964.228, "athens": "2026-12-16 17:46:04", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
+{"t": 1797435968.945, "athens": "2026-12-16 17:46:08", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
+{"t": 1797435973.886, "athens": "2026-12-16 17:46:13", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
+{"t": 1797435979.125, "athens": "2026-12-16 17:46:19", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
+{"t": 1797435983.891, "athens": "2026-12-16 17:46:23", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
+{"t": 1797435988.927, "athens": "2026-12-16 17:46:28", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
+{"t": 1797435993.992, "athens": "2026-12-16 17:46:33", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
+{"t": 1797435998.922, "athens": "2026-12-16 17:46:38", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
+{"t": 1797436004.011, "athens": "2026-12-16 17:46:44", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
+{"t": 1797436009.468, "athens": "2026-12-16 17:46:49", "job": "crt_hl", "event": "prep_failed", "venue": "hyperliquid", "coin": "xyz:XYZ100", "why": "the line did not list Chrome's tabs: no tab opened"}
