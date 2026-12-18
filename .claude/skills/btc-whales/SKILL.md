@@ -80,3 +80,11 @@ forward record holds; on Kraken Prop whales give the side only.
   fills but 373 h holds), `0x807a2e2e…`, `0x45d26f28…` (S, $100M but a $39M drawdown), `0x6859da14…` (holds for weeks).
 - No wallet is smooth: positive weeks 48–66%, losing months 30–45%. Copy the side and the patience, never blindly.
 - whalecopy.py now follows `0x15a4f009` + `0x8e096995` (out of a coin when they disagree).
+
+## Weekend test (18 Dec 2026, Bitstamp 1h since Aug 2011, 798 weekends; script tools/supercomputer/edgetests/btc/weekend.py)
+Window = CME closed: Friday 17:00 NY (00:00 Athens Sat) to Sunday 18:00 NY (01:00 Athens Mon).
+- 2024-2026: ends UP 59%, but average only +0.06%; median end move 0.9%, median biggest swing inside 1.9%; a 3%+ weekend only 13% of the time (7 up / 13 down); 5%+ only 5%.
+- 2026: 50 weekends, 60% up, 7 big ones of which 6 DOWN (30 Jan -8.3%, 13 Nov -4.6% (low -9.3%), 4 Dec -4.6% (low -15%), 23 Jan, 20 Mar, 17 Apr). Big down weekends came in weeks already falling hard.
+- Week direction does not predict the weekend (2024-26: 47% follow).
+- Monday after a 3%+ DOWN weekend bounces more often than not (continues only 39%, 2018+).
+- Older years (2013-2021) moved 2x more (median swing 4-6%).
