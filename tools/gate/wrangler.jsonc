@@ -11,6 +11,7 @@
   "services": [{ "binding": "SHOP", "service": "kerberos" }],
   "vars": {
     "GATE_HOST": "mysteriousarchive.com",
+    "GATE_OPEN": "0",
     "GATE_CODE": "499259",
     "SQUARE_APP_ID": "sq0idp-oVfGW34fWK0_1MzAw8E-4Q"
   }

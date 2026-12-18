@@ -116,6 +116,8 @@ export default {
     if (pay) return checkout(request, env, pay);
 
     if (PASS.some((re) => re.test(url.pathname))) return forward(request, env);
+    // Lock switch (Alex, 18 Dec 2026: "Unlock the site", for the Krepling review): GATE_OPEN "1" = everyone goes straight to the shop.
+    if (env.GATE_OPEN === "1") { if (url.pathname === "/__gate") return new Response(null, { status: 303, headers: { Location: "/archive" } }); return forward(request, env); }
 
     const want = await tokenFor(env.GATE_CODE);
 
