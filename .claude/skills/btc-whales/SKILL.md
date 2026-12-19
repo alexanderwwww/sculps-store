@@ -88,3 +88,13 @@ Window = CME closed: Friday 17:00 NY (00:00 Athens Sat) to Sunday 18:00 NY (01:0
 - Week direction does not predict the weekend (2024-26: 47% follow).
 - Monday after a 3%+ DOWN weekend bounces more often than not (continues only 39%, 2018+).
 - Older years (2013-2021) moved 2x more (median swing 4-6%).
+
+## Kraken Advanced 5K evaluation test (19 Dec 2026; Bitstamp 5m 2025-2026; code tools/supercomputer/edgetests/btc/kraken5k)
+Rules simulated: pass +$450, fail -$150 static, fee 0.04%/side, BTC 10x cap, max 2 trades/day, stop after 2 losses/day; back-to-back evals.
+Tested 6 families x stops x exits x risk (492 versions), tuned on 2025, checked on 2026. Winner = BOTH opening ranges:
+- London range = 10:00-11:00 Athens (03:00-04:00 NY); trade its break until 15:00 Athens.
+- New York range = 16:30-17:30 Athens (09:30-10:30 NY); trade its break until 19:00 Athens.
+- Only in the 4h trend's direction (4h EMA20 above EMA50 and price above EMA20 for longs; mirror for shorts).
+- Enter on a 5m close outside the range; stop = other side of the range; take profit = 3x the risk; risk $50/trade.
+Result: 2025 6 of 17 evals passed (35%), +$936; 2026 10 of 22 (45%), +$2,760, win 41%, median 18 days to pass; Oct-Dec 2026 3 of 3, +$1,420.
+Losers: Asia-session break (0% in 2026), weekly-range break (22%), previous-day high/low break (25% in 2025).
