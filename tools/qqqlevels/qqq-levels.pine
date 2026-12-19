@@ -1,5 +1,5 @@
 //@version=6
-indicator("QQQ + NDX levels on NQ", shorttitle = "QQQ levels", overlay = true, max_boxes_count = 200)
+indicator("QQQ + NDX levels on NQ", shorttitle = "QQQ levels", overlay = true, max_boxes_count = 200, max_labels_count = 200)
 
 // Free version of the idea in reel DhHIjr-Ih7T (dr1bex / absorbed.gg, 19 Dec 2026).
 // QQQ and NDX hold the same 100 companies as NQ. The big options trade at ROUND prices on QQQ and NDX,
@@ -28,8 +28,7 @@ bool   nShowSm  = input.bool(true, "Show the 100s too", group = G2)
 int    nCount   = input.int(2, "Levels above and below price", minval = 1, maxval = 30, group = G2)
 
 string G3 = "Look"
-int    back     = input.int(80, "Band starts this many bars back", minval = 5, group = G3)
-int    fwd      = input.int(4, "Band runs this many bars past the last candle", minval = 0, group = G3)
+int    fwd      = input.int(3, "Label this many bars right of the last candle", minval = 0, group = G3)
 float  half     = input.float(4.0, "Band thickness (NQ points each side)", minval = 0.25, group = G3)
 color  bandCol  = input.color(color.new(#9aa0a6, 82), "Band colour", group = G3)
 color  qCol     = input.color(color.new(#5f6368, 0), "QQQ text", group = G3)
@@ -59,17 +58,23 @@ onStep(float k, float step) =>
     float q = k / step
     math.abs(q - math.round(q)) < 0.0001
 
-var array<box> bands = array.new<box>()
+var array<box>   bands = array.new<box>()
+var array<label> tags  = array.new<label>()
 
 // One grey band per level, text inside at the right end, like the reel. Redrawn on every tick of the
 // live candle, so the band follows the latest candle and the live NQ/QQQ conversion.
 drawLevel(float y, string txt, color fill, color tc, int w, string st) =>
-    bands.push(box.new(bar_index - back, y + half, bar_index + fwd, y - half, border_color = color.new(fill, 100), bgcolor = fill, text = txt, text_size = size.small, text_color = tc, text_halign = text.align_right, text_valign = text.align_center))
+    // the band runs across the WHOLE chart (extend both ways), on every timeframe
+    bands.push(box.new(bar_index - 1, y + half, bar_index, y - half, border_color = color.new(fill, 100), bgcolor = fill, extend = extend.both))
+    tags.push(label.new(bar_index + fwd, y, txt + "  " + str.tostring(y, "#,###.00"), style = label.style_label_left, color = color.new(color.white, 100), textcolor = tc, size = size.small))
 
 if barstate.islast
     for b in bands
         box.delete(b)
+    for t in tags
+        label.delete(t)
     bands.clear()
+    tags.clear()
 
     if showQ and not na(rQ)
         float step = qShowSm ? qSmall : qBig
