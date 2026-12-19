@@ -32,8 +32,8 @@ int    back     = input.int(80, "Band starts this many bars back", minval = 5, g
 int    fwd      = input.int(4, "Band runs this many bars past the last candle", minval = 0, group = G3)
 float  half     = input.float(4.0, "Band thickness (NQ points each side)", minval = 0.25, group = G3)
 color  bandCol  = input.color(color.new(#9aa0a6, 82), "Band colour", group = G3)
-color  qCol     = input.color(color.new(#e8e8e8, 0), "QQQ text", group = G3)
-color  nCol     = input.color(color.new(#e8e8e8, 0), "NDX text", group = G3)
+color  qCol     = input.color(color.new(#5f6368, 0), "QQQ text", group = G3)
+color  nCol     = input.color(color.new(#3c78d8, 0), "NDX text", group = G3)
 color  keyCol   = input.color(color.new(#ff4d6d, 70), "Key strike band", group = G3)
 
 // Ratios, measured only on bars where the other market printed a new price.
