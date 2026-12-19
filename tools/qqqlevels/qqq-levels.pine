@@ -1,5 +1,5 @@
 //@version=6
-indicator("QQQ + NDX levels on NQ", shorttitle = "QQQ levels", overlay = true, max_lines_count = 200, max_labels_count = 200)
+indicator("QQQ + NDX levels on NQ", shorttitle = "QQQ levels", overlay = true, max_boxes_count = 200)
 
 // Free version of the idea in reel DhHIjr-Ih7T (dr1bex / absorbed.gg, 19 Dec 2026).
 // QQQ and NDX hold the same 100 companies as NQ. The big options trade at ROUND prices on QQQ and NDX,
@@ -15,8 +15,8 @@ bool   showQ    = input.bool(true, "Show QQQ strikes", group = G1)
 string qSym     = input.symbol("NASDAQ:QQQ", "QQQ symbol", group = G1)
 float  qBig     = input.float(5.0, "Big strike every ($)", minval = 0.5, group = G1)
 float  qSmall   = input.float(1.0, "Small strike every ($)", minval = 0.5, group = G1)
-bool   qShowSm  = input.bool(true, "Show small strikes too", group = G1)
-int    qCount   = input.int(6, "Strikes above and below price", minval = 1, maxval = 30, group = G1)
+bool   qShowSm  = input.bool(false, "Show small $1 strikes too (tested: no edge)", group = G1)
+int    qCount   = input.int(3, "Strikes above and below price", minval = 1, maxval = 30, group = G1)
 string qKeys    = input.string("", "Key strikes to highlight (e.g. 655, 650)", group = G1)
 
 string G2 = "NDX levels"
@@ -24,15 +24,17 @@ bool   showN    = input.bool(true, "Show NDX round levels", group = G2)
 string nSym     = input.symbol("NASDAQ:NDX", "NDX symbol", group = G2)
 float  nBig     = input.float(500.0, "Big level every (points)", minval = 10, group = G2)
 float  nSmall   = input.float(100.0, "Small level every (points)", minval = 10, group = G2)
-bool   nShowSm  = input.bool(true, "Show small levels too", group = G2)
-int    nCount   = input.int(4, "Levels above and below price", minval = 1, maxval = 30, group = G2)
+bool   nShowSm  = input.bool(true, "Show the 100s too", group = G2)
+int    nCount   = input.int(2, "Levels above and below price", minval = 1, maxval = 30, group = G2)
 
 string G3 = "Look"
-int    back     = input.int(60, "Line starts this many bars back", minval = 5, group = G3)
-int    fwd      = input.int(15, "Line runs this many bars ahead", minval = 1, group = G3)
-color  qCol     = input.color(color.new(#f5c542, 0), "QQQ colour", group = G3)
-color  nCol     = input.color(color.new(#4aa3ff, 0), "NDX colour", group = G3)
-color  keyCol   = input.color(color.new(#ff4d6d, 0), "Key strike colour", group = G3)
+int    back     = input.int(80, "Band starts this many bars back", minval = 5, group = G3)
+int    fwd      = input.int(4, "Band runs this many bars past the last candle", minval = 0, group = G3)
+float  half     = input.float(4.0, "Band thickness (NQ points each side)", minval = 0.25, group = G3)
+color  bandCol  = input.color(color.new(#9aa0a6, 82), "Band colour", group = G3)
+color  qCol     = input.color(color.new(#e8e8e8, 0), "QQQ text", group = G3)
+color  nCol     = input.color(color.new(#e8e8e8, 0), "NDX text", group = G3)
+color  keyCol   = input.color(color.new(#ff4d6d, 70), "Key strike band", group = G3)
 
 // Ratios, measured only on bars where the other market printed a new price.
 float qNew = request.security(qSym, timeframe.period, close, gaps = barmerge.gaps_on, lookahead = barmerge.lookahead_off)
@@ -57,20 +59,17 @@ onStep(float k, float step) =>
     float q = k / step
     math.abs(q - math.round(q)) < 0.0001
 
-var array<line>  lines  = array.new<line>()
-var array<label> labels = array.new<label>()
+var array<box> bands = array.new<box>()
 
-drawLevel(float y, string txt, color c, int w, string st) =>
-    lines.push(line.new(bar_index - back, y, bar_index + fwd, y, color = c, width = w, style = st))
-    labels.push(label.new(bar_index + fwd, y, txt, style = label.style_label_left, color = color.new(c, 75), textcolor = c, size = size.small))
+// One grey band per level, text inside at the right end, like the reel. Redrawn on every tick of the
+// live candle, so the band follows the latest candle and the live NQ/QQQ conversion.
+drawLevel(float y, string txt, color fill, color tc, int w, string st) =>
+    bands.push(box.new(bar_index - back, y + half, bar_index + fwd, y - half, border_color = color.new(fill, 100), bgcolor = fill, text = txt, text_size = size.small, text_color = tc, text_halign = text.align_right, text_valign = text.align_center))
 
 if barstate.islast
-    for l in lines
-        line.delete(l)
-    for b in labels
-        label.delete(b)
-    lines.clear()
-    labels.clear()
+    for b in bands
+        box.delete(b)
+    bands.clear()
 
     if showQ and not na(rQ)
         float step = qShowSm ? qSmall : qBig
@@ -80,10 +79,8 @@ if barstate.islast
             float k = base + i * step
             bool key = isKey(k)
             bool big = onStep(k, qBig)
-            color c = key ? keyCol : qCol
-            int   w = key ? 3 : big ? 2 : 1
-            string st = big or key ? line.style_solid : line.style_dotted
-            drawLevel(k * rQ, "QQQ " + str.tostring(k, "#.##") + "  =  " + str.tostring(k * rQ, "#.00"), c, w, st)
+            color f = key ? keyCol : big ? bandCol : color.new(bandCol, 92)
+            drawLevel(k * rQ, "QQQ " + str.tostring(k, "#.##") + "  ", f, qCol, 1, line.style_solid)
 
     if showN and not na(rN)
         float step = nShowSm ? nSmall : nBig
@@ -92,4 +89,4 @@ if barstate.islast
         for i = -nCount to nCount
             float k = base + i * step
             bool big = onStep(k, nBig)
-            drawLevel(k * rN, "NDX " + str.tostring(k, "#") + "  =  " + str.tostring(k * rN, "#.00"), nCol, big ? 2 : 1, big ? line.style_solid : line.style_dashed)
+            drawLevel(k * rN, "NDX " + str.tostring(k, "#") + "  ", big ? bandCol : color.new(bandCol, 90), nCol, 1, line.style_solid)
