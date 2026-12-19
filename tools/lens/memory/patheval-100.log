@@ -1,0 +1,13 @@
+NQ 5m: 167 windows, h10: path on 94 (56%), right 48.9% vs 50.3% chance, p 0.643, |err| 2.11 vs 2.00 ATR | h20: path on 93 (56%), right 48.4% vs 50.3% chance, p 0.682, |err| 3.13 vs 2.99 ATR (17 s)
+NQ 15m: 72 windows, h10: path on 38 (53%), right 42.1% vs 51.4% chance, p 0.905, |err| 1.74 vs 1.71 ATR | h20: path on 38 (53%), right 42.1% vs 58.3% chance, p 0.985, |err| 2.43 vs 2.28 ATR (23 s)
+NQ 1h: 121 windows, h10: path on 78 (64%), right 59.0% vs 54.5% chance, p 0.252, |err| 2.34 vs 2.38 ATR | h20: path on 79 (65%), right 64.6% vs 54.5% chance, p 0.046, |err| 3.26 vs 3.32 ATR (31 s)
+NQ 4h: 34 windows, h10: path on 22 (65%), right 45.5% vs 50.0% chance, p 0.738, |err| 2.87 vs 2.77 ATR | h20: path on 22 (65%), right 50.0% vs 50.0% chance, p 0.584, |err| 3.31 vs 3.32 ATR (33 s)
+GOLD 5m: 167 windows, h10: path on 96 (57%), right 52.1% vs 51.5% chance, p 0.495, |err| 1.68 vs 1.58 ATR | h20: path on 96 (57%), right 47.9% vs 52.7% chance, p 0.851, |err| 2.46 vs 2.34 ATR (48 s)
+GOLD 15m: 75 windows, h10: path on 48 (64%), right 35.4% vs 57.3% chance, p 0.999, |err| 1.93 vs 1.75 ATR | h20: path on 48 (64%), right 43.8% vs 52.0% chance, p 0.901, |err| 2.59 vs 2.41 ATR (55 s)
+GOLD 1h: 122 windows, h10: path on 78 (64%), right 52.6% vs 54.9% chance, p 0.703, |err| 1.76 vs 1.76 ATR | h20: path on 78 (64%), right 57.7% vs 54.1% chance, p 0.301, |err| 2.27 vs 2.25 ATR (63 s)
+GOLD 4h: 33 windows, h10: path on 18 (55%), right 44.4% vs 54.5% chance, p 0.864, |err| 2.17 vs 1.94 ATR | h20: path on 18 (55%), right 33.3% vs 60.6% chance, p 0.995, |err| 2.40 vs 2.16 ATR (65 s)
+BTC 5m: 21 windows, h10: path on 13 (62%), right 76.9% vs 81.0% chance, p 0.776, |err| 1.38 vs 1.52 ATR | h20: path on 13 (62%), right 46.2% vs 81.0% chance, p 0.999, |err| 2.40 vs 2.38 ATR (68 s)
+BTC 15m: 21 windows, h10: path on 11 (52%), right 45.5% vs 57.1% chance, p 0.861, |err| 0.97 vs 0.89 ATR | h20: path on 11 (52%), right 63.6% vs 57.1% chance, p 0.454, |err| 2.40 vs 2.39 ATR (70 s)
+BTC 1h: 21 windows, h10: path on 11 (52%), right 45.5% vs 61.9% chance, p 0.922, |err| 1.97 vs 1.88 ATR | h20: path on 11 (52%), right 54.5% vs 52.4% chance, p 0.564, |err| 2.56 vs 2.27 ATR (72 s)
+BTC 4h: 21 windows, h10: path on 10 (48%), right 30.0% vs 57.1% chance, p 0.980, |err| 1.14 vs 0.93 ATR | h20: path on 10 (48%), right 80.0% vs 57.1% chance, p 0.126, |err| 1.28 vs 1.45 ATR (73 s)
+passed after Holm: none

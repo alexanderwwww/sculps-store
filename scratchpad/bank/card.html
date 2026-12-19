@@ -1,0 +1,209 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Phoenix</title>
+<style>
+:root{
+  --ink:#0A0B0D; --ink-2:rgba(10,11,13,.56); --ink-3:rgba(10,11,13,.34);
+  --pg:#F4F5F7; --white:#fff;
+  --glass:rgba(255,255,255,.62); --glass-b:rgba(255,255,255,.75);
+  --sheen:rgba(255,255,255,.85); --hair:rgba(10,11,13,.08);
+  --liq1:rgba(120,150,190,.34); --liq2:rgba(20,26,36,.30); --liq3:rgba(90,120,160,.22);
+  --ok:#0F9D58;
+  --sil:#E9EBEF; --sil-2:#D8DCE3;
+  /* Gold as a material, not a colour: a light edge, a mid body and a dark
+     rim, so anything wearing it turns in the light instead of sitting flat. */
+  --au-1:#FFEFBE; --au-2:#E7C476; --au-3:#C28E31; --au-4:#8A621B;
+  --au-ink:#2A1E06;
+  --pad:22px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{
+  background:var(--pg);
+  font-family:-apple-system,"SF Pro Display","SF Pro Text",system-ui,sans-serif;
+  letter-spacing:-.014em; color:var(--ink);
+  overflow:hidden;
+}
+
+/* ---- dark water, moving under everything ---------------------------- */
+.water{position:fixed;inset:0;overflow:hidden;z-index:0;filter:blur(46px) saturate(1.15)}
+.water i{position:absolute;display:block;border-radius:50%;mix-blend-mode:multiply}
+.w1{width:78vw;height:78vw;left:-18vw;top:-14vh;background:radial-gradient(circle at 34% 36%,var(--liq2),transparent 68%);animation:liqA 19s ease-in-out infinite}
+.w2{width:70vw;height:70vw;right:-22vw;top:22vh;background:radial-gradient(circle at 60% 40%,var(--liq1),transparent 66%);animation:liqB 24s ease-in-out infinite}
+.w3{width:64vw;height:64vw;left:8vw;bottom:-22vh;background:radial-gradient(circle at 44% 56%,var(--liq3),transparent 64%);animation:liqA 31s ease-in-out infinite reverse}
+@keyframes liqA{0%{transform:translate3d(-8%,-4%,0) scale(1)}50%{transform:translate3d(12%,6%,0) scale(1.16)}100%{transform:translate3d(-8%,-4%,0) scale(1)}}
+@keyframes liqB{0%{transform:translate3d(10%,4%,0) scale(1.08)}50%{transform:translate3d(-8%,-6%,0) scale(.94)}100%{transform:translate3d(10%,4%,0) scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.water i{animation:none}}
+
+.app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;padding:0 var(--pad) 0}
+
+/* ---- glass chrome ---------------------------------------------------- */
+.bar{display:flex;align-items:center;justify-content:space-between;padding:52px 0 14px}
+.bar b{font-size:19px;font-weight:700;letter-spacing:-.02em}
+.brand{display:flex;align-items:center;gap:10px}
+/* The mark goes here the moment his file arrives — swap the letter for an
+   <img> and nothing else moves. */
+.ico{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+  background:linear-gradient(150deg,var(--au-1),var(--au-2) 46%,var(--au-3));
+  color:var(--au-ink);font:800 15px/1 inherit;
+  box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 4px 10px -6px rgba(120,86,20,.7)}
+.ico img{width:100%;height:100%;object-fit:contain;display:block}
+.dot{width:36px;height:36px;border-radius:50%;background:var(--glass);backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);border:1px solid var(--glass-b);box-shadow:0 1px 2px rgba(10,11,13,.06),inset 0 1px 0 var(--sheen)}
+
+/* ---- the balance ----------------------------------------------------- */
+.bal{padding:6px 0 20px}
+.bal small{display:block;font-size:13px;font-weight:600;color:var(--ink-3);letter-spacing:.02em}
+.bal b{display:block;font-size:44px;font-weight:700;letter-spacing:-.035em;line-height:1.05;margin-top:6px}
+.bal b em{font-style:normal;color:var(--ink-3)}
+.bal b i{font-style:normal;color:var(--ink-3)}
+
+/* ---- the card: silicone, not glass ----------------------------------- */
+.card{
+  position:relative;aspect-ratio:1.586;border-radius:22px;overflow:hidden;
+  background:linear-gradient(152deg,var(--au-4) 0%,var(--au-3) 24%,var(--au-2) 50%,var(--au-1) 62%,var(--au-3) 82%,var(--au-4) 100%);
+  box-shadow:0 26px 44px -22px rgba(74,52,10,.55), 0 1px 0 rgba(255,255,255,.55) inset;
+  color:var(--au-ink);padding:20px;display:flex;flex-direction:column;justify-content:space-between;
+}
+/* the soft rubber highlight that makes it read as silicone rather than plastic */
+.card::before{content:"";position:absolute;inset:0;background:
+  radial-gradient(120% 80% at 18% 8%,rgba(255,255,255,.42),transparent 58%),
+  radial-gradient(90% 70% at 92% 96%,rgba(120,80,10,.22),transparent 60%);pointer-events:none}
+.card::after{content:"";position:absolute;left:-40%;top:-60%;width:80%;height:220%;transform:rotate(18deg);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);animation:sheen 7s ease-in-out infinite}
+@keyframes sheen{0%,62%{transform:translateX(-30%) rotate(18deg)}100%{transform:translateX(320%) rotate(18deg)}}
+.card .mk{font-size:15px;font-weight:700;letter-spacing:-.01em;opacity:.95}
+.card .no{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:15px;letter-spacing:.14em;opacity:.9}
+.card .ft{display:flex;align-items:flex-end;justify-content:space-between}
+.card .ft span{font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.62}
+
+/* ---- silicone buttons ------------------------------------------------ */
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 20px}
+.btn{
+  border:0;border-radius:16px;padding:15px 16px;font:600 15px/1 inherit;color:var(--ink);
+  background:linear-gradient(180deg,#fff,var(--sil));
+  box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 -1px 0 rgba(10,11,13,.06) inset,0 6px 14px -8px rgba(10,11,13,.3);
+  transition:transform .12s ease,box-shadow .12s ease;
+}
+.btn:active{transform:translateY(1px) scale(.995);box-shadow:0 1px 3px rgba(10,11,13,.18) inset}
+.btn--go{
+  background:linear-gradient(180deg,#1C222B,#0B0E13);color:#fff;
+  box-shadow:0 1px 0 rgba(255,255,255,.14) inset,0 10px 20px -10px rgba(10,11,13,.7);
+}
+
+/* ---- the list, on glass ---------------------------------------------- */
+.sheet{
+  flex:1;min-height:0;margin:0 calc(var(--pad) * -1);padding:16px var(--pad) 28px;
+  border-radius:26px 26px 0 0;
+  background:var(--glass);backdrop-filter:blur(30px) saturate(1.7);-webkit-backdrop-filter:blur(30px) saturate(1.7);
+  border-top:1px solid var(--glass-b);
+  box-shadow:0 -1px 0 var(--sheen) inset, 0 -18px 40px -24px rgba(10,11,13,.35);
+  overflow:auto;
+}
+.sheet h3{margin:0 0 12px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
+.row{display:grid;grid-template-columns:38px 1fr auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--hair)}
+.row:last-child{border-bottom:0}
+.av{width:38px;height:38px;border-radius:12px;background:linear-gradient(180deg,#fff,var(--sil-2));display:grid;place-items:center;font-size:15px;box-shadow:0 1px 0 rgba(255,255,255,.9) inset}
+.row b{display:block;font-size:15px;font-weight:600}
+.row small{display:block;font-size:12.5px;color:var(--ink-3);margin-top:1px}
+.amt{font-size:15px;font-weight:700;letter-spacing:-.02em}
+.amt.in{color:var(--ok)}
+
+/* ---- round actions ---------------------------------------------------- */
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:2px 0 18px}
+.quick button{
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  border:0;background:none;padding:0;cursor:pointer;
+  font:600 12.5px/1 inherit;color:var(--ink-2);letter-spacing:-.01em;
+}
+.quick .q{
+  width:54px;height:54px;border-radius:50%;display:grid;place-items:center;
+  font-size:19px;color:var(--ink);
+  background:linear-gradient(180deg,#fff,var(--sil));
+  box-shadow:0 1px 0 rgba(255,255,255,.95) inset,0 -1px 0 rgba(10,11,13,.05) inset,0 8px 16px -10px rgba(10,11,13,.35);
+  transition:transform .12s ease;
+}
+.quick button:active .q{transform:translateY(1px) scale(.97)}
+
+/* ---- the card, as a chip --------------------------------------------- */
+.chip{
+  display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;width:100%;
+  border:0;text-align:left;cursor:pointer;
+  padding:12px;border-radius:16px;margin:0 0 16px;
+  background:var(--glass);backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);
+  border:1px solid var(--glass-b);
+  box-shadow:0 1px 0 var(--sheen) inset,0 6px 16px -12px rgba(10,11,13,.3);
+}
+.chip__card{
+  width:44px;height:29px;border-radius:6px;display:block;
+  background:linear-gradient(140deg,var(--au-4),var(--au-3) 26%,var(--au-2) 52%,var(--au-1) 64%,var(--au-3) 88%);
+  box-shadow:0 1px 0 rgba(255,255,255,.55) inset,0 3px 8px -5px rgba(120,86,20,.8);
+}
+.chip__t b{display:block;font-size:14.5px;font-weight:650}
+.chip__t small{display:block;font-size:12.5px;color:var(--ink-3);margin-top:1px}
+.chip__x{font-size:20px;color:var(--ink-3);line-height:1}
+
+/* ---- tab bar ---------------------------------------------------------- */
+.tabs{
+  position:sticky;bottom:0;margin:0 calc(var(--pad) * -1);
+  display:grid;grid-template-columns:repeat(4,1fr);
+  padding:10px 8px calc(10px + env(safe-area-inset-bottom,18px));
+  background:var(--glass);backdrop-filter:blur(30px) saturate(1.7);-webkit-backdrop-filter:blur(30px) saturate(1.7);
+  border-top:1px solid var(--glass-b);
+}
+.tabs button{
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+  border:0;background:none;cursor:pointer;
+  font:600 11px/1 inherit;color:var(--ink-3);letter-spacing:.01em;
+}
+.tabs button span{font-size:17px;line-height:1}
+.tabs button.on{color:var(--ink)}
+.sheet h3+h3,.row+h3{margin-top:18px}
+</style></head><body>
+<div class="water"><i class="w1"></i><i class="w2"></i><i class="w3"></i></div>
+<div class="app">
+  <div class="bar">
+    <span class="brand"><span class="ico">P</span><b>Phoenix</b></span>
+    <span class="dot"></span>
+  </div>
+
+  <div class="bal">
+    <small>US Dollar · Available</small>
+    <b>$4,182<em>.60</em></b>
+  </div>
+
+  <!-- Round actions, the way Revolut and Wise open: the four things you came
+       to do, said in one word each, before anything else on the screen. -->
+  <nav class="quick">
+    <button><span class="q">&#8595;</span>Add</button>
+    <button><span class="q">&#8593;</span>Send</button>
+    <button><span class="q">&#8644;</span>Convert</button>
+    <button><span class="q">&#183;&#183;&#183;</span>More</button>
+  </nav>
+
+  <!-- The card is a chip you tap, not the hero. A picture of a card takes half
+       a phone and tells you nothing you did not already know. -->
+  <button class="chip">
+    <span class="chip__card"></span>
+    <span class="chip__t"><b>Virtual · Visa</b><small>&#8226;&#8226;&#8226;&#8226; 4242 &#183; Apple Pay</small></span>
+    <span class="chip__x">&#8250;</span>
+  </button>
+
+  <div class="sheet">
+    <h3>Today</h3>
+    <div class="row"><span class="av">&#9680;</span><span><b>Meta Ads</b><small>11:04 &#183; Advertising</small></span><span class="amt">&#8722;$240.00</span></div>
+    <div class="row"><span class="av">&#8593;</span><span><b>Top up &#183; Apple Pay</b><small>10:52 &#183; Instant</small></span><span class="amt in">+$1,000.00</span></div>
+    <div class="row"><span class="av">&#9672;</span><span><b>Cloudflare</b><small>09:18 &#183; Software</small></span><span class="amt">&#8722;$5.00</span></div>
+    <h3>Yesterday</h3>
+    <div class="row"><span class="av">&#9635;</span><span><b>Stripe payout</b><small>08:00 &#183; blackreaper.us</small></span><span class="amt in">+$612.40</span></div>
+    <div class="row"><span class="av">&#10035;</span><span><b>OpenAI</b><small>07:41 &#183; Software</small></span><span class="amt">&#8722;$20.00</span></div>
+    <div class="row"><span class="av">&#9681;</span><span><b>Meta Ads</b><small>06:30 &#183; Advertising</small></span><span class="amt">&#8722;$180.00</span></div>
+  </div>
+
+  <nav class="tabs">
+    <button class="on"><span>&#9632;</span>Home</button>
+    <button><span>&#9636;</span>Cards</button>
+    <button><span>&#8644;</span>Payments</button>
+    <button><span>&#9679;</span>You</button>
+  </nav>
+</div>
+</body></html>

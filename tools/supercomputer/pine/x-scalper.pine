@@ -1,0 +1,91 @@
+//@version=5
+// X Scalper v2 (Supercomputer X, 24 Nov 2026) for TradingView itself: same logic and look as the overlay on Kraken/Hyperliquid
+// (tools/supercomputer/pine/xscalper.js). Signals = Pro Scalper's, calibrated on its own chart (174/180 bars): a Kalman of hl2
+// (gains 0.9 / 0.005), ATR = SMA(TR, 7), bands at 2 ATR ratcheted like ta.supertrend, the close crossing -> BUY / SELL.
+// Look (Alex): only the tags and the boxes. Vibrant blue = buy, vibrant purple = sell. A trade runs from its tag to the next
+// opposite tag: the big box = entry to exit (what it made), the faint box = the 1.5 ATR stop, a dashed line entry -> exit.
+indicator("X Scalper", overlay = true, max_boxes_count = 500, max_lines_count = 500, max_labels_count = 500)
+
+g1     = input.float(0.9, "Kalman gain", step = 0.05)
+g2     = input.float(0.005, "Kalman velocity gain", step = 0.001)
+atrLen = input.int(7, "ATR length (SMA)", minval = 1)
+factor = input.float(2.0, "Band (ATR)", step = 0.1)
+slAtr  = input.float(1.5, "Stop box (ATR)", step = 0.1)
+
+BL = #1f6bff
+PU = #a020f0
+
+// Kalman of hl2
+var float kf = na
+var float velo = 0.0
+src = hl2
+if na(kf)
+    kf := src
+else
+    d = src - kf
+    velo := velo + d * g2
+    kf := kf + d * g1 + velo
+
+atr = ta.sma(ta.tr(true), atrLen)
+
+// supertrend on the Kalman line, close crosses the band
+var float up = na
+var float dn = na
+var int dir = 1
+up0 = kf - factor * atr
+dn0 = kf + factor * atr
+upPrev = up
+dnPrev = dn
+up := na(upPrev) ? up0 : (close[1] > upPrev ? math.max(up0, upPrev) : up0)
+dn := na(dnPrev) ? dn0 : (close[1] < dnPrev ? math.min(dn0, dnPrev) : dn0)
+prevDir = dir
+if not na(upPrev) and not na(dnPrev)
+    dir := dir == -1 ? (close > dn ? 1 : -1) : (close < up ? -1 : 1)
+flip = dir != prevDir and not na(atr)
+
+// the open trade
+var int tBar = na
+var float tEntry = na
+var int tDir = 0
+var float tAtr = na
+var box bMove = na
+var box bStop = na
+var line lDash = na
+
+drawTrade(int b1, int b2, float e, float x, int side, float a) =>
+    won = side == 1 ? x >= e : x <= e
+    own = side == 1 ? BL : PU
+    oth = side == 1 ? PU : BL
+    st = side == 1 ? e - slAtr * a : e + slAtr * a
+    bm = box.new(b1, math.max(e, x), b2, math.min(e, x), border_color = color.new(won ? own : oth, 40), bgcolor = color.new(won ? own : oth, 45))
+    bs = box.new(b1, math.max(e, st), b2, math.min(e, st), border_color = color.new(oth, 80), bgcolor = color.new(oth, 78))
+    ld = line.new(b1, e, b2, x, color = color.white, style = line.style_dashed, width = 1)
+    [bm, bs, ld]
+
+if flip
+    if not na(tBar)
+        box.delete(bMove)
+        box.delete(bStop)
+        line.delete(lDash)
+        [_m, _s, _l] = drawTrade(tBar, bar_index, tEntry, close, tDir, tAtr)
+    tBar := bar_index
+    tEntry := close
+    tDir := dir
+    tAtr := atr
+    if dir == 1
+        label.new(bar_index, low - 0.6 * atr, "BUY", style = label.style_label_up, color = BL, textcolor = color.white, size = size.small)
+    else
+        label.new(bar_index, high + 0.6 * atr, "SELL", style = label.style_label_down, color = PU, textcolor = color.white, size = size.small)
+
+// the open trade, drawn to the current bar
+if barstate.islast and not na(tBar)
+    box.delete(bMove)
+    box.delete(bStop)
+    line.delete(lDash)
+    [bm, bs, ld] = drawTrade(tBar, bar_index, tEntry, close, tDir, tAtr)
+    bMove := bm
+    bStop := bs
+    lDash := ld
+
+alertcondition(flip and dir == 1, "X Scalper BUY", "X Scalper BUY on {{ticker}} at {{close}}")
+alertcondition(flip and dir == -1, "X Scalper SELL", "X Scalper SELL on {{ticker}} at {{close}}")

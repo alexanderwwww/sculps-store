@@ -1,0 +1,904 @@
+{
+ "note": "products.images of the 24 Mysterious Archive bags/clothing before the white cut-out clean (2026-11-28). Restore: update products set images=<images>::jsonb where handle=<handle>.",
+ "products": {
+  "cashmere-blend-henley": [
+   {
+    "alt": "Cashmere-Blend Henley",
+    "url": "/media/ma-cloth-wb-c02a0a09c7517dba0fce.jpg",
+    "kind": "photo",
+    "thumb": "/media/ma-t-cashmere-blend-henley-deca9040.webp",
+    "original": "/media/ma-01-hero.jpg"
+   },
+   {
+    "alt": "Cashmere-Blend Henley, detail 1",
+    "url": "/media/ma-01-d1.jpg",
+    "kind": "photo",
+    "original": "/media/ma-01-d1.jpg"
+   },
+   {
+    "alt": "Cashmere-Blend Henley, detail 2",
+    "url": "/media/ma-wb2-24c7536b61306eb31032.jpg",
+    "kind": "photo",
+    "original": "/media/ma-01-d2.jpg"
+   },
+   {
+    "alt": "Cashmere-Blend Henley, detail 3",
+    "url": "/media/ma-wb2-10bcacde43f0932b4474.jpg",
+    "kind": "photo",
+    "original": "/media/ma-01-d3.jpg"
+   }
+  ],
+  "cemetery-cross-duffle": [
+   {
+    "alt": "Chrome Hearts Cemetery Cross-Patch Leather Duffle — Black",
+    "url": "/media/ma-cover2-930528107cd0d6de997d.jpg",
+    "kind": "photo",
+    "thumb": "/media/ma-t-cemetery-cross-duffle-5a2eb97b.webp",
+    "original": "/media/ma-source-0471a05df3f585bcaa5e.webp"
+   },
+   {
+    "alt": "Chrome Hearts Cemetery Cross-Patch Leather Duffle — Black — original detail 1",
+    "url": "/media/ma-wb2-67d756284c3c406daa99.jpg",
+    "kind": "photo",
+    "original": "/media/ma-source-0471a05df3f585bcaa5e.webp"
+   },
+   {
+    "alt": "Chrome Hearts Cemetery Cross-Patch Leather Duffle — Black — original detail 2",
+    "url": "/media/ma-wb2-64c81ed1b1cb9c592293.jpg",
+    "kind": "photo",
+    "original": "/media/ma-source-0235eb640132590f793a.webp"
+   },
+   {
+    "alt": "Chrome Hearts Cemetery Cross-Patch Leather Duffle — Black — original detail 3",
+    "url": "/media/ma-wb2-215b65ff1a390432f49b.jpg",
+    "kind": "photo",
+    "original": "/media/ma-source-e875f5fb2d95225b6c28.webp"
+   },
+   {
+    "alt": "Chrome Hearts Cemetery Cross-Patch Leather Duffle — Black — original detail 4",
+    "url": "/media/ma-wb2-f9f4d51f7def7079ed07.jpg",
+    "kind": "photo",
+    "original": "/media/ma-source-281ccb13ee5ff1b837b5.webp"
+   },
+   {
+    "alt": "Chrome Hearts Cemetery Cross-Patch Leather Duffle — Black — original detail 5",
+    "url": "/media/ma-wb2-6e8f51439541379c37bf.jpg",
+    "kind": "photo",
+    "original": "/media/ma-source-5dfb54ce0042ae25ce5d.webp"
+   },
+   {
+    "alt": "Chrome Hearts Cemetery Cross-Patch Leather Duffle — Black — original detail 6",
+    "url": "/media/ma-source-0543c2d935d82642910e.webp",
+    "kind": "photo",
+    "original": "/media/ma-source-0543c2d935d82642910e.webp"
+   }
+  ],
+  "floral-longsleeve-large": [
+   {
+    "alt": "Chrome Hearts Floral Cross Pocket Long-Sleeve Tee — Large — photo 1",
+    "url": "/media/ma-cloth-original-dc95f703b866d667ed82.jpg",
+    "kind": "photo",
+    "thumb": "/media/ma-t-floral-longsleeve-large-07afded1.webp",
+    "original": "/media/ma-cloth-original-dc95f703b866d667ed82.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Floral Cross Pocket Long-Sleeve Tee — Large — photo 2",
+    "url": "/media/ma-cloth-wb-17d19acedc9a3d1fa3e8.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-9c2be63da5f44fa3e37b.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Floral Cross Pocket Long-Sleeve Tee — Large — photo 3",
+    "url": "/media/ma-wb2-53012b814b26ad250850.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-5330ff2c8709a16fd208.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Floral Cross Pocket Long-Sleeve Tee — Large — photo 4",
+    "url": "/media/ma-cloth-original-cd92388ff196632baab4.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-cd92388ff196632baab4.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Floral Cross Pocket Long-Sleeve Tee — Large — photo 5",
+    "url": "/media/ma-cloth-wb-8f9d26adfa3864da11d6.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-3c24886a89d39650be77.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Floral Cross Pocket Long-Sleeve Tee — Large — photo 6",
+    "url": "/media/ma-wb2-febc46277a8f4894d786.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-197a4423e35a8749a6a6.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Floral Cross Pocket Long-Sleeve Tee — Large — photo 7",
+    "url": "/media/ma-wb2-e775fa4c14795e0d312b.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-8700672fde8190c25e34.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Floral Cross Pocket Long-Sleeve Tee — Large — photo 8",
+    "url": "/media/ma-wb2-1c9e57e47204eb8d2c95.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-32b3e8db44f478447155.jpg"
+   }
+  ],
+  "fuck-you-hoodie-xl": [
+   {
+    "alt": "Chrome Hearts Fuck You Pullover Hoodie — XL — photo 1",
+    "url": "/media/ma-cloth-wb-64f671367b4acdec4b3d.jpg",
+    "kind": "photo",
+    "thumb": "/media/ma-t-fuck-you-hoodie-xl-60e0ad37.webp",
+    "original": "/media/ma-cloth-original-d383a0c7a572470b61ac.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Fuck You Pullover Hoodie — XL — photo 2",
+    "url": "/media/ma-wb2-85539a1e04584d6b28dd.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-289c90bb3a4809952be1.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Fuck You Pullover Hoodie — XL — photo 3",
+    "url": "/media/ma-cloth-original-9ac3477b7c97112bf062.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-9ac3477b7c97112bf062.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Fuck You Pullover Hoodie — XL — photo 4",
+    "url": "/media/ma-cloth-original-6dbef053d2ff0c11ccde.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-6dbef053d2ff0c11ccde.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Fuck You Pullover Hoodie — XL — photo 5",
+    "url": "/media/ma-wb2-711b827e743e5afd68f6.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-acd37b51001cddd5d103.jpg"
+   }
+  ],
+  "gothic-fullzip-hoodie-xxl": [
+   {
+    "alt": "Chrome Hearts Gothic Full-Zip Hoodie — XXL — photo 1",
+    "url": "/media/ma-cloth-wb-52c76af2161b1781178f.jpg",
+    "kind": "photo",
+    "thumb": "/media/ma-t-gothic-fullzip-hoodie-xxl-f86c004e.webp",
+    "original": "/media/ma-cloth-original-5e541f722a3758bf77a1.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Gothic Full-Zip Hoodie — XXL — photo 2",
+    "url": "/media/ma-cloth-wb-2f9dd9ae74f804efcafb.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-94cbc9a31bdf590d44f1.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Gothic Full-Zip Hoodie — XXL — photo 3",
+    "url": "/media/ma-wb2-9972b35fc867d1c93b57.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-593fe6df9b93477fa247.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Gothic Full-Zip Hoodie — XXL — photo 4",
+    "url": "/media/ma-cloth-original-17883ff5a4f6f51e0d05.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-17883ff5a4f6f51e0d05.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Gothic Full-Zip Hoodie — XXL — photo 5",
+    "url": "/media/ma-wb2-162603d31271c1513342.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-55fd4ce620b7db623518.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Gothic Full-Zip Hoodie — XXL — photo 6",
+    "url": "/media/ma-wb2-f973eeef77283d469aa9.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-99546afa9d3c14413555.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Gothic Full-Zip Hoodie — XXL — photo 7",
+    "url": "/media/ma-wb2-6a422708152d0d8e29b2.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-50a4a4104b567a46d3af.jpg"
+   }
+  ],
+  "horseshoe-zip-hoodie-medium": [
+   {
+    "alt": "Chrome Hearts Horseshoe Cross Zip Hoodie — Medium — photo 1",
+    "url": "/media/ma-cloth-wb-1b3d8b5a43def0e475d5.jpg",
+    "kind": "photo",
+    "thumb": "/media/ma-t-horseshoe-zip-hoodie-medium-543c3d88.webp",
+    "original": "/media/ma-cloth-original-d3947ea51ef9bb324932.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Horseshoe Cross Zip Hoodie — Medium — photo 2",
+    "url": "/media/ma-cloth-wb-cde5498b82729df4e1c9.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-f5b17bf576bbea348f2f.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Horseshoe Cross Zip Hoodie — Medium — photo 3",
+    "url": "/media/ma-cloth-original-29542235d6e9a607ea70.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-29542235d6e9a607ea70.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Horseshoe Cross Zip Hoodie — Medium — photo 4",
+    "url": "/media/ma-cloth-original-db86aed2fe991f5d02f2.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-db86aed2fe991f5d02f2.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Horseshoe Cross Zip Hoodie — Medium — photo 5",
+    "url": "/media/ma-cloth-original-924baf7423d8fe3e1eb7.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-924baf7423d8fe3e1eb7.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Horseshoe Cross Zip Hoodie — Medium — photo 6",
+    "url": "/media/ma-cloth-original-673f9e07caaeb3e84182.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-673f9e07caaeb3e84182.jpg"
+   }
+  ],
+  "horseshoe-zip-hoodie-xl": [
+   {
+    "alt": "Chrome Hearts Horseshoe Cross Zip Hoodie — XL — photo 1",
+    "url": "/media/ma-cloth-wb-ffe192984bfcea89ef30.jpg",
+    "kind": "photo",
+    "thumb": "/media/ma-t-horseshoe-zip-hoodie-xl-df8e5eff.webp",
+    "original": "/media/ma-cloth-original-14310d825a7d12d18dbc.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Horseshoe Cross Zip Hoodie — XL — photo 2",
+    "url": "/media/ma-cloth-wb-bfe2d8df16e5ae18e8e5.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-028e161087e82ed18c2d.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Horseshoe Cross Zip Hoodie — XL — photo 3",
+    "url": "/media/ma-cloth-original-90df6d50e47f576dba98.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-90df6d50e47f576dba98.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Horseshoe Cross Zip Hoodie — XL — photo 4",
+    "url": "/media/ma-cloth-original-7f7b45edcfe89f7139a5.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-7f7b45edcfe89f7139a5.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Horseshoe Cross Zip Hoodie — XL — photo 5",
+    "url": "/media/ma-cloth-original-881d058033ed0ee0c2f4.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-881d058033ed0ee0c2f4.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Horseshoe Cross Zip Hoodie — XL — photo 6",
+    "url": "/media/ma-cloth-original-9ab5a1b478606c14fb58.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-9ab5a1b478606c14fb58.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Horseshoe Cross Zip Hoodie — XL — photo 7",
+    "url": "/media/ma-cloth-wb-2fec3a3cc021155379d8.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-6e8ba74c58b4ba4405b9.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Horseshoe Cross Zip Hoodie — XL — photo 8",
+    "url": "/media/ma-wb2-4a6a67bc290bc56b3a60.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-53bc5b23d29fd9572dd1.jpg"
+   }
+  ],
+  "large-cemetery-cross-duffle": [
+   {
+    "alt": "Chrome Hearts Large Cemetery Cross-Patch Leather Duffle — Black — front view",
+    "url": "/media/ma-wb2-fca09e8218adb0f5ad5b.png",
+    "kind": "photo",
+    "thumb": "/media/ma-t-large-cemetery-cross-duffle-f5734798.webp",
+    "original": "/media/ma-wb2-fca09e8218adb0f5ad5b.png"
+   },
+   {
+    "alt": "Large Cemetery Cross duffle — full front angle",
+    "url": "/media/ma-wb2-54568c7e164ed422948b.png",
+    "kind": "photo",
+    "original": "/media/ma-wb2-54568c7e164ed422948b.png"
+   },
+   {
+    "alt": "Large Cemetery Cross duffle — end and chain",
+    "url": "/media/ma-wb2-cb0d6223249f970a6caf.png",
+    "kind": "photo",
+    "original": "/media/ma-wb2-cb0d6223249f970a6caf.png"
+   },
+   {
+    "alt": "Large Cemetery Cross duffle — cross-patch and hardware detail",
+    "url": "/media/ma-wb2-8206ac92b45e82b8fb7e.png",
+    "kind": "photo",
+    "original": "/media/ma-wb2-8206ac92b45e82b8fb7e.png"
+   }
+  ],
+  "leather-blazer-large": [
+   {
+    "alt": "Chrome Hearts Leather Blazer — Large — photo 1",
+    "url": "/media/ma-cloth-wb-563925d72d379a42f9c7.jpg",
+    "kind": "photo",
+    "thumb": "/media/ma-t-leather-blazer-large-2bfbc754.webp",
+    "original": "/media/ma-cloth-original-fa859954ff6cd21a9ab4.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Leather Blazer — Large — photo 2",
+    "url": "/media/ma-cloth-wb-84dfdc38b1716729aa32.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-729b2a2630bdc7498dc3.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Leather Blazer — Large — photo 3",
+    "url": "/media/ma-cloth-wb-45d1ad8a91639cce6c9f.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-8d20ccc9e1d1624539f9.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Leather Blazer — Large — photo 4",
+    "url": "/media/ma-cloth-wb-2149f1924a1cbe05431d.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-f808da6ffd1f81c1c425.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Leather Blazer — Large — photo 5",
+    "url": "/media/ma-cloth-original-a9978c1a20c09855e875.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-a9978c1a20c09855e875.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Leather Blazer — Large — photo 6",
+    "url": "/media/ma-cloth-original-94befc4647b5a7110869.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-94befc4647b5a7110869.jpg"
+   }
+  ],
+  "black-crossbody-bag": [
+   {
+    "alt": "Chrome Hearts Leather Crossbody Bag — Black",
+    "url": "/media/ma-source-c7aaf7984552fc9ef5e6.webp",
+    "kind": "photo",
+    "thumb": "/media/ma-t-black-crossbody-bag-4d610c48.webp",
+    "original": "/media/ma-source-c7aaf7984552fc9ef5e6.webp"
+   },
+   {
+    "alt": "Chrome Hearts Leather Crossbody Bag — Black — original detail 1",
+    "url": "/media/ma-wb2-34eafffd60052c27a25c.jpg",
+    "kind": "photo",
+    "original": "/media/ma-source-7c2d50ea14765b7c83c8.webp"
+   },
+   {
+    "alt": "Chrome Hearts Leather Crossbody Bag — Black — original detail 2",
+    "url": "/media/ma-wb2-6646c5c262756454ec9b.jpg",
+    "kind": "photo",
+    "original": "/media/ma-source-f0a1c2fb2b8452cef713.webp"
+   },
+   {
+    "alt": "Chrome Hearts Leather Crossbody Bag — Black — original detail 3",
+    "url": "/media/ma-wb2-ef2545d5234f5e8416d9.jpg",
+    "kind": "photo",
+    "original": "/media/ma-source-322be288bbee139cfcf8.webp"
+   },
+   {
+    "alt": "Chrome Hearts Leather Crossbody Bag — Black — original detail 4",
+    "url": "/media/ma-wb2-bca27ec62b7334e59603.jpg",
+    "kind": "photo",
+    "original": "/media/ma-source-ba7d96c2dbd57c036270.webp"
+   },
+   {
+    "alt": "Chrome Hearts Leather Crossbody Bag — Black — original detail 5",
+    "url": "/media/ma-source-694f6c6d43c131fadca0.webp",
+    "kind": "photo",
+    "original": "/media/ma-source-694f6c6d43c131fadca0.webp"
+   },
+   {
+    "alt": "Chrome Hearts Leather Crossbody Bag — Black — original detail 6",
+    "url": "/media/ma-source-1168342901e1d5d73530.webp",
+    "kind": "photo",
+    "original": "/media/ma-source-1168342901e1d5d73530.webp"
+   }
+  ],
+  "leather-double-rider-xl": [
+   {
+    "alt": "Chrome Hearts Leather Double-Rider Jacket — XL — photo 1",
+    "url": "/media/ma-cloth-wb-183978b8fa35f080d6b0.jpg",
+    "kind": "photo",
+    "thumb": "/media/ma-t-leather-double-rider-xl-8653c4f6.webp",
+    "original": "/media/ma-cloth-original-9c2f223262d3906f4fc7.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Leather Double-Rider Jacket — XL — photo 2",
+    "url": "/media/ma-cloth-wb-a6145a20d73f169ff742.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-7fb6c1b58f86c1d5f603.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Leather Double-Rider Jacket — XL — photo 3",
+    "url": "/media/ma-wb2-fda89534dac4e7944f07.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-018f99697f71de87f2ea.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Leather Double-Rider Jacket — XL — photo 4",
+    "url": "/media/ma-cloth-original-96d2bf017577a0981b34.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-96d2bf017577a0981b34.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Leather Double-Rider Jacket — XL — photo 5",
+    "url": "/media/ma-cloth-original-a718e64026c558cbc70b.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-a718e64026c558cbc70b.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Leather Double-Rider Jacket — XL — photo 6",
+    "url": "/media/ma-cloth-original-131081ddf23af1480cf5.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-131081ddf23af1480cf5.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Leather Double-Rider Jacket — XL — photo 7",
+    "url": "/media/ma-cloth-original-f659dcdb426edb59ca4a.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-f659dcdb426edb59ca4a.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Leather Double-Rider Jacket — XL — photo 8",
+    "url": "/media/ma-cloth-original-853fa84c70661afaa6ed.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-853fa84c70661afaa6ed.jpg"
+   }
+  ],
+  "multicolor-cemetery-cross-patch-barrel-bag": [
+   {
+    "alt": "Chrome Hearts Multicolor Cemetery Cross-Patch Barrel Bag — white-background view 1",
+    "url": "/media/ma-c8df2aa1def8745e3bba.png",
+    "kind": "photo",
+    "thumb": "/media/ma-t-multicolor-cemetery-cross-patch-barrel-bag-38b280ea.webp",
+    "original": "/media/ma-1b1ebd4758bfaf2457b4.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Multicolor Cemetery Cross-Patch Barrel Bag — white-background view 2",
+    "url": "/media/ma-a507163750d2ae19a510.png",
+    "kind": "photo",
+    "original": "/media/ma-9f02b9e595ae2cfedeac.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Multicolor Cemetery Cross-Patch Barrel Bag — white-background view 3",
+    "url": "/media/ma-020e7f9572e67da85897.png",
+    "kind": "photo",
+    "original": "/media/ma-599b86cadf4df3d152d2.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Multicolor Cemetery Cross-Patch Barrel Bag — white-background view 4",
+    "url": "/media/ma-1a108fa2c0173d6dffa4.png",
+    "kind": "photo",
+    "original": "/media/ma-6349f8be57555cc7804c.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Multicolor Cemetery Cross-Patch Barrel Bag — white-background view 5",
+    "url": "/media/ma-0516f535bc80da4c0acf.png",
+    "kind": "photo",
+    "original": "/media/ma-c31a19fffb32e0667f99.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Multicolor Cemetery Cross-Patch Barrel Bag — dagger zipper hardware",
+    "url": "/media/ma-0df6ebbfc16c9beb17cb.jpg",
+    "kind": "photo"
+   },
+   {
+    "alt": "Chrome Hearts Multicolor Cemetery Cross-Patch Barrel Bag — interior label and lining",
+    "url": "/media/ma-240af01cbe1f8a802ad0.jpg",
+    "kind": "photo"
+   }
+  ],
+  "printed-mesh-maxi-dress-small": [
+   {
+    "alt": "Chrome Hearts Printed Mesh Maxi Dress — Small — photo 1",
+    "url": "/media/ma-cloth-wb-bf620de897c4b654952b.jpg",
+    "kind": "photo",
+    "thumb": "/media/ma-t-printed-mesh-maxi-dress-small-9a2093eb.webp",
+    "original": "/media/ma-cloth-original-e909aefcd9c13ef2823f.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Printed Mesh Maxi Dress — Small — photo 2",
+    "url": "/media/ma-cloth-wb-f081c65e93d385676e82.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-6c6514fc83e265ac7832.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Printed Mesh Maxi Dress — Small — photo 3",
+    "url": "/media/ma-cloth-original-ffada27dbbb442f4ee20.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-ffada27dbbb442f4ee20.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Printed Mesh Maxi Dress — Small — photo 4",
+    "url": "/media/ma-cloth-original-47747d5778154a12c6a8.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-47747d5778154a12c6a8.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Printed Mesh Maxi Dress — Small — photo 5",
+    "url": "/media/ma-cloth-original-378e950edf4fe4dd141d.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-378e950edf4fe4dd141d.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Printed Mesh Maxi Dress — Small — photo 6",
+    "url": "/media/ma-cloth-wb-7c1fd6eb78eeeaf34971.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-cc7942b0c589ed1bcfdf.jpg"
+   }
+  ],
+  "rolling-stones-calfhair-tote": [
+   {
+    "alt": "Chrome Hearts Rolling Stones Calf-Hair Cross-Patch Tote",
+    "url": "/media/ma-cover2-f06b8929e52ceb89c184.jpg",
+    "kind": "photo",
+    "thumb": "/media/ma-t-rolling-stones-calfhair-tote-82dc8d1b.webp",
+    "original": "/media/ma-source-bf8553f98c121fc1cdb9.webp"
+   },
+   {
+    "alt": "Chrome Hearts Rolling Stones Calf-Hair Cross-Patch Tote — original detail 1",
+    "url": "/media/ma-wb2-29b320911db2fcc307da.jpg",
+    "kind": "photo",
+    "original": "/media/ma-source-bf8553f98c121fc1cdb9.webp"
+   },
+   {
+    "alt": "Chrome Hearts Rolling Stones Calf-Hair Cross-Patch Tote — original detail 2",
+    "url": "/media/ma-source-1562aac0d4149f3491a0.webp",
+    "kind": "photo",
+    "original": "/media/ma-source-1562aac0d4149f3491a0.webp"
+   },
+   {
+    "alt": "Chrome Hearts Rolling Stones Calf-Hair Cross-Patch Tote — original detail 3",
+    "url": "/media/ma-source-867787b98485eb57824a.webp",
+    "kind": "photo",
+    "original": "/media/ma-source-867787b98485eb57824a.webp"
+   },
+   {
+    "alt": "Chrome Hearts Rolling Stones Calf-Hair Cross-Patch Tote — original detail 4",
+    "url": "/media/ma-wb2-d380ebd494b3e7a7017a.jpg",
+    "kind": "photo",
+    "original": "/media/ma-source-5c92f484647e0fa5781d.webp"
+   },
+   {
+    "alt": "Chrome Hearts Rolling Stones Calf-Hair Cross-Patch Tote — original detail 5",
+    "url": "/media/ma-wb2-947f6ea49f62cd29685d.jpg",
+    "kind": "photo",
+    "original": "/media/ma-source-785f6f40c1eb6804d563.webp"
+   },
+   {
+    "alt": "Chrome Hearts Rolling Stones Calf-Hair Cross-Patch Tote — original detail 6",
+    "url": "/media/ma-source-0470b9f124ae5dc00277.webp",
+    "kind": "photo",
+    "original": "/media/ma-source-0470b9f124ae5dc00277.webp"
+   },
+   {
+    "alt": "Chrome Hearts Rolling Stones Calf-Hair Cross-Patch Tote — original detail 7",
+    "url": "/media/ma-source-3c9fbaa5f884ed3009c2.webp",
+    "kind": "photo",
+    "original": "/media/ma-source-3c9fbaa5f884ed3009c2.webp"
+   }
+  ],
+  "scroll-zip-hoodie-large": [
+   {
+    "alt": "Chrome Hearts Scroll Sleeve Zip Hoodie — Large — photo 1",
+    "url": "/media/ma-cloth-original-fbdd7c3bab152660b7ff.jpg",
+    "kind": "photo",
+    "thumb": "/media/ma-t-scroll-zip-hoodie-large-0a0eb7bb.webp",
+    "original": "/media/ma-cloth-original-fbdd7c3bab152660b7ff.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Scroll Sleeve Zip Hoodie — Large — photo 2",
+    "url": "/media/ma-cloth-wb-ada9ab18345dcb3316a5.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-e6084620e7e9dd881ab6.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Scroll Sleeve Zip Hoodie — Large — photo 3",
+    "url": "/media/ma-wb2-25652b7153d9969a7d20.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-ef435a32599b7321cc09.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Scroll Sleeve Zip Hoodie — Large — photo 4",
+    "url": "/media/ma-wb2-b28ca0601d58e71a5f3f.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-1282c0af545b9eb01d52.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Scroll Sleeve Zip Hoodie — Large — photo 5",
+    "url": "/media/ma-cloth-original-570bcf303ad9feb12c39.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-570bcf303ad9feb12c39.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Scroll Sleeve Zip Hoodie — Large — photo 6",
+    "url": "/media/ma-cloth-original-64f7e9930511395b0a51.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-64f7e9930511395b0a51.jpg"
+   }
+  ],
+  "product-61": [
+   {
+    "alt": "",
+    "url": "/media/fe73aee76ed77627fa2a.jpg"
+   },
+   {
+    "alt": "",
+    "url": "/media/344d6c5056e80d383faa.webp"
+   },
+   {
+    "alt": "",
+    "url": "/media/b55e4153b3a284d558ed.webp"
+   },
+   {
+    "alt": "",
+    "url": "/media/61a8ca572870f670dc58.webp"
+   },
+   {
+    "alt": "",
+    "url": "/media/3f89760b5c256bd4304e.webp"
+   },
+   {
+    "alt": "",
+    "url": "/media/748bf29bbc8c29a3cd93.webp"
+   },
+   {
+    "alt": "",
+    "url": "/media/30dea3e01ff104ae0a14.webp"
+   },
+   {
+    "alt": "",
+    "url": "/media/06da1aacf10a782bc74f.webp"
+   }
+  ],
+  "vintage-pocket-longsleeve-xxl": [
+   {
+    "alt": "Chrome Hearts Vintage Embroidered Pocket Long-Sleeve Tee — XXL — photo 1",
+    "url": "/media/ma-cloth-wb-6f3aafea811e23a3c626.jpg",
+    "kind": "photo",
+    "thumb": "/media/ma-t-vintage-pocket-longsleeve-xxl-3c443db0.webp",
+    "original": "/media/ma-cloth-original-9ac17d45530571b09ec9.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Vintage Embroidered Pocket Long-Sleeve Tee — XXL — photo 2",
+    "url": "/media/ma-cloth-wb-8157493feaef72755c19.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-d9191c1e68dfba2e9739.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Vintage Embroidered Pocket Long-Sleeve Tee — XXL — photo 3",
+    "url": "/media/ma-cloth-original-3cf4035d8ba2ac7b5b07.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-3cf4035d8ba2ac7b5b07.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Vintage Embroidered Pocket Long-Sleeve Tee — XXL — photo 4",
+    "url": "/media/ma-cloth-original-5089731047114353f789.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-5089731047114353f789.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Vintage Embroidered Pocket Long-Sleeve Tee — XXL — photo 5",
+    "url": "/media/ma-wb2-a8cb59eb125e8e285031.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-433e1cdf89f0ae1002c1.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Vintage Embroidered Pocket Long-Sleeve Tee — XXL — photo 6",
+    "url": "/media/ma-wb2-73a71e041d22950854d5.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-2e5972f0d2a1b00692c7.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Vintage Embroidered Pocket Long-Sleeve Tee — XXL — photo 7",
+    "url": "/media/ma-wb2-f523a40a5c622c0b113e.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-7c2958df05096a3490f6.jpg"
+   },
+   {
+    "alt": "Chrome Hearts Vintage Embroidered Pocket Long-Sleeve Tee — XXL — photo 8",
+    "url": "/media/ma-wb2-13c41c55fc793ab13500.jpg",
+    "kind": "photo",
+    "original": "/media/ma-cloth-original-079ee39844f124e5f800.jpg"
+   }
+  ],
+  "floral-cross-sleeve-zip-hoodie": [
+   {
+    "alt": "Floral Cross Sleeve Zip Hoodie",
+    "url": "/media/ma-cloth-wb-dc92deba4539abc7393f.jpg",
+    "kind": "photo",
+    "thumb": "/media/ma-t-floral-cross-sleeve-zip-hoodie-832f10ce.webp",
+    "original": "/media/ma-05-hero.jpg"
+   },
+   {
+    "alt": "Floral Cross Sleeve Zip Hoodie, detail 1",
+    "url": "/media/ma-05-d1.jpg",
+    "kind": "photo",
+    "original": "/media/ma-05-d1.jpg"
+   },
+   {
+    "alt": "Floral Cross Sleeve Zip Hoodie, detail 2",
+    "url": "/media/ma-05-d2.jpg",
+    "kind": "photo",
+    "original": "/media/ma-05-d2.jpg"
+   },
+   {
+    "alt": "Floral Cross Sleeve Zip Hoodie, detail 3",
+    "url": "/media/ma-05-d3.jpg",
+    "kind": "photo",
+    "original": "/media/ma-05-d3.jpg"
+   }
+  ],
+  "los-angeles-pocket-tee": [
+   {
+    "alt": "Los Angeles Pocket Tee",
+    "url": "/media/ma-cloth-wb-d0940827deae46856d9d.jpg",
+    "kind": "photo",
+    "thumb": "/media/ma-t-los-angeles-pocket-tee-2e7f7e3c.webp",
+    "original": "/media/ma-02-hero.jpg"
+   },
+   {
+    "alt": "Los Angeles Pocket Tee, detail 1",
+    "url": "/media/ma-02-d1.jpg",
+    "kind": "photo",
+    "original": "/media/ma-02-d1.jpg"
+   },
+   {
+    "alt": "Los Angeles Pocket Tee, detail 2",
+    "url": "/media/ma-02-d2.jpg",
+    "kind": "photo",
+    "original": "/media/ma-02-d2.jpg"
+   },
+   {
+    "alt": "Los Angeles Pocket Tee, detail 3",
+    "url": "/media/ma-wb2-98e5daee7d0e51c67d6c.jpg",
+    "kind": "photo",
+    "original": "/media/ma-02-d3.jpg"
+   },
+   {
+    "alt": "Los Angeles Pocket Tee, detail 4",
+    "url": "/media/ma-wb2-792ef745e88c48d57f7d.jpg",
+    "kind": "photo",
+    "original": "/media/ma-02-d4.jpg"
+   }
+  ],
+  "malibu-exclusive-zip-hoodie": [
+   {
+    "alt": "Malibu Exclusive Zip Hoodie",
+    "url": "/media/ma-cloth-wb-b5284240f5fdbc577057.jpg",
+    "kind": "photo",
+    "thumb": "/media/ma-t-malibu-exclusive-zip-hoodie-2b60cb44.webp",
+    "original": "/media/ma-07-hero.jpg"
+   },
+   {
+    "alt": "Malibu Exclusive Zip Hoodie, detail 1",
+    "url": "/media/ma-cloth-wb-143595c9621c9be11824.jpg",
+    "kind": "photo",
+    "original": "/media/ma-07-d1.jpg"
+   },
+   {
+    "alt": "Malibu Exclusive Zip Hoodie, detail 2",
+    "url": "/media/ma-wb2-2179d1d078a4b5808f71.jpg",
+    "kind": "photo",
+    "original": "/media/ma-07-d2.jpg"
+   }
+  ],
+  "matty-boy-chomper-hoodie": [
+   {
+    "alt": "Matty Boy \"Chomper\" Hoodie",
+    "url": "/media/ma-cloth-wb-7170c0bfb8271ca975c2.jpg",
+    "kind": "photo",
+    "thumb": "/media/ma-t-matty-boy-chomper-hoodie-c94d44fe.webp",
+    "original": "/media/ma-08-hero.jpg"
+   },
+   {
+    "alt": "Matty Boy \"Chomper\" Hoodie, detail 1",
+    "url": "/media/ma-cloth-wb-b5df3e81dc061dfca34b.jpg",
+    "kind": "photo",
+    "original": "/media/ma-08-d1.jpg"
+   },
+   {
+    "alt": "Matty Boy \"Chomper\" Hoodie, detail 2",
+    "url": "/media/ma-cloth-wb-215c491fe74aed83f2ef.jpg",
+    "kind": "photo",
+    "original": "/media/ma-08-d2.jpg"
+   }
+  ],
+  "new-york-exclusive-hoodie": [
+   {
+    "alt": "New York Exclusive Hoodie",
+    "url": "/media/ma-cloth-wb-988d8724986a3cfe136c.jpg",
+    "kind": "photo",
+    "thumb": "/media/ma-t-new-york-exclusive-hoodie-c47dc3f6.webp",
+    "original": "/media/ma-06-hero.jpg"
+   },
+   {
+    "alt": "New York Exclusive Hoodie, detail 1",
+    "url": "/media/ma-cloth-wb-193a3dd3d6259b905529.jpg",
+    "kind": "photo",
+    "original": "/media/ma-06-d1.jpg"
+   },
+   {
+    "alt": "New York Exclusive Hoodie, detail 2",
+    "url": "/media/ma-06-d2.jpg",
+    "kind": "photo",
+    "original": "/media/ma-06-d2.jpg"
+   },
+   {
+    "alt": "New York Exclusive Hoodie, detail 3",
+    "url": "/media/ma-wb2-870394d85a1ed7e6d790.jpg",
+    "kind": "photo",
+    "original": "/media/ma-06-d3.jpg"
+   },
+   {
+    "alt": "New York Exclusive Hoodie, detail 4",
+    "url": "/media/ma-06-d4.jpg",
+    "kind": "photo",
+    "original": "/media/ma-06-d4.jpg"
+   }
+  ],
+  "purple-glitter-floral-cross-hoodie": [
+   {
+    "alt": "Purple Glitter Floral Cross Hoodie",
+    "url": "/media/ma-cloth-wb-d5dd229144d841c076d4.jpg",
+    "kind": "photo",
+    "thumb": "/media/ma-t-purple-glitter-floral-cross-hoodie-528f4adb.webp",
+    "original": "/media/ma-04-hero.jpg"
+   },
+   {
+    "alt": "Purple Glitter Floral Cross Hoodie, detail 1",
+    "url": "/media/ma-cloth-wb-d177334800038fd720b7.jpg",
+    "kind": "photo",
+    "original": "/media/ma-04-d1.jpg"
+   },
+   {
+    "alt": "Purple Glitter Floral Cross Hoodie, detail 2",
+    "url": "/media/ma-04-d2.jpg",
+    "kind": "photo",
+    "original": "/media/ma-04-d2.jpg"
+   }
+  ],
+  "vintage-thermal-lined-zip-hoodie": [
+   {
+    "alt": "Vintage Thermal-Lined Zip Hoodie",
+    "url": "/media/ma-cloth-wb-aa1fd32002a41ca8efbf.jpg",
+    "kind": "photo",
+    "thumb": "/media/ma-t-vintage-thermal-lined-zip-hoodie-879fce5c.webp",
+    "original": "/media/ma-03-hero.jpg"
+   },
+   {
+    "alt": "Vintage Thermal-Lined Zip Hoodie, detail 1",
+    "url": "/media/ma-03-d1.jpg",
+    "kind": "photo",
+    "original": "/media/ma-03-d1.jpg"
+   },
+   {
+    "alt": "Vintage Thermal-Lined Zip Hoodie, detail 2",
+    "url": "/media/ma-03-d2.jpg",
+    "kind": "photo",
+    "original": "/media/ma-03-d2.jpg"
+   },
+   {
+    "alt": "Vintage Thermal-Lined Zip Hoodie, detail 3",
+    "url": "/media/ma-wb2-068d9847054c137f9e33.jpg",
+    "kind": "photo",
+    "original": "/media/ma-03-d3.jpg"
+   },
+   {
+    "alt": "Vintage Thermal-Lined Zip Hoodie, detail 4",
+    "url": "/media/ma-wb2-a2b6f98c6358e2545a20.jpg",
+    "kind": "photo",
+    "original": "/media/ma-03-d4.jpg"
+   }
+  ]
+ }
+}

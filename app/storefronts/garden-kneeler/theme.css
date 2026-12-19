@@ -593,3 +593,194 @@ body {
   text-align: center;
   color: var(--gk-cream-dim);
 }
+
+/* ---------------------------------------------------------- cart, checkout */
+/* Same rules as the rest of store one: nothing under 18px, big touch targets. */
+
+.gk-shell {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 32px 20px 80px;
+}
+
+.gk-panel {
+  background: var(--gk-ground-2);
+  border: 1px solid var(--gk-line);
+  border-radius: var(--gk-radius);
+  padding: 22px;
+}
+
+.gk-line {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--gk-line);
+}
+
+.gk-line:last-of-type {
+  border-bottom: 0;
+}
+
+.gk-qty {
+  width: 74px;
+  height: 48px;
+  font-size: 18px;
+  text-align: center;
+  border-radius: 10px;
+  border: 1px solid var(--gk-line);
+  background: var(--gk-ground);
+  color: var(--gk-cream);
+}
+
+.gk-field {
+  display: block;
+  margin-bottom: 16px;
+}
+
+.gk-field > span {
+  display: block;
+  font-size: 16px;
+  color: var(--gk-cream-dim);
+  margin-bottom: 6px;
+}
+
+.gk-input {
+  width: 100%;
+  height: 52px;
+  padding: 0 14px;
+  font-size: 18px;
+  border-radius: 10px;
+  border: 1px solid var(--gk-line);
+  background: var(--gk-ground);
+  color: var(--gk-cream);
+}
+
+.gk-input:focus {
+  outline: 2px solid var(--gk-accent);
+  outline-offset: 1px;
+}
+
+.gk-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.gk-totals {
+  display: flex;
+  justify-content: space-between;
+  font-size: 18px;
+  padding: 8px 0;
+}
+
+.gk-totals strong {
+  font-size: 22px;
+}
+
+.gk-alert {
+  background: rgba(229, 72, 77, 0.16);
+  border: 1px solid rgba(229, 72, 77, 0.5);
+  color: #ffd9d9;
+  border-radius: 10px;
+  padding: 14px 16px;
+  font-size: 17px;
+  margin-bottom: 20px;
+}
+
+.gk-quiet {
+  color: var(--gk-cream-dim);
+  font-size: 16px;
+}
+
+@media (max-width: 700px) {
+  .gk-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.gk-nav { display: flex; gap: 22px; margin: 0 auto; }
+.gk-nav a { color: var(--gk-cream); text-decoration: none; font-size: 18px; font-weight: 600; }
+.gk-nav a:hover { color: var(--gk-accent); }
+.gk-footer nav { display: flex; flex-wrap: wrap; gap: 14px 22px; }
+@media (max-width: 700px) { .gk-nav { display: none; } }
+
+/* What comes in the set: the tools, laid out as a grid of photos with their
+   name and size underneath. They are contents of a bundle, not products —
+   there is nothing to buy here and so nothing to click. */
+.gk-tool {
+  text-align: center;
+  min-width: 0;
+}
+.gk-tool img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  display: block;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, .03);
+}
+.gk-tool h4 {
+  margin: 10px 0 2px;
+  font-size: 15px;
+  line-height: 20px;
+}
+.gk-tool .gk-sub {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* ------------------------------------------------- the post-purchase offer
+ *
+ * Shown under a receipt, so it has to look like part of the receipt rather
+ * than an advert that followed somebody home. A hairline box, the product,
+ * the two numbers, one button. No countdown, no modal, nothing that has to
+ * be dismissed — the order is already safe and this can only add to it, so
+ * pressure here buys nothing and costs the goodwill of the sale just made.
+ */
+.up {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1.5px solid var(--gk-line, rgba(0,0,0,.12));
+  border-radius: 14px;
+  background: #fff;
+}
+.up__kicker {
+  margin: 0 0 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--gk-quiet, #6b6b6b);
+}
+.up__row { display: flex; gap: 12px; align-items: center; }
+.up__pic {
+  flex: 0 0 auto; width: 62px; height: 62px;
+  border-radius: 10px; overflow: hidden;
+  background: rgba(0,0,0,.04);
+}
+.up__pic img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.up__body { display: grid; gap: 2px; min-width: 0; }
+.up__name { font-size: 16px; line-height: 1.2; }
+.up__label { font-size: 13px; color: var(--gk-quiet, #6b6b6b); }
+.up__price { font-size: 15px; font-weight: 700; }
+.up__price s { font-weight: 400; color: var(--gk-quiet, #6b6b6b); margin-left: 4px; }
+.up__price em { font-style: normal; color: #1FA34A; margin-left: 6px; font-size: 13.5px; }
+
+.up__acts { display: grid; gap: 8px; margin-top: 14px; }
+.up__yes {
+  appearance: none; border: 0; cursor: pointer;
+  padding: 13px 16px; border-radius: 999px;
+  background: #F5821F; color: #fff;
+  font: inherit; font-weight: 700; font-size: 15px;
+}
+.up__yes[disabled] { opacity: .6; cursor: default; }
+.up__no {
+  appearance: none; border: 0; background: none; cursor: pointer;
+  padding: 4px; font: inherit; font-size: 13.5px;
+  color: var(--gk-quiet, #6b6b6b); text-decoration: underline;
+}
+.up__err { margin: 10px 0 0; font-size: 13.5px; color: #C8321B; }
+
+.up--done { background: #F3FBF4; border-color: #BFE6C6; }
+.up--done p { margin: 0; font-size: 14.5px; }

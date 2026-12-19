@@ -1,0 +1,64 @@
+
+######## FLAT
+max drawdown (EOD, intraday vs EOD peak) 1 MNQ: (-2127, -2127)  20 MNQ: (-42550, -42550)
+1 MNQ fixed inside wallet room $2000: IS   +12118 w60 b1 | OOS    +6123 w63 b0 | Aug-Dec    +3495 w62 b0 | 6    +9393 w68 b1 | ALL   +18241 w61 b1
+1 MNQ fixed inside wallet room $3500: IS   +11992 w60 b0 | OOS    +6123 w63 b0 | Aug-Dec    +3495 w62 b0 | 6    +9266 w68 b0 | ALL   +18114 w61 b0
+1 MNQ fixed inside wallet room $5000: IS   +11992 w60 b0 | OOS    +6123 w63 b0 | Aug-Dec    +3495 w62 b0 | 6    +9266 w68 b0 | ALL   +18114 w61 b0
+H (ride days) 1/2/3, 20 MNQ:
+   H=1 IS  +239830 w60 b0 | OOS  +122458 w63 b0 | Aug-Dec   +69907 w62 b0 | 6  +185327 w68 b0 | ALL  +362288 w61 b0
+   H=2 IS  +197836 w53 b0 | OOS  +138401 w58 b0 | Aug-Dec   +32744 w51 b0 | 6  +169207 w58 b0 | ALL  +336237 w54 b0
+   H=3 IS  +167937 w49 b0 | OOS  +151008 w57 b0 | Aug-Dec   +36510 w49 b0 | 6  +140981 w52 b0 | ALL  +318946 w52 b0
+   WSKIP=() IS  +239830 w60 b0 | OOS  +122458 w63 b0 | Aug-Dec   +69907 w62 b0 | 6  +185327 w68 b0 | ALL  +362288 w61 b0
+   WSKIP=(2,) IS  +205846 w62 b0 | OOS  +113888 w69 b0 | Aug-Dec   +75365 w70 b0 | 6  +142879 w66 b0 | ALL  +319733 w64 b0
+OOS of every IS-robustness neighbour (information only, 20 MNQ):
+   PFx0.8      IS  +235229 OOS  +122458 AugDec   +69717 6mb  +180915
+   PFx1.2      IS  +242666 OOS  +126557 AugDec   +72743 6mb  +185327
+   PFLx0.8     IS  +239325 OOS  +121258 AugDec   +69401 6mb  +185327
+   PFLx1.2     IS  +240336 OOS  +123658 AugDec   +70413 6mb  +185327
+   SLAx0.8     IS  +204687 OOS  +114253 AugDec   +49244 6mb  +176125
+   SLAx1.2     IS  +234402 OOS  +118687 AugDec   +64078 6mb  +186645
+   FNx0.8      IS  +176634 OOS   +88775 AugDec   +36440 6mb  +158098
+   FNx1.2      IS  +240842 OOS  +134806 AugDec   +82363 6mb  +173882
+   L=2         IS  +195906 OOS   +93584 AugDec   +49132 6mb  +183433
+   L=4         IS  +197600 OOS   +49340 AugDec   +75220 6mb  +127726
+   H=2         IS  +197836 OOS  +138401 AugDec   +32744 6mb  +169207
+   TF=30       IS  +136803 OOS   +74597 AugDec    -2382 6mb  +162891
+   TF=120      IS  +112711 OOS    +4193 AugDec   +54923 6mb   +66521
+   TRAIL=30    IS  +242613 OOS  +127086 AugDec   +67245 6mb  +191058
+   TRAIL=120   IS  +237738 OOS  +124893 AugDec   +66902 6mb  +186802
+
+######## NIGHT
+max drawdown (EOD, intraday vs EOD peak) 1 MNQ: (-4467, -5089)  20 MNQ: (-89340, -101772)
+1 MNQ fixed inside wallet room $2000: IS   +13551 w46 b0 | OOS    +1541 w41 b5 | Aug-Dec    +2040 w46 b0 | 6   +12439 w51 b0 | ALL   +15092 w44 b5
+1 MNQ fixed inside wallet room $6000: IS   +13551 w46 b0 | OOS    +2503 w43 b0 | Aug-Dec    +2040 w46 b0 | 6   +12439 w51 b0 | ALL   +16054 w45 b0
+H (ride days) 1/2/3, 20 MNQ:
+   H=1 IS  +271024 w46 b0 | OOS   +50066 w43 b0 | Aug-Dec   +40803 w46 b0 | 6  +248772 w51 b0 | ALL  +321089 w45 b0
+   H=2 IS  +201659 w45 b0 | OOS   +36133 w43 b0 | Aug-Dec   +39314 w46 b0 | 6  +183177 w48 b0 | ALL  +237792 w44 b0
+   H=3 IS  +204026 w45 b0 | OOS   +60249 w43 b0 | Aug-Dec   +40284 w47 b0 | 6  +184575 w49 b0 | ALL  +264275 w45 b0
+   WSKIP=() IS  +197142 w43 b0 | OOS   -52040 w39 b0 | Aug-Dec     +229 w42 b0 | 6  +233333 w49 b0 | ALL  +145102 w42 b0
+   WSKIP=(2,) IS  +271024 w46 b0 | OOS   +50066 w43 b0 | Aug-Dec   +40803 w46 b0 | 6  +248772 w51 b0 | ALL  +321089 w45 b0
+OOS of every IS-robustness neighbour (information only, 20 MNQ):
+   PFx0.8      IS  +233767 OOS   +50066 AugDec   +18785 6mb  +235252
+   PFx1.2      IS  +262324 OOS   +52252 AugDec   +33738 6mb  +247138
+   PFLx0.8     IS  +267569 OOS   +49371 AugDec   +38754 6mb  +247368
+   PFLx1.2     IS  +274478 OOS   +50760 AugDec   +42853 6mb  +250177
+   SLAx0.8     IS  +233867 OOS   +60775 AugDec   +27687 6mb  +224376
+   SLAx1.2     IS  +262647 OOS   +45445 AugDec   +39944 6mb  +241255
+   FNx0.8      IS  +258457 OOS   +69993 AugDec   +27063 6mb  +248194
+   FNx1.2      IS  +312070 OOS  +145576 AugDec   +77565 6mb  +250282
+   L4=2        IS  +259961 OOS   +63976 AugDec   +40162 6mb  +234635
+   L4=4        IS  +257633 OOS   +21517 AugDec   +45477 6mb  +234155
+   L1=2        IS  +254058 OOS   +58692 AugDec   +37805 6mb  +234015
+   L30=2       IS  +279822 OOS    -4739 AugDec   +32774 6mb  +262831
+   L30=4       IS  +283659 OOS  +132877 AugDec   +42543 6mb  +257271
+   H=2         IS  +201659 OOS   +36133 AugDec   +39314 6mb  +183177
+   TRAIL=30    IS  +202715 OOS   +31596 AugDec   +40597 6mb  +166931
+   TRAIL=120   IS  +270010 OOS   +79662 AugDec   +91081 6mb  +201214
+
+$2,000 flat wallet: last trade 2026-02-20 09:30:00-05:00 -463 cum P&L then 4060
+$6,000 night wallet OOS trades 17 first 2026-06-12 05:30:00-04:00 last 2026-11-26 11:00:00-05:00
+ADR10 IS (tune here) Jul25-Jun26: median 389 pts
+ADR10 OOS last 6 months: median 619 pts
+ADR10 Aug-Dec 2025: median 320 pts
+ADR10 6 months before: median 451 pts
+ADR10 ALL Jul25-Dec26: median 450 pts

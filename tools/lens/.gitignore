@@ -1,0 +1,4 @@
+dist/
+ext/memory/
+memory/__pycache__/
+worker/.wrangler/

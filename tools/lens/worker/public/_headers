@@ -1,0 +1,15 @@
+/version.json
+  Cache-Control: no-store
+  Access-Control-Allow-Origin: *
+/engine.js
+  Cache-Control: no-store
+  Access-Control-Allow-Origin: *
+/hist/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=86400
+/mem2/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=604800, immutable
+/mem3/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=604800, immutable

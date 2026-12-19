@@ -1,0 +1,2 @@
+# Reel Dg0oE2ZvU5v (ItsLegendofscalp, sent by Alex 13 Dec 2026), marketing funnel (free group)
+Five chart patterns, one rule "wait for the break": double top (close below neckline = short), double bottom (close above neckline = long), head and shoulders (neckline break ends the uptrend), bull flag (strong push, tight pullback, breakout continues), ascending triangle (flat top + higher lows, break of the top). Bulkowski (rulebook): Adam&Eve double bottom rank 17/39, 12% failure; Eve&Eve double top rank 12/36, 20% failure (daily stocks). Status: in the pattern lab test.

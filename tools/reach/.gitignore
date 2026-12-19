@@ -1,0 +1,4 @@
+# built by build.sh from host/ (never commit binaries)
+public/download/reach.exe
+public/download/reach-linux
+test/out/

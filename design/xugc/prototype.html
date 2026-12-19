@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XUGC</title>
+<style>
+:root{--bg:#07080A;--neon:#D7FF1F;--mut:#8c9096;--glass:rgba(255,255,255,.055);--line:rgba(255,255,255,.11)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#1a1b1e;color:#fff;font-family:-apple-system,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+body{display:grid;place-items:center;padding:24px}
+.win{width:min(1240px,100%);height:min(780px,calc(100vh - 48px));min-height:660px;background:radial-gradient(900px 520px at 50% -12%,rgba(215,255,31,.12),transparent 60%),radial-gradient(700px 500px at 0% 115%,rgba(120,90,255,.1),transparent 60%),var(--bg);border-radius:20px;border:1px solid var(--line);box-shadow:0 40px 90px rgba(0,0,0,.55);display:grid;grid-template-columns:372px 1fr 168px;overflow:hidden}
+.ctl{padding:16px 18px 0;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:11px;overflow:auto;scrollbar-width:none;background:rgba(255,255,255,.02)}.ctl::-webkit-scrollbar{display:none}
+.bar{display:flex;align-items:center;gap:10px}.dots{display:flex;gap:7px}.dots i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.dots i:nth-child(2){background:#febc2e}.dots i:nth-child(3){background:#28c840}
+.brand{display:flex;align-items:center;gap:9px;margin-left:8px}.brand img{width:28px;height:28px;border-radius:7px}.brand b{font-size:16px;font-weight:800;letter-spacing:.03em}
+.sec{display:flex;flex-direction:column;gap:8px}.lab{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;letter-spacing:.1em;font-weight:800;color:var(--mut)}.lab i{font-style:normal;font-size:11.5px;letter-spacing:0;color:var(--neon);font-weight:700}
+.drop{display:flex;gap:11px;align-items:center;padding:9px;border-radius:14px;background:var(--glass);border:1px solid var(--line)}.drop img{width:58px;height:58px;border-radius:10px;object-fit:cover;background:#fff}
+.drop b{font-size:14px;display:block}.drop span{font-size:12px;color:var(--mut)}.chk{margin-left:auto;font-size:11.5px;font-weight:800;color:#10140a;background:var(--neon);padding:4px 9px;border-radius:99px}
+.avs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}.av{position:relative;aspect-ratio:1;border-radius:11px;background-size:cover;background-position:center;border:2px solid transparent;cursor:pointer}.av.on{border-color:var(--neon);box-shadow:0 0 0 3px rgba(215,255,31,.2)}
+.av.add{display:grid;place-items:center;background:var(--glass);border:1.5px dashed rgba(255,255,255,.25);font-size:22px;color:#cfd2d6}
+.ta{padding:10px 12px;border-radius:13px;background:var(--glass);border:1px solid var(--line);font-size:13px;line-height:1.45;color:#e6e8ea}
+.ta small{display:block;margin-bottom:6px;color:var(--neon);font-weight:800;letter-spacing:.08em;font-size:10.5px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.pill{flex:1 1 auto;text-align:center;padding:7px 8px;border-radius:11px;background:var(--glass);border:1px solid var(--line);font-size:12.5px;font-weight:700;cursor:pointer;color:#cfd2d6;white-space:nowrap}.pill.on{border-color:var(--neon);color:#fff;box-shadow:inset 0 0 0 1px var(--neon)}
+.eng{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:13px;background:var(--glass);border:1px solid var(--line);font-size:13.5px;font-weight:700}.eng span{margin-left:auto;color:var(--mut);font-weight:600;font-size:12px}
+.go{padding:16px;border:0;border-radius:14px;background:var(--neon);color:#10140a;font-size:16px;font-weight:900;cursor:pointer;display:flex;justify-content:space-between;align-items:center;box-shadow:0 10px 30px rgba(215,255,31,.25);flex:none}
+.go span{font-size:12.5px;font-weight:800;opacity:.75}
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;min-width:0}
+.phone{height:100%;max-height:620px;aspect-ratio:9/16;border-radius:26px;overflow:hidden;position:relative;border:1px solid var(--line);box-shadow:0 30px 70px rgba(0,0,0,.6),0 0 0 6px rgba(255,255,255,.04);background:#000}
+.phone img{width:100%;height:100%;object-fit:cover;display:block}
+.phone::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 60%,rgba(0,0,0,.7))}
+.cap{position:absolute;left:12px;right:12px;bottom:58px;z-index:3;text-align:center;font-weight:900;font-size:19px;line-height:1.15;text-shadow:0 2px 8px #000}.cap b{background:var(--neon);color:#10140a;padding:1px 6px;border-radius:5px}
+.tr{position:absolute;left:14px;right:14px;bottom:18px;z-index:3;height:5px;border-radius:9px;background:rgba(255,255,255,.28)}.tr i{display:block;width:34%;height:100%;border-radius:9px;background:var(--neon)}
+.tag{position:absolute;top:12px;left:12px;z-index:3;padding:4px 10px;border-radius:99px;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);border:1px solid var(--line);font-size:11px;font-weight:800;letter-spacing:.06em}
+.prod{position:absolute;right:12px;top:12px;z-index:3;width:54px;height:54px;border-radius:12px;border:2px solid var(--neon);overflow:hidden;background:#fff}.prod img{width:100%;height:100%;object-fit:cover}
+.hint{font-size:12.5px;color:var(--mut)}.hint b{color:var(--neon)}
+.takes{padding:16px 14px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:10px;overflow:auto;scrollbar-width:none;background:rgba(255,255,255,.025)}.takes::-webkit-scrollbar{display:none}
+.take{aspect-ratio:9/16;border-radius:12px;overflow:hidden;position:relative;border:1.5px solid transparent;cursor:pointer;flex:none}.take.on{border-color:var(--neon)}.take img{width:100%;height:100%;object-fit:cover;display:block}.take span{position:absolute;left:6px;bottom:6px;font-size:10.5px;font-weight:800;background:rgba(0,0,0,.6);padding:2px 7px;border-radius:99px}
+</style></head><body>
+<div class="win">
+ <section class="ctl">
+  <div class="bar"><div class="dots"><i></i><i></i><i></i></div><div class="brand"><img src="logo.png" alt=""><b>XUGC</b></div></div>
+
+  <div class="sec"><div class="lab">1 · PRODUCT <i>Product lock on</i></div>
+   <div class="drop"><img src="https://kerberos.gardenbuddystore.workers.dev/media/bw-proj1.webp" alt=""><div><b>Haunted Projector</b><span>3 photos · from Black Reaper</span></div><span class="chk">LOCKED</span></div></div>
+
+  <div class="sec"><div class="lab">2 · AVATAR <i>Same face every video</i></div>
+   <div class="avs" id="avs"></div></div>
+
+  <div class="sec"><div class="lab">3 · SCRIPT</div>
+   <div class="ta"><small>HOOK</small>I put this in my front window last night and my whole street stopped. It plugs in, points at the glass, and there is a ghost in my house. Link in my bio.</div>
+   <div class="row"><div class="pill">Write with Claude</div><div class="pill">Voice: Emma</div></div></div>
+
+  <div class="sec"><div class="lab">4 · LOOK</div>
+   <div class="row"><div class="pill on">Selfie</div><div class="pill">Unboxing</div><div class="pill">Demo</div><div class="pill">Testimonial</div></div>
+   <div class="row"><div class="pill on">9:16</div><div class="pill on">15s</div><div class="pill on">Captions</div></div></div>
+
+  <div class="sec"><div class="lab">MODEL</div>
+   <div class="eng">Wan 2.2 <span>base · rented GPU</span></div>
+   <div class="eng" style="opacity:.55">UGC-01 <span>your trained model · soon</span></div></div>
+
+  <div style="position:sticky;bottom:0;margin-top:auto;padding:10px 0 14px;background:linear-gradient(transparent,#08090b 30%)"><button class="go" style="width:100%">Generate <span>about $1.20 · 2 min</span></button></div>
+ </section>
+
+ <section class="stage">
+  <div class="phone"><img src="https://kerberos.gardenbuddystore.workers.dev/media/hp-ip-s02.webp" alt=""><div class="tag">TAKE 3 · 0:06 / 0:15</div><div class="prod"><img src="https://kerberos.gardenbuddystore.workers.dev/media/bw-proj1.webp" alt=""></div><div class="cap">THERE IS A <b>GHOST</b> IN MY HOUSE</div><div class="tr"><i></i></div></div>
+  <div class="hint">Preview. <b>Product lock</b> keeps your projector looking like your projector in every frame.</div>
+ </section>
+
+ <aside class="takes" id="takes"></aside>
+</div>
+<script>
+var M='https://kerberos.gardenbuddystore.workers.dev/media/';
+var av=document.getElementById('avs');
+[[1,'Maya'],[5,'Jordan'],[9,'Ava'],[12,'Leo'],[3,'Sofia'],[14,'Noah'],[7,'Zoe'],[11,'Eli']].forEach(function(f,i){var a=document.createElement('div');a.className='av'+(i===0?' on':'');a.title=f[1];a.style.backgroundImage='url('+M+'face-'+String(f[0]).padStart(2,'0')+'.webp)';a.onclick=function(){[].forEach.call(av.children,function(x){x.classList.remove('on')});a.classList.add('on')};av.appendChild(a)});
+var add=document.createElement('div');add.className='av add';add.textContent='+';add.title='Add your own avatar';av.appendChild(add);
+var tk=document.getElementById('takes');
+[['hp-ip-s02','TAKE 3'],['hp-ip-s01','TAKE 2'],['hp-house','TAKE 1']].forEach(function(t,i){var d=document.createElement('div');d.className='take'+(i===0?' on':'');d.innerHTML='<img src="'+M+t[0]+'.webp" alt=""><span>'+t[1]+'</span>';d.onclick=function(){[].forEach.call(tk.children,function(x){x.classList.remove('on')});d.classList.add('on')};tk.appendChild(d)});
+[].forEach.call(document.querySelectorAll('.pill'),function(p){p.onclick=function(){p.classList.toggle('on')}});
+</script></body></html>

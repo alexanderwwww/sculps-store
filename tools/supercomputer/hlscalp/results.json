@@ -1,0 +1,3417 @@
+{
+ "hyperliquid/crypto/bnr": {
+  "rule": "bnr 15m 1.0R 1h4h r48",
+  "params": {
+   "tf": 15,
+   "trend": "1h4h",
+   "range_bars": 48,
+   "min_range": 0.004,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.0025,
+   "tgt_r": 1.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "bnr"
+  },
+  "all": {
+   "n": 347,
+   "win": 0.435,
+   "avgR": -0.056,
+   "sumR": -19.4
+  },
+  "IS": {
+   "n": 230,
+   "win": 0.426,
+   "avgR": -0.072,
+   "sumR": -16.6
+  },
+  "OOS": {
+   "n": 117,
+   "win": 0.453,
+   "avgR": -0.024,
+   "sumR": -2.9
+  },
+  "fills": {
+   "sig": 363,
+   "fill": 347,
+   "missed": 16,
+   "refused": 0,
+   "reasons": {}
+  },
+  "survives": false,
+  "thin": false,
+  "data": "Binance USDT-M 1m, 2024-10-01 to 2026-11-22",
+  "per_market": {
+   "BTC": {
+    "all": {
+     "n": 229,
+     "win": 0.415,
+     "avgR": -0.056,
+     "sumR": -12.7
+    },
+    "halves": [
+     {
+      "n": 165,
+      "win": 0.418,
+      "avgR": -0.066,
+      "sumR": -10.9
+     },
+     {
+      "n": 64,
+      "win": 0.406,
+      "avgR": -0.029,
+      "sumR": -1.9
+     }
+    ]
+   },
+   "ETH": {
+    "all": {
+     "n": 67,
+     "win": 0.448,
+     "avgR": -0.079,
+     "sumR": -5.3
+    },
+    "halves": [
+     {
+      "n": 38,
+      "win": 0.474,
+      "avgR": -0.03,
+      "sumR": -1.1
+     },
+     {
+      "n": 29,
+      "win": 0.414,
+      "avgR": -0.145,
+      "sumR": -4.2
+     }
+    ]
+   },
+   "SOL": {
+    "all": {
+     "n": 51,
+     "win": 0.51,
+     "avgR": -0.028,
+     "sumR": -1.4
+    },
+    "halves": [
+     {
+      "n": 27,
+      "win": 0.407,
+      "avgR": -0.171,
+      "sumR": -4.6
+     },
+     {
+      "n": 24,
+      "win": 0.625,
+      "avgR": 0.134,
+      "sumR": 3.2
+     }
+    ]
+   }
+  },
+  "by_window": {
+   "CRYPTO TIME": {
+    "n": 269,
+    "win": 0.472,
+    "avgR": -0.03,
+    "sumR": -8.2
+   },
+   "CRYPTO NIGHT": {
+    "n": 78,
+    "win": 0.308,
+    "avgR": -0.145,
+    "sumR": -11.3
+   }
+  },
+  "exits": {
+   "target": 70,
+   "stop": 60,
+   "time": 217
+  }
+ },
+ "hyperliquid/crypto/vwap_ema": {
+  "rule": "vwap_ema 15m 1.0R 1h4h",
+  "params": {
+   "tf": 15,
+   "trend": "1h4h",
+   "range_bars": 48,
+   "min_range": 0.004,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.0025,
+   "tgt_r": 1.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "vwap_ema"
+  },
+  "all": {
+   "n": 2309,
+   "win": 0.476,
+   "avgR": -0.156,
+   "sumR": -359.1
+  },
+  "IS": {
+   "n": 1578,
+   "win": 0.471,
+   "avgR": -0.16,
+   "sumR": -252.0
+  },
+  "OOS": {
+   "n": 731,
+   "win": 0.488,
+   "avgR": -0.147,
+   "sumR": -107.2
+  },
+  "fills": {
+   "sig": 2510,
+   "fill": 2309,
+   "missed": 201,
+   "refused": 0,
+   "reasons": {}
+  },
+  "survives": false,
+  "thin": false,
+  "data": "Binance USDT-M 1m, 2024-10-01 to 2026-11-22",
+  "per_market": {
+   "BTC": {
+    "all": {
+     "n": 1115,
+     "win": 0.444,
+     "avgR": -0.221,
+     "sumR": -246.3
+    },
+    "halves": [
+     {
+      "n": 752,
+      "win": 0.43,
+      "avgR": -0.245,
+      "sumR": -184.5
+     },
+     {
+      "n": 363,
+      "win": 0.474,
+      "avgR": -0.17,
+      "sumR": -61.8
+     }
+    ]
+   },
+   "ETH": {
+    "all": {
+     "n": 684,
+     "win": 0.506,
+     "avgR": -0.097,
+     "sumR": -66.0
+    },
+    "halves": [
+     {
+      "n": 487,
+      "win": 0.505,
+      "avgR": -0.092,
+      "sumR": -45.0
+     },
+     {
+      "n": 197,
+      "win": 0.508,
+      "avgR": -0.107,
+      "sumR": -21.0
+     }
+    ]
+   },
+   "SOL": {
+    "all": {
+     "n": 510,
+     "win": 0.508,
+     "avgR": -0.092,
+     "sumR": -46.8
+    },
+    "halves": [
+     {
+      "n": 339,
+      "win": 0.513,
+      "avgR": -0.066,
+      "sumR": -22.5
+     },
+     {
+      "n": 171,
+      "win": 0.497,
+      "avgR": -0.142,
+      "sumR": -24.3
+     }
+    ]
+   }
+  },
+  "by_window": {
+   "CRYPTO TIME": {
+    "n": 1378,
+    "win": 0.51,
+    "avgR": -0.083,
+    "sumR": -114.0
+   },
+   "CRYPTO NIGHT": {
+    "n": 931,
+    "win": 0.426,
+    "avgR": -0.263,
+    "sumR": -245.2
+   }
+  },
+  "exits": {
+   "target": 1024,
+   "stop": 1038,
+   "time": 247
+  }
+ },
+ "hyperliquid/crypto/orb_retest": {
+  "rule": "orb_retest 5m 3.0R 1h4h",
+  "params": {
+   "tf": 5,
+   "trend": "1h4h",
+   "range_bars": 48,
+   "min_range": 0.004,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.0025,
+   "tgt_r": 3.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "orb_retest"
+  },
+  "all": {
+   "n": 279,
+   "win": 0.427,
+   "avgR": 0.052,
+   "sumR": 14.6
+  },
+  "IS": {
+   "n": 190,
+   "win": 0.437,
+   "avgR": 0.078,
+   "sumR": 14.8
+  },
+  "OOS": {
+   "n": 89,
+   "win": 0.404,
+   "avgR": -0.002,
+   "sumR": -0.1
+  },
+  "fills": {
+   "sig": 300,
+   "fill": 279,
+   "missed": 21,
+   "refused": 0,
+   "reasons": {}
+  },
+  "survives": false,
+  "thin": false,
+  "data": "Binance USDT-M 1m, 2024-10-01 to 2026-11-22",
+  "per_market": {
+   "BTC": {
+    "all": {
+     "n": 122,
+     "win": 0.385,
+     "avgR": -0.138,
+     "sumR": -16.8
+    },
+    "halves": [
+     {
+      "n": 80,
+      "win": 0.4,
+      "avgR": -0.115,
+      "sumR": -9.2
+     },
+     {
+      "n": 42,
+      "win": 0.357,
+      "avgR": -0.182,
+      "sumR": -7.6
+     }
+    ]
+   },
+   "ETH": {
+    "all": {
+     "n": 81,
+     "win": 0.444,
+     "avgR": 0.148,
+     "sumR": 12.0
+    },
+    "halves": [
+     {
+      "n": 62,
+      "win": 0.5,
+      "avgR": 0.283,
+      "sumR": 17.5
+     },
+     {
+      "n": 19,
+      "win": 0.263,
+      "avgR": -0.293,
+      "sumR": -5.6
+     }
+    ]
+   },
+   "SOL": {
+    "all": {
+     "n": 76,
+     "win": 0.474,
+     "avgR": 0.256,
+     "sumR": 19.4
+    },
+    "halves": [
+     {
+      "n": 48,
+      "win": 0.417,
+      "avgR": 0.133,
+      "sumR": 6.4
+     },
+     {
+      "n": 28,
+      "win": 0.571,
+      "avgR": 0.466,
+      "sumR": 13.0
+     }
+    ]
+   }
+  },
+  "by_window": {
+   "CRYPTO TIME": {
+    "n": 279,
+    "win": 0.427,
+    "avgR": 0.052,
+    "sumR": 14.6
+   }
+  },
+  "exits": {
+   "target": 35,
+   "stop": 133,
+   "time": 111
+  }
+ },
+ "hyperliquid/crypto/orb5_dir": {
+  "rule": "orb5_dir 5m 10.0R 1h4h",
+  "params": {
+   "tf": 5,
+   "trend": "1h4h",
+   "range_bars": 48,
+   "min_range": 0.004,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.0025,
+   "tgt_r": 10.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "orb5_dir"
+  },
+  "all": {
+   "n": 264,
+   "win": 0.273,
+   "avgR": 0.223,
+   "sumR": 58.9
+  },
+  "IS": {
+   "n": 178,
+   "win": 0.287,
+   "avgR": 0.29,
+   "sumR": 51.5
+  },
+  "OOS": {
+   "n": 86,
+   "win": 0.244,
+   "avgR": 0.085,
+   "sumR": 7.3
+  },
+  "fills": {
+   "sig": 278,
+   "fill": 264,
+   "missed": 14,
+   "refused": 0,
+   "reasons": {}
+  },
+  "survives": true,
+  "thin": false,
+  "data": "Binance USDT-M 1m, 2024-10-01 to 2026-11-22",
+  "per_market": {
+   "BTC": {
+    "all": {
+     "n": 180,
+     "win": 0.256,
+     "avgR": 0.13,
+     "sumR": 23.4
+    },
+    "halves": [
+     {
+      "n": 120,
+      "win": 0.242,
+      "avgR": 0.029,
+      "sumR": 3.5
+     },
+     {
+      "n": 60,
+      "win": 0.283,
+      "avgR": 0.332,
+      "sumR": 19.9
+     }
+    ]
+   },
+   "ETH": {
+    "all": {
+     "n": 58,
+     "win": 0.328,
+     "avgR": 0.418,
+     "sumR": 24.2
+    },
+    "halves": [
+     {
+      "n": 42,
+      "win": 0.405,
+      "avgR": 0.896,
+      "sumR": 37.6
+     },
+     {
+      "n": 16,
+      "win": 0.125,
+      "avgR": -0.837,
+      "sumR": -13.4
+     }
+    ]
+   },
+   "SOL": {
+    "all": {
+     "n": 26,
+     "win": 0.269,
+     "avgR": 0.434,
+     "sumR": 11.3
+    },
+    "halves": [
+     {
+      "n": 16,
+      "win": 0.312,
+      "avgR": 0.654,
+      "sumR": 10.5
+     },
+     {
+      "n": 10,
+      "win": 0.2,
+      "avgR": 0.082,
+      "sumR": 0.8
+     }
+    ]
+   }
+  },
+  "by_window": {
+   "CRYPTO TIME": {
+    "n": 264,
+    "win": 0.273,
+    "avgR": 0.223,
+    "sumR": 58.9
+   }
+  },
+  "exits": {
+   "target": 11,
+   "stop": 187,
+   "time": 66
+  },
+  "hl_native_17d": {
+   "n": 4,
+   "win": 0.75,
+   "avgR": 2.369,
+   "sumR": 9.5,
+   "fills": {
+    "sig": 4,
+    "fill": 4,
+    "missed": 0,
+    "refused": 0,
+    "reasons": {}
+   }
+  }
+ },
+ "hyperliquid/crypto/orb5_dir/no-trend": {
+  "rule": "orb5_dir 5m 10.0R none [no trend: never live]",
+  "params": {
+   "tf": 5,
+   "trend": "none",
+   "range_bars": 48,
+   "min_range": 0.004,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.0025,
+   "tgt_r": 10.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "orb5_dir"
+  },
+  "all": {
+   "n": 537,
+   "win": 0.257,
+   "avgR": -0.067,
+   "sumR": -35.9
+  },
+  "IS": {
+   "n": 362,
+   "win": 0.265,
+   "avgR": -0.026,
+   "sumR": -9.4
+  },
+  "OOS": {
+   "n": 175,
+   "win": 0.24,
+   "avgR": -0.151,
+   "sumR": -26.5
+  },
+  "fills": {
+   "sig": 559,
+   "fill": 537,
+   "missed": 22,
+   "refused": 0,
+   "reasons": {}
+  },
+  "survives": false,
+  "thin": false,
+  "data": "Binance USDT-M 1m, 2024-10-01 to 2026-11-22",
+  "per_market": {
+   "BTC": {
+    "all": {
+     "n": 537,
+     "win": 0.257,
+     "avgR": -0.067,
+     "sumR": -35.9
+    },
+    "halves": [
+     {
+      "n": 362,
+      "win": 0.265,
+      "avgR": -0.026,
+      "sumR": -9.4
+     },
+     {
+      "n": 175,
+      "win": 0.24,
+      "avgR": -0.151,
+      "sumR": -26.5
+     }
+    ]
+   },
+   "ETH": {
+    "all": {
+     "n": 0,
+     "win": null,
+     "avgR": null
+    },
+    "halves": [
+     {
+      "n": 0,
+      "win": null,
+      "avgR": null
+     },
+     {
+      "n": 0,
+      "win": null,
+      "avgR": null
+     }
+    ]
+   },
+   "SOL": {
+    "all": {
+     "n": 0,
+     "win": null,
+     "avgR": null
+    },
+    "halves": [
+     {
+      "n": 0,
+      "win": null,
+      "avgR": null
+     },
+     {
+      "n": 0,
+      "win": null,
+      "avgR": null
+     }
+    ]
+   }
+  },
+  "trend_free_positive_both": false
+ },
+ "hyperliquid/crypto/sweep": {
+  "rule": "sweep 15m 2.0R 1h4h r16",
+  "params": {
+   "tf": 15,
+   "trend": "1h4h",
+   "range_bars": 16,
+   "min_range": 0.004,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.0025,
+   "tgt_r": 2.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "sweep"
+  },
+  "all": {
+   "n": 415,
+   "win": 0.373,
+   "avgR": -0.148,
+   "sumR": -61.4
+  },
+  "IS": {
+   "n": 305,
+   "win": 0.384,
+   "avgR": -0.117,
+   "sumR": -35.8
+  },
+  "OOS": {
+   "n": 110,
+   "win": 0.345,
+   "avgR": -0.233,
+   "sumR": -25.6
+  },
+  "fills": {
+   "sig": 440,
+   "fill": 415,
+   "missed": 25,
+   "refused": 0,
+   "reasons": {}
+  },
+  "survives": false,
+  "thin": false,
+  "data": "Binance USDT-M 1m, 2024-10-01 to 2026-11-22",
+  "per_market": {
+   "BTC": {
+    "all": {
+     "n": 219,
+     "win": 0.397,
+     "avgR": -0.137,
+     "sumR": -30.0
+    },
+    "halves": [
+     {
+      "n": 161,
+      "win": 0.404,
+      "avgR": -0.104,
+      "sumR": -16.7
+     },
+     {
+      "n": 58,
+      "win": 0.379,
+      "avgR": -0.229,
+      "sumR": -13.3
+     }
+    ]
+   },
+   "ETH": {
+    "all": {
+     "n": 101,
+     "win": 0.307,
+     "avgR": -0.288,
+     "sumR": -29.1
+    },
+    "halves": [
+     {
+      "n": 73,
+      "win": 0.342,
+      "avgR": -0.241,
+      "sumR": -17.6
+     },
+     {
+      "n": 28,
+      "win": 0.214,
+      "avgR": -0.411,
+      "sumR": -11.5
+     }
+    ]
+   },
+   "SOL": {
+    "all": {
+     "n": 95,
+     "win": 0.389,
+     "avgR": -0.024,
+     "sumR": -2.3
+    },
+    "halves": [
+     {
+      "n": 71,
+      "win": 0.38,
+      "avgR": -0.021,
+      "sumR": -1.5
+     },
+     {
+      "n": 24,
+      "win": 0.417,
+      "avgR": -0.034,
+      "sumR": -0.8
+     }
+    ]
+   }
+  },
+  "by_window": {
+   "CRYPTO NIGHT": {
+    "n": 143,
+    "win": 0.329,
+    "avgR": -0.282,
+    "sumR": -40.3
+   },
+   "CRYPTO TIME": {
+    "n": 272,
+    "win": 0.397,
+    "avgR": -0.077,
+    "sumR": -21.0
+   }
+  },
+  "exits": {
+   "target": 85,
+   "stop": 213,
+   "time": 117
+  }
+ },
+ "hyperliquid/crypto/vwap_limit": {
+  "rule": "vwap_limit 15m 2.0R 4h1d band0.4%",
+  "params": {
+   "tf": 15,
+   "trend": "4h1d",
+   "range_bars": 48,
+   "min_range": 0.004,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.0025,
+   "tgt_r": 2.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "vwap_limit",
+   "band": 0.004,
+   "wait_min": 30
+  },
+  "all": {
+   "n": 294,
+   "win": 0.344,
+   "avgR": -0.226,
+   "sumR": -66.5
+  },
+  "IS": {
+   "n": 214,
+   "win": 0.36,
+   "avgR": -0.176,
+   "sumR": -37.7
+  },
+  "OOS": {
+   "n": 80,
+   "win": 0.3,
+   "avgR": -0.36,
+   "sumR": -28.8
+  },
+  "fills": {
+   "sig": 2898,
+   "fill": 294,
+   "missed": 2604,
+   "refused": 0,
+   "reasons": {}
+  },
+  "survives": false,
+  "thin": false,
+  "data": "Binance USDT-M 1m, 2024-10-01 to 2026-11-22",
+  "per_market": {
+   "BTC": {
+    "all": {
+     "n": 93,
+     "win": 0.323,
+     "avgR": -0.305,
+     "sumR": -28.4
+    },
+    "halves": [
+     {
+      "n": 70,
+      "win": 0.357,
+      "avgR": -0.2,
+      "sumR": -14.0
+     },
+     {
+      "n": 23,
+      "win": 0.217,
+      "avgR": -0.624,
+      "sumR": -14.4
+     }
+    ]
+   },
+   "ETH": {
+    "all": {
+     "n": 115,
+     "win": 0.348,
+     "avgR": -0.207,
+     "sumR": -23.8
+    },
+    "halves": [
+     {
+      "n": 79,
+      "win": 0.329,
+      "avgR": -0.267,
+      "sumR": -21.1
+     },
+     {
+      "n": 36,
+      "win": 0.389,
+      "avgR": -0.075,
+      "sumR": -2.7
+     }
+    ]
+   },
+   "SOL": {
+    "all": {
+     "n": 86,
+     "win": 0.36,
+     "avgR": -0.166,
+     "sumR": -14.3
+    },
+    "halves": [
+     {
+      "n": 65,
+      "win": 0.4,
+      "avgR": -0.04,
+      "sumR": -2.6
+     },
+     {
+      "n": 21,
+      "win": 0.238,
+      "avgR": -0.558,
+      "sumR": -11.7
+     }
+    ]
+   }
+  },
+  "by_window": {
+   "CRYPTO TIME": {
+    "n": 248,
+    "win": 0.335,
+    "avgR": -0.249,
+    "sumR": -61.8
+   },
+   "CRYPTO NIGHT": {
+    "n": 46,
+    "win": 0.391,
+    "avgR": -0.103,
+    "sumR": -4.7
+   }
+  },
+  "exits": {
+   "target": 100,
+   "stop": 193,
+   "time": 1
+  }
+ },
+ "hyperliquid/crypto/whale_fade": {
+  "rule": "whale_fade 5m 1.0R 4h1d band0.6% stop1x",
+  "params": {
+   "tf": 5,
+   "trend": "4h1d",
+   "range_bars": 48,
+   "min_range": 0.004,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.0025,
+   "tgt_r": 1.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "whale_fade",
+   "band": 0.006,
+   "stop_k": 1.0
+  },
+  "all": {
+   "n": 1675,
+   "win": 0.424,
+   "avgR": -0.112,
+   "sumR": -188.1
+  },
+  "IS": {
+   "n": 1218,
+   "win": 0.429,
+   "avgR": -0.104,
+   "sumR": -126.3
+  },
+  "OOS": {
+   "n": 457,
+   "win": 0.414,
+   "avgR": -0.135,
+   "sumR": -61.8
+  },
+  "fills": {
+   "sig": 3822,
+   "fill": 1675,
+   "missed": 2147,
+   "refused": 0,
+   "reasons": {}
+  },
+  "survives": false,
+  "thin": false,
+  "data": "Binance USDT-M 1m, 2024-10-01 to 2026-11-22",
+  "per_market": {
+   "BTC": {
+    "all": {
+     "n": 844,
+     "win": 0.43,
+     "avgR": -0.084,
+     "sumR": -71.0
+    },
+    "halves": [
+     {
+      "n": 577,
+      "win": 0.432,
+      "avgR": -0.07,
+      "sumR": -40.2
+     },
+     {
+      "n": 267,
+      "win": 0.427,
+      "avgR": -0.116,
+      "sumR": -30.8
+     }
+    ]
+   },
+   "ETH": {
+    "all": {
+     "n": 515,
+     "win": 0.421,
+     "avgR": -0.14,
+     "sumR": -72.3
+    },
+    "halves": [
+     {
+      "n": 413,
+      "win": 0.429,
+      "avgR": -0.135,
+      "sumR": -55.6
+     },
+     {
+      "n": 102,
+      "win": 0.392,
+      "avgR": -0.163,
+      "sumR": -16.7
+     }
+    ]
+   },
+   "SOL": {
+    "all": {
+     "n": 316,
+     "win": 0.415,
+     "avgR": -0.142,
+     "sumR": -44.9
+    },
+    "halves": [
+     {
+      "n": 228,
+      "win": 0.421,
+      "avgR": -0.134,
+      "sumR": -30.6
+     },
+     {
+      "n": 88,
+      "win": 0.398,
+      "avgR": -0.163,
+      "sumR": -14.3
+     }
+    ]
+   }
+  },
+  "by_window": {
+   "CRYPTO NIGHT": {
+    "n": 547,
+    "win": 0.408,
+    "avgR": -0.099,
+    "sumR": -54.3
+   },
+   "CRYPTO TIME": {
+    "n": 1128,
+    "win": 0.433,
+    "avgR": -0.119,
+    "sumR": -133.8
+   }
+  },
+  "exits": {
+   "target": 218,
+   "stop": 284,
+   "time": 1173
+  }
+ },
+ "hyperliquid/crypto/whale_fade/no-trend": {
+  "rule": "whale_fade 5m 1.0R none band0.6% stop1x [no trend: never live]",
+  "params": {
+   "tf": 5,
+   "trend": "none",
+   "range_bars": 48,
+   "min_range": 0.004,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.0025,
+   "tgt_r": 1.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "whale_fade",
+   "band": 0.006,
+   "stop_k": 1.0
+  },
+  "all": {
+   "n": 4052,
+   "win": 0.416,
+   "avgR": -0.093,
+   "sumR": -375.6
+  },
+  "IS": {
+   "n": 2775,
+   "win": 0.433,
+   "avgR": -0.081,
+   "sumR": -226.1
+  },
+  "OOS": {
+   "n": 1277,
+   "win": 0.378,
+   "avgR": -0.117,
+   "sumR": -149.5
+  },
+  "fills": {
+   "sig": 9048,
+   "fill": 4052,
+   "missed": 4993,
+   "refused": 3,
+   "reasons": {
+    "notional $8.28": 1,
+    "notional $6.26": 1,
+    "notional $1.49": 1
+   }
+  },
+  "survives": false,
+  "thin": false,
+  "data": "Binance USDT-M 1m, 2024-10-01 to 2026-11-22",
+  "per_market": {
+   "BTC": {
+    "all": {
+     "n": 4052,
+     "win": 0.416,
+     "avgR": -0.093,
+     "sumR": -375.6
+    },
+    "halves": [
+     {
+      "n": 2775,
+      "win": 0.433,
+      "avgR": -0.081,
+      "sumR": -226.1
+     },
+     {
+      "n": 1277,
+      "win": 0.378,
+      "avgR": -0.117,
+      "sumR": -149.5
+     }
+    ]
+   },
+   "ETH": {
+    "all": {
+     "n": 0,
+     "win": null,
+     "avgR": null
+    },
+    "halves": [
+     {
+      "n": 0,
+      "win": null,
+      "avgR": null
+     },
+     {
+      "n": 0,
+      "win": null,
+      "avgR": null
+     }
+    ]
+   },
+   "SOL": {
+    "all": {
+     "n": 0,
+     "win": null,
+     "avgR": null
+    },
+    "halves": [
+     {
+      "n": 0,
+      "win": null,
+      "avgR": null
+     },
+     {
+      "n": 0,
+      "win": null,
+      "avgR": null
+     }
+    ]
+   }
+  },
+  "trend_free_positive_both": false
+ },
+ "kraken/crypto/bnr": {
+  "rule": "bnr 15m 1.0R 1h4h r48",
+  "params": {
+   "tf": 15,
+   "trend": "1h4h",
+   "range_bars": 48,
+   "min_range": 0.004,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.0025,
+   "tgt_r": 1.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "bnr"
+  },
+  "all": {
+   "n": 347,
+   "win": 0.432,
+   "avgR": -0.064,
+   "sumR": -22.4
+  },
+  "IS": {
+   "n": 230,
+   "win": 0.426,
+   "avgR": -0.08,
+   "sumR": -18.5
+  },
+  "OOS": {
+   "n": 117,
+   "win": 0.444,
+   "avgR": -0.033,
+   "sumR": -3.9
+  },
+  "fills": {
+   "sig": 363,
+   "fill": 347,
+   "missed": 16,
+   "refused": 0,
+   "reasons": {}
+  },
+  "survives": false,
+  "thin": false,
+  "data": "Binance USDT-M 1m, 2024-10-01 to 2026-11-22",
+  "per_market": {
+   "PF_XBTUSD": {
+    "all": {
+     "n": 229,
+     "win": 0.415,
+     "avgR": -0.064,
+     "sumR": -14.7
+    },
+    "halves": [
+     {
+      "n": 165,
+      "win": 0.418,
+      "avgR": -0.075,
+      "sumR": -12.3
+     },
+     {
+      "n": 64,
+      "win": 0.406,
+      "avgR": -0.038,
+      "sumR": -2.4
+     }
+    ]
+   },
+   "PF_ETHUSD": {
+    "all": {
+     "n": 67,
+     "win": 0.448,
+     "avgR": -0.087,
+     "sumR": -5.8
+    },
+    "halves": [
+     {
+      "n": 38,
+      "win": 0.474,
+      "avgR": -0.037,
+      "sumR": -1.4
+     },
+     {
+      "n": 29,
+      "win": 0.414,
+      "avgR": -0.153,
+      "sumR": -4.4
+     }
+    ]
+   },
+   "PF_SOLUSD": {
+    "all": {
+     "n": 51,
+     "win": 0.49,
+     "avgR": -0.035,
+     "sumR": -1.8
+    },
+    "halves": [
+     {
+      "n": 27,
+      "win": 0.407,
+      "avgR": -0.177,
+      "sumR": -4.8
+     },
+     {
+      "n": 24,
+      "win": 0.583,
+      "avgR": 0.125,
+      "sumR": 3.0
+     }
+    ]
+   }
+  },
+  "by_window": {
+   "CRYPTO TIME": {
+    "n": 269,
+    "win": 0.468,
+    "avgR": -0.039,
+    "sumR": -10.5
+   },
+   "CRYPTO NIGHT": {
+    "n": 78,
+    "win": 0.308,
+    "avgR": -0.153,
+    "sumR": -11.9
+   }
+  },
+  "exits": {
+   "target": 70,
+   "stop": 60,
+   "time": 217
+  }
+ },
+ "kraken/crypto/vwap_ema": {
+  "rule": "vwap_ema 15m 1.0R 1h4h",
+  "params": {
+   "tf": 15,
+   "trend": "1h4h",
+   "range_bars": 48,
+   "min_range": 0.004,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.0025,
+   "tgt_r": 1.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "vwap_ema"
+  },
+  "all": {
+   "n": 2309,
+   "win": 0.473,
+   "avgR": -0.18,
+   "sumR": -415.5
+  },
+  "IS": {
+   "n": 1578,
+   "win": 0.469,
+   "avgR": -0.183,
+   "sumR": -288.5
+  },
+  "OOS": {
+   "n": 731,
+   "win": 0.483,
+   "avgR": -0.174,
+   "sumR": -127.0
+  },
+  "fills": {
+   "sig": 2510,
+   "fill": 2309,
+   "missed": 201,
+   "refused": 0,
+   "reasons": {}
+  },
+  "survives": false,
+  "thin": false,
+  "data": "Binance USDT-M 1m, 2024-10-01 to 2026-11-22",
+  "per_market": {
+   "PF_XBTUSD": {
+    "all": {
+     "n": 1115,
+     "win": 0.439,
+     "avgR": -0.247,
+     "sumR": -275.5
+    },
+    "halves": [
+     {
+      "n": 752,
+      "win": 0.427,
+      "avgR": -0.271,
+      "sumR": -203.4
+     },
+     {
+      "n": 363,
+      "win": 0.466,
+      "avgR": -0.198,
+      "sumR": -72.0
+     }
+    ]
+   },
+   "PF_ETHUSD": {
+    "all": {
+     "n": 684,
+     "win": 0.504,
+     "avgR": -0.12,
+     "sumR": -82.1
+    },
+    "halves": [
+     {
+      "n": 487,
+      "win": 0.503,
+      "avgR": -0.115,
+      "sumR": -55.8
+     },
+     {
+      "n": 197,
+      "win": 0.508,
+      "avgR": -0.133,
+      "sumR": -26.3
+     }
+    ]
+   },
+   "PF_SOLUSD": {
+    "all": {
+     "n": 510,
+     "win": 0.506,
+     "avgR": -0.114,
+     "sumR": -58.0
+    },
+    "halves": [
+     {
+      "n": 339,
+      "win": 0.513,
+      "avgR": -0.086,
+      "sumR": -29.3
+     },
+     {
+      "n": 171,
+      "win": 0.491,
+      "avgR": -0.168,
+      "sumR": -28.7
+     }
+    ]
+   }
+  },
+  "by_window": {
+   "CRYPTO TIME": {
+    "n": 1378,
+    "win": 0.509,
+    "avgR": -0.105,
+    "sumR": -145.2
+   },
+   "CRYPTO NIGHT": {
+    "n": 931,
+    "win": 0.421,
+    "avgR": -0.29,
+    "sumR": -270.3
+   }
+  },
+  "exits": {
+   "target": 1024,
+   "stop": 1038,
+   "time": 247
+  }
+ },
+ "kraken/crypto/orb_retest": {
+  "rule": "orb_retest 5m 3.0R 1h4h",
+  "params": {
+   "tf": 5,
+   "trend": "1h4h",
+   "range_bars": 48,
+   "min_range": 0.004,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.0025,
+   "tgt_r": 3.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "orb_retest"
+  },
+  "all": {
+   "n": 279,
+   "win": 0.427,
+   "avgR": 0.035,
+   "sumR": 9.7
+  },
+  "IS": {
+   "n": 190,
+   "win": 0.437,
+   "avgR": 0.061,
+   "sumR": 11.6
+  },
+  "OOS": {
+   "n": 89,
+   "win": 0.404,
+   "avgR": -0.022,
+   "sumR": -1.9
+  },
+  "fills": {
+   "sig": 300,
+   "fill": 279,
+   "missed": 21,
+   "refused": 0,
+   "reasons": {}
+  },
+  "survives": false,
+  "thin": false,
+  "data": "Binance USDT-M 1m, 2024-10-01 to 2026-11-22",
+  "per_market": {
+   "PF_XBTUSD": {
+    "all": {
+     "n": 122,
+     "win": 0.385,
+     "avgR": -0.157,
+     "sumR": -19.1
+    },
+    "halves": [
+     {
+      "n": 80,
+      "win": 0.4,
+      "avgR": -0.133,
+      "sumR": -10.6
+     },
+     {
+      "n": 42,
+      "win": 0.357,
+      "avgR": -0.202,
+      "sumR": -8.5
+     }
+    ]
+   },
+   "PF_ETHUSD": {
+    "all": {
+     "n": 81,
+     "win": 0.444,
+     "avgR": 0.131,
+     "sumR": 10.6
+    },
+    "halves": [
+     {
+      "n": 62,
+      "win": 0.5,
+      "avgR": 0.267,
+      "sumR": 16.6
+     },
+     {
+      "n": 19,
+      "win": 0.263,
+      "avgR": -0.315,
+      "sumR": -6.0
+     }
+    ]
+   },
+   "PF_SOLUSD": {
+    "all": {
+     "n": 76,
+     "win": 0.474,
+     "avgR": 0.24,
+     "sumR": 18.2
+    },
+    "halves": [
+     {
+      "n": 48,
+      "win": 0.417,
+      "avgR": 0.119,
+      "sumR": 5.7
+     },
+     {
+      "n": 28,
+      "win": 0.571,
+      "avgR": 0.447,
+      "sumR": 12.5
+     }
+    ]
+   }
+  },
+  "by_window": {
+   "CRYPTO TIME": {
+    "n": 279,
+    "win": 0.427,
+    "avgR": 0.035,
+    "sumR": 9.7
+   }
+  },
+  "exits": {
+   "target": 35,
+   "stop": 133,
+   "time": 111
+  }
+ },
+ "kraken/crypto/orb5_dir": {
+  "rule": "orb5_dir 5m 10.0R 1h4h",
+  "params": {
+   "tf": 5,
+   "trend": "1h4h",
+   "range_bars": 48,
+   "min_range": 0.004,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.0025,
+   "tgt_r": 10.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "orb5_dir"
+  },
+  "all": {
+   "n": 264,
+   "win": 0.273,
+   "avgR": 0.192,
+   "sumR": 50.6
+  },
+  "IS": {
+   "n": 178,
+   "win": 0.287,
+   "avgR": 0.26,
+   "sumR": 46.2
+  },
+  "OOS": {
+   "n": 86,
+   "win": 0.244,
+   "avgR": 0.051,
+   "sumR": 4.4
+  },
+  "fills": {
+   "sig": 278,
+   "fill": 264,
+   "missed": 14,
+   "refused": 0,
+   "reasons": {}
+  },
+  "survives": true,
+  "thin": false,
+  "data": "Binance USDT-M 1m, 2024-10-01 to 2026-11-22",
+  "per_market": {
+   "PF_XBTUSD": {
+    "all": {
+     "n": 180,
+     "win": 0.256,
+     "avgR": 0.098,
+     "sumR": 17.6
+    },
+    "halves": [
+     {
+      "n": 120,
+      "win": 0.242,
+      "avgR": -0.002,
+      "sumR": -0.2
+     },
+     {
+      "n": 60,
+      "win": 0.283,
+      "avgR": 0.297,
+      "sumR": 17.8
+     }
+    ]
+   },
+   "PF_ETHUSD": {
+    "all": {
+     "n": 58,
+     "win": 0.328,
+     "avgR": 0.387,
+     "sumR": 22.4
+    },
+    "halves": [
+     {
+      "n": 42,
+      "win": 0.405,
+      "avgR": 0.866,
+      "sumR": 36.4
+     },
+     {
+      "n": 16,
+      "win": 0.125,
+      "avgR": -0.873,
+      "sumR": -14.0
+     }
+    ]
+   },
+   "PF_SOLUSD": {
+    "all": {
+     "n": 26,
+     "win": 0.269,
+     "avgR": 0.406,
+     "sumR": 10.6
+    },
+    "halves": [
+     {
+      "n": 16,
+      "win": 0.312,
+      "avgR": 0.625,
+      "sumR": 10.0
+     },
+     {
+      "n": 10,
+      "win": 0.2,
+      "avgR": 0.055,
+      "sumR": 0.6
+     }
+    ]
+   }
+  },
+  "by_window": {
+   "CRYPTO TIME": {
+    "n": 264,
+    "win": 0.273,
+    "avgR": 0.192,
+    "sumR": 50.6
+   }
+  },
+  "exits": {
+   "target": 11,
+   "stop": 187,
+   "time": 66
+  }
+ },
+ "kraken/crypto/orb5_dir/no-trend": {
+  "rule": "orb5_dir 5m 10.0R none [no trend: never live]",
+  "params": {
+   "tf": 5,
+   "trend": "none",
+   "range_bars": 48,
+   "min_range": 0.004,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.0025,
+   "tgt_r": 10.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "orb5_dir"
+  },
+  "all": {
+   "n": 537,
+   "win": 0.255,
+   "avgR": -0.099,
+   "sumR": -52.9
+  },
+  "IS": {
+   "n": 362,
+   "win": 0.262,
+   "avgR": -0.057,
+   "sumR": -20.6
+  },
+  "OOS": {
+   "n": 175,
+   "win": 0.24,
+   "avgR": -0.185,
+   "sumR": -32.4
+  },
+  "fills": {
+   "sig": 559,
+   "fill": 537,
+   "missed": 22,
+   "refused": 0,
+   "reasons": {}
+  },
+  "survives": false,
+  "thin": false,
+  "data": "Binance USDT-M 1m, 2024-10-01 to 2026-11-22",
+  "per_market": {
+   "PF_XBTUSD": {
+    "all": {
+     "n": 537,
+     "win": 0.255,
+     "avgR": -0.099,
+     "sumR": -52.9
+    },
+    "halves": [
+     {
+      "n": 362,
+      "win": 0.262,
+      "avgR": -0.057,
+      "sumR": -20.6
+     },
+     {
+      "n": 175,
+      "win": 0.24,
+      "avgR": -0.185,
+      "sumR": -32.4
+     }
+    ]
+   },
+   "PF_ETHUSD": {
+    "all": {
+     "n": 0,
+     "win": null,
+     "avgR": null
+    },
+    "halves": [
+     {
+      "n": 0,
+      "win": null,
+      "avgR": null
+     },
+     {
+      "n": 0,
+      "win": null,
+      "avgR": null
+     }
+    ]
+   },
+   "PF_SOLUSD": {
+    "all": {
+     "n": 0,
+     "win": null,
+     "avgR": null
+    },
+    "halves": [
+     {
+      "n": 0,
+      "win": null,
+      "avgR": null
+     },
+     {
+      "n": 0,
+      "win": null,
+      "avgR": null
+     }
+    ]
+   }
+  },
+  "trend_free_positive_both": false
+ },
+ "kraken/crypto/sweep": {
+  "rule": "sweep 15m 2.0R 1h4h r16",
+  "params": {
+   "tf": 15,
+   "trend": "1h4h",
+   "range_bars": 16,
+   "min_range": 0.004,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.0025,
+   "tgt_r": 2.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "sweep"
+  },
+  "all": {
+   "n": 415,
+   "win": 0.373,
+   "avgR": -0.171,
+   "sumR": -71.0
+  },
+  "IS": {
+   "n": 305,
+   "win": 0.384,
+   "avgR": -0.14,
+   "sumR": -42.6
+  },
+  "OOS": {
+   "n": 110,
+   "win": 0.345,
+   "avgR": -0.258,
+   "sumR": -28.4
+  },
+  "fills": {
+   "sig": 440,
+   "fill": 415,
+   "missed": 25,
+   "refused": 0,
+   "reasons": {}
+  },
+  "survives": false,
+  "thin": false,
+  "data": "Binance USDT-M 1m, 2024-10-01 to 2026-11-22",
+  "per_market": {
+   "PF_XBTUSD": {
+    "all": {
+     "n": 219,
+     "win": 0.397,
+     "avgR": -0.163,
+     "sumR": -35.6
+    },
+    "halves": [
+     {
+      "n": 161,
+      "win": 0.404,
+      "avgR": -0.129,
+      "sumR": -20.7
+     },
+     {
+      "n": 58,
+      "win": 0.379,
+      "avgR": -0.257,
+      "sumR": -14.9
+     }
+    ]
+   },
+   "PF_ETHUSD": {
+    "all": {
+     "n": 101,
+     "win": 0.307,
+     "avgR": -0.31,
+     "sumR": -31.3
+    },
+    "halves": [
+     {
+      "n": 73,
+      "win": 0.342,
+      "avgR": -0.263,
+      "sumR": -19.2
+     },
+     {
+      "n": 28,
+      "win": 0.214,
+      "avgR": -0.434,
+      "sumR": -12.2
+     }
+    ]
+   },
+   "PF_SOLUSD": {
+    "all": {
+     "n": 95,
+     "win": 0.389,
+     "avgR": -0.043,
+     "sumR": -4.0
+    },
+    "halves": [
+     {
+      "n": 71,
+      "win": 0.38,
+      "avgR": -0.038,
+      "sumR": -2.7
+     },
+     {
+      "n": 24,
+      "win": 0.417,
+      "avgR": -0.056,
+      "sumR": -1.3
+     }
+    ]
+   }
+  },
+  "by_window": {
+   "CRYPTO NIGHT": {
+    "n": 143,
+    "win": 0.329,
+    "avgR": -0.309,
+    "sumR": -44.1
+   },
+   "CRYPTO TIME": {
+    "n": 272,
+    "win": 0.397,
+    "avgR": -0.099,
+    "sumR": -26.9
+   }
+  },
+  "exits": {
+   "target": 85,
+   "stop": 213,
+   "time": 117
+  }
+ },
+ "kraken/crypto/vwap_limit": {
+  "rule": "vwap_limit 15m 2.0R 4h1d band0.4%",
+  "params": {
+   "tf": 15,
+   "trend": "4h1d",
+   "range_bars": 48,
+   "min_range": 0.004,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.0025,
+   "tgt_r": 2.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "vwap_limit",
+   "band": 0.004,
+   "wait_min": 30
+  },
+  "all": {
+   "n": 294,
+   "win": 0.344,
+   "avgR": -0.266,
+   "sumR": -78.2
+  },
+  "IS": {
+   "n": 214,
+   "win": 0.36,
+   "avgR": -0.216,
+   "sumR": -46.2
+  },
+  "OOS": {
+   "n": 80,
+   "win": 0.3,
+   "avgR": -0.4,
+   "sumR": -32.0
+  },
+  "fills": {
+   "sig": 2898,
+   "fill": 294,
+   "missed": 2604,
+   "refused": 0,
+   "reasons": {}
+  },
+  "survives": false,
+  "thin": false,
+  "data": "Binance USDT-M 1m, 2024-10-01 to 2026-11-22",
+  "per_market": {
+   "PF_XBTUSD": {
+    "all": {
+     "n": 93,
+     "win": 0.323,
+     "avgR": -0.345,
+     "sumR": -32.1
+    },
+    "halves": [
+     {
+      "n": 70,
+      "win": 0.357,
+      "avgR": -0.24,
+      "sumR": -16.8
+     },
+     {
+      "n": 23,
+      "win": 0.217,
+      "avgR": -0.664,
+      "sumR": -15.3
+     }
+    ]
+   },
+   "PF_ETHUSD": {
+    "all": {
+     "n": 115,
+     "win": 0.348,
+     "avgR": -0.247,
+     "sumR": -28.4
+    },
+    "halves": [
+     {
+      "n": 79,
+      "win": 0.329,
+      "avgR": -0.307,
+      "sumR": -24.2
+     },
+     {
+      "n": 36,
+      "win": 0.389,
+      "avgR": -0.115,
+      "sumR": -4.2
+     }
+    ]
+   },
+   "PF_SOLUSD": {
+    "all": {
+     "n": 86,
+     "win": 0.36,
+     "avgR": -0.206,
+     "sumR": -17.8
+    },
+    "halves": [
+     {
+      "n": 65,
+      "win": 0.4,
+      "avgR": -0.08,
+      "sumR": -5.2
+     },
+     {
+      "n": 21,
+      "win": 0.238,
+      "avgR": -0.598,
+      "sumR": -12.6
+     }
+    ]
+   }
+  },
+  "by_window": {
+   "CRYPTO TIME": {
+    "n": 248,
+    "win": 0.335,
+    "avgR": -0.289,
+    "sumR": -71.7
+   },
+   "CRYPTO NIGHT": {
+    "n": 46,
+    "win": 0.391,
+    "avgR": -0.143,
+    "sumR": -6.6
+   }
+  },
+  "exits": {
+   "target": 100,
+   "stop": 193,
+   "time": 1
+  }
+ },
+ "kraken/crypto/whale_fade": {
+  "rule": "whale_fade 5m 1.0R 4h1d band0.6% stop1x",
+  "params": {
+   "tf": 5,
+   "trend": "4h1d",
+   "range_bars": 48,
+   "min_range": 0.004,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.0025,
+   "tgt_r": 1.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "whale_fade",
+   "band": 0.006,
+   "stop_k": 1.0
+  },
+  "all": {
+   "n": 1675,
+   "win": 0.413,
+   "avgR": -0.125,
+   "sumR": -208.7
+  },
+  "IS": {
+   "n": 1218,
+   "win": 0.42,
+   "avgR": -0.116,
+   "sumR": -140.8
+  },
+  "OOS": {
+   "n": 457,
+   "win": 0.394,
+   "avgR": -0.149,
+   "sumR": -67.9
+  },
+  "fills": {
+   "sig": 3822,
+   "fill": 1675,
+   "missed": 2147,
+   "refused": 0,
+   "reasons": {}
+  },
+  "survives": false,
+  "thin": false,
+  "data": "Binance USDT-M 1m, 2024-10-01 to 2026-11-22",
+  "per_market": {
+   "PF_XBTUSD": {
+    "all": {
+     "n": 844,
+     "win": 0.416,
+     "avgR": -0.096,
+     "sumR": -81.4
+    },
+    "halves": [
+     {
+      "n": 577,
+      "win": 0.423,
+      "avgR": -0.082,
+      "sumR": -47.1
+     },
+     {
+      "n": 267,
+      "win": 0.401,
+      "avgR": -0.129,
+      "sumR": -34.4
+     }
+    ]
+   },
+   "PF_ETHUSD": {
+    "all": {
+     "n": 515,
+     "win": 0.412,
+     "avgR": -0.152,
+     "sumR": -78.5
+    },
+    "halves": [
+     {
+      "n": 413,
+      "win": 0.421,
+      "avgR": -0.146,
+      "sumR": -60.4
+     },
+     {
+      "n": 102,
+      "win": 0.373,
+      "avgR": -0.177,
+      "sumR": -18.1
+     }
+    ]
+   },
+   "PF_SOLUSD": {
+    "all": {
+     "n": 316,
+     "win": 0.405,
+     "avgR": -0.154,
+     "sumR": -48.8
+    },
+    "halves": [
+     {
+      "n": 228,
+      "win": 0.408,
+      "avgR": -0.146,
+      "sumR": -33.3
+     },
+     {
+      "n": 88,
+      "win": 0.398,
+      "avgR": -0.175,
+      "sumR": -15.4
+     }
+    ]
+   }
+  },
+  "by_window": {
+   "CRYPTO NIGHT": {
+    "n": 547,
+    "win": 0.393,
+    "avgR": -0.111,
+    "sumR": -60.5
+   },
+   "CRYPTO TIME": {
+    "n": 1128,
+    "win": 0.422,
+    "avgR": -0.131,
+    "sumR": -148.1
+   }
+  },
+  "exits": {
+   "target": 218,
+   "stop": 284,
+   "time": 1173
+  }
+ },
+ "kraken/crypto/whale_fade/no-trend": {
+  "rule": "whale_fade 5m 1.0R none band0.6% stop1x [no trend: never live]",
+  "params": {
+   "tf": 5,
+   "trend": "none",
+   "range_bars": 48,
+   "min_range": 0.004,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.0025,
+   "tgt_r": 1.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "whale_fade",
+   "band": 0.006,
+   "stop_k": 1.0
+  },
+  "all": {
+   "n": 4052,
+   "win": 0.404,
+   "avgR": -0.104,
+   "sumR": -422.0
+  },
+  "IS": {
+   "n": 2775,
+   "win": 0.422,
+   "avgR": -0.093,
+   "sumR": -257.0
+  },
+  "OOS": {
+   "n": 1277,
+   "win": 0.365,
+   "avgR": -0.129,
+   "sumR": -165.0
+  },
+  "fills": {
+   "sig": 9045,
+   "fill": 4052,
+   "missed": 4993,
+   "refused": 0,
+   "reasons": {}
+  },
+  "survives": false,
+  "thin": false,
+  "data": "Binance USDT-M 1m, 2024-10-01 to 2026-11-22",
+  "per_market": {
+   "PF_XBTUSD": {
+    "all": {
+     "n": 4052,
+     "win": 0.404,
+     "avgR": -0.104,
+     "sumR": -422.0
+    },
+    "halves": [
+     {
+      "n": 2775,
+      "win": 0.422,
+      "avgR": -0.093,
+      "sumR": -257.0
+     },
+     {
+      "n": 1277,
+      "win": 0.365,
+      "avgR": -0.129,
+      "sumR": -165.0
+     }
+    ]
+   },
+   "PF_ETHUSD": {
+    "all": {
+     "n": 0,
+     "win": null,
+     "avgR": null
+    },
+    "halves": [
+     {
+      "n": 0,
+      "win": null,
+      "avgR": null
+     },
+     {
+      "n": 0,
+      "win": null,
+      "avgR": null
+     }
+    ]
+   },
+   "PF_SOLUSD": {
+    "all": {
+     "n": 0,
+     "win": null,
+     "avgR": null
+    },
+    "halves": [
+     {
+      "n": 0,
+      "win": null,
+      "avgR": null
+     },
+     {
+      "n": 0,
+      "win": null,
+      "avgR": null
+     }
+    ]
+   }
+  },
+  "trend_free_positive_both": false
+ },
+ "kraken/metals/bnr": {
+  "rule": "bnr 5m 1.0R 1h4h r48",
+  "params": {
+   "tf": 5,
+   "trend": "1h4h",
+   "range_bars": 48,
+   "min_range": 0.002,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.001,
+   "tgt_r": 1.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "bnr"
+  },
+  "all": {
+   "n": 71,
+   "win": 0.352,
+   "avgR": -0.245,
+   "sumR": -17.4
+  },
+  "IS": {
+   "n": 35,
+   "win": 0.257,
+   "avgR": -0.399,
+   "sumR": -14.0
+  },
+  "OOS": {
+   "n": 36,
+   "win": 0.444,
+   "avgR": -0.094,
+   "sumR": -3.4
+  },
+  "fills": {
+   "sig": 197,
+   "fill": 71,
+   "missed": 124,
+   "refused": 2,
+   "reasons": {
+    "fees eat": 2
+   }
+  },
+  "survives": false,
+  "thin": false,
+  "data": "Kraken Futures 1m charts, 2026-07-23 to 2026-11-24",
+  "per_market": {
+   "PF_XAUUSD": {
+    "all": {
+     "n": 33,
+     "win": 0.394,
+     "avgR": -0.236,
+     "sumR": -7.8
+    },
+    "halves": [
+     {
+      "n": 10,
+      "win": 0.2,
+      "avgR": -0.561,
+      "sumR": -5.6
+     },
+     {
+      "n": 23,
+      "win": 0.478,
+      "avgR": -0.095,
+      "sumR": -2.2
+     }
+    ]
+   },
+   "PF_XAGUSD": {
+    "all": {
+     "n": 38,
+     "win": 0.316,
+     "avgR": -0.252,
+     "sumR": -9.6
+    },
+    "halves": [
+     {
+      "n": 25,
+      "win": 0.28,
+      "avgR": -0.335,
+      "sumR": -8.4
+     },
+     {
+      "n": 13,
+      "win": 0.385,
+      "avgR": -0.093,
+      "sumR": -1.2
+     }
+    ]
+   }
+  },
+  "by_window": {
+   "CRYPTO NIGHT": {
+    "n": 15,
+    "win": 0.2,
+    "avgR": -0.367,
+    "sumR": -5.5
+   },
+   "CRYPTO TIME": {
+    "n": 56,
+    "win": 0.393,
+    "avgR": -0.212,
+    "sumR": -11.9
+   }
+  },
+  "exits": {
+   "target": 13,
+   "stop": 21,
+   "time": 37
+  }
+ },
+ "kraken/metals/vwap_ema": {
+  "rule": "vwap_ema 15m 1.0R 1h4h",
+  "params": {
+   "tf": 15,
+   "trend": "1h4h",
+   "range_bars": 48,
+   "min_range": 0.002,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.001,
+   "tgt_r": 1.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "vwap_ema"
+  },
+  "all": {
+   "n": 88,
+   "win": 0.455,
+   "avgR": -0.232,
+   "sumR": -20.4
+  },
+  "IS": {
+   "n": 40,
+   "win": 0.45,
+   "avgR": -0.292,
+   "sumR": -11.7
+  },
+  "OOS": {
+   "n": 48,
+   "win": 0.458,
+   "avgR": -0.182,
+   "sumR": -8.7
+  },
+  "fills": {
+   "sig": 312,
+   "fill": 88,
+   "missed": 118,
+   "refused": 106,
+   "reasons": {
+    "fees eat": 106
+   }
+  },
+  "survives": false,
+  "thin": false,
+  "data": "Kraken Futures 1m charts, 2026-07-23 to 2026-11-24",
+  "per_market": {
+   "PF_XAUUSD": {
+    "all": {
+     "n": 34,
+     "win": 0.471,
+     "avgR": -0.186,
+     "sumR": -6.3
+    },
+    "halves": [
+     {
+      "n": 14,
+      "win": 0.429,
+      "avgR": -0.318,
+      "sumR": -4.5
+     },
+     {
+      "n": 20,
+      "win": 0.5,
+      "avgR": -0.093,
+      "sumR": -1.9
+     }
+    ]
+   },
+   "PF_XAGUSD": {
+    "all": {
+     "n": 54,
+     "win": 0.444,
+     "avgR": -0.261,
+     "sumR": -14.1
+    },
+    "halves": [
+     {
+      "n": 26,
+      "win": 0.462,
+      "avgR": -0.278,
+      "sumR": -7.2
+     },
+     {
+      "n": 28,
+      "win": 0.429,
+      "avgR": -0.245,
+      "sumR": -6.9
+     }
+    ]
+   }
+  },
+  "by_window": {
+   "CRYPTO NIGHT": {
+    "n": 15,
+    "win": 0.4,
+    "avgR": -0.255,
+    "sumR": -3.8
+   },
+   "CRYPTO TIME": {
+    "n": 73,
+    "win": 0.466,
+    "avgR": -0.227,
+    "sumR": -16.6
+   }
+  },
+  "exits": {
+   "target": 32,
+   "stop": 36,
+   "time": 20
+  }
+ },
+ "kraken/metals/orb_retest": {
+  "rule": "orb_retest 1m 3.0R 1h4h",
+  "params": {
+   "tf": 1,
+   "trend": "1h4h",
+   "range_bars": 48,
+   "min_range": 0.002,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.001,
+   "tgt_r": 3.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "orb_retest"
+  },
+  "all": {
+   "n": 15,
+   "win": 0.2,
+   "avgR": -0.424,
+   "sumR": -6.4
+  },
+  "IS": {
+   "n": 7,
+   "win": 0.143,
+   "avgR": -0.672,
+   "sumR": -4.7
+  },
+  "OOS": {
+   "n": 8,
+   "win": 0.25,
+   "avgR": -0.207,
+   "sumR": -1.7
+  },
+  "fills": {
+   "sig": 40,
+   "fill": 15,
+   "missed": 25,
+   "refused": 0,
+   "reasons": {}
+  },
+  "survives": false,
+  "thin": true,
+  "data": "Kraken Futures 1m charts, 2026-07-23 to 2026-11-24",
+  "per_market": {
+   "PF_XAUUSD": {
+    "all": {
+     "n": 7,
+     "win": 0.286,
+     "avgR": -0.033,
+     "sumR": -0.2
+    },
+    "halves": [
+     {
+      "n": 1,
+      "win": 0.0,
+      "avgR": -1.353,
+      "sumR": -1.4
+     },
+     {
+      "n": 6,
+      "win": 0.333,
+      "avgR": 0.187,
+      "sumR": 1.1
+     }
+    ]
+   },
+   "PF_XAGUSD": {
+    "all": {
+     "n": 8,
+     "win": 0.125,
+     "avgR": -0.767,
+     "sumR": -6.1
+    },
+    "halves": [
+     {
+      "n": 6,
+      "win": 0.167,
+      "avgR": -0.559,
+      "sumR": -3.4
+     },
+     {
+      "n": 2,
+      "win": 0.0,
+      "avgR": -1.39,
+      "sumR": -2.8
+     }
+    ]
+   }
+  },
+  "by_window": {
+   "CRYPTO TIME": {
+    "n": 15,
+    "win": 0.2,
+    "avgR": -0.424,
+    "sumR": -6.4
+   }
+  },
+  "exits": {
+   "target": 2,
+   "stop": 9,
+   "time": 4
+  }
+ },
+ "kraken/metals/sweep": {
+  "rule": "sweep 15m 2.0R 4h1d r16",
+  "params": {
+   "tf": 15,
+   "trend": "4h1d",
+   "range_bars": 16,
+   "min_range": 0.002,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.001,
+   "tgt_r": 2.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "sweep"
+  },
+  "all": {
+   "n": 14,
+   "win": 0.5,
+   "avgR": 0.279,
+   "sumR": 3.9
+  },
+  "IS": {
+   "n": 9,
+   "win": 0.444,
+   "avgR": 0.101,
+   "sumR": 0.9
+  },
+  "OOS": {
+   "n": 5,
+   "win": 0.6,
+   "avgR": 0.599,
+   "sumR": 3.0
+  },
+  "fills": {
+   "sig": 34,
+   "fill": 14,
+   "missed": 20,
+   "refused": 0,
+   "reasons": {}
+  },
+  "survives": false,
+  "thin": true,
+  "data": "Kraken Futures 1m charts, 2026-07-23 to 2026-11-24",
+  "per_market": {
+   "PF_XAUUSD": {
+    "all": {
+     "n": 4,
+     "win": 0.5,
+     "avgR": 0.291,
+     "sumR": 1.2
+    },
+    "halves": [
+     {
+      "n": 1,
+      "win": 1.0,
+      "avgR": 1.807,
+      "sumR": 1.8
+     },
+     {
+      "n": 3,
+      "win": 0.333,
+      "avgR": -0.214,
+      "sumR": -0.6
+     }
+    ]
+   },
+   "PF_XAGUSD": {
+    "all": {
+     "n": 10,
+     "win": 0.5,
+     "avgR": 0.274,
+     "sumR": 2.7
+    },
+    "halves": [
+     {
+      "n": 8,
+      "win": 0.375,
+      "avgR": -0.113,
+      "sumR": -0.9
+     },
+     {
+      "n": 2,
+      "win": 1.0,
+      "avgR": 1.82,
+      "sumR": 3.6
+     }
+    ]
+   }
+  },
+  "by_window": {
+   "CRYPTO NIGHT": {
+    "n": 3,
+    "win": 0.667,
+    "avgR": 0.619,
+    "sumR": 1.9
+   },
+   "CRYPTO TIME": {
+    "n": 11,
+    "win": 0.455,
+    "avgR": 0.186,
+    "sumR": 2.0
+   }
+  },
+  "exits": {
+   "target": 6,
+   "stop": 6,
+   "time": 2
+  }
+ },
+ "kraken/metals/vwap_limit": {
+  "rule": "vwap_limit 15m 2.0R 1h4h band0.2%",
+  "params": {
+   "tf": 15,
+   "trend": "1h4h",
+   "range_bars": 48,
+   "min_range": 0.002,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.001,
+   "tgt_r": 2.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "vwap_limit",
+   "band": 0.002,
+   "wait_min": 30
+  },
+  "all": {
+   "n": 13,
+   "win": 0.385,
+   "avgR": -0.554,
+   "sumR": -7.2
+  },
+  "IS": {
+   "n": 5,
+   "win": 0.2,
+   "avgR": -1.2,
+   "sumR": -6.0
+  },
+  "OOS": {
+   "n": 8,
+   "win": 0.5,
+   "avgR": -0.15,
+   "sumR": -1.2
+  },
+  "fills": {
+   "sig": 637,
+   "fill": 13,
+   "missed": 347,
+   "refused": 277,
+   "reasons": {
+    "fees eat": 277
+   }
+  },
+  "survives": false,
+  "thin": true,
+  "data": "Kraken Futures 1m charts, 2026-07-23 to 2026-11-24",
+  "per_market": {
+   "PF_XAUUSD": {
+    "all": {
+     "n": 8,
+     "win": 0.375,
+     "avgR": -0.588,
+     "sumR": -4.7
+    },
+    "halves": [
+     {
+      "n": 4,
+      "win": 0.25,
+      "avgR": -1.025,
+      "sumR": -4.1
+     },
+     {
+      "n": 4,
+      "win": 0.5,
+      "avgR": -0.15,
+      "sumR": -0.6
+     }
+    ]
+   },
+   "PF_XAGUSD": {
+    "all": {
+     "n": 5,
+     "win": 0.4,
+     "avgR": -0.5,
+     "sumR": -2.5
+    },
+    "halves": [
+     {
+      "n": 1,
+      "win": 0.0,
+      "avgR": -1.901,
+      "sumR": -1.9
+     },
+     {
+      "n": 4,
+      "win": 0.5,
+      "avgR": -0.15,
+      "sumR": -0.6
+     }
+    ]
+   }
+  },
+  "by_window": {
+   "CRYPTO TIME": {
+    "n": 13,
+    "win": 0.385,
+    "avgR": -0.554,
+    "sumR": -7.2
+   }
+  },
+  "exits": {
+   "target": 5,
+   "stop": 8,
+   "time": 0
+  }
+ },
+ "kraken/metals/whale_fade": {
+  "rule": "whale_fade 5m 1.0R 4h1d band0.6% stop1x",
+  "params": {
+   "tf": 5,
+   "trend": "4h1d",
+   "range_bars": 48,
+   "min_range": 0.002,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.001,
+   "tgt_r": 1.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "whale_fade",
+   "band": 0.006,
+   "stop_k": 1.0
+  },
+  "all": {
+   "n": 46,
+   "win": 0.435,
+   "avgR": -0.188,
+   "sumR": -8.6
+  },
+  "IS": {
+   "n": 24,
+   "win": 0.292,
+   "avgR": -0.316,
+   "sumR": -7.6
+  },
+  "OOS": {
+   "n": 22,
+   "win": 0.591,
+   "avgR": -0.047,
+   "sumR": -1.0
+  },
+  "fills": {
+   "sig": 473,
+   "fill": 46,
+   "missed": 427,
+   "refused": 0,
+   "reasons": {}
+  },
+  "survives": false,
+  "thin": false,
+  "data": "Kraken Futures 1m charts, 2026-07-23 to 2026-11-24",
+  "per_market": {
+   "PF_XAUUSD": {
+    "all": {
+     "n": 19,
+     "win": 0.474,
+     "avgR": -0.148,
+     "sumR": -2.8
+    },
+    "halves": [
+     {
+      "n": 11,
+      "win": 0.182,
+      "avgR": -0.428,
+      "sumR": -4.7
+     },
+     {
+      "n": 8,
+      "win": 0.875,
+      "avgR": 0.237,
+      "sumR": 1.9
+     }
+    ]
+   },
+   "PF_XAGUSD": {
+    "all": {
+     "n": 27,
+     "win": 0.407,
+     "avgR": -0.215,
+     "sumR": -5.8
+    },
+    "halves": [
+     {
+      "n": 13,
+      "win": 0.385,
+      "avgR": -0.221,
+      "sumR": -2.9
+     },
+     {
+      "n": 14,
+      "win": 0.429,
+      "avgR": -0.21,
+      "sumR": -2.9
+     }
+    ]
+   }
+  },
+  "by_window": {
+   "CRYPTO NIGHT": {
+    "n": 9,
+    "win": 0.222,
+    "avgR": -0.216,
+    "sumR": -1.9
+   },
+   "CRYPTO TIME": {
+    "n": 37,
+    "win": 0.486,
+    "avgR": -0.181,
+    "sumR": -6.7
+   }
+  },
+  "exits": {
+   "target": 1,
+   "stop": 6,
+   "time": 39
+  }
+ },
+ "kraken/metals/whale_fade/no-trend": {
+  "rule": "whale_fade 5m 1.0R none band0.6% stop1x [no trend: never live]",
+  "params": {
+   "tf": 5,
+   "trend": "none",
+   "range_bars": 48,
+   "min_range": 0.002,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.001,
+   "tgt_r": 1.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "whale_fade",
+   "band": 0.006,
+   "stop_k": 1.0
+  },
+  "all": {
+   "n": 288,
+   "win": 0.233,
+   "avgR": -0.234,
+   "sumR": -67.3
+  },
+  "IS": {
+   "n": 168,
+   "win": 0.208,
+   "avgR": -0.298,
+   "sumR": -50.1
+  },
+  "OOS": {
+   "n": 120,
+   "win": 0.267,
+   "avgR": -0.143,
+   "sumR": -17.2
+  },
+  "fills": {
+   "sig": 1952,
+   "fill": 288,
+   "missed": 1664,
+   "refused": 0,
+   "reasons": {}
+  },
+  "survives": false,
+  "thin": false,
+  "data": "Kraken Futures 1m charts, 2026-07-23 to 2026-11-24",
+  "per_market": {
+   "PF_XAUUSD": {
+    "all": {
+     "n": 251,
+     "win": 0.235,
+     "avgR": -0.213,
+     "sumR": -53.5
+    },
+    "halves": [
+     {
+      "n": 131,
+      "win": 0.206,
+      "avgR": -0.277,
+      "sumR": -36.3
+     },
+     {
+      "n": 120,
+      "win": 0.267,
+      "avgR": -0.143,
+      "sumR": -17.2
+     }
+    ]
+   },
+   "PF_XAGUSD": {
+    "all": {
+     "n": 37,
+     "win": 0.216,
+     "avgR": -0.372,
+     "sumR": -13.8
+    },
+    "halves": [
+     {
+      "n": 37,
+      "win": 0.216,
+      "avgR": -0.372,
+      "sumR": -13.8
+     },
+     {
+      "n": 0,
+      "win": null,
+      "avgR": null
+     }
+    ]
+   }
+  },
+  "trend_free_positive_both": false
+ },
+ "fundednext/nasdaq/vwap_ema": {
+  "rule": "vwap_ema 5m 1.5R 1h4h",
+  "params": {
+   "tf": 5,
+   "trend": "1h4h",
+   "range_bars": 48,
+   "min_range": 0.002,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.0005,
+   "tgt_r": 1.5,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "vwap_ema"
+  },
+  "all": {
+   "n": 29,
+   "win": 0.552,
+   "avgR": 0.391,
+   "sumR": 11.3
+  },
+  "IS": {
+   "n": 23,
+   "win": 0.565,
+   "avgR": 0.433,
+   "sumR": 10.0
+  },
+  "OOS": {
+   "n": 6,
+   "win": 0.5,
+   "avgR": 0.231,
+   "sumR": 1.4
+  },
+  "fills": {
+   "sig": 69,
+   "fill": 29,
+   "missed": 1,
+   "refused": 39,
+   "reasons": {
+    "one contract": 39
+   }
+  },
+  "survives": false,
+  "thin": false,
+  "data": "Yahoo NQ=F 5m (fills/exits on 5m bars), 2026-09-15 to 2026-11-24",
+  "per_market": {
+   "MNQ": {
+    "all": {
+     "n": 29,
+     "win": 0.552,
+     "avgR": 0.391,
+     "sumR": 11.3
+    },
+    "halves": [
+     {
+      "n": 23,
+      "win": 0.565,
+      "avgR": 0.433,
+      "sumR": 10.0
+     },
+     {
+      "n": 6,
+      "win": 0.5,
+      "avgR": 0.231,
+      "sumR": 1.4
+     }
+    ]
+   }
+  },
+  "by_window": {
+   "NASDAQ TIME": {
+    "n": 29,
+    "win": 0.552,
+    "avgR": 0.391,
+    "sumR": 11.3
+   }
+  },
+  "exits": {
+   "target": 16,
+   "stop": 12,
+   "time": 1
+  }
+ },
+ "fundednext/nasdaq/orb5_dir": {
+  "rule": "orb5_dir 5m 10.0R 1h4h",
+  "params": {
+   "tf": 5,
+   "trend": "1h4h",
+   "range_bars": 48,
+   "min_range": 0.002,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.0005,
+   "tgt_r": 10.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "orb5_dir"
+  },
+  "all": {
+   "n": 5,
+   "win": 0.4,
+   "avgR": 2.024,
+   "sumR": 10.1
+  },
+  "IS": {
+   "n": 5,
+   "win": 0.4,
+   "avgR": 2.024,
+   "sumR": 10.1
+  },
+  "OOS": {
+   "n": 0,
+   "win": null,
+   "avgR": null
+  },
+  "fills": {
+   "sig": 11,
+   "fill": 5,
+   "missed": 0,
+   "refused": 6,
+   "reasons": {
+    "one contract": 6
+   }
+  },
+  "survives": false,
+  "thin": true,
+  "data": "Yahoo NQ=F 5m (fills/exits on 5m bars), 2026-09-15 to 2026-11-24",
+  "per_market": {
+   "MNQ": {
+    "all": {
+     "n": 5,
+     "win": 0.4,
+     "avgR": 2.024,
+     "sumR": 10.1
+    },
+    "halves": [
+     {
+      "n": 5,
+      "win": 0.4,
+      "avgR": 2.024,
+      "sumR": 10.1
+     },
+     {
+      "n": 0,
+      "win": null,
+      "avgR": null
+     }
+    ]
+   }
+  },
+  "by_window": {
+   "NASDAQ TIME": {
+    "n": 5,
+    "win": 0.4,
+    "avgR": 2.024,
+    "sumR": 10.1
+   }
+  },
+  "exits": {
+   "target": 0,
+   "stop": 3,
+   "time": 2
+  }
+ },
+ "fundednext/nasdaq/orb5_dir/no-trend": {
+  "rule": "orb5_dir 5m 10.0R none [no trend: never live]",
+  "params": {
+   "tf": 5,
+   "trend": "none",
+   "range_bars": 48,
+   "min_range": 0.002,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.0005,
+   "tgt_r": 10.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "orb5_dir"
+  },
+  "all": {
+   "n": 21,
+   "win": 0.143,
+   "avgR": -0.038,
+   "sumR": -0.8
+  },
+  "IS": {
+   "n": 20,
+   "win": 0.15,
+   "avgR": 0.012,
+   "sumR": 0.2
+  },
+  "OOS": {
+   "n": 1,
+   "win": 0.0,
+   "avgR": -1.04,
+   "sumR": -1.0
+  },
+  "fills": {
+   "sig": 49,
+   "fill": 21,
+   "missed": 1,
+   "refused": 27,
+   "reasons": {
+    "one contract": 27
+   }
+  },
+  "survives": false,
+  "thin": false,
+  "data": "Yahoo NQ=F 5m (fills/exits on 5m bars), 2026-09-15 to 2026-11-24",
+  "per_market": {
+   "MNQ": {
+    "all": {
+     "n": 21,
+     "win": 0.143,
+     "avgR": -0.038,
+     "sumR": -0.8
+    },
+    "halves": [
+     {
+      "n": 20,
+      "win": 0.15,
+      "avgR": 0.012,
+      "sumR": 0.2
+     },
+     {
+      "n": 1,
+      "win": 0.0,
+      "avgR": -1.04,
+      "sumR": -1.0
+     }
+    ]
+   }
+  },
+  "trend_free_positive_both": false
+ },
+ "fundednext/nasdaq/sweep": {
+  "rule": "sweep 5m 1.0R 1h4h r24",
+  "params": {
+   "tf": 5,
+   "trend": "1h4h",
+   "range_bars": 24,
+   "min_range": 0.002,
+   "max_range": 0.03,
+   "retest_bars": 6,
+   "retest_tol": 0.0015,
+   "stop_mode": "wide",
+   "min_stop": 0.0005,
+   "tgt_r": 1.0,
+   "alo_secs": 120,
+   "alo_away": 0.001,
+   "max_hold_min": 120,
+   "family": "sweep"
+  },
+  "all": {
+   "n": 8,
+   "win": 0.25,
+   "avgR": -0.522,
+   "sumR": -4.2
+  },
+  "IS": {
+   "n": 8,
+   "win": 0.25,
+   "avgR": -0.522,
+   "sumR": -4.2
+  },
+  "OOS": {
+   "n": 0,
+   "win": null,
+   "avgR": null
+  },
+  "fills": {
+   "sig": 15,
+   "fill": 8,
+   "missed": 0,
+   "refused": 7,
+   "reasons": {
+    "one contract": 7
+   }
+  },
+  "survives": false,
+  "thin": true,
+  "data": "Yahoo NQ=F 5m (fills/exits on 5m bars), 2026-09-15 to 2026-11-24",
+  "per_market": {
+   "MNQ": {
+    "all": {
+     "n": 8,
+     "win": 0.25,
+     "avgR": -0.522,
+     "sumR": -4.2
+    },
+    "halves": [
+     {
+      "n": 8,
+      "win": 0.25,
+      "avgR": -0.522,
+      "sumR": -4.2
+     },
+     {
+      "n": 0,
+      "win": null,
+      "avgR": null
+     }
+    ]
+   }
+  },
+  "by_window": {
+   "NASDAQ TIME": {
+    "n": 8,
+    "win": 0.25,
+    "avgR": -0.522,
+    "sumR": -4.2
+   }
+  },
+  "exits": {
+   "target": 2,
+   "stop": 6,
+   "time": 0
+  }
+ },
+ "tested": "2026-11-24 01:48 UTC"
+}

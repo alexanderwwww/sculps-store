@@ -1,0 +1,191 @@
+{
+ "_alex_24nov": "Alex 24 Nov ~10:45 Athens (latest wins): trade continuously 24/7, NO pauses he did not ask for (no loss-streak pause, no stream-gap hold); only the 0.3 SOL day floor. Smallest preset (pick 1), one coin at a time, never a coin Grok says avoid, no re-entry into a coin that lost today. Selective entries: valid dip + buyers ahead of sellers in the last 60 s + expected move >= 3x the round trip; small profit (+8-15%), out fast.",
+ "_": "degen settings. Alex's buy size is his GMGN preset button (pick 1-4, read live from the page); size_sol is only for paper P&L. Money in SOL.",
+ "source": "chain",
+ "pumpportal_key": "",
+ "mc_min_usd": 8000,
+ "mc_max_usd": 3000000,
+ "track_from_usd": 8000,
+ "sol_usd_default": 140,
+ "pick": 0.01,
+ "size_sol": 0.1,
+ "max_concurrent": 1,
+ "daily_loss_sol": 0.3,
+ "cost_round_trip": 0.05,
+ "entry_latency_s": 4,
+ "exit_latency_s": 3,
+ "entry_system": "valid_dip",
+ "grok_veto": true,
+ "_grok_veto": "skip a coin whose cached Grok MEME verdict is avoid (file DEGEN_TMP/degen-grok-veto.json {mint: {verdict, at}}); asks are queued in degen-grok-ask.txt",
+ "_entry_system": "the dip law (systems.valid_dip) is ANDed into every entry in code; entry_system adds the lab winner on top (see degen/lab.py)",
+ "entry": {
+  "cooldown_s": 600,
+  "cooldown_loss_s": 900,
+  "cooldown_refused_s": 60,
+  "_gmgn_tab": "24 Nov 14:40, measured read-only on Alex's laptop: a cold GMGN coin page loads in 24-64 s in a background tab (twice never in 90 s) and stalls his other tabs while it loads; a warm tab switches coin in-page in 1.3-1.8 s and, not drawn, leaves his tabs answering in 0.3 s. So ONE GMGN tab stays warm between trades (env DEGEN_TAB=per_trade restores open-and-close per trade).",
+  "cooldown_gate_s": 600,
+  "_cooldown_refused": "audit 24 Nov 14:10: a coin GMGN refused was tried again every second (4pf9 13x in 11 s), each try opening and loading GMGN in a tab on Alex's laptop. Gate refusal (holders, top 10, dev...) rests the coin 10 min; page/wallet/other refusals 1 min.",
+  "min_trades60": 5,
+  "min_buyers120": 4,
+  "late_run5m": 0.8,
+  "min_move_x_cost": 1.0,
+  "xs_fresh_bars": 2,
+  "ret60_min": 0.03,
+  "ret60_max": 0.25,
+  "net60_sol": 2.0,
+  "min_buy_share60": 0.6,
+  "min_vol60_sol": 5,
+  "min_net60_sol": 0.5,
+  "dip_max_depth": 0.3,
+  "dip_max_run": 4.0,
+  "_volume_rules": "Alex 24 Nov 15:40: 'trade the good volume'. >= 5 SOL traded in the last 60 s, buyers >= 60% of it, >= +0.5 SOL net in, pullback <= 30% from the top (deeper = a dump), the run <= 4x from its base (ANvsL4 ran 10x then dumped 43%).",
+  "max_chase": 0.03,
+  "_max_chase": "24 Nov: cancel the buy if the price ran more than 3% between the signal and the Buy click (7Kn92x +8.4%, ANvsL4 +3.6%: both bought the spike and stopped out).",
+  "filters": "tourney_dip",
+  "_filters": "Desk 25 Nov: \"rug_only\" takes every in-range signal with only the dev-sold rug veto (core.risk). Tested against \"full\" at 7%/9 s: rug_only rec1 n52 -7.2%/trade (both halves -7%), rec2 n57 -5.9%; the 15 coins live refused on 24 Nov would have paid median -16% at 2 min. The rejected coins lose, so default stays \"full\".",
+  "launch_mc_sol": 28,
+  "_tourney_dip": "Alex 25 Nov 05:30 ordered dip buys live at 0.1 SOL after the 1,000-coin tournament (dip 43 trades +0.72 SOL). launch_mc_sol 28 = pump.fun's starting curve (30 SOL virtual / 1.073B tokens). Back to the old law: filters \"full\".",
+  "td_rug_gate": true,
+  "_td_fix_25nov": "07:45 replay of the 1,000 tournament coins at 8 s / 7%: as was -10.3%/trade (68); + stream rug gate -7.7% (59); + one trade per coin per 10 min -7.1% (52). Both kept. Still losing.",
+  "td_green": false,
+  "_td_green": "25 Nov 08:15: chart pictures of the worst/best replay trades: losers bought in falling red 15 s candles, winners in green lifts. Last closed 15 s candle green and above the prior high: replay -7.1% -> -6.0%/trade (43 trades, h1 -10%, h2 -2%), read on the same coins it was found on.",
+  "td_hi_age_max": 30,
+  "td_buyers60": 20,
+  "_r4": "25 Nov 10:20, R4 from the winning-wallet study: the 5-min high <= 30 s old and 20+ buyers in 60 s; exits TP +60% / SL -25% / 120 s. Engine replay at 8 s / 7%: 25 Nov 28 trades -4.3% (h1 -6.7, h2 -1.8), 24 Nov rec1 11 trades +1.9% (h1 -3.6, h2 +6.4). Was -6.0/-7.3 with the old dip. td_green off (with it: -2.7% / -0.6%)."
+ },
+ "exit": {
+  "tp": 0.6,
+  "sl": -0.12,
+  "trail_arm": 99,
+  "trail": 0.04,
+  "max_hold_s": 120,
+  "sellers_x": 99,
+  "xs_sell_15s": false,
+  "dev_sell_exit": true,
+  "burst_exit": false,
+  "whale_exit": true,
+  "_why": "replay 24 Nov (1.77 h): the instant sell-burst / sellers / X Scalper exits cut trades near 0% gross and pay the 5% each time; the plain bracket (TP / stop / trail / 90 s) did better on every valid-dip cell. Dev sell and the biggest buyer dumping stay as rug exits.",
+  "_trail_arm": "99 = off: the tested dip rule has no trail (TP +15%, SL -8%, 90 s). Was 0.1.",
+  "_sl_r4": "Alex 25 Nov 12:30: 'you are able to go out earlier and don't lose so much': R4 stop -25% -> -12%."
+ },
+ "risk": {
+  "hard_rug_refusals": false,
+  "dev_sell_sol_max": 0.0,
+  "max_dev_pct": 5,
+  "max_early_pct": 25,
+  "max_top10_pct": 35,
+  "max_wallet_share": 0.4
+ },
+ "gate": {
+  "top10_max": 30,
+  "dev_max": 5,
+  "insiders_max": 10,
+  "snipers_max": 10,
+  "phishing_max": 100,
+  "holders_min": 15,
+  "_holders_min": "25 Nov: 60 refused every tested dip (coins 60-100 s old have few holders). 15 while the tourney dip rule runs; snipers/insiders/top10/dev checks stay."
+ },
+ "gap_hold_s": 0,
+ "_alex_24nov_1125": "Alex: 'GMGN go trade, you will scalp'. Looser flow/quiet filters so it trades; size the preset nearest 0.1 SOL ('size 0.1 or 0.12 is ok'). pick < 1 = target SOL.",
+ "_phishing": "Alex 24 Nov ~11:30: 'if I can go on GMGN and trade, you can too' -> GMGN phishing % no longer blocks a buy (dev selling and the biggest buyer dumping still exit).",
+ "_alex_exits_24nov_1147": "Alex: 'your whole mission every minute is a winning trade, 10%, 15%'. TP +15%; from +10% a 4% trail locks the win.",
+ "grok": {
+  "fresh_every_s": 300,
+  "hot_every_s": 900,
+  "meme_per_loop": 3,
+  "_": "grokworker.py (desk 25 Nov): FRESH every 5 min = Grok's active picks of fresh coins with 3+ real X posters; plays go to DEGEN_TMP/degen-grok-play.json with a timestamp for the GROK book forward test. The engine does not trade them until a replay passes proof.py."
+ },
+ "snipe": {
+  "_": "snipe.py (25 Nov 2026): conviction picks, PAPER until proof.check_paper passes (>=10 closed picks, net positive after 7%, both halves). Every number here is read by snipe.load_settings; missing keys use snipe.DEFAULTS.",
+  "size_sol": 0.1,
+  "max_open": 2,
+  "daily_floor_sol": -0.3,
+  "cost_round_trip": 0.07,
+  "entry_lag_s": 9,
+  "exit_lag_s": 9,
+  "min_score": 70,
+  "stop": -0.35,
+  "ladder": [
+   [
+    0.618,
+    0.382
+   ],
+   [
+    1.0,
+    0.236
+   ],
+   [
+    1.618,
+    0.236
+   ]
+  ],
+  "trail": 0.236,
+  "max_hold_s": 10800,
+  "age_min_s": 900,
+  "age_max_s": 21600,
+  "grok_wait_s": 480,
+  "helius_daily_credits": 25000,
+  "top_kols": 40,
+  "kol2_window_s": 900,
+  "max_shadows": 400,
+  "cand": {
+   "mc_min_usd": 30000,
+   "mc_max_usd": 3000000,
+   "vol15_sol": 30,
+   "buyers15": 30,
+   "vol5_sol": 6,
+   "buy_ratio15": 1.0,
+   "track_from_usd": 15000,
+   "cooldown_s": 2700,
+   "research_every_s": 30
+  }
+ },
+ "_mc_before_tourney_dip": [
+  20000,
+  100000
+ ],
+ "_pick": "Alex 25 Nov 05:40: 'go with 0.01 size so you can do a real trade'. GMGN has no 0.01 chip: gmgn.type_amount types it in the Amount box.",
+ "arm_pages": true,
+ "_arm_pages": "25 Nov 08:40 Alex 'enter super fast': a forming pullback switches the ONE warm GMGN tab to the coin and reads its gate before the signal (in-page switch, no load). Was off since 24 Nov (cold loads lagged the laptop).",
+ "_exit_before_r4": {
+  "tp": 0.15,
+  "sl": -0.08,
+  "max_hold_s": 90
+ },
+ "paper_variants": {
+  "loose": {
+   "entry": {
+    "td_hi_age_max": 0,
+    "td_buyers60": 0,
+    "td_green": false,
+    "cooldown_s": 300
+   },
+   "exit": {
+    "tp": 0.15,
+    "sl": -0.08,
+    "max_hold_s": 90
+   },
+   "memory_gate": true,
+   "memory_thr": -0.03
+  },
+  "wide": {
+   "entry": {
+    "td_hi_age_max": 0,
+    "td_buyers60": 10,
+    "td_depth_min": 0.08,
+    "td_depth_max": 0.45,
+    "cooldown_s": 300
+   },
+   "exit": {
+    "tp": 0.25,
+    "sl": -0.15,
+    "max_hold_s": 120
+   }
+  },
+  "_why": "Alex 25 Nov 10:00: strict rules = no trades, loose = losses: run the range side by side on paper and let the numbers find the golden spot. The main book (no --variant) is R4 and the one on his screen.",
+  "_loose_memory": "25 Nov 11:10: memory walk-forward on 78 live paper trades (avg -14.3%): it would have refused 77. Loose book now trades only what the memory expects better than -3%; wide stays ungated as the control."
+ },
+ "night_pick": 0.8,
+ "night_cost": 0.06,
+ "_night_pick": "Alex 25 Nov 11:45: 'trade 0.5 each time' (paper). Cost at 0.5 SOL is an ESTIMATE, not measured: GMGN 1%+1%, tip 0.003 SOL a side = 1.2%, price impact of 0.5 SOL on a thin coin ~2-3% (0.1 SOL measured ~7% total with a 3.3% tip share). Measure on the first real 0.5 trades before trusting it."
+}

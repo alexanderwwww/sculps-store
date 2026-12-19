@@ -1,0 +1,16 @@
+[
+  {
+    "name": "Paper P3 ETH short 23.14 @1,712.14",
+    "coin": "ETH",
+    "side": "short",
+    "stop": 1726,
+    "target": 1690
+  },
+  {
+    "name": "Paper P5 DOGE short 7.11M @0.0551 (big)",
+    "coin": "DOGE",
+    "side": "short",
+    "stop": 0.05565,
+    "target": 0.0543
+  }
+]

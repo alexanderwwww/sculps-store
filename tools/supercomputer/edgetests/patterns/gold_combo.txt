@@ -1,0 +1,12 @@
+2026 trading days 245
+== rev: 69/144 versions positive
+  15mic K0.25 fvg  exit hold  until 03:00 | $+112/day 57tr 11% | days up 6/40 | burns 2 | worst $-613 best $+15,930 | last 3 mo $+10,389
+  15mic K0.25 fvg  exit t1618 until 03:00 | $+97/day 57tr 12% | days up 7/40 | burns 1 | worst $-613 best $+8,426 | last 3 mo $+8,906
+  15mic K0.25 fvg  exit hold  until 06:00 | $+85/day 79tr 8% | days up 6/50 | burns 4 | worst $-613 best $+15,930 | last 3 mo $+8,243
+  15mic K0.25 and  exit hold  until 03:00 | $+81/day 47tr 9% | days up 4/35 | burns 2 | worst $-613 best $+15,930 | last 3 mo $+6,602
+  15mic K0.25 fvg  exit t1618 until 06:00 | $+69/day 79tr 9% | days up 7/50 | burns 2 | worst $-613 best $+8,426 | last 3 mo $+6,760
+  15mic K0.25 and  exit t1618 until 03:00 | $+67/day 47tr 11% | days up 5/35 | burns 1 | worst $-613 best $+8,426 | last 3 mo $+5,054
+  15mic K0.0 fvg  exit hold  until 03:00 | $+66/day 126tr 6% | days up 7/90 | burns 6 | worst $-613 best $+15,930 | last 3 mo $+5,178
+  10mic K0.25 fvg  exit hold  until 03:00 | $+61/day 57tr 11% | days up 6/40 | burns 2 | worst $-542 best $+10,620 | last 3 mo $+5,793
+  15mic K0.25 and  exit hold  until 06:00 | $+58/day 66tr 6% | days up 4/44 | burns 3 | worst $-613 best $+15,930 | last 3 mo $+4,456
+  5mic K0.25 fib  exit hold  until 03:00 | $+56/day 137tr 13% | days up 18/84 | burns 0 | worst $-471 best $+5,677 | last 3 mo $+3,273

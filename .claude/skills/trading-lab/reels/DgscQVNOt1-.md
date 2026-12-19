@@ -1,0 +1,13 @@
+# Reel DgscQVNOt1- (sent by Alex 9 Dec 2026: "Learn all of that")
+- Author: jorgemartinelli.trader ("Jorge Martinelli | Futures Trader"). Educational, no product named. Chart is MNQ 5m, marked "illustrative chart" (drawn, not a real session).
+- Title: "Smart Money Concepts, the full market map on one MNQ chart". Audio transcribed (yt-dlp + whisper).
+- Caption rules, verbatim: Sweep + order block = buy / Close above the high = break of structure / Liquidity grab inside supply = sell / FVG + change of character = the trend flips / Equal highs = a pool of liquidity / A wick is not a break. Wait for the close.
+- The five terms (use these words on Alex's charts from now on):
+  - Liquidity: the stops resting under lows and above highs. Equal highs/lows = a big pool.
+  - Order block (OB): the last opposite candle before a strong move; price often returns to it. Bullish OB = buy zone, bearish OB = sell zone.
+  - Break of structure (BOS): a candle CLOSES past the last high (uptrend) or low (downtrend). Trend continues.
+  - Change of character (CHOCH): in an uptrend a candle closes below the last low (or the reverse). Trend flips.
+  - Fair value gap (FVG): 3-candle gap left by a fast move; price tends to come back to fill it.
+- Sequence in the voice-over: sweep of the low + bullish OB = buy -> BOS -> pullback to a new OB, BOS again (uptrend) -> liquidity run above the old high inside supply = sell -> FVG + close below the last low = CHOCH, trend flips -> sell from the bearish OB -> falls into demand = buy -> BOS, rally into equal highs, rejected = sell -> CHOCH + FVG, back into demand. Repeats.
+- Status: UNTESTED as shown (illustrative chart, hindsight labels). Closest thing we tested: `.claude/skills/sweep-fvg/SKILL.md` (22 Nov 2026, crypto, real fees): mechanical sweep+FVG lost on 5m and 15m, +0.21R only on BTC 1h. Not tested on MNQ futures.
+- Links: liquidity lesson given to Alex 8 Dec 2026 (sweep of 26,545 on Nasdaq); reborn check 2 (the why before the trade).

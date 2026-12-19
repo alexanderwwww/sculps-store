@@ -1,0 +1,160 @@
+
+######## final_stretch: 142 entries, train 74 / test 68  (1s)
+frozen tp0.15+time1800 train {'n': 74, 'win': 0.703, 'avg': -6.27, 'sol': -2.319, 'wo3': -3.309} test {'n': 68, 'win': 0.647, 'avg': -4.1, 'sol': -1.395, 'wo3': -2.103}
+HINDSIGHT (not a pick): 228 variants at 60%+ on test; best {'variant': 'tp0.25+time300+atr1.5', 'test': {'n': 68, 'win': 0.662, 'avg': 1.4, 'sol': 0.476, 'wo3': -0.233}, 'train': {'n': 74, 'win': 0.486, 'avg': -5.49, 'sol': -2.032, 'wo3': -2.803}}
+  fixed                  test n68 46% -13.1% -4.44 wo3 -5.44 | train n74 50% -1.09 (no 60%/+ cell) | WF n73 60% -2.20 wo3 -2.96 folds [-1.789, 1.857, -2.272] | tp0.4+sl-0.2+time900
+                  LEECH  ['mom', 3, 120, 2] test n97 45% -6.05 wo3 -7.04 | WF n107 60% -3.80 wo3 -4.57 folds [-2.077, 2.082, -3.804] | by entry (test) #1: n68 46% -13.1% #2: n29 45% -11.1%
+  momentum_share         test n68 41% -10.7% -3.62 wo3 -4.62 | train n74 50% +1.07 (no 60%/+ cell) | WF n73 49% -2.20 wo3 -3.20 folds [-0.949, 0.449, -1.704] | tp0.4+sl-0.2+time1800+bs30_0.3
+                  LEECH  ['mom', 3, 30, 2] test n100 41% -4.94 wo3 -5.93 | WF n105 44% -4.36 wo3 -5.36 folds [-2.025, 0.652, -2.991] | by entry (test) #1: n68 41% -10.7% #2: n32 41% -8.2%
+  momentum_flow          test n68 37% -6.6% -2.24 wo3 -3.42 | train n74 28% -1.43 (no 60%/+ cell) | WF n73 37% -3.50 wo3 -4.26 folds [-1.701, 1.058, -2.856] | sl-0.2+time300+flow15_0
+                  LEECH  ['dip', 10, 120, 2] test n99 32% -4.02 wo3 -5.21 | WF n112 33% -4.51 wo3 -5.28 folds [-2.333, 0.943, -3.124] | by entry (test) #1: n68 37% -6.6% #2: n31 23% -11.5%
+  volume_dryup           test n68 43% -9.8% -3.31 wo3 -4.12 | train n74 42% -1.03 (no 60%/+ cell) | WF n73 47% -2.83 wo3 -3.59 folds [-1.301, 0.38, -1.906] | tp0.4+sl-0.2+time300+dry0.25
+                  LEECH  ['mom', 10, 120, 2] test n92 39% -4.73 wo3 -5.54 | WF n108 40% -6.07 wo3 -6.83 folds [-2.308, -0.249, -3.511] | by entry (test) #1: n68 43% -9.8% #2: n24 29% -11.8%
+  structure              test n68 41% -12.4% -4.22 wo3 -5.21 | train n74 49% +0.10 (no 60%/+ cell) | WF n73 47% -2.86 wo3 -3.85 folds [-1.286, 0.755, -2.325] | tp0.4+sl-0.2+time900+st20_0.03
+                  LEECH  ['mom', 10, 30, 2] test n93 39% -5.86 wo3 -6.85 | WF n103 42% -4.72 wo3 -5.71 folds [-2.138, 0.898, -3.481] | by entry (test) #1: n68 41% -12.4% #2: n25 32% -13.1%
+  atr_trail              test n68 43% -11.9% -4.06 wo3 -5.05 | train n74 51% -0.14 (no 60%/+ cell) | WF n73 52% -3.17 wo3 -4.16 folds [-1.719, 0.708, -2.154] | tp0.4+sl-0.2+time1800+atr2.5
+                  LEECH  ['mom', 3, 120, 2] test n97 42% -5.59 wo3 -6.58 | WF n103 48% -5.18 wo3 -6.17 folds [-1.964, 0.481, -3.699] | by entry (test) #1: n68 43% -11.9% #2: n29 41% -10.5%
+  lock                   test n68 44% -11.7% -3.99 wo3 -4.91 | train n74 46% -1.33 (no 60%/+ cell) | WF n73 51% -3.15 wo3 -4.15 folds [-1.399, 1.779, -3.533] | tp0.4+sl-0.2+time900+lock0.12
+                  LEECH  ['mom', 3, 30, 2] test n99 40% -5.97 wo3 -6.89 | WF n104 47% -5.09 wo3 -6.08 folds [-2.289, 1.487, -4.288] | by entry (test) #1: n68 44% -11.7% #2: n31 32% -12.8%
+  rug                    test n68 46% -13.1% -4.44 wo3 -5.44 | train n74 50% -1.09 (no 60%/+ cell) | WF n73 60% -2.20 wo3 -2.96 folds [-1.789, 1.857, -2.272] | tp0.4+sl-0.2+time900+dev
+                  LEECH  ['mom', 3, 120, 2] test n97 45% -6.05 wo3 -7.04 | WF n107 60% -3.80 wo3 -4.57 folds [-2.077, 2.082, -3.804] | by entry (test) #1: n68 46% -13.1% #2: n29 45% -11.1%
+  partial                test n68 53% -4.4% -1.50 wo3 -2.17 | train n74 53% -0.11 (no 60%/+ cell) | WF n73 49% -2.27 wo3 -2.93 folds [-0.696, 1.279, -2.848] | half@0.1|tp0.4+time1800+bs30_0.3
+                  LEECH  ['mom', 10, 120, 2] test n91 48% -3.05 wo3 -3.71 | WF n99 48% -3.96 wo3 -4.62 folds [-1.638, 1.086, -3.403] | by entry (test) #1: n68 53% -4.4% #2: n23 35% -13.4%
+  combo                  test n68 41% -10.7% -3.62 wo3 -4.62 | train n74 50% +1.07 (no 60%/+ cell) | WF n73 49% -2.83 wo3 -3.82 folds [-0.949, 0.449, -2.325] | tp0.4+sl-0.2+time1800+bs30_0.3+dev
+                  LEECH  ['mom', 3, 30, 2] test n100 41% -4.94 wo3 -5.93 | WF n102 46% -4.85 wo3 -5.85 folds [-2.025, 0.652, -3.481] | by entry (test) #1: n68 41% -10.7% #2: n32 41% -8.2%
+  ALL                    test n68 41% -10.7% -3.62 wo3 -4.62 | train n74 50% +1.07 (no 60%/+ cell) | WF n73 49% -2.83 wo3 -3.82 folds [-0.949, 0.449, -2.325] | tp0.4+sl-0.2+time1800+bs30_0.3
+                  LEECH  ['mom', 3, 30, 2] test n100 41% -4.94 wo3 -5.93 | WF n102 46% -4.85 wo3 -5.85 folds [-2.025, 0.652, -3.481] | by entry (test) #1: n68 41% -10.7% #2: n32 41% -8.2%
+  diag leech dip  exit tp0.15+time1800: #1 n142 68% -5.2% -3.71 | #2 n63 59% -14.1% -4.43 | #3 n82 58% -14.4% -5.92
+  diag leech mom  exit tp0.15+time1800: #1 n142 68% -5.2% -3.71 | #2 n65 65% -10.2% -3.31 | #3 n71 49% -19.3% -6.86
+  diag leech hl   exit tp0.15+time1800: #1 n142 68% -5.2% -3.71 | #2 n81 52% -20.2% -8.18 | #3 n98 52% -21.1% -10.33
+  diag leech any  exit tp0.15+time1800: #1 n142 68% -5.2% -3.71 | #2 n81 54% -17.2% -6.96 | #3 n110 59% -16.4% -9.02
+
+######## crowd_dip_safe: 89 entries, train 62 / test 27  (24s)
+frozen tp0.15+time1800 train {'n': 62, 'win': 0.774, 'avg': 5.65, 'sol': 1.753, 'wo3': 0.907} test {'n': 27, 'win': 0.519, 'avg': -14.23, 'sol': -1.921, 'wo3': -2.77}
+HINDSIGHT (not a pick): 0 variants at 60%+ on test; best None
+  fixed                  test n27 41% -10.1% -1.36 wo3 -1.90 | train n62 63% +2.58 | WF n34 47% -2.02 wo3 -2.56 folds [-0.702, -0.003, -1.316] | tp0.25+sl-0.2+time900
+                  LEECH  ['mom', 3, 120, 2] test n36 36% -2.48 wo3 -3.02 | WF n48 42% -3.18 wo3 -3.73 folds [-0.988, -0.771, -1.426] | by entry (test) #1: n27 41% -10.1% #2: n9 22% -24.8%
+  momentum_share         test n27 33% -11.7% -1.58 wo3 -2.00 | train n62 64% +2.12 | WF n34 38% -2.20 wo3 -2.69 folds [-0.28, -0.239, -1.683] | tp0.15+sl-0.2+time300+bs30_0.3
+                  LEECH  ['mom', 10, 30, 2] test n38 42% -1.38 wo3 -1.89 | WF n48 42% -2.33 wo3 -2.84 folds [-0.614, -0.074, -1.643] | by entry (test) #1: n27 33% -11.7% #2: n11 64% +3.5%
+  momentum_flow          test n27 30% -11.7% -1.58 wo3 -2.00 | train n62 64% +2.12 | WF n34 24% -2.66 wo3 -3.14 folds [-0.013, -0.26, -2.389] | tp0.15+sl-0.2+time300+flow60_0
+                  LEECH  ['mom', 10, 30, 2] test n38 37% -1.49 wo3 -1.99 | WF n48 29% -3.03 wo3 -3.54 folds [-0.573, -0.093, -2.363] | by entry (test) #1: n27 30% -11.7% #2: n11 55% +1.7%
+  volume_dryup           test n27 33% -11.6% -1.56 wo3 -1.99 | train n62 64% +2.29 | WF n34 35% -2.17 wo3 -2.66 folds [-0.277, -0.209, -1.68] | tp0.15+sl-0.2+time300+dry0.1
+                  LEECH  ['mom', 10, 30, 2] test n38 40% -1.75 wo3 -2.26 | WF n48 40% -2.42 wo3 -2.93 folds [-0.756, -0.187, -1.477] | by entry (test) #1: n27 33% -11.6% #2: n11 55% -3.5%
+  structure              test n27 37% -11.1% -1.50 wo3 -1.94 | train n62 64% +2.12 | WF n34 41% -2.73 wo3 -3.22 folds [-0.481, -0.246, -2.0] | tp0.15+sl-0.2+time300+st20_0
+                  LEECH  ['mom', 3, 30, 2] test n38 42% -1.35 wo3 -1.86 | WF n48 46% -2.26 wo3 -3.14 folds [-0.547, -0.161, -1.555] | by entry (test) #1: n27 37% -11.1% #2: n11 55% +2.7%
+  atr_trail              test n27 52% -14.7% -1.98 wo3 -2.52 | train n62 77% +2.77 | WF n34 50% -2.35 wo3 -2.89 folds [-0.543, -0.003, -1.807] | tp0.25+time900+atr4
+                  LEECH  ['mom', 3, 120, 2] test n36 47% -2.91 wo3 -3.45 | WF n48 44% -3.54 wo3 -4.08 folds [-0.842, -0.771, -1.924] | by entry (test) #1: n27 52% -14.7% #2: n9 33% -20.6%
+  lock                   test n27 44% -11.2% -1.51 wo3 -1.96 | train n62 61% +2.76 | WF n34 41% -1.26 wo3 -1.74 folds [0.094, -0.159, -1.191] | tp0.25+sl-0.2+time900+lock0.2
+                  LEECH  ['mom', 3, 120, 2] test n36 39% -2.63 wo3 -3.10 | WF n47 36% -2.42 wo3 -2.93 folds [-0.236, -0.907, -1.273] | by entry (test) #1: n27 44% -11.2% #2: n9 22% -24.8%
+  rug                    test n27 56% -14.1% -1.90 wo3 -2.76 | train n62 81% +2.72 | WF n34 47% -2.01 wo3 -2.55 folds [-0.688, -0.003, -1.316] | tp0.25+time1800+dev
+                  LEECH  ['mom', 3, 120, 2] test n36 47% -3.82 wo3 -4.68 | WF n48 42% -3.17 wo3 -3.71 folds [-0.974, -0.771, -1.426] | by entry (test) #1: n27 56% -14.1% #2: n9 22% -42.7%
+  partial                test n27 41% -6.3% -0.86 wo3 -1.37 | train n62 68% +2.25 | WF n34 41% -1.08 wo3 -1.62 folds [-0.171, 0.094, -1.004] | half@0.15|tp0.4+time900+atr2.5+lock0.2+dev+top+be0.15
+                  LEECH  ['mom', 3, 120, 2] test n37 35% -1.24 wo3 -1.89 | WF n50 42% -2.01 wo3 -2.58 folds [-0.414, -0.904, -0.689] | by entry (test) #1: n27 41% -6.3% #2: n10 20% -7.7%
+  combo                  test n27 44% -11.2% -1.51 wo3 -1.96 | train n62 61% +2.76 | WF n34 50% -2.51 wo3 -3.00 folds [-0.543, -0.159, -1.807] | tp0.25+sl-0.2+time900+atr4+lock0.2
+                  LEECH  ['mom', 3, 120, 2] test n36 39% -2.65 wo3 -3.10 | WF n46 44% -3.67 wo3 -4.18 folds [-0.842, -0.907, -1.924] | by entry (test) #1: n27 44% -11.2% #2: n9 22% -25.4%
+  ALL                    test n27 44% -11.2% -1.51 wo3 -1.96 | train n62 61% +2.76 | WF n34 50% -2.51 wo3 -3.00 folds [-0.543, -0.159, -1.807] | tp0.25+sl-0.2+time900+lock0.2
+                  LEECH  ['mom', 3, 120, 2] test n36 39% -2.63 wo3 -3.10 | WF n46 44% -3.67 wo3 -4.18 folds [-0.842, -0.907, -1.924] | by entry (test) #1: n27 44% -11.2% #2: n9 22% -24.8%
+  diag leech dip  exit tp0.15+time1800: #1 n89 70% -0.4% -0.17 | #2 n39 69% -13.3% -2.59 | #3 n51 51% -18.8% -4.79
+  diag leech mom  exit tp0.15+time1800: #1 n89 70% -0.4% -0.17 | #2 n27 63% -2.6% -0.35 | #3 n31 61% -14.2% -2.20
+  diag leech hl   exit tp0.15+time1800: #1 n89 70% -0.4% -0.17 | #2 n38 71% -9.1% -1.73 | #3 n47 53% -19.9% -4.67
+  diag leech any  exit tp0.15+time1800: #1 n89 70% -0.4% -0.17 | #2 n40 70% -10.6% -2.12 | #3 n55 56% -17.1% -4.70
+  diag leech own  exit tp0.15+time1800: #1 n89 70% -0.4% -0.17 | #2 n34 53% -24.0% -4.08 | #3 n24 58% -16.4% -1.96
+
+######## crowd_dip_morning: 55 entries, train 55 / test 0  (39s)
+frozen tp0.15+sl-0.25+time1800 train {'n': 55, 'win': 0.673, 'avg': 6.2, 'sol': 1.706, 'wo3': 0.861} test {'n': 0, 'win': 0.0, 'avg': 0.0, 'sol': 0.0, 'wo3': 0.0}
+HINDSIGHT (not a pick): 0 variants at 60%+ on test; best None
+  fixed                  test n0 0% +0.0% +0.00 wo3 +0.00 | train n55 78% +1.79 | WF n6 67% -0.44 wo3 -0.70 folds [-0.438, 0.0, 0.0] | tp0.25+time1800
+                  LEECH  ['mom', 3, 120, 2] test n0 0% +0.00 wo3 +0.00 | WF n8 62% -0.46 wo3 -0.72 folds [-0.457, 0.0, 0.0] | by entry (test) 
+  momentum_share         test n0 0% +0.0% +0.00 wo3 +0.00 | train n55 60% +1.48 | WF n6 50% -0.40 wo3 -0.66 folds [-0.4, 0.0, 0.0] | tp0.15+sl-0.2+time300+bs30_0.3
+                  LEECH  ['mom', 10, 120, 2] test n0 0% +0.00 wo3 +0.00 | WF n9 44% -0.48 wo3 -0.74 folds [-0.477, 0.0, 0.0] | by entry (test) 
+  momentum_flow          test n0 0% +0.0% +0.00 wo3 +0.00 | train n55 60% +1.48 | WF n6 50% -0.02 wo3 -0.15 folds [-0.024, 0.0, 0.0] | tp0.15+sl-0.2+time300+flow60_0
+                  LEECH  ['mom', 10, 120, 2] test n0 0% +0.00 wo3 +0.00 | WF n9 44% -0.14 wo3 -0.30 folds [-0.142, 0.0, 0.0] | by entry (test) 
+  volume_dryup           test n0 0% +0.0% +0.00 wo3 +0.00 | train n55 60% +1.65 | WF n6 50% -0.00 wo3 -0.15 folds [-0.004, 0.0, 0.0] | tp0.15+sl-0.2+time300+dry0.1
+                  LEECH  ['mom', 10, 120, 2] test n0 0% +0.00 wo3 +0.00 | WF n9 44% -0.25 wo3 -0.43 folds [-0.252, 0.0, 0.0] | by entry (test) 
+  structure              test n0 0% +0.0% +0.00 wo3 +0.00 | train n55 60% +1.48 | WF n6 50% -0.56 wo3 -0.82 folds [-0.562, 0.0, 0.0] | tp0.15+sl-0.2+time300+st20_0
+                  LEECH  ['mom', 3, 120, 2] test n0 0% +0.00 wo3 +0.00 | WF n9 67% -0.41 wo3 -0.67 folds [-0.406, 0.0, 0.0] | by entry (test) 
+  atr_trail              test n0 0% +0.0% +0.00 wo3 +0.00 | train n55 74% +1.99 | WF n6 67% -0.37 wo3 -0.64 folds [-0.371, 0.0, 0.0] | tp0.25+time900+atr4
+                  LEECH  ['mom', 3, 120, 2] test n0 0% +0.00 wo3 +0.00 | WF n8 62% -0.45 wo3 -0.71 folds [-0.448, 0.0, 0.0] | by entry (test) 
+  lock                   test n0 0% +0.0% +0.00 wo3 +0.00 | train n55 74% +1.91 | WF n6 33% +0.01 wo3 -0.15 folds [0.013, 0.0, 0.0] | tp0.25+time1800+lock0.2
+                  LEECH  ['mom', 3, 120, 2] test n0 0% +0.00 wo3 +0.00 | WF n9 44% -0.01 wo3 -0.24 folds [-0.006, 0.0, 0.0] | by entry (test) 
+  rug                    test n0 0% +0.0% +0.00 wo3 +0.00 | train n55 78% +1.93 | WF n6 67% -0.42 wo3 -0.69 folds [-0.425, 0.0, 0.0] | tp0.25+time1800+dev
+                  LEECH  ['mom', 3, 120, 2] test n0 0% +0.00 wo3 +0.00 | WF n8 62% -0.44 wo3 -0.71 folds [-0.443, 0.0, 0.0] | by entry (test) 
+  partial                test n0 0% +0.0% +0.00 wo3 +0.00 | train n55 73% +1.51 | WF n6 50% -0.32 wo3 -0.44 folds [-0.318, 0.0, 0.0] | half@0.15|tp0.4+time1800+lock0.2+dev
+                  LEECH  ['mom', 3, 30, 2] test n0 0% +0.00 wo3 +0.00 | WF n9 56% -0.30 wo3 -0.48 folds [-0.305, 0.0, 0.0] | by entry (test) 
+  combo                  test n0 0% +0.0% +0.00 wo3 +0.00 | train n55 74% +2.04 | WF n6 67% -0.37 wo3 -0.64 folds [-0.371, 0.0, 0.0] | tp0.25+time1800+lock0.2+dev
+                  LEECH  ['mom', 3, 120, 2] test n0 0% +0.00 wo3 +0.00 | WF n8 62% -0.45 wo3 -0.71 folds [-0.448, 0.0, 0.0] | by entry (test) 
+  ALL                    test n0 0% +0.0% +0.00 wo3 +0.00 | train n55 74% +2.04 | WF n6 67% -0.37 wo3 -0.64 folds [-0.371, 0.0, 0.0] | tp0.25+time1800+lock0.2+dev
+                  LEECH  ['mom', 3, 120, 2] test n0 0% +0.00 wo3 +0.00 | WF n8 62% -0.45 wo3 -0.71 folds [-0.448, 0.0, 0.0] | by entry (test) 
+  diag leech dip  exit tp0.15+sl-0.25+time1800: #1 n55 67% +6.2% +1.71 | #2 n24 46% -11.1% -1.34 | #3 n54 48% -11.3% -3.04
+  diag leech mom  exit tp0.15+sl-0.25+time1800: #1 n55 67% +6.2% +1.71 | #2 n17 53% -2.3% -0.20 | #3 n28 50% -12.3% -1.73
+  diag leech hl   exit tp0.15+sl-0.25+time1800: #1 n55 67% +6.2% +1.71 | #2 n23 44% -11.5% -1.32 | #3 n47 49% -12.7% -2.98
+  diag leech any  exit tp0.15+sl-0.25+time1800: #1 n55 67% +6.2% +1.71 | #2 n25 44% -11.9% -1.49 | #3 n58 50% -9.9% -2.87
+  diag leech own  exit tp0.15+sl-0.25+time1800: #1 n55 67% +6.2% +1.71 | #2 n22 41% -11.4% -1.26 | #3 n22 55% -7.5% -0.83
+
+######## smart_pb_dev: 142 entries, train 90 / test 52  (50s)
+frozen tp0.15+sl-0.5+time600 train {'n': 90, 'win': 0.744, 'avg': 5.92, 'sol': 2.662, 'wo3': 0.01} test {'n': 52, 'win': 0.635, 'avg': -8.84, 'sol': -2.299, 'wo3': -3.045}
+HINDSIGHT (not a pick): 26 variants at 60%+ on test; best {'variant': 'tp0.15+time300+atr4', 'test': {'n': 52, 'win': 0.635, 'avg': -6.33, 'sol': -1.645, 'wo3': -2.391}, 'train': {'n': 90, 'win': 0.678, 'avg': 5.13, 'sol': 2.308, 'wo3': -0.344}}
+  fixed                  test n52 48% -9.2% -2.40 wo3 -4.21 | train n90 60% +5.46 | WF n58 50% -3.37 wo3 -4.10 folds [-1.277, -1.407, -0.684] | tp0.4+sl-0.35+time1800
+                  LEECH  ['mom', 10, 120, 2] test n73 41% -5.13 wo3 -6.94 | WF n86 50% -4.77 wo3 -5.57 folds [-1.916, -1.29, -1.561] | by entry (test) #1: n52 48% -9.2% #2: n21 24% -26.0%
+  momentum_share         test n52 46% -9.1% -2.36 wo3 -3.10 | train n90 60% +2.31 | WF n58 47% -2.35 wo3 -3.14 folds [-0.352, -1.464, -0.534] | tp0.15+sl-0.35+time300+bs30_0.3
+                  LEECH  ['mom', 10, 120, 2] test n76 47% -3.82 wo3 -4.57 | WF n89 45% -4.22 wo3 -5.07 folds [-1.038, -2.401, -0.777] | by entry (test) #1: n52 46% -9.1% #2: n24 50% -12.2%
+  momentum_flow          test n52 42% -9.6% -2.48 wo3 -3.24 | train n90 54% +1.82 (no 60%/+ cell) | WF n58 38% -2.57 wo3 -3.27 folds [-0.508, -1.235, -0.822] | tp0.25+sl-0.35+time900+flow60_0
+                  LEECH  ['mom', 10, 30, 2] test n79 42% -3.48 wo3 -4.24 | WF n87 38% -3.52 wo3 -4.23 folds [-1.3, -1.025, -1.2] | by entry (test) #1: n52 42% -9.6% #2: n27 41% -7.4%
+  volume_dryup           test n52 54% -12.5% -3.24 wo3 -4.00 | train n90 64% +1.44 | WF n58 47% -3.23 wo3 -3.97 folds [-1.169, -1.55, -0.514] | tp0.25+time900+dry0.1
+                  LEECH  ['mom', 3, 30, 2] test n79 57% -3.22 wo3 -4.02 | WF n90 52% -3.22 wo3 -4.02 folds [-1.134, -1.343, -0.738] | by entry (test) #1: n52 54% -12.5% #2: n27 63% +0.2%
+  structure              test n52 42% -9.5% -2.48 wo3 -3.24 | train n90 60% +5.36 | WF n58 47% -2.18 wo3 -2.91 folds [-0.259, -1.263, -0.661] | tp0.25+sl-0.35+time1800+st10_0.03
+                  LEECH  ['mom', 10, 30, 2] test n79 42% -3.40 wo3 -4.20 | WF n86 45% -3.08 wo3 -3.88 folds [-0.9, -1.152, -1.027] | by entry (test) #1: n52 42% -9.5% #2: n27 41% -6.8%
+  atr_trail              test n52 56% -10.3% -2.69 wo3 -3.44 | train n90 70% +4.11 | WF n58 62% -2.30 wo3 -3.05 folds [-0.891, -0.936, -0.476] | tp0.15+sl-0.35+time1800+atr4
+                  LEECH  ['mom', 10, 30, 2] test n78 54% -4.58 wo3 -5.32 | WF n89 56% -4.82 wo3 -5.57 folds [-2.152, -1.888, -0.782] | by entry (test) #1: n52 56% -10.3% #2: n26 50% -14.5%
+  lock                   test n52 56% -11.4% -2.98 wo3 -3.72 | train n90 71% +4.14 | WF n58 53% -3.01 wo3 -3.76 folds [-0.92, -1.407, -0.684] | tp0.15+sl-0.35+time1800+lock0.2
+                  LEECH  ['mom', 10, 30, 2] test n78 55% -4.80 wo3 -5.54 | WF n86 52% -4.95 wo3 -5.70 folds [-2.103, -1.29, -1.561] | by entry (test) #1: n52 56% -11.4% #2: n26 54% -14.0%
+  rug                    test n52 46% -10.2% -2.65 wo3 -4.46 | train n90 60% +5.47 | WF n58 48% -3.52 wo3 -4.25 folds [-1.277, -1.407, -0.837] | tp0.4+sl-0.35+time1800+dev
+                  LEECH  ['mom', 10, 120, 2] test n73 40% -5.38 wo3 -7.19 | WF n86 49% -4.92 wo3 -5.72 folds [-1.916, -1.29, -1.714] | by entry (test) #1: n52 46% -10.2% #2: n21 24% -26.0%
+  partial                test n52 46% -10.9% -2.84 wo3 -4.05 | train n90 60% +4.97 | WF n58 55% -2.65 wo3 -3.50 folds [-0.993, -1.178, -0.475] | half@0.15|tp0.4+sl-0.35+time1800+dev
+                  LEECH  ['mom', 10, 120, 2] test n73 41% -4.78 wo3 -6.00 | WF n86 58% -3.58 wo3 -4.44 folds [-1.813, -0.895, -0.875] | by entry (test) #1: n52 46% -10.9% #2: n21 29% -18.5%
+  combo                  test n52 42% -9.5% -2.48 wo3 -3.24 | train n90 60% +5.36 | WF n58 47% -2.15 wo3 -2.88 folds [-0.259, -1.263, -0.626] | tp0.25+sl-0.35+time1800+st10_0.03+dev
+                  LEECH  ['mom', 10, 30, 2] test n79 42% -3.40 wo3 -4.20 | WF n86 45% -2.98 wo3 -3.79 folds [-0.9, -1.152, -0.931] | by entry (test) #1: n52 42% -9.5% #2: n27 41% -6.8%
+  ALL                    test n52 46% -10.2% -2.65 wo3 -4.46 | train n90 60% +5.47 | WF n58 48% -2.00 wo3 -2.73 folds [-0.259, -1.263, -0.475] | tp0.4+sl-0.35+time1800+dev
+                  LEECH  ['mom', 10, 120, 2] test n73 40% -5.38 wo3 -7.19 | WF n86 46% -2.93 wo3 -3.73 folds [-0.9, -1.152, -0.875] | by entry (test) #1: n52 46% -10.2% #2: n21 24% -26.0%
+  diag leech dip  exit tp0.15+sl-0.5+time600: #1 n142 70% +0.5% +0.36 | #2 n94 54% -8.4% -3.97 | #3 n142 58% -7.3% -5.21
+  diag leech mom  exit tp0.15+sl-0.5+time600: #1 n142 70% +0.5% +0.36 | #2 n79 65% -6.7% -2.66 | #3 n114 53% -11.1% -6.32
+  diag leech hl   exit tp0.15+sl-0.5+time600: #1 n142 70% +0.5% +0.36 | #2 n105 61% -9.0% -4.73 | #3 n156 56% -9.9% -7.69
+  diag leech any  exit tp0.15+sl-0.5+time600: #1 n142 70% +0.5% +0.36 | #2 n110 58% -9.3% -5.09 | #3 n180 57% -9.6% -8.60
+done 72s
+
+######## brain_q0.002: 10 entries, train 3 / test 7  (0s)
+HINDSIGHT (not a pick): 0 variants at 60%+ on test; best None
+  fixed           -
+  momentum_share  -
+  momentum_flow   -
+  volume_dryup    -
+  structure       -
+  atr_trail       -
+  lock            -
+  rug             -
+  partial         -
+  combo           -
+  ALL             -
+  diag leech dip  exit tp0.15+time1800: #1 n10 60% -22.4% -1.12 | #2 n4 100% +8.8% +0.18 | #3 n1 0% -93.8% -0.47
+  diag leech mom  exit tp0.15+time1800: #1 n10 60% -22.4% -1.12 | #2 n5 80% +5.3% +0.13 | #3 n5 60% -31.1% -0.78
+  diag leech hl   exit tp0.15+time1800: #1 n10 60% -22.4% -1.12 | #2 n5 80% +4.5% +0.11 | #3 n6 67% -26.3% -0.79
+  diag leech any  exit tp0.15+time1800: #1 n10 60% -22.4% -1.12 | #2 n5 80% +5.1% +0.13 | #3 n7 57% -31.0% -1.08
+
+######## brain_q0.01: 101 entries, train 18 / test 83  (6s)
+HINDSIGHT (not a pick): 10 variants at 60%+ on test; best {'variant': 'tp0.15+time1800+lock0.12+dev', 'test': {'n': 83, 'win': 0.602, 'avg': -11.62, 'sol': -4.823, 'wo3': -6.837}, 'train': {'n': 18, 'win': 0.611, 'avg': -17.76, 'sol': -1.598, 'wo3': -2.146}}
+  fixed           -
+  momentum_share  -
+  momentum_flow   -
+  volume_dryup    -
+  structure       -
+  atr_trail       -
+  lock            -
+  rug             -
+  partial         -
+  combo           -
+  ALL             -
+  diag leech dip  exit tp0.15+time1800: #1 n101 62% -13.8% -6.94 | #2 n31 68% -5.3% -0.83 | #3 n37 65% -13.8% -2.55
+  diag leech mom  exit tp0.15+time1800: #1 n101 62% -13.8% -6.94 | #2 n40 70% -7.1% -1.42 | #3 n50 62% -11.7% -2.92
+  diag leech hl   exit tp0.15+time1800: #1 n101 62% -13.8% -6.94 | #2 n51 67% -6.7% -1.70 | #3 n64 67% -14.7% -4.71
+  diag leech any  exit tp0.15+time1800: #1 n101 62% -13.8% -6.94 | #2 n52 67% -5.2% -1.34 | #3 n76 64% -15.7% -5.98
+done 11s

@@ -1,0 +1,9 @@
+# lens downloads and engine updates (static files only). Deploy ONLY through ../pack.sh --publish / --engine, which runs:
+#   env -u CLOUDFLARE_WORKER_NAME npx wrangler deploy --config ./wrangler.toml   (after a --dry-run that must name "lens")
+# Without --config wrangler can pick up the repo root's Kerberos config and redeploy the live store.
+name = "lens"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[assets]
+directory = "./public"

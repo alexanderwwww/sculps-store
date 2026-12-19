@@ -1,0 +1,365 @@
+{
+ "all": {
+  "trips": 181,
+  "win_rate": 0.47,
+  "pnl_sol": 60.045,
+  "median_pnl": -0.0172,
+  "median_hold_s": 71.884,
+  "hold_s_p25_p75": [
+   23.191,
+   208.608
+  ],
+  "median_size_sol": 1.5644,
+  "median_mc_usd": 5741.8719,
+  "mc_p25_p75": [
+   3624.8823,
+   10889.1156
+  ],
+  "on_curve": 0.84,
+  "entry_from_5m_high_median": -0.1205,
+  "entry_pos_in_5m_range_median": 0.7258,
+  "entry_within_2pct_of_5m_high": 0.271,
+  "entry_after_dip(ret60<0, ret300>0)": 0.028,
+  "entry_ret60_median": 0.0878,
+  "entry_ret300_median": -0.0787,
+  "coin_age_s_median": 59.894,
+  "buys_per_trip": 1,
+  "sells_per_trip": 1
+ },
+ "winning_trips": {
+  "trips": 85,
+  "win_rate": 1.0,
+  "pnl_sol": 120.521,
+  "median_pnl": 0.1812,
+  "median_hold_s": 67.208,
+  "hold_s_p25_p75": [
+   21.409,
+   200.52
+  ],
+  "median_size_sol": 1.452,
+  "median_mc_usd": 5301.9725,
+  "mc_p25_p75": [
+   3068.3278,
+   9658.7702
+  ],
+  "on_curve": 0.871,
+  "entry_from_5m_high_median": -0.204,
+  "entry_pos_in_5m_range_median": 0.6105,
+  "entry_within_2pct_of_5m_high": 0.176,
+  "entry_after_dip(ret60<0, ret300>0)": 0.012,
+  "entry_ret60_median": 0.0555,
+  "entry_ret300_median": -0.2192,
+  "coin_age_s_median": 72.48,
+  "buys_per_trip": 1,
+  "sells_per_trip": 1
+ },
+ "losing_trips": {
+  "trips": 96,
+  "win_rate": 0.0,
+  "pnl_sol": -60.476,
+  "median_pnl": -0.1515,
+  "median_hold_s": 82.0335,
+  "hold_s_p25_p75": [
+   24.357,
+   208.608
+  ],
+  "median_size_sol": 1.8377,
+  "median_mc_usd": 6449.22,
+  "mc_p25_p75": [
+   3845.8906,
+   14771.5312
+  ],
+  "on_curve": 0.812,
+  "entry_from_5m_high_median": -0.0698,
+  "entry_pos_in_5m_range_median": 0.8568,
+  "entry_within_2pct_of_5m_high": 0.354,
+  "entry_after_dip(ret60<0, ret300>0)": 0.042,
+  "entry_ret60_median": 0.1409,
+  "entry_ret300_median": 0.1343,
+  "coin_age_s_median": 59.125,
+  "buys_per_trip": 1.0,
+  "sells_per_trip": 1.0
+ },
+ "in_20k_100k": {
+  "trips": 26,
+  "win_rate": 0.269,
+  "pnl_sol": -19.894,
+  "median_pnl": -0.094,
+  "median_hold_s": 155.8765,
+  "hold_s_p25_p75": [
+   44.057,
+   388.352
+  ],
+  "median_size_sol": 2.2268,
+  "median_mc_usd": 37960.376,
+  "mc_p25_p75": [
+   26757.6253,
+   44632.518
+  ],
+  "on_curve": 0.192,
+  "entry_from_5m_high_median": -0.1045,
+  "entry_pos_in_5m_range_median": 0.7629,
+  "entry_within_2pct_of_5m_high": 0.192,
+  "entry_after_dip(ret60<0, ret300>0)": 0.038,
+  "entry_ret60_median": 0.2066,
+  "entry_ret300_median": 0.2281,
+  "coin_age_s_median": 1364.497,
+  "buys_per_trip": 1.5,
+  "sells_per_trip": 1.0
+ },
+ "best_kols": [
+  {
+   "kol": "Armoski",
+   "trips": 3,
+   "win_rate": 0.333,
+   "pnl_sol": 28.065,
+   "median_pnl": -0.0507,
+   "median_hold_s": 9.082,
+   "hold_s_p25_p75": [
+    2.459,
+    9.082
+   ],
+   "median_size_sol": 2.9333,
+   "median_mc_usd": 21782.3657,
+   "mc_p25_p75": [
+    6566.1288,
+    21782.3657
+   ],
+   "on_curve": 1.0,
+   "entry_from_5m_high_median": -0.123,
+   "entry_pos_in_5m_range_median": 0.8202,
+   "entry_within_2pct_of_5m_high": 0.0,
+   "entry_after_dip(ret60<0, ret300>0)": 0.333,
+   "entry_ret60_median": 0.0977,
+   "entry_ret300_median": 1.4836,
+   "coin_age_s_median": 2615.167,
+   "buys_per_trip": 1,
+   "sells_per_trip": 20
+  },
+  {
+   "kol": "King",
+   "trips": 18,
+   "win_rate": 0.444,
+   "pnl_sol": 10.684,
+   "median_pnl": -0.0392,
+   "median_hold_s": 159.5995,
+   "hold_s_p25_p75": [
+    43.489,
+    238.69
+   ],
+   "median_size_sol": 1.9753,
+   "median_mc_usd": 9200.2657,
+   "mc_p25_p75": [
+    7544.2675,
+    12567.5865
+   ],
+   "on_curve": 0.722,
+   "entry_from_5m_high_median": -0.0598,
+   "entry_pos_in_5m_range_median": 0.9107,
+   "entry_within_2pct_of_5m_high": 0.444,
+   "entry_after_dip(ret60<0, ret300>0)": 0.056,
+   "entry_ret60_median": 0.1965,
+   "entry_ret300_median": 0.3261,
+   "coin_age_s_median": 343.789,
+   "buys_per_trip": 1.0,
+   "sells_per_trip": 1.0
+  },
+  {
+   "kol": "bandit",
+   "trips": 6,
+   "win_rate": 0.333,
+   "pnl_sol": 8.237,
+   "median_pnl": -0.1514,
+   "median_hold_s": 347.9035,
+   "hold_s_p25_p75": [
+    194.808,
+    362.27
+   ],
+   "median_size_sol": 2.9333,
+   "median_mc_usd": 6465.3923,
+   "mc_p25_p75": [
+    3314.3863,
+    9217.8556
+   ],
+   "on_curve": 1.0,
+   "entry_from_5m_high_median": -0.1838,
+   "entry_pos_in_5m_range_median": 0.5786,
+   "entry_within_2pct_of_5m_high": 0.333,
+   "entry_after_dip(ret60<0, ret300>0)": 0.0,
+   "entry_ret60_median": 0.1184,
+   "entry_ret300_median": -0.3614,
+   "coin_age_s_median": 281.143,
+   "buys_per_trip": 1.0,
+   "sells_per_trip": 1.0
+  },
+  {
+   "kol": "Kev",
+   "trips": 10,
+   "win_rate": 0.3,
+   "pnl_sol": 5.739,
+   "median_pnl": -0.0436,
+   "median_hold_s": 11.1595,
+   "hold_s_p25_p75": [
+    8.802,
+    29.796
+   ],
+   "median_size_sol": 3.4222,
+   "median_mc_usd": 3735.3865,
+   "mc_p25_p75": [
+    2985.2717,
+    4085.4947
+   ],
+   "on_curve": 1.0,
+   "entry_from_5m_high_median": 0.076,
+   "entry_pos_in_5m_range_median": 1.2093,
+   "entry_within_2pct_of_5m_high": 0.6,
+   "entry_after_dip(ret60<0, ret300>0)": 0.0,
+   "entry_ret60_median": 0.2158,
+   "entry_ret300_median": null,
+   "coin_age_s_median": 3.767,
+   "buys_per_trip": 1.0,
+   "sells_per_trip": 1.0
+  },
+  {
+   "kol": "Meechie",
+   "trips": 14,
+   "win_rate": 0.357,
+   "pnl_sol": 3.452,
+   "median_pnl": -0.1092,
+   "median_hold_s": 46.8305,
+   "hold_s_p25_p75": [
+    22.427,
+    71.868
+   ],
+   "median_size_sol": 1.9556,
+   "median_mc_usd": 5259.2304,
+   "mc_p25_p75": [
+    4674.1912,
+    6357.3674
+   ],
+   "on_curve": 1.0,
+   "entry_from_5m_high_median": -0.2049,
+   "entry_pos_in_5m_range_median": 0.5458,
+   "entry_within_2pct_of_5m_high": 0.286,
+   "entry_after_dip(ret60<0, ret300>0)": 0.0,
+   "entry_ret60_median": -0.0618,
+   "entry_ret300_median": -0.1447,
+   "coin_age_s_median": 54.02,
+   "buys_per_trip": 1.0,
+   "sells_per_trip": 1.0
+  },
+  {
+   "kol": "Art",
+   "trips": 4,
+   "win_rate": 0.75,
+   "pnl_sol": 3.413,
+   "median_pnl": 0.246,
+   "median_hold_s": 37.0275,
+   "hold_s_p25_p75": [
+    9.71,
+    59.616
+   ],
+   "median_size_sol": 1.635,
+   "median_mc_usd": 4081.3692,
+   "mc_p25_p75": [
+    3335.8727,
+    4305.8924
+   ],
+   "on_curve": 0.75,
+   "entry_from_5m_high_median": -0.3313,
+   "entry_pos_in_5m_range_median": 0.2709,
+   "entry_within_2pct_of_5m_high": 0.0,
+   "entry_after_dip(ret60<0, ret300>0)": 0.0,
+   "entry_ret60_median": -0.1164,
+   "entry_ret300_median": -0.483,
+   "coin_age_s_median": 58.3695,
+   "buys_per_trip": 1.0,
+   "sells_per_trip": 1.0
+  },
+  {
+   "kol": "Hien",
+   "trips": 8,
+   "win_rate": 0.875,
+   "pnl_sol": 2.901,
+   "median_pnl": 0.0292,
+   "median_hold_s": 75.699,
+   "hold_s_p25_p75": [
+    14.623,
+    126.624
+   ],
+   "median_size_sol": 0.9925,
+   "median_mc_usd": 4831.935,
+   "mc_p25_p75": [
+    4305.9926,
+    5300.7213
+   ],
+   "on_curve": 1.0,
+   "entry_from_5m_high_median": -0.2052,
+   "entry_pos_in_5m_range_median": 0.6676,
+   "entry_within_2pct_of_5m_high": 0.0,
+   "entry_after_dip(ret60<0, ret300>0)": 0.0,
+   "entry_ret60_median": -0.097,
+   "entry_ret300_median": null,
+   "coin_age_s_median": 46.651,
+   "buys_per_trip": 1.0,
+   "sells_per_trip": 1.0
+  },
+  {
+   "kol": "Latuche",
+   "trips": 8,
+   "win_rate": 0.5,
+   "pnl_sol": 2.477,
+   "median_pnl": -0.0092,
+   "median_hold_s": 214.557,
+   "hold_s_p25_p75": [
+    91.125,
+    365.873
+   ],
+   "median_size_sol": 2.033,
+   "median_mc_usd": 6868.8361,
+   "mc_p25_p75": [
+    4080.9852,
+    8210.754
+   ],
+   "on_curve": 0.875,
+   "entry_from_5m_high_median": -0.1416,
+   "entry_pos_in_5m_range_median": 0.7124,
+   "entry_within_2pct_of_5m_high": 0.375,
+   "entry_after_dip(ret60<0, ret300>0)": 0.0,
+   "entry_ret60_median": 0.1424,
+   "entry_ret300_median": 0.1213,
+   "coin_age_s_median": 117.772,
+   "buys_per_trip": 2.5,
+   "sells_per_trip": 1.0
+  },
+  {
+   "kol": "Jidn",
+   "trips": 11,
+   "win_rate": 0.818,
+   "pnl_sol": 2.337,
+   "median_pnl": 0.1317,
+   "median_hold_s": 52.03,
+   "hold_s_p25_p75": [
+    36.844,
+    115.078
+   ],
+   "median_size_sol": 1.2591,
+   "median_mc_usd": 4358.3518,
+   "mc_p25_p75": [
+    2961.8772,
+    5543.7061
+   ],
+   "on_curve": 1.0,
+   "entry_from_5m_high_median": -0.0036,
+   "entry_pos_in_5m_range_median": 0.9826,
+   "entry_within_2pct_of_5m_high": 0.636,
+   "entry_after_dip(ret60<0, ret300>0)": 0.091,
+   "entry_ret60_median": 0.0628,
+   "entry_ret300_median": 0.149,
+   "coin_age_s_median": 17.0545,
+   "buys_per_trip": 1,
+   "sells_per_trip": 1
+  }
+ ],
+ "kols_seen": 34
+}

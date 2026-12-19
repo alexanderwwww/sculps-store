@@ -1,0 +1,3158 @@
+[
+ {
+  "mint": "8pjfN5Ayb4rucGpYE3tZWN6v3EysizjPx1v62zx1pump",
+  "name": "KIM / SOL",
+  "liq": 44121.5444,
+  "vol24": 7021586.15489611,
+  "dex": "pumpswap",
+  "ageMin": 972.2956,
+  "chg1h": 3.288,
+  "tx1h": 668,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.022763666666666627,
+    "imp": 0.021829841366416837,
+    "impS": 0.0009546654965985696,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.022818400000000016,
+    "imp": 0.021857219016634247,
+    "impS": 0.0009826591802880162,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.02297729999999998,
+    "imp": 0.022036035805969953,
+    "impS": 0.000759730634766478,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.023533550000000014,
+    "imp": 0.022477137535126982,
+    "impS": 0.001080703588056469,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "7ttfwuBSnbNTgf32gUAT7v9bjdDWsn6pYpp7nmGmpump",
+  "name": "FOCO / SOL",
+  "liq": 73639.0896,
+  "vol24": 2414799.90407768,
+  "dex": "pumpswap",
+  "ageMin": 12562.428933333333,
+  "chg1h": -4.945,
+  "tx1h": 295,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.01981866666666665,
+    "imp": 0.016554369962528986,
+    "impS": 0.0016044904925032108,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.01985250000000005,
+    "imp": 0.01845503869412891,
+    "impS": 0.001423736416528362,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.019952466666666613,
+    "imp": 0.01849730061546528,
+    "impS": 0.0014825899634446937,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.017693709999999974,
+    "imp": 0.01867283316014453,
+    "impS": 0.01832224292527635,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "FWatMYieKhRuJ1yuTcmVG1njRhZWwqHwjR11pBympump",
+  "name": "Leverhedge / SOL",
+  "liq": 87078.2283,
+  "vol24": 1456777.42963251,
+  "dex": "pumpswap",
+  "ageMin": 2253.1289333333334,
+  "chg1h": 6.18,
+  "tx1h": 721,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.018835333333333315,
+    "imp": 0.007816564940896954,
+    "impS": 0.011053757227133911,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.018864400000000003,
+    "imp": 0.007828270231399578,
+    "impS": 0.011123205224940572,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.018949800000000017,
+    "imp": 0.00795659365191347,
+    "impS": 0.011081376356862002,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.019249390000000033,
+    "imp": 0.008127609374719845,
+    "impS": 0.011212914816863631,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "4kjruqGHDsSqkMdFfCjV7Vb62HPFhtXyWc2t6JpQzDnz",
+  "name": "GTA6 / SOL",
+  "liq": 317423.6496,
+  "vol24": 1146377.26222759,
+  "dex": "meteora",
+  "ageMin": 94677.6456,
+  "chg1h": -7.144,
+  "tx1h": 71,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.00518799999999997,
+    "imp": 0.0056231495874640505,
+    "impS": 0.004734850429663566,
+    "routes": "Meteora DLMM",
+    "sroutes": "Meteora DLMM"
+   },
+   "0.01": {
+    "rt": 0.005187900000000023,
+    "imp": 0.0004552719498703973,
+    "impS": 0.0047347836643206725,
+    "routes": "Meteora DLMM",
+    "sroutes": "Meteora DLMM"
+   },
+   "0.03": {
+    "rt": 0.005187866666666707,
+    "imp": 0.0004552719498703973,
+    "impS": 0.004734750315804695,
+    "routes": "Meteora DLMM",
+    "sroutes": "Meteora DLMM"
+   },
+   "0.1": {
+    "rt": 0.001532300000000042,
+    "imp": 0,
+    "impS": 0.00817320572191361,
+    "routes": "Meteora DLMM",
+    "sroutes": "Meteora DLMM"
+   }
+  }
+ },
+ {
+  "mint": "6GmAFSYs4gk3FDao5FzzySQpPZaWsa4rUJHacpMpUNgx",
+  "name": "STONK / SOL",
+  "liq": 2498205.5741,
+  "vol24": 750987.988822463,
+  "dex": "meteora",
+  "ageMin": 116782.66226666667,
+  "chg1h": -1.547,
+  "tx1h": 500,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.000747666666666702,
+    "imp": 0.0008283014806303159,
+    "impS": 0,
+    "routes": "Raydium CLMM+Deriverse+Meteora DLMM",
+    "sroutes": "Meteora DLMM+GoonFi V2+Meteora DLMM"
+   },
+   "0.01": {
+    "rt": 0.0009576000000000029,
+    "imp": 0.0008395323171387572,
+    "impS": 0,
+    "routes": "Raydium CLMM+Byreal+Meteora DLMM",
+    "sroutes": "Meteora DLMM+TesseraV"
+   },
+   "0.03": {
+    "rt": 0.0005039000000000016,
+    "imp": 0.0005510656991492117,
+    "impS": 0,
+    "routes": "Pump.fun Amm+Meteora DLMM",
+    "sroutes": "Meteora DLMM+GoonFi V2+Meteora DLMM"
+   },
+   "0.1": {
+    "rt": 0.0010108500000000076,
+    "imp": 0.0010371071531887596,
+    "impS": 0,
+    "routes": "PancakeSwap+GoonFi V2+Meteora DLMM",
+    "sroutes": "Meteora DLMM+GoonFi V2+Meteora DLMM"
+   }
+  }
+ },
+ {
+  "mint": "GYKnd6jGUSQoBUnj6LdGCBtCWYDgr2Zd6QwNPcy5pump",
+  "name": "AAPLCAT / SOL",
+  "liq": 83540.9991,
+  "vol24": 3734327.41909799,
+  "dex": "pumpswap",
+  "ageMin": 1109.4456,
+  "chg1h": 1.449,
+  "tx1h": 12683,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.019816666666666705,
+    "imp": 0.008671415195226635,
+    "impS": 0.011175838236855716,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.019846299999999983,
+    "imp": 0.008651254414199805,
+    "impS": 0.01129274196961323,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.01396093333333337,
+    "imp": 0.008641480275686224,
+    "impS": 0.01175071636251151,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.020239070000000026,
+    "imp": 0.00839742198182383,
+    "impS": 0.012038528241123943,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "npz2FhoufQ7pKqhGpaipYWacrAkidyW2yDpVWSvpump",
+  "name": "DESSA / SOL",
+  "liq": 434698.2963,
+  "vol24": 3968958.24050298,
+  "dex": "pumpswap",
+  "ageMin": 8649.028933333333,
+  "chg1h": -8.963,
+  "tx1h": 573,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.005986333333333316,
+    "imp": 0.0031227726175662887,
+    "impS": 0.0028725309768446463,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.005991199999999974,
+    "imp": 0.0021509271676748956,
+    "impS": 0.0038485507847642302,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.006008266666666651,
+    "imp": 0.002236981632560891,
+    "impS": 0.0037797402436065748,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.0060690199999999805,
+    "imp": 0.002267427972918543,
+    "impS": 0.003920232004870645,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "CPoGSmcjprCvzA2MFYLJMpQkGjmgVzKg4RVwMdrzpump",
+  "name": "BLUE / SOL",
+  "liq": 46747.2438,
+  "vol24": 3489514.49412814,
+  "dex": "pumpswap",
+  "ageMin": 689.8289333333333,
+  "chg1h": -5.111,
+  "tx1h": 1052,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.019251666666666667,
+    "imp": 0.008491528282479928,
+    "impS": 0.010852290919459025,
+    "routes": "Whirlpool",
+    "sroutes": "Whirlpool"
+   },
+   "0.01": {
+    "rt": 0.019328400000000023,
+    "imp": 0.008532400370681375,
+    "impS": 0.010903170434510355,
+    "routes": "Whirlpool",
+    "sroutes": "Whirlpool"
+   },
+   "0.03": {
+    "rt": 0.0055323000000000455,
+    "imp": 0.006003215208609629,
+    "impS": 0,
+    "routes": "Meteora DLMM",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": -0.00028578999999995247,
+    "imp": 0.006053853437946416,
+    "impS": 0,
+    "routes": "Meteora DLMM",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "Ai66LHZG9MCzg1WKdawwqduVAXpNDUuV8M3uyq5ppump",
+  "name": "CATE / SOL",
+  "liq": 2245212.7571,
+  "vol24": 605342.377179757,
+  "dex": "pumpswap",
+  "ageMin": 140921.61226666666,
+  "chg1h": -0.141,
+  "tx1h": 69,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.0011523333333333108,
+    "imp": 0,
+    "impS": 0.0013865251635163767,
+    "routes": "Archer+Meteora DLMM",
+    "sroutes": "Meteora DLMM+Manifest+PancakeSwap"
+   },
+   "0.01": {
+    "rt": 0.001196300000000039,
+    "imp": 0,
+    "impS": 0.0014767026730741711,
+    "routes": "Archer+Meteora DLMM",
+    "sroutes": "Meteora DLMM"
+   },
+   "0.03": {
+    "rt": 0.0014627333333333548,
+    "imp": 0,
+    "impS": 0.001490553156670387,
+    "routes": "TesseraV+Meteora DLMM",
+    "sroutes": "Meteora DLMM"
+   },
+   "0.1": {
+    "rt": 0.0016938100000000178,
+    "imp": 0.00003676416301240015,
+    "impS": 0.0016571067591306214,
+    "routes": "PancakeSwap+Meteora DLMM",
+    "sroutes": "Meteora DLMM"
+   }
+  }
+ },
+ {
+  "mint": "FdKdpz11GsTofLaNiddrhxrsE4APZYSSfLFqQ9YKpump",
+  "name": "SIS / SOL",
+  "liq": 41186.2184,
+  "vol24": 3976633.59115987,
+  "dex": "pumpswap",
+  "ageMin": 1161.3289333333332,
+  "chg1h": -6.673,
+  "tx1h": 7773,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.023750999999999967,
+    "imp": 0.010169014468615404,
+    "impS": 0.013721519865427523,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": -0.03519270000000008,
+    "imp": 0.0155759964373135,
+    "impS": 0.013544468367922296,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.024036733333333338,
+    "imp": 0.026040932708529457,
+    "impS": 0,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.024742189999999997,
+    "imp": 0.02228167299380009,
+    "impS": 0.0025165908608198837,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "762ZqBCd5m2q3QJ5UPkFL5rqdEUeygNkfTZrpGEZpump",
+  "name": "PAWCAT / SOL",
+  "liq": 183714.9399,
+  "vol24": 5462698.1991015,
+  "dex": "pumpswap",
+  "ageMin": 1039.9789333333333,
+  "chg1h": -36.665,
+  "tx1h": 15355,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.012924000000000047,
+    "imp": 0.004099354506756864,
+    "impS": 0.008860969749520067,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.012937199999999982,
+    "imp": 0.012610265646115646,
+    "impS": 0.00033110973560839056,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.013507066666666678,
+    "imp": 0.004252503055931108,
+    "impS": 0.008736852800397439,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.013124420000000026,
+    "imp": 0.004421553759358104,
+    "impS": 0.00874151732945243,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "Ewyifvp8X9NxeaKawXamGXBFDisuMfcFfcdvSZ8opump",
+  "name": "CREDIT / SOL",
+  "liq": 19090.7378,
+  "vol24": 1878453.04855421,
+  "dex": "pumpswap",
+  "ageMin": 1014.8122666666667,
+  "chg1h": -17.583,
+  "tx1h": 231,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.023770333333333338,
+    "imp": 0.023551637527660985,
+    "impS": 0.00022397068199143488,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.02389260000000004,
+    "imp": 0.023351150569242796,
+    "impS": 0.0005543951964647146,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.024245933333333358,
+    "imp": 0.023395122800581872,
+    "impS": 0.0008711921808042846,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.025480999999999976,
+    "imp": 0.02401099077102756,
+    "impS": 0.001430899871872323,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+  "name": "Bonk / SOL",
+  "liq": 294969.8744,
+  "vol24": 106334.432637904,
+  "dex": "orca",
+  "ageMin": 1749513.1789333334,
+  "chg1h": 0.079,
+  "tx1h": 280,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.00033933333333335813,
+    "imp": 0.00000350412243459776,
+    "impS": 0.0003358303876895313,
+    "routes": "Whirlpool+Whirlpool",
+    "sroutes": "Whirlpool"
+   },
+   "0.01": {
+    "rt": 0.00045709999999998807,
+    "imp": 0.00011852444215037701,
+    "impS": 0,
+    "routes": "Whirlpool+Whirlpool",
+    "sroutes": "Whirlpool"
+   },
+   "0.03": {
+    "rt": 0.0007944666666667155,
+    "imp": 0.0003058547791199458,
+    "impS": 0.0004887613775498938,
+    "routes": "Whirlpool+Whirlpool",
+    "sroutes": "Whirlpool"
+   },
+   "0.1": {
+    "rt": 0.0008981999999999601,
+    "imp": 0.0004648169762951287,
+    "impS": 0.0004335845611695624,
+    "routes": "BisonFi+Scorch",
+    "sroutes": "Scorch+GoonFi V2"
+   }
+  }
+ },
+ {
+  "mint": "3kRQDKPGqMWwBdGjiVPpPqVzFsnYG5PDqvrVz1D2pump",
+  "name": "tipr / SOL",
+  "liq": 21199.3447,
+  "vol24": 1294932.36205297,
+  "dex": "pumpswap",
+  "ageMin": 576.0956,
+  "chg1h": 15.129,
+  "tx1h": 298,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.02667133333333338,
+    "imp": 0.022481961937846892,
+    "impS": 0.0018234881958297034,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.02388979999999996,
+    "imp": 0.02199866718314007,
+    "impS": 0.0019336710016672985,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.024237399999999965,
+    "imp": 0.022228601966090073,
+    "impS": 0.0020544672571021004,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.025452759999999963,
+    "imp": 0.023256154154082487,
+    "impS": 0.0022489067684016216,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "9cRCn9rGT8V2imeM2BaKs13yhMEais3ruM3rPvTGpump",
+  "name": "ANSEM / SOL",
+  "liq": 1297662.518,
+  "vol24": 739982.366228312,
+  "dex": "pumpswap",
+  "ageMin": 198248.52893333332,
+  "chg1h": 0.764,
+  "tx1h": 116,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.0039963333333333795,
+    "imp": 0.0031884876094250038,
+    "impS": 0.0008104297691856874,
+    "routes": "Meteora DLMM",
+    "sroutes": "Meteora DLMM"
+   },
+   "0.01": {
+    "rt": 0.003996099999999947,
+    "imp": 0.003188561717259674,
+    "impS": 0.0008729439324621026,
+    "routes": "Meteora DLMM",
+    "sroutes": "Meteora DLMM"
+   },
+   "0.03": {
+    "rt": 0.003996033333333315,
+    "imp": 0.00317071628930277,
+    "impS": 0.0008279422138947606,
+    "routes": "Meteora DLMM",
+    "sroutes": "Meteora DLMM"
+   },
+   "0.1": {
+    "rt": 0.003920730000000039,
+    "imp": 0.0030599670386308726,
+    "impS": 0.0008634049520634321,
+    "routes": "GoonFi V2+Meteora DLMM+Meteora DLMM",
+    "sroutes": "Meteora DLMM"
+   }
+  }
+ },
+ {
+  "mint": "HsprHxBRgiVaQdRf3TnKNuZZtaX9JUSPgMFdAkk6pump",
+  "name": "GATO / SOL",
+  "liq": 268057.8823,
+  "vol24": 1061615.30471635,
+  "dex": "pumpswap",
+  "ageMin": 97966.97893333333,
+  "chg1h": -2.804,
+  "tx1h": 1404,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.00896600000000003,
+    "imp": 0.008151709017704142,
+    "impS": 0.0008209834000816888,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.008974400000000049,
+    "imp": 0.00815574674068773,
+    "impS": 0.0008253848894340847,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.008555633333333312,
+    "imp": 0.008101469326461866,
+    "impS": 0.000747983277535318,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.009101020000000015,
+    "imp": 0.008309840995718954,
+    "impS": 0.0007978086674525837,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "Fp4JkqEcKYKBKhb9iMu9NSDeo71HWgq2q9QtXaaKpump",
+  "name": "paws / SOL",
+  "liq": 86742.4699,
+  "vol24": 2476828.60916432,
+  "dex": "pumpswap",
+  "ageMin": 7740.61615,
+  "chg1h": 7.068,
+  "tx1h": 521,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.019815666666666676,
+    "imp": 0.007212999000074679,
+    "impS": 0.012692966777534483,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.019842899999999997,
+    "imp": 0.006703458094180853,
+    "impS": 0.013228116027272934,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.01992336666666672,
+    "imp": 0.006720621629095551,
+    "impS": 0.013292076051377586,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.020206089999999954,
+    "imp": 0.006923218075425466,
+    "impS": 0.01345669535951976,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "EYqygbhZjP7EbM4fSn8devctnksAvPAD1Bt57XBFpump",
+  "name": "BNB / SOL",
+  "liq": 21613.7892,
+  "vol24": 4889191.39440849,
+  "dex": "pumpswap",
+  "ageMin": 2424.2328166666666,
+  "chg1h": -2.062,
+  "tx1h": 1244,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.02376233333333333,
+    "imp": 0,
+    "impS": 0.024188663132508392,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.02386619999999995,
+    "imp": 0.017198120594115913,
+    "impS": 0.006784764605776927,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.024166233333333342,
+    "imp": 0.011616215919419937,
+    "impS": 0.012697514483797145,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.025227730000000004,
+    "imp": 0.01611444143018448,
+    "impS": 0.009262549379282154,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "GTBxUiw6wJdmmkCGZgRHLyYxqu1vG4KtRpeox6yDpump",
+  "name": "JEANPHIL / SOL",
+  "liq": 266877.4299,
+  "vol24": 211290.617045676,
+  "dex": "pumpswap",
+  "ageMin": 61567.382816666664,
+  "chg1h": -2.275,
+  "tx1h": 17,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.007001333333333304,
+    "imp": 0,
+    "impS": 0.00986152386456647,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Meteora DLMM"
+   },
+   "0.01": {
+    "rt": 0.007005200000000045,
+    "imp": 0,
+    "impS": 0.00986112250347599,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Meteora DLMM"
+   },
+   "0.03": {
+    "rt": 0.007018933333333366,
+    "imp": 0,
+    "impS": 0.009861064394487716,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Meteora DLMM"
+   },
+   "0.1": {
+    "rt": 0.007067559999999973,
+    "imp": 0,
+    "impS": 0.009871831692109926,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Meteora DLMM"
+   }
+  }
+ },
+ {
+  "mint": "5tCju6YNxHq5zrA6tGndr6F7TK42mpUFmeE31cSFpump",
+  "name": "swordcat / SOL",
+  "liq": 181429.063,
+  "vol24": 244226.787885522,
+  "dex": "pumpswap",
+  "ageMin": 49201.21615,
+  "chg1h": -1.899,
+  "tx1h": 68,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.017352666666666683,
+    "imp": 0,
+    "impS": 0.017918341043809436,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Meteora DLMM+BisonFi"
+   },
+   "0.01": {
+    "rt": 0.01733220000000002,
+    "imp": 0,
+    "impS": 0.017924603596280002,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Meteora DLMM+TesseraV"
+   },
+   "0.03": {
+    "rt": 0.017351499999999964,
+    "imp": 0,
+    "impS": 0.017918887343969937,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Meteora DLMM+BisonFi"
+   },
+   "0.1": {
+    "rt": 0.017419430000000014,
+    "imp": 0,
+    "impS": 0.017917413775797683,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Meteora DLMM+BisonFi"
+   }
+  }
+ },
+ {
+  "mint": "CTPoyCwkjMvoJwU4xvZZqoD8tiYk6yDchySiN5gGpump",
+  "name": "fone / SOL",
+  "liq": 330373.2574,
+  "vol24": 166258.63660729,
+  "dex": "pumpswap",
+  "ageMin": 95830.63283333334,
+  "chg1h": -7.125,
+  "tx1h": 98,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.004678999999999989,
+    "imp": 0.0007502177502713354,
+    "impS": 0.003931731904792949,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Meteora DLMM"
+   },
+   "0.01": {
+    "rt": 0.004798500000000039,
+    "imp": 0.0007534710535463672,
+    "impS": 0.004063376484830664,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Meteora DLMM"
+   },
+   "0.03": {
+    "rt": 0.006121700000000008,
+    "imp": 0.0007493628136727026,
+    "impS": 0.005154204616237008,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Meteora DLMM"
+   },
+   "0.1": {
+    "rt": 0.009760149999999967,
+    "imp": 0.0009885187964573014,
+    "impS": 0.008759881179158978,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Meteora DLMM"
+   }
+  }
+ },
+ {
+  "mint": "33jENUQnjoitkMFpvNJcSHyLAHFWJuHwT6E3E8CNpump",
+  "name": "DOPE / SOL",
+  "liq": 171839.521,
+  "vol24": 148190.204338458,
+  "dex": "pumpswap",
+  "ageMin": 30221.23283333333,
+  "chg1h": -4.109,
+  "tx1h": 69,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.00402233333333335,
+    "imp": 0,
+    "impS": 0.012654589072160842,
+    "routes": "Raydium+Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.0062950000000000506,
+    "imp": 0,
+    "impS": 0.012869958868438362,
+    "routes": "Whirlpool+Raydium CLMM+Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.012741499999999961,
+    "imp": 0,
+    "impS": 0.012891154726800308,
+    "routes": "Whirlpool+Raydium CLMM+Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.018051330000000032,
+    "imp": 0.005097938392148831,
+    "impS": 0.013002462398495614,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "CvRJ8MrnB1AwjrgX25uyeLJiXNSugTo2ZHh8UXDTpump",
+  "name": "ANSEM / SOL",
+  "liq": 57036.3287,
+  "vol24": 2100441.59506536,
+  "dex": "pumpswap",
+  "ageMin": 1273.6328333333333,
+  "chg1h": 7.541,
+  "tx1h": 964,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.019818000000000002,
+    "imp": 0.017217897908119558,
+    "impS": 0.002645654704482357,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.019850400000000046,
+    "imp": 0.017294413467338992,
+    "impS": 0.0026009687618439694,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.01885720000000002,
+    "imp": 0.01776600281307923,
+    "impS": 0.001110934044276535,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.02028125000000003,
+    "imp": 0.01767648774745977,
+    "impS": 0.002651633825365047,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "MukLDtJ8Cx9DxLbeyLRSWPSposTMWuwHANbuaudpump",
+  "name": "OTC / SOL",
+  "liq": 522247.8354,
+  "vol24": 128253.963458925,
+  "dex": "pumpswap",
+  "ageMin": 93581.18283333334,
+  "chg1h": 1.178,
+  "tx1h": 48,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.0031723333333333326,
+    "imp": 0.0007211229810791636,
+    "impS": 0.002414475561154228,
+    "routes": "Raydium CLMM",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.0062605999999999495,
+    "imp": 0.0038535265641335362,
+    "impS": 0.002416385039806533,
+    "routes": "Raydium CLMM",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.01096123333333332,
+    "imp": 0.008558637016212298,
+    "impS": 0.0024160596015242223,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.011010819999999977,
+    "imp": 0.008615033985702427,
+    "impS": 0.0024166051497930643,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "6a81PfhejwCM3bB4F3Rnbzk9ALNmg4YGeyjKd5Nxpump",
+  "name": "DAVID / SOL",
+  "liq": 47137.0868,
+  "vol24": 2883418.85058807,
+  "dex": "pumpswap",
+  "ageMin": 1261.0661666666667,
+  "chg1h": -17.629,
+  "tx1h": 111,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.010538333333333316,
+    "imp": 0,
+    "impS": 0.012275044054908521,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Meteora DLMM"
+   },
+   "0.01": {
+    "rt": 0.010565599999999953,
+    "imp": 0,
+    "impS": 0.012474306449253373,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Meteora DLMM"
+   },
+   "0.03": {
+    "rt": 0.017004433333333346,
+    "imp": 0,
+    "impS": 0.018822511378703607,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Meteora DLMM"
+   },
+   "0.1": {
+    "rt": 0.02254159,
+    "imp": 0,
+    "impS": 0.02407303031772,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "2MXhpKgHBREgYYj3bSdorqbuJjkPAve1LTNHtk8Lpump",
+  "name": "Pikmin / SOL",
+  "liq": 22427.2461,
+  "vol24": 1620329.31155919,
+  "dex": "pumpswap",
+  "ageMin": 1377.4161666666666,
+  "chg1h": -34.431,
+  "tx1h": 410,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.023764000000000007,
+    "imp": 0.022071848313558847,
+    "impS": 0.001730343567186436,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.02387260000000002,
+    "imp": 0.021121047721964485,
+    "impS": 0.0028109218934906444,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.024185800000000035,
+    "imp": 0.021278160959149237,
+    "impS": 0.0030845496759288817,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.02528127999999996,
+    "imp": 0.02171638863263025,
+    "impS": 0.003652941452598157,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "5UUH9RTDiSpq6HKS6bp4NdU9PNJpXRXuiw6ShBTBhgH2",
+  "name": "TROLL / SOL",
+  "liq": 2443242.5398,
+  "vol24": 133346.704223776,
+  "dex": "pumpswap",
+  "ageMin": 806083.9328333334,
+  "chg1h": -0.157,
+  "tx1h": 36,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.00447933333333328,
+    "imp": 0,
+    "impS": 0.006208965405455316,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Meteora DLMM"
+   },
+   "0.01": {
+    "rt": 0.004479099999999958,
+    "imp": 0,
+    "impS": 0.006296292984393857,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Meteora DLMM"
+   },
+   "0.03": {
+    "rt": 0.004480299999999993,
+    "imp": 0,
+    "impS": 0.0063000879027973996,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Meteora DLMM"
+   },
+   "0.1": {
+    "rt": 0.0044855999999999785,
+    "imp": 0,
+    "impS": 0.0063312759036629205,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Meteora DLMM"
+   }
+  }
+ },
+ {
+  "mint": "HCkhfdDNF2dqMxxtL51AzgWU26MBNkUkEzGAHtqkpump",
+  "name": "BatCat / SOL",
+  "liq": 72632.0508,
+  "vol24": 76975.5788994813,
+  "dex": "pumpswap",
+  "ageMin": 165407.48283333334,
+  "chg1h": 0.151,
+  "tx1h": 86,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.01981866666666665,
+    "imp": 0.007067797431822281,
+    "impS": 0.012841631283449962,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.019852399999999992,
+    "imp": 0.007060480237362013,
+    "impS": 0.012882879075752663,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.019952300000000034,
+    "imp": 0.007281530809122806,
+    "impS": 0.012763708527760747,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.020302390000000003,
+    "imp": 0.007531840216222533,
+    "impS": 0.012867465477743593,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "VWmjd6CyU6wL2UiGUEQeA4upVcanrApLae4qMe8pump",
+  "name": "XTO / SOL",
+  "liq": 3386091.5423,
+  "vol24": 1830800.32839775,
+  "dex": "pumpswap",
+  "ageMin": 1369.8495,
+  "chg1h": 4.01,
+  "tx1h": 3581,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.005996333333333381,
+    "imp": 0,
+    "impS": 0.0016291873095523697,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.005984800000000012,
+    "imp": 0.004385983239891797,
+    "impS": 0.0016058600353086787,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.005986166666666626,
+    "imp": 0.004386597221792512,
+    "impS": 0.006518747999880922,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.005993079999999984,
+    "imp": 0,
+    "impS": 0.006574272041502791,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "98sMhvDwXj1RQi5c5Mndm3vPe9cBqPrbLaufMXFNMh5g",
+  "name": "HYPE / SOL",
+  "liq": 4154894.1103,
+  "vol24": 1495954.41970967,
+  "dex": "orca",
+  "ageMin": 546441.8495,
+  "chg1h": 0.504,
+  "tx1h": 397,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": -0.0002126666666666388,
+    "imp": 0.00004845220738479606,
+    "impS": 0,
+    "routes": "Hadron",
+    "sroutes": "GoonFi V2+Manifest+Byreal"
+   },
+   "0.01": {
+    "rt": 0.00012129999999999086,
+    "imp": 0.00020138625760580324,
+    "impS": 0,
+    "routes": "Hadron",
+    "sroutes": "GoonFi V2+TesseraV"
+   },
+   "0.03": {
+    "rt": -0.000019333333333371172,
+    "imp": 0.00026201158377700437,
+    "impS": 0,
+    "routes": "Byreal+Manifest+BisonFi",
+    "sroutes": "GoonFi V2+TesseraV"
+   },
+   "0.1": {
+    "rt": 0.00007522000000004248,
+    "imp": 0.00029405923360430007,
+    "impS": 0,
+    "routes": "BisonFi+BisonFi",
+    "sroutes": "GoonFi V2+TesseraV"
+   }
+  }
+ },
+ {
+  "mint": "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
+  "name": "PUMP / SOL",
+  "liq": 2418050.3525,
+  "vol24": 3694007.64811147,
+  "dex": "orca",
+  "ageMin": 593140.1033833333,
+  "chg1h": 1.159,
+  "tx1h": 414,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": -0.00032166666666677557,
+    "imp": 0,
+    "impS": 0,
+    "routes": "Archer+ZeroFi",
+    "sroutes": "Whirlpool+BisonFi"
+   },
+   "0.01": {
+    "rt": 0.00031159999999996746,
+    "imp": 0.00021707487198201393,
+    "impS": 0.00009454565150318259,
+    "routes": "PancakeSwap+Deriverse+ZeroFi",
+    "sroutes": "TesseraV+GoonFi V2"
+   },
+   "0.03": {
+    "rt": -0.00012416666666670295,
+    "imp": 0.00027973903362648526,
+    "impS": 0,
+    "routes": "PancakeSwap+Deriverse+ZeroFi",
+    "sroutes": "TesseraV+Whirlpool"
+   },
+   "0.1": {
+    "rt": 0.00033055999999997976,
+    "imp": 0.0003444463439903177,
+    "impS": 0,
+    "routes": "GoonFi V2+ZeroFi",
+    "sroutes": "TesseraV+Whirlpool"
+   }
+  }
+ },
+ {
+  "mint": "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk",
+  "name": "USELESS / SOL",
+  "liq": 3592524.8394,
+  "vol24": 699525.779363454,
+  "dex": "raydium",
+  "ageMin": 777531.1033833333,
+  "chg1h": 0.958,
+  "tx1h": 58,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.0018329999999999735,
+    "imp": 0.001649046216619077,
+    "impS": 0.0001842576327330646,
+    "routes": "GoonFi V2+TesseraV",
+    "sroutes": "TesseraV+Deriverse"
+   },
+   "0.01": {
+    "rt": 0.0018167000000000044,
+    "imp": 0.0017057912364338058,
+    "impS": 0.00011109827402841472,
+    "routes": "Raydium CP",
+    "sroutes": "TesseraV+GoonFi V2+PancakeSwap"
+   },
+   "0.03": {
+    "rt": 0.0014355666666666655,
+    "imp": 0.0016366881042111682,
+    "impS": 0,
+    "routes": "Scorch",
+    "sroutes": "Scorch+GoonFi V2+PancakeSwap"
+   },
+   "0.1": {
+    "rt": 0.0006660200000000449,
+    "imp": 0.0011710335744090279,
+    "impS": 0,
+    "routes": "BisonFi+Scorch",
+    "sroutes": "Scorch+GoonFi V2"
+   }
+  }
+ },
+ {
+  "mint": "4rsSV6L6mQ6jN587eKi5tNgkbgdzc8c9fxEVY8wapump",
+  "name": "VAMPCAT / SOL",
+  "liq": 5064.8905,
+  "vol24": 259345.617790317,
+  "dex": "pumpswap",
+  "ageMin": 1600.6533833333333,
+  "chg1h": 11.878,
+  "tx1h": 32,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.024853000000000014,
+    "imp": 0.022033405174168776,
+    "impS": 0.0028831197719318548,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.025226900000000052,
+    "imp": 0.02223084725988787,
+    "impS": 0.003064249271831368,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.026295033333333384,
+    "imp": 0.022958224642553298,
+    "impS": 0.0034152159866033126,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.03001609999999999,
+    "imp": 0.02483026773370139,
+    "impS": 0.005317876565186978,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "2gTbp2gwH46rqExzabSyrdR3294SLwCp2rSqWDS6Sim1",
+  "name": "CATPAD / SOL",
+  "liq": 30962.5087,
+  "vol24": 46757.1154227381,
+  "dex": "pumpswap",
+  "ageMin": 2775.886716666667,
+  "chg1h": 3.625,
+  "tx1h": 57,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.022772666666666663,
+    "imp": 0.020357062383889003,
+    "impS": 0.0026407787484761117,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.022848700000000055,
+    "imp": 0.020320487974865048,
+    "impS": 0.0025806521358283613,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.023067999999999977,
+    "imp": 0.020370517066137513,
+    "impS": 0.0027777600536820985,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.023850660000000024,
+    "imp": 0.008860325076190213,
+    "impS": 0.015124341506117302,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "7zfaqkUtUKUYywDoj1R9zQZgwRj8EVZgKdp7TpqKuEQD",
+  "name": "HUSS / SOL",
+  "liq": 18090.5639,
+  "vol24": 847969.694505803,
+  "dex": "pumpswap",
+  "ageMin": 1187.4033833333333,
+  "chg1h": 544.387,
+  "tx1h": 389,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.023773999999999962,
+    "imp": 0.009740852485052461,
+    "impS": 0.014171186956630173,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.023905500000000024,
+    "imp": 0.009807445081280761,
+    "impS": 0.013917902966941061,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.024284500000000042,
+    "imp": 0.01031387095240855,
+    "impS": 0.014116221939005915,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.025609419999999994,
+    "imp": 0.010985870593959663,
+    "impS": 0.014785986338559811,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "6QUHcqYuiPRHxhnYZoygewXtNQr9kUrhc9Tmwgtbpump",
+  "name": "RAM / SOL",
+  "liq": 23785.0227,
+  "vol24": 451761.755520821,
+  "dex": "pumpswap",
+  "ageMin": 1998.72005,
+  "chg1h": 38.598,
+  "tx1h": 503,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.023760666666666652,
+    "imp": 0,
+    "impS": 0.03522873510147082,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.02386109999999997,
+    "imp": 0,
+    "impS": 0.03527843947108074,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.008459499999999953,
+    "imp": 0,
+    "impS": 0.0007352207552943376,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.025156159999999983,
+    "imp": 0.02393844293914631,
+    "impS": 0.0012475822370471349,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "2j5SaS7xy776qCBpyPQbZjyQSAtKiFgrwjfErthnW2ZM",
+  "name": "CLAUDIA / SOL",
+  "liq": 187996.2266,
+  "vol24": 197102.716223912,
+  "dex": "pumpswap",
+  "ageMin": 36689.90338333333,
+  "chg1h": -2.775,
+  "tx1h": 45,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.01501466666666662,
+    "imp": 0.006959985404161504,
+    "impS": 0.008111134641219238,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Meteora DLMM"
+   },
+   "0.01": {
+    "rt": 0.01758700000000002,
+    "imp": 0.0027850033185725927,
+    "impS": 0.01484333541983032,
+    "routes": "Meteora DLMM",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.017851933333333347,
+    "imp": 0.0031701918449250533,
+    "impS": 0.014728433448013695,
+    "routes": "Meteora DLMM",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.018067469999999974,
+    "imp": 0.0032572085663140882,
+    "impS": 0.0008306430908627145,
+    "routes": "Meteora DLMM",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "HcRLc9VDgjLeK154xDawfb1dmVJ98DoSqcwTHGqiDeJR",
+  "name": "ZCAT / SOL",
+  "liq": 675401.0715,
+  "vol24": 294762.441258612,
+  "dex": "meteora",
+  "ageMin": 81416.10338333333,
+  "chg1h": 3.427,
+  "tx1h": 23,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.04628433333333337,
+    "imp": 0.01322901148616575,
+    "impS": 0.033498473538375775,
+    "routes": "Whirlpool+Whirlpool",
+    "sroutes": "Meteora DLMM+GoonFi V2"
+   },
+   "0.01": {
+    "rt": 0.04830500000000004,
+    "imp": 0.015295020061378206,
+    "impS": 0.033527292216463014,
+    "routes": "Whirlpool+Whirlpool",
+    "sroutes": "Meteora DLMM+TesseraV"
+   },
+   "0.03": {
+    "rt": 0.053896000000000055,
+    "imp": 0.021110065685815197,
+    "impS": 0.03349297317798532,
+    "routes": "Whirlpool+Whirlpool",
+    "sroutes": "Meteora DLMM+BisonFi"
+   },
+   "0.1": {
+    "rt": 0.06011407999999996,
+    "imp": 0.02662309599670278,
+    "impS": 0.03440700500038141,
+    "routes": "PancakeSwap+Raydium CP+Whirlpool",
+    "sroutes": "Meteora DLMM+TesseraV"
+   }
+  }
+ },
+ {
+  "mint": "HMYd9tosnUXuNHmq7pXmoePRVBLBBjA3JBfydq6upump",
+  "name": "SI276 / SOL",
+  "liq": 69720.1992,
+  "vol24": 41302.7886091342,
+  "dex": "pumpswap",
+  "ageMin": 37068.88671666667,
+  "chg1h": 2.352,
+  "tx1h": 1314,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.01981900000000003,
+    "imp": 0.01850181180181252,
+    "impS": 0.0012430840818147709,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.01985400000000004,
+    "imp": 0.018691213706126822,
+    "impS": 0.001263016963014631,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.019956900000000055,
+    "imp": 0.01866601216350666,
+    "impS": 0.0013154418908279206,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.020317669999999954,
+    "imp": 0.01883027066897578,
+    "impS": 0.0015159449854189352,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "HhBuvegE7Ew2stS5svkMcxL8povkaL8brwt9JUtfpump",
+  "name": "BALLS / SOL",
+  "liq": 11325.799,
+  "vol24": 656698.298185446,
+  "dex": "pumpswap",
+  "ageMin": 632.1867166666667,
+  "chg1h": -13.412,
+  "tx1h": 100,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.024779666666666644,
+    "imp": 0.016045183083710578,
+    "impS": 0.008876915314394138,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.024981299999999984,
+    "imp": 0.017126389524470167,
+    "impS": 0.008950215675102043,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.025559766666666706,
+    "imp": 0.016467785747286735,
+    "impS": 0.009244212632412867,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.027579730000000025,
+    "imp": 0.01745477526596149,
+    "impS": 0.01029985425277327,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "CqpUBhhSxHsXbq6AGPKnbxDpWgECUXAVy3BCrwhGpump",
+  "name": "ber / SOL",
+  "liq": 32152.0266,
+  "vol24": 108293.060433549,
+  "dex": "pumpswap",
+  "ageMin": 11362.12005,
+  "chg1h": -9.896,
+  "tx1h": 39,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.02374833333333337,
+    "imp": 0.009381626746988019,
+    "impS": 0.014502766124928254,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.02381920000000004,
+    "imp": 0.009434120087596552,
+    "impS": 0.01452208298722699,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.024025566666666665,
+    "imp": 0.009675502829713828,
+    "impS": 0.014543648882663657,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.024747999999999992,
+    "imp": 0.00994411332970675,
+    "impS": 0.014952576788448725,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "3yeWYPG3BvGBFrwjar9e28GBYZgYmHT79d7FBVS6xL1a",
+  "name": "RTA / SOL",
+  "liq": 19614.3639,
+  "vol24": 19449.9279514254,
+  "dex": "raydium",
+  "ageMin": 784483.6867166667,
+  "chg1h": 2.5,
+  "tx1h": 23,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.005051333333333297,
+    "imp": 0,
+    "impS": 0.007026794920333962,
+    "routes": "Raydium CP",
+    "sroutes": "Raydium CP"
+   },
+   "0.01": {
+    "rt": 0.005185299999999948,
+    "imp": 0,
+    "impS": 0.0063412574166017074,
+    "routes": "Raydium CP",
+    "sroutes": "Raydium CP"
+   },
+   "0.03": {
+    "rt": 0.005568166666666707,
+    "imp": 0,
+    "impS": 0.00718945734365126,
+    "routes": "Raydium CP",
+    "sroutes": "Raydium CP"
+   },
+   "0.1": {
+    "rt": 0.006905790000000023,
+    "imp": 0,
+    "impS": 0.007812754788343992,
+    "routes": "Raydium CP",
+    "sroutes": "Raydium CP"
+   }
+  }
+ },
+ {
+  "mint": "ADTgcwrrshcZsamrrnq7TDcP7WYTqYY7NRmJEYwWpump",
+  "name": "UDTF / SOL",
+  "liq": 1569960.0028,
+  "vol24": 979860.085392053,
+  "dex": "pumpswap",
+  "ageMin": 783.3367166666667,
+  "chg1h": 2.619,
+  "tx1h": 3715,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.005984666666666638,
+    "imp": 0.00044641611146331784,
+    "impS": 0.00554072402367669,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.005985499999999977,
+    "imp": 0.00044694359359486916,
+    "impS": 0.0055410329355775854,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.005897000000000041,
+    "imp": 0.0004565613609114028,
+    "impS": 0.005442923667725671,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.006005869999999969,
+    "imp": 0.00042682175660542564,
+    "impS": 0.005581430519373224,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "DEW9dSN6QpWyNthphCpMmAbZP1Q4cEKR9xQXAri98WDP",
+  "name": "SI / SOL",
+  "liq": 286633.8367,
+  "vol24": 309833.428187641,
+  "dex": "meteora",
+  "ageMin": 47183.52005,
+  "chg1h": 1.69,
+  "tx1h": 130,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.024773000000000045,
+    "imp": 0.009995004844269172,
+    "impS": 0.014862065124663527,
+    "routes": "TesseraV+Meteora DLMM",
+    "sroutes": "Meteora DLMM"
+   },
+   "0.01": {
+    "rt": 0.024720799999999987,
+    "imp": 0.010004783352396716,
+    "impS": 0.014864735101888446,
+    "routes": "GoonFi V2+Meteora DLMM",
+    "sroutes": "Meteora DLMM"
+   },
+   "0.03": {
+    "rt": 0.02474333333333334,
+    "imp": 0.010018170027126431,
+    "impS": 0.014874175323612137,
+    "routes": "TesseraV+Meteora DLMM",
+    "sroutes": "Meteora DLMM"
+   },
+   "0.1": {
+    "rt": 0.024645750000000022,
+    "imp": 0.009976800206780621,
+    "impS": 0.014923027183070182,
+    "routes": "BisonFi+Meteora DLMM",
+    "sroutes": "Meteora DLMM"
+   }
+  }
+ },
+ {
+  "mint": "8Xg89xT8Ve34sKiYqYuMs46mycREsCA2F362UscRpump",
+  "name": "GLITCH / SOL",
+  "liq": 167245.1948,
+  "vol24": 431627.751944765,
+  "dex": "pumpswap",
+  "ageMin": 22899.603383333335,
+  "chg1h": 5.16,
+  "tx1h": 91,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.008078333333333299,
+    "imp": 0.01325909520107526,
+    "impS": 0,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Meteora DLMM"
+   },
+   "0.01": {
+    "rt": 0.01414800000000005,
+    "imp": 0.013468776250023063,
+    "impS": 0.0005513543945634387,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.013969833333333348,
+    "imp": 0.013398644854565609,
+    "impS": 0.0005789455647803423,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.013531210000000016,
+    "imp": 0.015432616043479959,
+    "impS": 0,
+    "routes": "Whirlpool",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "D7Q2ApyCUfAm9Vay3wC2g1tDBtrKdomYCLdiSPaNpump",
+  "name": "DOUGHBRIKS / SOL",
+  "liq": 14065.7961,
+  "vol24": 1274058.07490459,
+  "dex": "pumpswap",
+  "ageMin": 1245.4867166666668,
+  "chg1h": -0.332,
+  "tx1h": 3,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.024761333333333302,
+    "imp": 0.02421804748379398,
+    "impS": 0.0005567697251813347,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.0249201,
+    "imp": 0.02424773869352872,
+    "impS": 0.0006890696882126948,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.025376266666666702,
+    "imp": 0.02452729639812641,
+    "impS": 0.0010264832223270365,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.026970269999999963,
+    "imp": 0.025173575603299452,
+    "impS": 0.001843091602499886,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "Hg5Ja55T5wESq4vyFoiVCMeHXtGyVA69X2UHq8hgpump",
+  "name": "baton / SOL",
+  "liq": 303398.7173,
+  "vol24": 127390.076088698,
+  "dex": "meteora",
+  "ageMin": 75540.48671666667,
+  "chg1h": -1.124,
+  "tx1h": 9,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.01329866666666668,
+    "imp": 0.015071181743235658,
+    "impS": 0,
+    "routes": "Meteora DLMM",
+    "sroutes": "Manifest"
+   },
+   "0.01": {
+    "rt": 0.013298299999999985,
+    "imp": 0.012630781975295581,
+    "impS": 0.0006760571552350318,
+    "routes": "Meteora DLMM",
+    "sroutes": "Manifest"
+   },
+   "0.03": {
+    "rt": 0.01329826666666667,
+    "imp": 0.012630747216213834,
+    "impS": 0.0006760585754223452,
+    "routes": "Meteora DLMM",
+    "sroutes": "Manifest"
+   },
+   "0.1": {
+    "rt": 0.013298240000000017,
+    "imp": 0.012628551979387732,
+    "impS": 0.0006179968391476662,
+    "routes": "Meteora DLMM",
+    "sroutes": "Manifest"
+   }
+  }
+ },
+ {
+  "mint": "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs",
+  "name": "WETH / SOL",
+  "liq": 6533739.5922,
+  "vol24": 4415228.43409739,
+  "dex": "orca",
+  "ageMin": 1749521.3367166666,
+  "chg1h": -0.138,
+  "tx1h": 888,
+  "src": "trending_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.00005999999999994898,
+    "imp": 0.00014063224581821278,
+    "impS": 0,
+    "routes": "PancakeSwap",
+    "sroutes": "GoonFi V2+Deriverse"
+   },
+   "0.01": {
+    "rt": 0,
+    "imp": 0.00010170169711649485,
+    "impS": 0,
+    "routes": "PancakeSwap",
+    "sroutes": "GoonFi V2+Deriverse"
+   },
+   "0.03": {
+    "rt": -0.0001440666666667756,
+    "imp": 0.00003502896222279083,
+    "impS": 0,
+    "routes": "PancakeSwap",
+    "sroutes": "GoonFi V2+BisonFi"
+   },
+   "0.1": {
+    "rt": 0.000003309999999978608,
+    "imp": 0.00006449943410808914,
+    "impS": 0,
+    "routes": "PancakeSwap",
+    "sroutes": "GoonFi V2+BisonFi"
+   }
+  }
+ },
+ {
+  "mint": "7pjxuW3KzszHVNcR8mAZKdMEvFTLEQZHKnRr7C2ipump",
+  "name": "LMC / SOL",
+  "liq": 2450.2435,
+  "vol24": 31.0491972704,
+  "dex": "pump-fun",
+  "ageMin": 3.89055,
+  "chg1h": 16.309,
+  "tx1h": 8,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "err": "nosell",
+    "imp": 0.00829079321586107
+   },
+   "0.01": {
+    "err": "nosell",
+    "imp": 0.00951884224064233
+   },
+   "0.03": {
+    "err": "nosell",
+    "imp": 0.010079396748338933
+   },
+   "0.1": {
+    "err": "nosell",
+    "imp": 0.011068855017436804
+   }
+  }
+ },
+ {
+  "mint": "27RQee2dkJbuf3ikwwQagtfXJQ2C4gak3TWb6Yewpump",
+  "name": "PUMP / SOL",
+  "liq": 1128.9993,
+  "vol24": 185.3186392855,
+  "dex": "pump-fun",
+  "ageMin": 4.04055,
+  "chg1h": -49.156,
+  "tx1h": 4,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "err": "nosell",
+    "imp": 0
+   },
+   "0.01": {
+    "err": "nosell",
+    "imp": 0
+   },
+   "0.03": {
+    "err": "nosell",
+    "imp": 0
+   },
+   "0.1": {
+    "err": "nosell",
+    "imp": 0
+   }
+  }
+ },
+ {
+  "mint": "27RR1kNa1CS9aPLoEJyhUWczYt254HLkM5D3NMaEpump",
+  "name": "GTA / SOL",
+  "liq": 2112.0592,
+  "vol24": 515.5289548082,
+  "dex": "pump-fun",
+  "ageMin": 4.04055,
+  "chg1h": -12.374,
+  "tx1h": 19,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.024885333333333315,
+    "imp": 0.011292582433523185,
+    "impS": 0.013748001338218165,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.01": {
+    "rt": 0.02533350000000001,
+    "imp": 0.011519924005675126,
+    "impS": 0.013974561885255622,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.03": {
+    "rt": 0.026614200000000032,
+    "imp": 0.012169966224228366,
+    "impS": 0.014620630057738945,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.1": {
+    "rt": 0.031071179999999976,
+    "imp": 0.014440499192722977,
+    "impS": 0.016874354915816594,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   }
+  }
+ },
+ {
+  "mint": "DSzvCPF2YZ5AqadUVdtrWf53vskat3cFqQ1atN2Npump",
+  "name": "cap / SOL",
+  "liq": 713.8189,
+  "vol24": 1537.2102879808,
+  "dex": "pump-fun",
+  "ageMin": 4.14055,
+  "chg1h": -64.333,
+  "tx1h": 142,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "err": "nosell",
+    "imp": 0.0018396165821373018
+   },
+   "0.01": {
+    "err": "nosell",
+    "imp": 0.0024977482833876533
+   },
+   "0.03": {
+    "err": "nosell",
+    "imp": 0.004421528189328946
+   },
+   "0.1": {
+    "err": "nosell",
+    "imp": 0.01109725949329937
+   }
+  }
+ },
+ {
+  "mint": "EavfZnhAWPHZJYy8MJbDCVjbGq5nQeiqBH8Fiyscpump",
+  "name": "GTA / SOL",
+  "liq": 571.0968,
+  "vol24": 16.2621336805,
+  "dex": "pump-fun",
+  "ageMin": 4.173883333333333,
+  "chg1h": -72.943,
+  "tx1h": 19,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.02531300000000003,
+    "imp": 0.011876528200687044,
+    "impS": 0.013597968455142509,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.01": {
+    "err": "nosell",
+    "imp": 0.012626822317796561
+   },
+   "0.03": {
+    "err": "nosell",
+    "imp": 0.014776243173574368
+   },
+   "0.1": {
+    "err": "nosell",
+    "imp": 0.022015677850301344
+   }
+  }
+ },
+ {
+  "mint": "8RXcELkNRcSHsMQaKRGzkLHNsGKbuGA4s49XcBM38RJx",
+  "name": "OCTPAIN / SOL",
+  "liq": 2228.9109,
+  "vol24": 342.5801440252,
+  "dex": "pump-fun",
+  "ageMin": 4.19055,
+  "chg1h": 1.18,
+  "tx1h": 28,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.024885000000000046,
+    "imp": 0.011465668418094275,
+    "impS": 0.013569816719981231,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.01": {
+    "rt": 0.02533300000000005,
+    "imp": 0.01169796984179433,
+    "impS": 0.013796420266406819,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.03": {
+    "rt": 0.02661273333333336,
+    "imp": 0.012347406498852057,
+    "impS": 0.01444366868304558,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.1": {
+    "rt": 0.03106640000000005,
+    "imp": 0.014517950708110636,
+    "impS": 0.016792238178036958,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   }
+  }
+ },
+ {
+  "mint": "DhW5ohYAdNf8AHwhqkCCjmjqcWDtJf9D5EaaRC6spump",
+  "name": "$SMX / SOL",
+  "liq": 2104.7242,
+  "vol24": 3.8369056403,
+  "dex": "pump-fun",
+  "ageMin": 4.24055,
+  "chg1h": 0.112,
+  "tx1h": 3,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.024885333333333315,
+    "imp": 0.011493620559650142,
+    "impS": 0.013547421698244383,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.01": {
+    "rt": 0.02533350000000001,
+    "imp": 0.011720915906297884,
+    "impS": 0.01366295342353843,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.03": {
+    "rt": 0.026614200000000032,
+    "imp": 0.01248204635847217,
+    "impS": 0.014310664852110418,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.1": {
+    "rt": 0.031071179999999976,
+    "imp": 0.014750423570546161,
+    "impS": 0.01656509865104463,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   }
+  }
+ },
+ {
+  "mint": "4aeDhHqHENaP9aqeWniWBe8dao3AF6mouMiMmNTLpump",
+  "name": "$SUSDUCK / SOL",
+  "liq": 3047.0198,
+  "vol24": 574.7784164848,
+  "dex": "pump-fun",
+  "ageMin": 4.307216666666666,
+  "chg1h": 7.625,
+  "tx1h": 34,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "err": "nosell",
+    "imp": 0
+   },
+   "0.01": {
+    "err": "nosell",
+    "imp": 0
+   },
+   "0.03": {
+    "err": "nosell",
+    "imp": 0
+   },
+   "0.1": {
+    "err": "nosell",
+    "imp": 0
+   }
+  }
+ },
+ {
+  "mint": "6n2xhbzwUordT7ayecQLcYsFBjJVj2sd94qVsrvypump",
+  "name": "TrollYe / SOL",
+  "liq": 2104.1997,
+  "vol24": 4484.8512880875,
+  "dex": "pump-fun",
+  "ageMin": 4.34055,
+  "chg1h": -40.966,
+  "tx1h": 62,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.024885333333333315,
+    "imp": 0.011115789567573958,
+    "impS": 0.013924323616956261,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.01": {
+    "rt": 0.02533350000000001,
+    "imp": 0.011445159239413543,
+    "impS": 0.014049135351864623,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.03": {
+    "rt": 0.026614200000000032,
+    "imp": 0.012095250624052449,
+    "impS": 0.014696709763890767,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.1": {
+    "rt": 0.031071179999999976,
+    "imp": 0.014364399702536305,
+    "impS": 0.016741091616929105,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   }
+  }
+ },
+ {
+  "mint": "4VEAeZ7SZeeKNZDoQyaknj34jzB4AsJqyTKDbZn7Taz7",
+  "name": "Coinbase / SOL",
+  "liq": 0.00217544774,
+  "vol24": 0.09127777955,
+  "dex": "meteora-damm-v2",
+  "ageMin": 4.373883333333334,
+  "chg1h": -0.667,
+  "tx1h": 19,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.961128,
+    "imp": 1,
+    "impS": 1,
+    "routes": "Meteora DAMM v2",
+    "sroutes": "Meteora DAMM v2"
+   },
+   "0.01": {
+    "rt": 0.9880116,
+    "imp": 1,
+    "impS": 1,
+    "routes": "Meteora DAMM v2",
+    "sroutes": "Meteora DAMM v2"
+   },
+   "0.03": {
+    "rt": 0.9959715666666666,
+    "imp": 1,
+    "impS": 1,
+    "routes": "Meteora DAMM v2",
+    "sroutes": "Meteora DAMM v2"
+   },
+   "0.1": {
+    "rt": 0.99878805,
+    "imp": 1,
+    "impS": 1,
+    "routes": "Meteora DAMM v2",
+    "sroutes": "Meteora DAMM v2"
+   }
+  }
+ },
+ {
+  "mint": "ERf5Rpb49ArnK1yLNuBwSEG9P3BV2BJzKgjAAPQ8pump",
+  "name": "Regretamin / SOL",
+  "liq": 2104.6705,
+  "vol24": 191.1908155302,
+  "dex": "pump-fun",
+  "ageMin": 4.39055,
+  "chg1h": -3.068,
+  "tx1h": 4,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.024885333333333315,
+    "imp": 0.011115345184478107,
+    "impS": 0.013887021641641205,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.01": {
+    "rt": 0.02533350000000001,
+    "imp": 0.01138056999423291,
+    "impS": 0.01411355025228029,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.03": {
+    "rt": 0.026614200000000032,
+    "imp": 0.012030703855133792,
+    "impS": 0.014761082355263626,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.1": {
+    "rt": 0.031071179999999976,
+    "imp": 0.013961824973988133,
+    "impS": 0.017351615241023015,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   }
+  }
+ },
+ {
+  "mint": "7XuzNeo8D31SK38PddQJ1oG47DprA6gnE2NPcQBTpump",
+  "name": "LMC / SOL",
+  "liq": 45.3403,
+  "vol24": 1767.7901119649,
+  "dex": "pumpswap",
+  "ageMin": 4.407216666666667,
+  "chg1h": -85.537,
+  "tx1h": 366,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.08656166666666665,
+    "imp": 0.07295450945187396,
+    "impS": 0.014677982206404271,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.20433179999999995,
+    "imp": 0.13877892588601332,
+    "impS": 0.07602703902267313,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.4185308666666666,
+    "imp": 0.284097833242533,
+    "impS": 0.18778129144799305,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.70061675,
+    "imp": 0.5498306652460478,
+    "impS": 0.33495414528039075,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "8RN9zJcWo9U4hQM1BDbhtxHWyN1crZiHCYEFBt7vGCNm",
+  "name": "JEETLANA / SOL",
+  "liq": 2387.6794,
+  "vol24": 2479.1267459503,
+  "dex": "pump-fun",
+  "ageMin": 4.407216666666667,
+  "chg1h": -44.564,
+  "tx1h": 13,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.024885333333333315,
+    "imp": 0,
+    "impS": 0.06461911157371028,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.01": {
+    "rt": 0.02533350000000001,
+    "imp": 0,
+    "impS": 0.06458898302354481,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.03": {
+    "rt": 0.026614200000000032,
+    "imp": 0,
+    "impS": 0.06545663348568852,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.1": {
+    "rt": 0.031071179999999976,
+    "imp": 0,
+    "impS": 0.06759408803404376,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   }
+  }
+ },
+ {
+  "mint": "37uum5jQDKaDXNzQj98TqEnXaqkozd9YoUxLqRUogv8w",
+  "name": "Propranolol / SOL",
+  "liq": 2105.8292,
+  "vol24": 9.2698163987,
+  "dex": "pump-fun",
+  "ageMin": 4.423883333333333,
+  "chg1h": 0.016,
+  "tx1h": 2,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.024885333333333315,
+    "imp": 0.009932870163078429,
+    "impS": 0.015102474084477274,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.01": {
+    "rt": 0.02533350000000001,
+    "imp": 0.010355891091848677,
+    "impS": 0.015134338469084336,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.03": {
+    "rt": 0.026614200000000032,
+    "imp": 0.011006698800877998,
+    "impS": 0.0157812001155098,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.1": {
+    "rt": 0.031071179999999976,
+    "imp": 0.013278348209127835,
+    "impS": 0.018418506440486978,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   }
+  }
+ },
+ {
+  "mint": "CjfkAPKbsNEmaDpD9seT76w2jzZDvfjCmDtPZoJUKKGn",
+  "name": "2026 / SOL",
+  "liq": 2207.1819,
+  "vol24": 1733.4875198076,
+  "dex": "pump-fun",
+  "ageMin": 4.473883333333333,
+  "chg1h": -12.374,
+  "tx1h": 16,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.024885333333333315,
+    "imp": 0,
+    "impS": 0.026677489941937162,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.01": {
+    "rt": 0.02533350000000001,
+    "imp": 0,
+    "impS": 0.026901080340680703,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.03": {
+    "rt": 0.026614200000000032,
+    "imp": 0,
+    "impS": 0.027412887017228618,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.1": {
+    "rt": 0.031071179999999976,
+    "imp": 0.001477618834952529,
+    "impS": 0.029637353877354805,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   }
+  }
+ },
+ {
+  "mint": "9fHL4VKTBSvpsxiZebbv4H9FRxt5te6ckDMC8NZWpump",
+  "name": "Fox / SOL",
+  "liq": 649.006,
+  "vol24": 602.1091620774,
+  "dex": "pump-fun",
+  "ageMin": 4.49055,
+  "chg1h": -70.015,
+  "tx1h": 43,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "err": "nosell",
+    "imp": 0.0022303897607760747
+   },
+   "0.01": {
+    "err": "nosell",
+    "imp": 0.0030256832384774036
+   },
+   "0.03": {
+    "err": "nosell",
+    "imp": 0.005151399484708459
+   },
+   "0.1": {
+    "err": "nosell",
+    "imp": 0.01239225093884363
+   }
+  }
+ },
+ {
+  "mint": "FBVLhzrWiCwEZxRjZE1e9YvRrRXTQqVZcprcM1Tqpump",
+  "name": "DIPS / SOL",
+  "liq": 2327.8353,
+  "vol24": 1347.5778533709,
+  "dex": "pump-fun",
+  "ageMin": 4.507216666666666,
+  "chg1h": -7.498,
+  "tx1h": 14,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.024885333333333315,
+    "imp": 0,
+    "impS": 0.061095804215609915,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.01": {
+    "rt": 0.02533350000000001,
+    "imp": 0,
+    "impS": 0.061191348606207195,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.03": {
+    "rt": 0.026614200000000032,
+    "imp": 0,
+    "impS": 0.06177543170714136,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.1": {
+    "rt": 0.031071179999999976,
+    "imp": 0,
+    "impS": 0.06364101375462276,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   }
+  }
+ },
+ {
+  "mint": "8yL4c4C8Q4ZBYuREZf9n8fhBP4AJ4aXWfLoTZ8k345iN",
+  "name": "REGRETAMIN / SOL",
+  "liq": 20483.4719,
+  "vol24": 137021.00992927,
+  "dex": "pumpswap",
+  "ageMin": 4.861433333333333,
+  "chg1h": 49.731,
+  "tx1h": 710,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.990944,
+    "imp": 0.9980883616143739,
+    "impS": 0,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.01": {
+    "rt": 0.9972658,
+    "imp": 0.9994191887988341,
+    "impS": 0,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.03": {
+    "rt": 0.9990869333333333,
+    "imp": 0.9998056876690592,
+    "impS": 0,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   },
+   "0.1": {
+    "rt": 0.9997259,
+    "imp": 0.9999416327624248,
+    "impS": 0,
+    "routes": "Pump.fun Amm",
+    "sroutes": "Pump.fun Amm"
+   }
+  }
+ },
+ {
+  "mint": "EPUH3GFD3XHTgAr3YrSCXvJtSSnUBoHXHBBj7i91pump",
+  "name": "NUTTY / SOL",
+  "liq": 591.5232,
+  "vol24": 118.0217383463,
+  "dex": "pump-fun",
+  "ageMin": 4.911433333333333,
+  "chg1h": -72.484,
+  "tx1h": 31,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "err": "nosell",
+    "imp": 0.011293716834090502
+   },
+   "0.01": {
+    "err": "nosell",
+    "imp": 0.012445416561132568
+   },
+   "0.03": {
+    "err": "nosell",
+    "imp": 0.014774858201361596
+   },
+   "0.1": {
+    "err": "nosell",
+    "imp": 0.02284260910759213
+   }
+  }
+ },
+ {
+  "mint": "7tVxX2zK7cpMTLeSzkUtwR5CAoX78YXW5XrZScsppump",
+  "name": "beer / SOL",
+  "liq": 179.1817,
+  "vol24": 35.819737695,
+  "dex": "pump-fun",
+  "ageMin": 4.9781,
+  "chg1h": -91.602,
+  "tx1h": 29,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "err": "nosell",
+    "imp": 0.006413203525598235
+   },
+   "0.01": {
+    "err": "nosell",
+    "imp": 0.009112089038139839
+   },
+   "0.03": {
+    "err": "nosell",
+    "imp": 0.017059555737852037
+   },
+   "0.1": {
+    "err": "nosell",
+    "imp": 0.04286221614941739
+   }
+  }
+ },
+ {
+  "mint": "2cv9bdxbf4fnYSurjD3RpxS2HHyGPDxRbJgJ3hkmpump",
+  "name": "$MFRG / SOL",
+  "liq": 4577.1454,
+  "vol24": 299.7753424148,
+  "dex": "pump-fun",
+  "ageMin": 4.9781,
+  "chg1h": 120.671,
+  "tx1h": 29,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "err": "nosell",
+    "imp": 0.01088334409046226
+   },
+   "0.01": {
+    "err": "nosell",
+    "imp": 0.011102070553894958
+   },
+   "0.03": {
+    "err": "nosell",
+    "imp": 0.011399799183329475
+   },
+   "0.1": {
+    "err": "nosell",
+    "imp": 0.01230432274406605
+   }
+  }
+ },
+ {
+  "mint": "3ENjEQPsP1Tc7ATE7Gf16b89j4xG2fCX45kc21oUpump",
+  "name": "LMC / SOL",
+  "liq": 2903.1735,
+  "vol24": 30.2491209429,
+  "dex": "pump-fun",
+  "ageMin": 5.111433333333333,
+  "chg1h": 37.826,
+  "tx1h": 7,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "err": "nosell",
+    "imp": 0.01175247267613247
+   },
+   "0.01": {
+    "err": "nosell",
+    "imp": 0.011707515403732703
+   },
+   "0.03": {
+    "err": "nosell",
+    "imp": 0.012171924948601922
+   },
+   "0.1": {
+    "err": "nosell",
+    "imp": 0.013815932632999305
+   }
+  }
+ },
+ {
+  "mint": "DxriaEjx67hHiab4hti1tfaEUe1PTqVnMT7Lzrndgua1",
+  "name": "REGRETAMIN / SOL",
+  "liq": 24080.8755,
+  "vol24": 9321.7239041714,
+  "dex": "meteora-damm-v2",
+  "ageMin": 5.1447666666666665,
+  "chg1h": 61.374,
+  "tx1h": 256,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.00022100000000002673,
+    "imp": 0,
+    "impS": 0.00512555114242495,
+    "routes": "Meteora DAMM v2",
+    "sroutes": "Meteora DAMM v2"
+   },
+   "0.01": {
+    "rt": 0.0002697999999999867,
+    "imp": 0,
+    "impS": 0.005149799158155519,
+    "routes": "Meteora DAMM v2",
+    "sroutes": "Meteora DAMM v2"
+   },
+   "0.03": {
+    "rt": -0.0023781000000000496,
+    "imp": 0,
+    "impS": 0,
+    "routes": "Meteora DAMM v2",
+    "sroutes": "Meteora DAMM v2"
+   },
+   "0.1": {
+    "rt": 0.0008966000000000252,
+    "imp": 0.0025689986606755423,
+    "impS": 0,
+    "routes": "Meteora DAMM v2",
+    "sroutes": "Meteora DAMM v2"
+   }
+  }
+ },
+ {
+  "mint": "2TrB59EFmtw4cGGE4y7yrbzbVYnjcBZCL67QZcUfpump",
+  "name": "SPLITLY / SOL",
+  "liq": 2109.8135,
+  "vol24": 116.1860671231,
+  "dex": "pump-fun",
+  "ageMin": 5.161433333333333,
+  "chg1h": -6.031,
+  "tx1h": 5,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.024885333333333315,
+    "imp": 0.008228318309632098,
+    "impS": 0.01679521136892228,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.01": {
+    "rt": 0.02533350000000001,
+    "imp": 0.008428559542902258,
+    "impS": 0.017048635899905355,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.03": {
+    "rt": 0.026614200000000032,
+    "imp": 0.009140787155521876,
+    "impS": 0.0176346070339467,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.1": {
+    "rt": 0.031071179999999976,
+    "imp": 0.011416722434478652,
+    "impS": 0.019804316257277115,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   }
+  }
+ },
+ {
+  "mint": "7CcgDGMMeWBvKBqtWmfSyNAnoQ3tzRJVsM6Pvx7HjET",
+  "name": "REGRETAMINE / SOL",
+  "liq": 118266.1987,
+  "vol24": 211488.958481453,
+  "dex": "pumpswap",
+  "ageMin": 5.1781,
+  "chg1h": 30.785,
+  "tx1h": 621,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "err": "nosell",
+    "imp": 0.9999999091114044
+   },
+   "0.01": {
+    "err": "nosell",
+    "imp": 0.9999999727317951
+   },
+   "0.03": {
+    "err": "nosell",
+    "imp": 0.9999999909116694
+   },
+   "0.1": {
+    "err": "nosell",
+    "imp": 0.9999999972735008
+   }
+  }
+ },
+ {
+  "mint": "9NmvxPkHioQQekBvwre3snW5vrnxbnoQXdmjijcDfT3w",
+  "name": "SIS / SOL",
+  "liq": 21904.1912,
+  "vol24": 242213.155023105,
+  "dex": "meteora-damm-v2",
+  "ageMin": 5.3114333333333335,
+  "chg1h": 79.373,
+  "tx1h": 1053,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.980538,
+    "imp": 0.9905500833039302,
+    "impS": 0,
+    "routes": "Meteora DAMM v2",
+    "sroutes": "Meteora DAMM v2"
+   },
+   "0.01": {
+    "rt": 0.9940807,
+    "imp": 0.9970871112599567,
+    "impS": 0,
+    "routes": "Meteora DAMM v2",
+    "sroutes": "Meteora DAMM v2"
+   },
+   "0.03": {
+    "rt": 0.9980191,
+    "imp": 0.9990213580355771,
+    "impS": 0,
+    "routes": "Meteora DAMM v2",
+    "sroutes": "Meteora DAMM v2"
+   },
+   "0.1": {
+    "rt": 0.9994049,
+    "imp": 0.9997059276262856,
+    "impS": 0,
+    "routes": "Meteora DAMM v2",
+    "sroutes": "Meteora DAMM v2"
+   }
+  }
+ },
+ {
+  "mint": "HxXUAaAXqAJWhW1y3MczQ1rD1h359ddMyPBnw9TEukk9",
+  "name": "BLUE / SOL",
+  "liq": 5108.7272,
+  "vol24": 48508.592438445,
+  "dex": "meteora-damm-v2",
+  "ageMin": 5.344766666666667,
+  "chg1h": 319.777,
+  "tx1h": 1735,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.0021160000000000068,
+    "imp": 0.04053349500856097,
+    "impS": 0,
+    "routes": "Meteora DAMM v2",
+    "sroutes": "Meteora DAMM v2"
+   },
+   "0.01": {
+    "rt": -0.016344899999999996,
+    "imp": 0.002500991105990687,
+    "impS": 0.011598275542792707,
+    "routes": "Meteora DAMM v2",
+    "sroutes": "Meteora DAMM v2"
+   },
+   "0.03": {
+    "rt": 0.003145700000000029,
+    "imp": 0.02093982513364016,
+    "impS": 0,
+    "routes": "Meteora DAMM v2",
+    "sroutes": "Meteora DAMM v2"
+   },
+   "0.1": {
+    "rt": 0.005833349999999959,
+    "imp": 0.005591824255671496,
+    "impS": 0,
+    "routes": "Meteora DAMM v2",
+    "sroutes": "Meteora DAMM v2"
+   }
+  }
+ },
+ {
+  "mint": "b7Psh8hhHAUmYy48sUv1AAHnGBS55cxvra1MQsppump",
+  "name": "GrenCAT / SOL",
+  "liq": 2606.0289,
+  "vol24": 49.9007745063,
+  "dex": "pump-fun",
+  "ageMin": 5.3781,
+  "chg1h": 57.562,
+  "tx1h": 14,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "err": "nosell",
+    "imp": 0.005908794896738989
+   },
+   "0.01": {
+    "err": "nosell",
+    "imp": 0.006054890469276666
+   },
+   "0.03": {
+    "err": "nosell",
+    "imp": 0.006473147013267295
+   },
+   "0.1": {
+    "err": "nosell",
+    "imp": 0.008036671405932238
+   }
+  }
+ },
+ {
+  "mint": "6myLkrbRpCHeXXfWDxEW7FVZ37Fvfu7jDjKifKkGpump",
+  "name": "REGRETAMINE / SOL",
+  "liq": 2715.7717,
+  "vol24": 3663.7990741377,
+  "dex": "pump-fun",
+  "ageMin": 5.411433333333333,
+  "chg1h": -30.446,
+  "tx1h": 30,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.024885333333333315,
+    "imp": 0,
+    "impS": 0.13200412325880856,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.01": {
+    "rt": 0.02533350000000001,
+    "imp": 0,
+    "impS": 0.13134512975125062,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.03": {
+    "rt": 0.026614200000000032,
+    "imp": 0,
+    "impS": 0.13191569702300024,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.1": {
+    "rt": 0.031071179999999976,
+    "imp": 0,
+    "impS": 0.13480382927871873,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   }
+  }
+ },
+ {
+  "mint": "EgWikXWW2aRP64ndjanjACPkdnVLL3o3eUr2TG5wpump",
+  "name": "FUTURE / SOL",
+  "liq": 15746.7022,
+  "vol24": 349.0244927775,
+  "dex": "pump-fun",
+  "ageMin": 5.461433333333333,
+  "chg1h": 655.014,
+  "tx1h": 57,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "err": "nosell",
+    "imp": 0.010818784572640036
+   },
+   "0.01": {
+    "err": "nosell",
+    "imp": 0.01084874354103882
+   },
+   "0.03": {
+    "err": "nosell",
+    "imp": 0.01052884373476869
+   },
+   "0.1": {
+    "err": "nosell",
+    "imp": 0.010893580347792387
+   }
+  }
+ },
+ {
+  "mint": "41tj3mq6RpL29RKLYmgjmVM372mb2oX2N3QK81hspump",
+  "name": "$FROINK / SOL",
+  "liq": 228.5685,
+  "vol24": 261.3142004924,
+  "dex": "pump-fun",
+  "ageMin": 5.4781,
+  "chg1h": -89.211,
+  "tx1h": 46,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "err": "nosell",
+    "imp": 0.009241722350975168
+   },
+   "0.01": {
+    "err": "nosell",
+    "imp": 0.012275550358968355
+   },
+   "0.03": {
+    "err": "nosell",
+    "imp": 0.018227440096398227
+   },
+   "0.1": {
+    "err": "nosell",
+    "imp": 0.037323003834866426
+   }
+  }
+ },
+ {
+  "mint": "EvvTsj5ozJ9EKpvLk6t2ncVB29xbX7XFJ42Q7u6npump",
+  "name": "AMZ / SOL",
+  "liq": 2107.0038,
+  "vol24": 5.0188614782,
+  "dex": "pump-fun",
+  "ageMin": 5.5781,
+  "chg1h": 0,
+  "tx1h": 1,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.024885000000000046,
+    "imp": 0.013566906055628965,
+    "impS": 0.011473757332202104,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.01": {
+    "rt": 0.025332400000000033,
+    "imp": 0.01374629301251356,
+    "impS": 0.010674608278293482,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.03": {
+    "rt": 0.026610800000000046,
+    "imp": 0.014402001993404823,
+    "impS": 0.012387198463560069,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.1": {
+    "rt": 0.031060010000000027,
+    "imp": 0.016627002615905637,
+    "impS": 0.014677042609963992,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   }
+  }
+ },
+ {
+  "mint": "4NjvybwtFjP1cujCWKabMiATJDpE8HDiB8MUu8gwpump",
+  "name": "DIPS / SOL",
+  "liq": 2146.9054,
+  "vol24": 1181.9315480758,
+  "dex": "pump-fun",
+  "ageMin": 5.6281,
+  "chg1h": -14.991,
+  "tx1h": 16,
+  "src": "new_pools",
+  "t": {
+   "0.003": {
+    "rt": 0.024885333333333315,
+    "imp": 0,
+    "impS": 0.03324717215502477,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.01": {
+    "rt": 0.02533350000000001,
+    "imp": 0,
+    "impS": 0.033449476959835446,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.03": {
+    "rt": 0.026614200000000032,
+    "imp": 0,
+    "impS": 0.03302394335897549,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   },
+   "0.1": {
+    "rt": 0.031071179999999976,
+    "imp": 0,
+    "impS": 0.03619330763904877,
+    "routes": "Pump.fun",
+    "sroutes": "Pump.fun"
+   }
+  }
+ }
+]

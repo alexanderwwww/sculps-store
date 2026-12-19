@@ -1,0 +1,38 @@
+name = "daytrader"
+main = "src/worker.mjs"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
+
+# Supercomputer X (build 857): the GTA timer source is served as text inside the page agent, the extension zip as bytes
+[[rules]]
+type = "Text"
+globs = ["**/banner.js"]
+
+[[rules]]
+type = "Data"
+globs = ["**/*.zip"]
+fallthrough = true
+
+[[durable_objects.bindings]]
+name = "STORE"
+class_name = "Store"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Store"]
+
+[triggers]
+crons = ["* * * * *"]
+
+[[durable_objects.bindings]]
+name = "LINE"
+class_name = "Line"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Line"]

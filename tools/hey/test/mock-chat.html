@@ -1,0 +1,50 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>mock claude.ai/code</title>
+<style>
+body { font: 14px sans-serif; margin: 0; }
+#thread { height: 520px; overflow: auto; padding: 16px; }
+.user { background: #eef; padding: 8px; margin: 8px 0; border-radius: 8px; }
+.assistant { padding: 4px 0; }
+.tool { background: #222; color: #ddd; padding: 6px; font-family: monospace; }
+#composer-wrap { position: fixed; bottom: 0; left: 0; right: 0; padding: 12px; background: #fafafa; display: flex; gap: 8px; }
+.ProseMirror { flex: 1; min-height: 40px; border: 1px solid #ccc; padding: 8px; width: 500px; }
+</style></head>
+<body>
+<nav><button aria-label="New session">New</button> <div contenteditable="true" style="width:40px">x</div></nav>
+<div id="thread"></div>
+<div id="composer-wrap">
+  <div class="ProseMirror" contenteditable="true" role="textbox" aria-label="Message"></div>
+  <button aria-label="Send message" id="send" disabled>Send</button>
+</div>
+<script>
+// A stand-in built to the shape hey relies on: a ProseMirror-like contenteditable composer, a "Send message"
+// button that enables when there is text, the user's message rendered into the thread, then Claude's answer
+// streamed in as paragraphs with a "Stop" button visible while it streams. Tool output sits in <pre>.
+const box = document.querySelector(".ProseMirror"), send = document.getElementById("send"), thread = document.getElementById("thread");
+const sync = () => { send.disabled = !box.innerText.trim(); };
+box.addEventListener("input", sync);
+box.addEventListener("beforeinput", (e) => { if (e.inputType === "insertText" && e.data && !box.innerText.includes(e.data)) { e.preventDefault(); box.textContent += e.data; sync(); } });
+window.mock = { script: [], withStop: true, delayFirst: 800, received: [] };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+send.addEventListener("click", async () => {
+  const text = box.innerText.trim(); if (!text) return;
+  mock.received.push(text);
+  box.textContent = ""; sync();
+  const u = document.createElement("div"); u.className = "user"; u.innerHTML = "<div><p></p></div>"; u.querySelector("p").textContent = text; thread.appendChild(u);
+  let stop = null;
+  if (mock.withStop) { stop = document.createElement("button"); stop.setAttribute("aria-label", "Stop response"); stop.textContent = "Stop"; document.getElementById("composer-wrap").appendChild(stop); }
+  await sleep(mock.delayFirst);
+  const steps = mock.script.shift() || [];
+  let msg = null;
+  for (const s of steps) {
+    if (s.wait) { await sleep(s.wait); continue; }
+    if (s.newMessage || !msg) { msg = document.createElement("div"); msg.className = "assistant"; const inner = document.createElement("div"); inner.className = "md"; msg.appendChild(inner); thread.appendChild(msg); }
+    const inner = msg.querySelector(".md");
+    if (s.tool) { const pre = document.createElement("pre"); pre.className = "tool"; pre.textContent = s.tool; thread.appendChild(pre); msg = null; continue; }
+    if (s.p) { const p = document.createElement("p"); inner.appendChild(p); for (const w of s.p.split(" ")) { p.textContent += (p.textContent ? " " : "") + w; await sleep(15); } }
+    if (s.li) { let ul = inner.querySelector("ul:last-child"); if (!ul) { ul = document.createElement("ul"); inner.appendChild(ul); } const li = document.createElement("li"); li.textContent = s.li; ul.appendChild(li); }
+  }
+  if (stop && !mock.stickyStop) stop.remove();
+});
+</script>
+</body></html>

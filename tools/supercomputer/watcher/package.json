@@ -1,0 +1,1 @@
+{"type":"module","name":"supercomputer-watcher","private":true,"scripts":{"build":"node build.mjs","test":"node --test test/*.test.mjs"}}

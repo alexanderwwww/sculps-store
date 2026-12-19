@@ -1,0 +1,13 @@
+{"t": 1795476799, "mkt": "BTC", "tv": "CRYPTO:BTCUSD", "side": "short", "e": 61537.0, "stop": 61671.142857142855, "tgt": 61335.78571428572, "trend_agree": false, "placed": false}
+{"t": 1795476876, "mkt": "ETH", "tv": "CRYPTO:ETHUSD", "side": "short", "e": 1717.5, "stop": 1722.9785714285715, "tgt": 1709.2821428571428, "trend_agree": false, "placed": true}
+{"t": 1795477027, "mkt": "BTC", "tv": "CRYPTO:BTCUSD", "side": "short", "e": 61361.0, "stop": 61503.71428571428, "tgt": 61146.92857142857, "trend_agree": false, "placed": true}
+{"t": 1795477097, "mkt": "GOLD", "tv": "OANDA:XAUUSD", "side": "long", "e": 3633.86, "stop": 3632.75, "tgt": 3635.525, "trend_agree": true, "placed": false}
+{"t": 1795477200, "mkt": "SILVER", "tv": "OANDA:XAGUSD", "side": "long", "e": 43.1482, "stop": 43.09892857142857, "tgt": 43.22210714285715, "trend_agree": true, "placed": true}
+{"t": 1795477241, "mkt": "HYPE", "tv": "CRYPTO:HYPEUSD", "side": "long", "e": 63.71, "stop": 63.4395, "tgt": 64.11574999999999, "trend_agree": true, "placed": false}
+{"t": 1795477317, "mkt": "ZEC", "tv": "CRYPTO:ZECUSD", "side": "short", "e": 776.94, "stop": 780.8342857142858, "tgt": 771.0985714285715, "trend_agree": false, "placed": true}
+{"t": 1795477406, "mkt": "XRP", "tv": "CRYPTO:XRPUSD", "side": "short", "e": 0.93983, "stop": 0.9424714285714286, "tgt": 0.9358678571428571, "trend_agree": false, "placed": true}
+{"t": 1795477479, "mkt": "NEAR", "tv": "CRYPTO:NEARUSD", "side": "short", "e": 2.9771, "stop": 2.989921428571429, "tgt": 2.9578678571428574, "trend_agree": false, "placed": true}
+{"t": 1795477588, "mkt": "MON", "tv": "CRYPTO:MONUSD", "side": "short", "e": 0.011319, "stop": 0.011387428571428571, "tgt": 0.011216357142857142, "trend_agree": true, "placed": false}
+{"t": 1795477728, "mkt": "SKY", "tv": "CRYPTO:SKYUSD", "side": "short", "e": 0.040188, "stop": 0.040383357142857144, "tgt": 0.03989496428571429, "trend_agree": true, "placed": false}
+{"t": 1795477821, "mkt": "SKY", "tv": "CRYPTO:SKYUSD", "side": "short", "e": 0.040188, "stop": 0.040383357142857144, "tgt": 0.03989496428571429, "trend_agree": true, "placed": false}
+{"t": 1795478190, "mkt": "SKY", "tv": "CRYPTO:SKYUSD", "side": "short", "e": 0.040323, "stop": 0.04051592857142857, "tgt": 0.04003360714285714, "trend_agree": true, "placed": false}
