@@ -23,3 +23,4 @@
 - DaN2apuMzTA (12 Dec 2026): algo.jan tests bard.fx "Asian session gold glitch" (Asia sweeps the NY final-hours high/low, fade it, TP the other side, "90% win"). Tested: literal rule LOSES (real gold Aug-Dec 88 trades 12.5% win -0.42R; 2y proxy -0.26R); full-NY + close-back-inside version positive Aug-Dec only (2025 proxy negative). Paper only.
 - Dg3h5KJubBO: Claim: FVG alone no; FVG + liquidity sweep close; FVG + liquidity sweep + break of structure WITH the trend = the trade.
 - Dg0oE2ZvU5v: Five chart patterns, one rule "wait for the break": double top (close below neckline = short), double bottom (close abov
+- DhHIjr-Ih7T (19 Dec 2026): dr1bex/absorbed.gg: QQQ round strikes and NDX round levels converted onto NQ act as walls (big options). Free indicator built: tools/qqqlevels/qqq-levels.pine (compiles). Edge untested.
