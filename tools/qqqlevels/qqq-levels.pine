@@ -1,5 +1,5 @@
 //@version=6
-indicator("QQQ + NDX levels on NQ", shorttitle = "QQQ levels", overlay = true, max_labels_count = 500)
+indicator("QQQ + NDX levels on NQ", shorttitle = "QQQ levels", overlay = true, max_labels_count = 500, max_lines_count = 100)
 
 // v5 (Alex, 20 Dec 2026: "the indicator must constantly translate the levels ... I want to see it a month ago, across the whole chart").
 // Every candle converts the QQQ strikes and NDX round levels to NQ price with THAT candle's ratio:
@@ -39,6 +39,16 @@ if not na(qNew) and qNew > 0
     rQ := upd(rQ, close / qNew)
 if not na(nNew) and nNew > 0
     rN := upd(rN, close / nNew)
+
+// Live: the exact ratio (no smoothing). The script reruns on every tick, so while QQQ/NDX are trading this is the
+// ratio of THIS tick. When QQQ/NDX are closed (night, weekend) the last exact ratio is kept, because a stale QQQ
+// price against a moving NQ would drag the levels along with price. History keeps the smoothed ratio.
+var float rQx = na
+var float rNx = na
+if not na(qNew) and qNew > 0
+    rQx := close / qNew
+if not na(nNew) and nNew > 0
+    rNx := close / nNew
 
 // The strike number that lives in plot slot `slot` (0 .. 2n): the one strike within n strikes of price whose number mod (2n+1) == slot.
 slotK(int slot, int n, float now, float step) =>
@@ -122,25 +132,33 @@ tagStart(n3k, n3, "NDX ", nStep, nTxt, showN, nSeen)
 tagStart(n4k, n4, "NDX ", nStep, nTxt, showN, nSeen)
 
 var array<label> live = array.new<label>()
-liveTag(int k, float v, string pre, float step, color tc, bool on) =>
-    if on and not na(k) and not na(v)
+var array<line>  liveL = array.new<line>()
+liveTag(int k, float r, string pre, float step, color tc, color lc, bool on) =>
+    if on and not na(k) and not na(r)
+        float v = k * step * r
+        liveL.push(line.new(bar_index - 1, v, bar_index + 2, v, color = lc, width = 2))
         live.push(label.new(bar_index + 2, v, pre + str.tostring(k * step, "#.##") + "  " + str.tostring(v, "#,###.00"), style = label.style_label_left, color = color.new(color.white, 100), textcolor = tc, size = size.small))
 
 if barstate.islast
     for l in live
         label.delete(l)
+    for l in liveL
+        line.delete(l)
     live.clear()
-    liveTag(q0k, q0, "QQQ ", qStep, qTxt, showQ)
-    liveTag(q1k, q1, "QQQ ", qStep, qTxt, showQ)
-    liveTag(q2k, q2, "QQQ ", qStep, qTxt, showQ)
-    liveTag(q3k, q3, "QQQ ", qStep, qTxt, showQ)
-    liveTag(q4k, q4, "QQQ ", qStep, qTxt, showQ)
-    liveTag(q5k, q5, "QQQ ", qStep, qTxt, showQ)
-    liveTag(q6k, q6, "QQQ ", qStep, qTxt, showQ)
-    liveTag(q7k, q7, "QQQ ", qStep, qTxt, showQ)
-    liveTag(q8k, q8, "QQQ ", qStep, qTxt, showQ)
-    liveTag(n0k, n0, "NDX ", nStep, nTxt, showN)
-    liveTag(n1k, n1, "NDX ", nStep, nTxt, showN)
-    liveTag(n2k, n2, "NDX ", nStep, nTxt, showN)
-    liveTag(n3k, n3, "NDX ", nStep, nTxt, showN)
-    liveTag(n4k, n4, "NDX ", nStep, nTxt, showN)
+    liveL.clear()
+    float xq = rQx
+    float xn = rNx
+    liveTag(q0k, xq, "QQQ ", qStep, qTxt, qTxt, showQ)
+    liveTag(q1k, xq, "QQQ ", qStep, qTxt, qTxt, showQ)
+    liveTag(q2k, xq, "QQQ ", qStep, qTxt, qTxt, showQ)
+    liveTag(q3k, xq, "QQQ ", qStep, qTxt, qTxt, showQ)
+    liveTag(q4k, xq, "QQQ ", qStep, qTxt, qTxt, showQ)
+    liveTag(q5k, xq, "QQQ ", qStep, qTxt, qTxt, showQ)
+    liveTag(q6k, xq, "QQQ ", qStep, qTxt, qTxt, showQ)
+    liveTag(q7k, xq, "QQQ ", qStep, qTxt, qTxt, showQ)
+    liveTag(q8k, xq, "QQQ ", qStep, qTxt, qTxt, showQ)
+    liveTag(n0k, xn, "NDX ", nStep, nTxt, nTxt, showN)
+    liveTag(n1k, xn, "NDX ", nStep, nTxt, nTxt, showN)
+    liveTag(n2k, xn, "NDX ", nStep, nTxt, nTxt, showN)
+    liveTag(n3k, xn, "NDX ", nStep, nTxt, nTxt, showN)
+    liveTag(n4k, xn, "NDX ", nStep, nTxt, nTxt, showN)
