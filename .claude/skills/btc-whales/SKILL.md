@@ -98,3 +98,6 @@ Tested 6 families x stops x exits x risk (492 versions), tuned on 2025, checked 
 - Enter on a 5m close outside the range; stop = other side of the range; take profit = 3x the risk; risk $50/trade.
 Result: 2025 6 of 17 evals passed (35%), +$936; 2026 10 of 22 (45%), +$2,760, win 41%, median 18 days to pass; Oct-Dec 2026 3 of 3, +$1,420.
 Losers: Asia-session break (0% in 2026), weekly-range break (22%), previous-day high/low break (25% in 2025).
+
+## Asia vs US session on BTC (19 Dec 2026, tools/supercomputer/edgetests/btc/asia_flip.py, Bitstamp 5m)
+US session = 16:30-23:00 Athens, Asia = 01:00-10:00 Athens, weekdays. 2026: Asia ends against the US move 47% (coin flip). BTC DOWN in US -> Asia keeps falling 60% (push $538 vs pullback $366). BTC UP in US -> small fade 53-55%, typical pullback $484. Every night swings ~$400-500 both ways. Deepest counter-move hour (Sep-Dec 2026): 01:00-02:00 (19%) or 09:00-10:00 (21%).
