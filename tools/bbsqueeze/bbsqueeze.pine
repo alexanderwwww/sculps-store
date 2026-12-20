@@ -1,13 +1,15 @@
 //@version=6
-// bb squeeze (from the algo.jan reel Alex sent 20 Dec 2026): wait for the Bollinger Bands
-// to squeeze inside the Keltner Channel (volatility tight), then trade the direction price breaks.
+// bb squeeze v2 (Alex 20 Dec 2026: "it squeezes a lot and then it explodes"): only fire after a DEEP squeeze,
+// meaning the bands are among the tightest of the recent past, held for several bars, then price breaks out.
 indicator("bb squeeze", overlay = true)
 
-len   = input.int(20, "Length")
-bbMul = input.float(2.0, "Bollinger width")
-kcMul = input.float(1.5, "Keltner width")
-minSq = input.int(6, "Min squeeze bars before a break")
-showB = input.bool(true, "Show bands")
+len    = input.int(20, "Length")
+bbMul  = input.float(2.0, "Bollinger width")
+kcMul  = input.float(1.5, "Keltner width")
+minSq  = input.int(10, "Min squeeze bars before a break")
+look   = input.int(200, "Tightness lookback (bars)")
+tightP = input.int(10, "Deep squeeze = band width in the tightest % of lookback")
+showB  = input.bool(true, "Show bands")
 
 basis = ta.sma(close, len)
 dev   = bbMul * ta.stdev(close, len)
@@ -17,12 +19,15 @@ rng   = ta.atr(len)
 upKC  = basis + kcMul * rng
 dnKC  = basis - kcMul * rng
 
+bbw     = (upBB - dnBB) / basis
+deep    = ta.percentrank(bbw, look) <= tightP
 squeeze = upBB < upKC and dnBB > dnKC
 sqCount = 0
 sqCount := squeeze ? nz(sqCount[1]) + 1 : 0
-fired   = not squeeze and squeeze[1] and nz(sqCount[1]) >= minSq
+var bool deepSeen = false
+deepSeen := squeeze ? (deepSeen or deep) : false
+fired   = not squeeze and squeeze[1] and nz(sqCount[1]) >= minSq and deepSeen[1]
 
-// break direction: close outside the band in the bar the squeeze releases (or the next 3 bars)
 var int armed = 0
 armed := fired ? 4 : math.max(armed - 1, 0)
 longSig  = armed > 0 and close > upBB and close > open
@@ -33,7 +38,7 @@ if longSig or shortSig
 pU = plot(showB ? upBB : na, "Upper", color = color.new(#5b8cff, 0), linewidth = 1)
 pD = plot(showB ? dnBB : na, "Lower", color = color.new(#5b8cff, 0), linewidth = 1)
 plot(showB ? basis : na, "Basis", color = color.new(color.gray, 40))
-fill(pU, pD, squeeze ? color.new(#c8a14b, 75) : na, title = "Squeeze")
+fill(pU, pD, squeeze ? (deepSeen ? color.new(#f59e0b, 55) : color.new(#c8a14b, 85)) : na, title = "Squeeze (darker = deep)")
 
 plotshape(longSig,  "Long",  shape.triangleup,   location.belowbar, color.new(#22c55e, 0), size = size.small, text = "LONG",  textcolor = #22c55e)
 plotshape(shortSig, "Short", shape.triangledown, location.abovebar, color.new(#ef4444, 0), size = size.small, text = "SHORT", textcolor = #ef4444)
