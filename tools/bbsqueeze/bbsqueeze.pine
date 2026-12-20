@@ -1,44 +1,41 @@
 //@version=6
-// bb squeeze v2 (Alex 20 Dec 2026: "it squeezes a lot and then it explodes"): only fire after a DEEP squeeze,
-// meaning the bands are among the tightest of the recent past, held for several bars, then price breaks out.
+// bb squeeze v3 (Alex 20 Dec 2026: "your squeeze is not big"): the squeeze is the whole stretch where the Bollinger
+// bands are narrow compared with their own recent past (like the reel's shaded neck), not only the bars where
+// they sit inside Keltner. Signal = price breaks out after a long, tight neck.
 indicator("bb squeeze", overlay = true)
 
 len    = input.int(20, "Length")
 bbMul  = input.float(2.0, "Bollinger width")
-kcMul  = input.float(1.5, "Keltner width")
-minSq  = input.int(10, "Min squeeze bars before a break")
-look   = input.int(200, "Tightness lookback (bars)")
-tightP = input.int(10, "Deep squeeze = band width in the tightest % of lookback")
+look   = input.int(150, "Compare band width with last N bars")
+sqP    = input.int(30, "Squeeze = band width in the narrowest % of those bars")
+deepP  = input.int(10, "Deep squeeze = narrowest %")
+minSq  = input.int(12, "Min squeeze bars before a break")
 showB  = input.bool(true, "Show bands")
 
 basis = ta.sma(close, len)
 dev   = bbMul * ta.stdev(close, len)
 upBB  = basis + dev
 dnBB  = basis - dev
-rng   = ta.atr(len)
-upKC  = basis + kcMul * rng
-dnKC  = basis - kcMul * rng
+bbw   = (upBB - dnBB) / basis
+rank  = ta.percentrank(bbw, look)
 
-bbw     = (upBB - dnBB) / basis
-deep    = ta.percentrank(bbw, look) <= tightP
-squeeze = upBB < upKC and dnBB > dnKC
+squeeze = rank <= sqP
+deep    = rank <= deepP
 sqCount = 0
 sqCount := squeeze ? nz(sqCount[1]) + 1 : 0
 var bool deepSeen = false
 deepSeen := squeeze ? (deepSeen or deep) : false
-fired   = not squeeze and squeeze[1] and nz(sqCount[1]) >= minSq and deepSeen[1]
 
-var int armed = 0
-armed := fired ? 4 : math.max(armed - 1, 0)
-longSig  = armed > 0 and close > upBB and close > open
-shortSig = armed > 0 and close < dnBB and close < open
-if longSig or shortSig
-    armed := 0
+// break: while in (or right after) a long tight neck, a bar closes outside the band
+recent   = nz(sqCount[1]) >= minSq or nz(sqCount[2]) >= minSq or nz(sqCount[3]) >= minSq
+hadDeep  = deepSeen[1] or deepSeen[2] or deepSeen[3]
+longSig  = recent and hadDeep and close > upBB[1] and close > open and not (close[1] > upBB[2])
+shortSig = recent and hadDeep and close < dnBB[1] and close < open and not (close[1] < dnBB[2])
 
 pU = plot(showB ? upBB : na, "Upper", color = color.new(#5b8cff, 0), linewidth = 1)
 pD = plot(showB ? dnBB : na, "Lower", color = color.new(#5b8cff, 0), linewidth = 1)
 plot(showB ? basis : na, "Basis", color = color.new(color.gray, 40))
-fill(pU, pD, squeeze ? (deepSeen ? color.new(#f59e0b, 55) : color.new(#c8a14b, 85)) : na, title = "Squeeze (darker = deep)")
+fill(pU, pD, squeeze ? (deepSeen ? color.new(#f59e0b, 55) : color.new(#c8a14b, 80)) : na, title = "Squeeze (darker = deep)")
 
 plotshape(longSig,  "Long",  shape.triangleup,   location.belowbar, color.new(#22c55e, 0), size = size.small, text = "LONG",  textcolor = #22c55e)
 plotshape(shortSig, "Short", shape.triangledown, location.abovebar, color.new(#ef4444, 0), size = size.small, text = "SHORT", textcolor = #ef4444)
