@@ -1,15 +1,16 @@
 //@version=6
+// bb squeeze v5 (Alex: "it must get very short to the point it explodes"): length 10, neck = 15% of widest.
 // bb squeeze v4 (Alex 20 Dec 2026, from the reel frame): the bands collapse from wide to a flat, tight NECK
 // (the shaded area), price sits in the neck for a few bars, then one big candle breaks out of it.
 // Squeeze is measured against the bands' own widest point in the recent past.
 indicator("bb squeeze", overlay = true)
 
-len    = input.int(20, "Length")
+len    = input.int(10, "Length (shorter = bands hug price tighter)")
 bbMul  = input.float(2.0, "Bollinger width")
 look   = input.int(60, "Widest-band lookback (bars)")
 startR = input.float(0.6, "Shading starts: width below this x the widest")
-neckR  = input.float(0.3, "Neck: width below this x the widest")
-minNk  = input.int(4, "Min bars in the neck")
+neckR  = input.float(0.15, "Neck: width below this x the widest")
+minNk  = input.int(3, "Min bars in the neck")
 bodyX  = input.float(1.0, "Breakout candle body at least x ATR")
 showB  = input.bool(true, "Show bands")
 
