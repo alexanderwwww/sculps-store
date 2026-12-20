@@ -7,7 +7,8 @@
 // Squeeze is measured against the bands' own widest point in the recent past.
 indicator("bb squeeze", overlay = true)
 
-len    = input.int(20, "Length")
+len    = input.int(20, "Band width: candles measured")
+midLen = input.int(5, "Middle line: fast EMA that follows the candles")
 bbMul  = input.float(2.0, "Bollinger width")
 look   = input.int(60, "Widest-band lookback (bars)")
 startR = input.float(0.6, "Shading starts: width below this x the widest")
@@ -16,7 +17,7 @@ minNk  = input.int(3, "Min bars in the neck")
 bodyX  = input.float(1.0, "Breakout candle body at least x ATR")
 showB  = input.bool(true, "Show bands")
 
-basis = ta.sma(close, len)
+basis = ta.ema(close, midLen)
 dev   = bbMul * ta.stdev(close, len)
 upBB  = basis + dev
 dnBB  = basis - dev
