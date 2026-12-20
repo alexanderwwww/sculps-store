@@ -1,0 +1,138 @@
+//@version=6
+// thermal tube (Alex, 20 Dec 2026, design v12 locked: "this is what I want")
+// Bollinger 20/2 tube. Every candle gets its own vertical heat line, wall to wall:
+// hottest on its body, colder toward the walls, in 8 hard steps. A tight tube runs hotter.
+// Fibonacci bends inside the tube, Fib time zones from the lowest low, fair value gaps clipped to the tube.
+indicator("thermal tube", overlay = true, behind_chart = true, max_bars_back = 500, max_lines_count = 50, max_labels_count = 30)
+
+len     = input.int(20, "Band length")
+mult    = input.float(2.0, "Band width")
+tLen    = input.int(150, "Tightness lookback")
+showFib = input.bool(true, "Fibonacci inside the tube")
+showTZ  = input.bool(true, "Fib time zones")
+tzLook  = input.int(100, "Time zones start at the lowest low of the last N bars")
+showFVG = input.bool(true, "Fair value gaps")
+
+basis = ta.sma(close, len)
+dev   = mult * ta.stdev(close, len)
+up    = basis + dev
+dn    = basis - dev
+w     = up - dn
+top   = math.max(up, high)
+bot   = math.min(dn, low)
+bt    = math.max(open, close)
+bb    = math.min(open, close)
+tight = 1 - nz(ta.percentrank(w, tLen), 50) / 100.0
+
+// iron palette, cold -> hot
+var array<color> pal = array.from(color.rgb(0, 0, 0), color.rgb(20, 10, 90), color.rgb(90, 20, 150), color.rgb(170, 30, 110), color.rgb(230, 70, 30), color.rgb(255, 170, 0), color.rgb(255, 235, 90), color.rgb(255, 255, 255))
+iron(float t) =>
+    tt = math.max(0.0, math.min(1.0, t)) * 7
+    i  = math.min(int(math.floor(tt)), 6)
+    color.from_gradient(tt - i, 0, 1, pal.get(i), pal.get(i + 1))
+heat(int k) => iron(0.1 + 0.9 * (k / 8.0) * (0.45 + 0.55 * tight))
+// step boundary: heat = ceil((1 - r^2)^1.8 * 8) / 8  ->  r_k = sqrt(1 - (k/8)^(1/1.8))
+rk(int k) => math.sqrt(1 - math.pow(k / 8.0, 1 / 1.8))
+
+S = plot.style_stepline
+// above the body
+u0 = plot(bt + (top - bt) * rk(0), color = na, style = S, editable = false)
+u1 = plot(bt + (top - bt) * rk(1), color = na, style = S, editable = false)
+u2 = plot(bt + (top - bt) * rk(2), color = na, style = S, editable = false)
+u3 = plot(bt + (top - bt) * rk(3), color = na, style = S, editable = false)
+u4 = plot(bt + (top - bt) * rk(4), color = na, style = S, editable = false)
+u5 = plot(bt + (top - bt) * rk(5), color = na, style = S, editable = false)
+u6 = plot(bt + (top - bt) * rk(6), color = na, style = S, editable = false)
+u7 = plot(bt + (top - bt) * rk(7), color = na, style = S, editable = false)
+u8 = plot(bt, color = na, style = S, editable = false)
+// below the body
+d8 = plot(bb, color = na, style = S, editable = false)
+d7 = plot(bb - (bb - bot) * rk(7), color = na, style = S, editable = false)
+d6 = plot(bb - (bb - bot) * rk(6), color = na, style = S, editable = false)
+d5 = plot(bb - (bb - bot) * rk(5), color = na, style = S, editable = false)
+d4 = plot(bb - (bb - bot) * rk(4), color = na, style = S, editable = false)
+d3 = plot(bb - (bb - bot) * rk(3), color = na, style = S, editable = false)
+d2 = plot(bb - (bb - bot) * rk(2), color = na, style = S, editable = false)
+d1 = plot(bb - (bb - bot) * rk(1), color = na, style = S, editable = false)
+d0 = plot(bb - (bb - bot) * rk(0), color = na, style = S, editable = false)
+
+fill(u0, u1, heat(1), editable = false)
+fill(u1, u2, heat(2), editable = false)
+fill(u2, u3, heat(3), editable = false)
+fill(u3, u4, heat(4), editable = false)
+fill(u4, u5, heat(5), editable = false)
+fill(u5, u6, heat(6), editable = false)
+fill(u6, u7, heat(7), editable = false)
+fill(u7, u8, heat(8), editable = false)
+fill(u8, d8, heat(8), editable = false)
+fill(d8, d7, heat(8), editable = false)
+fill(d7, d6, heat(7), editable = false)
+fill(d6, d5, heat(6), editable = false)
+fill(d5, d4, heat(5), editable = false)
+fill(d4, d3, heat(4), editable = false)
+fill(d3, d2, heat(3), editable = false)
+fill(d2, d1, heat(2), editable = false)
+fill(d1, d0, heat(1), editable = false)
+
+// tube walls and Fibonacci that bends with the tube
+fibC = color.new(#7fe0ff, 0)
+plot(up, "Top wall (1)", color.new(#a9c4ff, 0), 2)
+plot(dn, "Bottom wall (0)", color.new(#a9c4ff, 0), 2)
+plot(showFib ? dn + 0.786 * w : na, "0.786", fibC, 1, plot.style_circles)
+plot(showFib ? dn + 0.618 * w : na, "0.618", fibC, 1, plot.style_circles)
+plot(basis, "0.5 / middle", color.white, 2)
+plot(showFib ? dn + 0.382 * w : na, "0.382", fibC, 1, plot.style_circles)
+plot(showFib ? dn + 0.236 * w : na, "0.236", fibC, 1, plot.style_circles)
+
+// fair value gaps: most recent open bull and bear gap, clipped to the tube until filled
+var float gbT = na
+var float gbB = na
+var float gsT = na
+var float gsB = na
+if not na(gbB) and low <= gbB
+    gbT := na
+    gbB := na
+if not na(gsT) and high >= gsT
+    gsT := na
+    gsB := na
+if low > high[2]
+    gbT := low
+    gbB := high[2]
+if high < low[2]
+    gsT := low[2]
+    gsB := high
+bTop = math.min(gbT, up)
+bBot = math.max(gbB, dn)
+sTop = math.min(gsT, up)
+sBot = math.max(gsB, dn)
+okB  = showFVG and not na(gbT) and bTop > bBot
+okS  = showFVG and not na(gsT) and sTop > sBot
+fb1 = plot(okB ? bTop : na, color = na, style = plot.style_linebr, editable = false)
+fb2 = plot(okB ? bBot : na, color = na, style = plot.style_linebr, editable = false)
+fs1 = plot(okS ? sTop : na, color = na, style = plot.style_linebr, editable = false)
+fs2 = plot(okS ? sBot : na, color = na, style = plot.style_linebr, editable = false)
+fill(fb1, fb2, color.new(#00e676, 65), title = "Bull gap")
+fill(fs1, fs2, color.new(#ff5252, 65), title = "Bear gap")
+
+// labels and Fib time zones, redrawn on the last bar
+lowOff = ta.lowestbars(low, tzLook)
+var array<line>  tzL = array.new<line>()
+var array<label> lbs = array.new<label>()
+if barstate.islast
+    for l in tzL
+        l.delete()
+    tzL.clear()
+    for b in lbs
+        b.delete()
+    lbs.clear()
+    if showFib
+        for f in array.from(0.0, 0.236, 0.382, 0.5, 0.618, 0.786, 1.0)
+            lbs.push(label.new(bar_index + 1, dn + f * w, str.tostring(f), style = label.style_label_left, color = color.new(color.black, 100), textcolor = fibC, size = size.small))
+    if showTZ
+        anchor = bar_index + lowOff
+        for z in array.from(0, 1, 2, 3, 5, 8, 13, 21, 34, 55)
+            x = anchor + z
+            if x <= bar_index
+                off = bar_index - x
+                tzL.push(line.new(x, dn[off], x, up[off], color = color.new(#ff7ad9, 0), style = line.style_dotted, width = 1))
+                lbs.push(label.new(x, up[off], str.tostring(z), style = label.style_label_down, color = color.new(color.black, 100), textcolor = color.new(#ff7ad9, 0), size = size.tiny))
