@@ -23,3 +23,12 @@ Built: tools/bbsqueeze/bbsqueeze.pine (BB 20/2 inside Keltner 20/1.5 = squeeze s
   v8 (Alex: 'all the tube will be gradient, it just traces the candles'): no black inside; heat = 0.12+0.88*(1-r)^2.2 with r=0 on the body, 1 at the wall; walls deep indigo; x squeeze factor 0.45+0.55*tight (scratchpad thermal-tube-v8.png).
   v9/v10 (Alex: back to the v6 candle gradient, only a little stricter; add straight Fib retracement, Fib time zones, and FVGs 'on the way'): heat = (1-r^2)^1.5 centred on each candle; Fib retracement from chart's lowest low to highest high (0..1 horizontal); Fib time zones 0,1,2,3,5,8,13,21,34,55 candles from the major swing low; FVGs = 3-candle gaps (bull: low > high two back; bear: high < low two back) boxed until filled. On the sample: zone 21 = start of the squeeze, zone 34 = the LONG breakout candle (one example, not proof). Scratchpad thermal-tube-v10.png.
   v11 (Alex: stricter, real colours not fading, distance-mathematical; both Fibs inside the tube): heat = (1-r^2)^1.8 cut into 8 fixed steps (r = distance from candle body to wall), temp = 0.1+0.9*step*(0.45+0.55*tight); Fib retracement lines drawn only where inside the bands; Fib time zone lines drawn only from bottom to top band; FVG boxes clipped to the tube (scratchpad thermal-tube-v11.png).
+
+## LOCKED DESIGN: thermal tube v12 (Alex 20 Dec 2026: "this is what I want")
+- Tube = Bollinger 20/2. Each candle gets its own vertical gradient line from the bottom band to the top band.
+- Heat by distance from that candle's body: r = 0 inside the body, r = distance / (distance from body to wall) outside it. heat = ceil((1-r^2)^1.8 * 8)/8 (8 strict steps, no airbrush). temp = 0.1 + 0.9*heat*(0.45 + 0.55*tight), tight = 1 - percentrank(band width, 150). So a tight tube runs hotter.
+- Iron palette, cold to hot: #000000 #140a5a #5a1496 #aa1e6e #e6461e #ffaa00 #ffeb5a #ffffff.
+- Fibonacci INSIDE the tube, bending with it: level = lower band + f*width, f = .236 .382 .5 (= middle line, solid) .618 .786, labels 0/1 on the walls.
+- Fib time zones 0,1,2,3,5,8,13,21,34,55 counted from the lowest low, drawn only inside the tube.
+- Fair value gaps (bull: low > high two bars back; bear: high < low two bars back) as boxes clipped to the tube until filled.
+- Render: /tmp/claude-0/s/243845055370/thermal-tube-v12.png (NQ 30m). Pine build only when Alex says build.
