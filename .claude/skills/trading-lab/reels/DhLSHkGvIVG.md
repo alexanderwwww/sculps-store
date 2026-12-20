@@ -10,3 +10,8 @@ Built: tools/bbsqueeze/bbsqueeze.pine (BB 20/2 inside Keltner 20/1.5 = squeeze s
 - v8 20 Dec 2026 (Alex: 'it must follow the candles'): middle line = EMA 5 of close (was SMA 20), width still 2x stdev of 20 closes, so the bands sit on the candles and pinch around them.
 - 20 Dec 2026: Alex: 'you did it more right the first time'. bbsqueeze.pine restored to v1 (BB 20/2 inside Keltner 20/1.5, >= 6 squeeze bars, break within 4 bars). Later versions stay in git history; pressure-bands.pine kept.
 - 20 Dec 2026 'which way does the squeeze break' test (squeeze_dir.py, NQ 15m 2,119 + 30m 1,078 squeezes): first run showed 85% for 'close in upper/lower half of the neck + last 3 candles', but it used the release bar (future). Entering only once the release is visible: 49-55% win, +0 to +9 pts per trade, i.e. no reliable direction tell. Built thermal.pine: heat fill inside BB20 (blue wide/cold to red-white tight/hot), alert at white hot. A pressure gauge, not a direction call.
+- 20 Dec 2026 THERMAL MAP (Alex: night-vision/military thermal look, short = cold, long = hot; painted his idea on the first indicator):
+  m = 20-candle average close, d = 2 x stdev, bands m +/- d. bias s = clip((close-m)/d, -1, 1); trend t = clip((m - m[3])/ATR20, -1, 1).
+  candle temperature T = 0.5 + 0.5*clip(0.6s + 0.4t, -1, 1), smoothed over 3 candles. At price y inside the band: w = exp(-((y-close)/(0.5d))^2),
+  temp(y) = 0.5 + 1.9*(T-0.5)*(0.35+0.65w). Colour = iron palette black, indigo, purple, magenta, red-orange, amber, yellow, white. Squeeze = dashed box.
+  Drawn as SVG on real NQ 30m (scratchpad thermal-map.svg). Not yet a TradingView indicator; Alex said no code until he says build.
