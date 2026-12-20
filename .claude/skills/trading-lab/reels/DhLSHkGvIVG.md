@@ -15,3 +15,4 @@ Built: tools/bbsqueeze/bbsqueeze.pine (BB 20/2 inside Keltner 20/1.5 = squeeze s
   candle temperature T = 0.5 + 0.5*clip(0.6s + 0.4t, -1, 1), smoothed over 3 candles. At price y inside the band: w = exp(-((y-close)/(0.5d))^2),
   temp(y) = 0.5 + 1.9*(T-0.5)*(0.35+0.65w). Colour = iron palette black, indigo, purple, magenta, red-orange, amber, yellow, white. Squeeze = dashed box.
   Drawn as SVG on real NQ 30m (scratchpad thermal-map.svg). Not yet a TradingView indicator; Alex said no code until he says build.
+  v2 (Alex: 'not good enough'): continuous field, no columns. Each candle = heat source at (time, close), charge q = clip(0.6s+0.4t), strength 0.6+0.4*clip(|body|/ATR,0,2); F = sum q*exp(-((x-k)/1.6)^2-((y-close)/(0.45d))^2); temp = 0.5+0.5*tanh(1.6F/(W+0.15)); full inside bands, fades over 0.3d outside; brightness follows how many candles are near. Looks like a thermal camera (scratchpad thermal-map-v2.png).
