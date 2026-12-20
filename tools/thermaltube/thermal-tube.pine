@@ -12,6 +12,7 @@ showFib = input.bool(true, "Fibonacci inside the tube")
 showTZ  = input.bool(true, "Fib time zones")
 tzLook  = input.int(100, "Time zones start at the lowest low of the last N bars")
 showFVG = input.bool(true, "Fair value gaps")
+heatT   = input.int(45, "Heat see-through (0 solid, 100 invisible)", minval = 0, maxval = 100)
 
 basis = ta.sma(close, len)
 dev   = mult * ta.stdev(close, len)
@@ -30,7 +31,7 @@ iron(float t) =>
     tt = math.max(0.0, math.min(1.0, t)) * 7
     i  = math.min(int(math.floor(tt)), 6)
     color.from_gradient(tt - i, 0, 1, pal.get(i), pal.get(i + 1))
-heat(int k) => iron(0.1 + 0.9 * (k / 8.0) * (0.45 + 0.55 * tight))
+heat(int k) => color.new(iron(0.1 + 0.9 * (k / 8.0) * (0.45 + 0.55 * tight)), heatT)
 // step boundary: heat = ceil((1 - r^2)^1.8 * 8) / 8  ->  r_k = sqrt(1 - (k/8)^(1/1.8))
 rk(int k) => math.sqrt(1 - math.pow(k / 8.0, 1 / 1.8))
 
