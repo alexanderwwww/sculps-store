@@ -24,3 +24,4 @@
 - Dg3h5KJubBO: Claim: FVG alone no; FVG + liquidity sweep close; FVG + liquidity sweep + break of structure WITH the trend = the trade.
 - Dg0oE2ZvU5v: Five chart patterns, one rule "wait for the break": double top (close below neckline = short), double bottom (close abov
 - DhHIjr-Ih7T (19 Dec 2026): dr1bex/absorbed.gg: QQQ round strikes and NDX round levels converted onto NQ act as walls (big options). Free indicator built: tools/qqqlevels/qqq-levels.pine (compiles). Edge untested.
+- DhLSHkGvIVG: algo.jan BB squeeze, 79.6% win claim, R:R 0.38; indicator built tools/bbsqueeze (untested)
