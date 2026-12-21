@@ -2,11 +2,13 @@
 // zones (Alex, 21 Dec 2026: "crazy supply zone indicator so I know the buy and sell")
 // A zone is the quiet base (1-3 small candles) right before a big impulse candle.
 // Base then rally = DEMAND (buy zone). Base then drop = SUPPLY (sell zone).
-// BUY when price comes back into demand and closes back above it. SELL when price comes back into supply and closes back below it.
+// BUY/SELL = the rule tested 21 Dec 2026 on Nasdaq (best of 840, made money in 2025 and 2026, 2h chart):
+//   price touches a zone (first 2 touches), then within 6 candles a candle CLOSES back out of it in the zone's direction -> enter on that close,
+//   stop 0.1 ATR past the far edge of the zone, target 2x the risk. If the stop is hit before the close-out, no trade.
 // A zone dies when a candle closes through it. Fresh zones (0 touches) are the strongest.
 // FVG: 3-candle gap (low > high 2 bars back = bull, high < low 2 bars back = bear), shrinks as price fills it, gone when filled.
 // BUY ★ / SELL ★ = the zone touch also sits on an open FVG of the same side.
-indicator("zones + FVG", overlay = true, max_boxes_count = 300, max_labels_count = 300)
+indicator("zones + FVG", overlay = true, max_boxes_count = 300, max_labels_count = 300, max_lines_count = 300)
 
 atrLen   = input.int(14, "ATR length")
 impMult  = input.float(1.5, "Impulse candle = body bigger than x ATR", step = 0.1)
@@ -14,7 +16,11 @@ baseBody = input.float(0.5, "Base candle = body smaller than x ATR", step = 0.1)
 maxBase  = input.int(3, "Max base candles", minval = 1, maxval = 6)
 maxZones = input.int(8, "Max zones kept per side")
 maxTouch = input.int(2, "Signals only on the first N touches")
-showSig  = input.bool(false, "Show BUY / SELL (tested 21 Dec on Nasdaq: loses, off by default)")
+waitBars = input.int(6, "Candles to wait for the close back out")
+stopAtr  = input.float(0.1, "Stop past the zone, x ATR", step = 0.05)
+tgtR     = input.float(2.0, "Target, x risk", step = 0.5)
+only2h   = input.bool(true, "BUY/SELL only on the 2h chart (the tested one)")
+showSig  = input.bool(true, "Show BUY / SELL")
 showFVG  = input.bool(true, "Show fair value gaps")
 maxFVG   = input.int(6, "Max open FVGs per side")
 minFVG   = input.float(0.2, "Min FVG size, x ATR", step = 0.05)
@@ -33,6 +39,17 @@ type Zone
     float power
 
 var array<Zone> zones = array.new<Zone>()
+
+type Arm
+    int   dir
+    float top
+    float bot
+    float stop
+    int   left
+    bool  star
+
+var array<Arm> arms = array.new<Arm>()
+sigOK = showSig and (not only2h or timeframe.period == "120")
 
 type Gap
     box   b
@@ -85,35 +102,47 @@ onFVG(int d, float zt, float zb) =>
 demCol(float p) => color.new(#00c853, math.max(55, 85 - int(p * 8)))
 supCol(float p) => color.new(#ff1744, math.max(55, 85 - int(p * 8)))
 
-// 1) manage existing zones
+// 1) manage zones: count touches, arm a setup on touch 1 and 2, kill zones that close through
 if zones.size() > 0
     for i = zones.size() - 1 to 0
         z = zones.get(i)
+        inNow = high >= z.bot and low <= z.top and bar_index > z.born + 1
+        if inNow and not z.inside
+            z.touches += 1
+            if sigOK and z.touches <= maxTouch
+                st = z.dir == 1 ? z.bot - stopAtr * atr : z.top + stopAtr * atr
+                arms.push(Arm.new(z.dir, z.top, z.bot, st, waitBars, onFVG(z.dir, z.top, z.bot)))
+        z.inside := inNow
         broken = z.dir == 1 ? close < z.bot : close > z.top
         if broken
             z.b.delete()
             zones.remove(i)
             continue
-        inNow = high >= z.bot and low <= z.top and bar_index > z.born + 1
-        if inNow and not z.inside
-            z.touches += 1
-            z.fired := false
-        z.inside := inNow
-        if inNow and not z.fired and z.touches <= maxTouch and showSig
-            stopTxt = ""
-            if z.dir == 1 and close > z.top and close > open
-                stopTxt := (onFVG(1, z.top, z.bot) ? "BUY ★" : "BUY") + "\nstop " + str.tostring(z.bot - 0.1 * atr, format.mintick)
-                label.new(bar_index, low, stopTxt, style = label.style_label_up, color = #00c853, textcolor = color.white, size = size.small)
-                alert("zones: BUY at " + str.tostring(close) + " (demand " + str.tostring(z.bot) + "-" + str.tostring(z.top) + ")", alert.freq_once_per_bar_close)
-                z.fired := true
-            if z.dir == -1 and close < z.bot and close < open
-                stopTxt := (onFVG(-1, z.top, z.bot) ? "SELL ★" : "SELL") + "\nstop " + str.tostring(z.top + 0.1 * atr, format.mintick)
-                label.new(bar_index, high, stopTxt, style = label.style_label_down, color = #ff1744, textcolor = color.white, size = size.small)
-                alert("zones: SELL at " + str.tostring(close) + " (supply " + str.tostring(z.bot) + "-" + str.tostring(z.top) + ")", alert.freq_once_per_bar_close)
-                z.fired := true
         z.b.set_text((z.dir == 1 ? "DEMAND " : "SUPPLY ") + str.tostring(z.power, "#.0") + "x" + (z.touches == 0 ? "  fresh" : "  touched " + str.tostring(z.touches)))
 
-// 2) find a new zone: impulse candle now, small base candles right before it
+// 2) waiting setups (the touch candle itself counts as candle 1): fire on the first close back out of the zone
+if arms.size() > 0
+    for i = arms.size() - 1 to 0
+        a = arms.get(i)
+        stopHit = a.dir == 1 ? low <= a.stop : high >= a.stop
+        out = a.dir == 1 ? close > a.top and close > open : close < a.bot and close < open
+        if stopHit
+            arms.remove(i)
+        else if out
+            risk = math.abs(close - a.stop)
+            tgt  = close + a.dir * tgtR * risk
+            txt  = (a.dir == 1 ? "BUY" : "SELL") + (a.star ? " ★" : "") + "\nstop " + str.tostring(a.stop, format.mintick) + "\ntarget " + str.tostring(tgt, format.mintick)
+            label.new(bar_index, a.dir == 1 ? low : high, txt, style = a.dir == 1 ? label.style_label_up : label.style_label_down, color = a.dir == 1 ? #00c853 : #ff1744, textcolor = color.white, size = size.small)
+            line.new(bar_index, a.stop, bar_index + 12, a.stop, color = #ff5252, width = 1)
+            line.new(bar_index, tgt, bar_index + 12, tgt, color = #00e676, width = 1)
+            alert("zones: " + (a.dir == 1 ? "BUY " : "SELL ") + str.tostring(close) + " stop " + str.tostring(a.stop, format.mintick) + " target " + str.tostring(tgt, format.mintick), alert.freq_once_per_bar_close)
+            arms.remove(i)
+        else
+            a.left -= 1
+            if a.left <= 0
+                arms.remove(i)
+
+// 3) find a new zone: impulse candle now, small base candles right before it
 body = math.abs(close - open)
 if barstate.isconfirmed and body > impMult * atr
     n = 0
