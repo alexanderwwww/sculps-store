@@ -10929,3 +10929,86 @@
 {"t": 1797977389.774, "athens": "2026-12-23 00:09:49", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
 {"t": 1797977394.774, "athens": "2026-12-23 00:09:54", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
 {"t": 1797977399.774, "athens": "2026-12-23 00:09:59", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977404.775, "athens": "2026-12-23 00:10:04", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977409.775, "athens": "2026-12-23 00:10:09", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977414.775, "athens": "2026-12-23 00:10:14", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977419.775, "athens": "2026-12-23 00:10:19", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977424.776, "athens": "2026-12-23 00:10:24", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977428.319, "athens": "2026-12-23 00:10:28", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "ETH", "change_usd": 1131594, "now_usd": -21602552.63}
+{"t": 1797977428.319, "athens": "2026-12-23 00:10:28", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "PUMP", "change_usd": -510121, "now_usd": -4997957.33}
+{"t": 1797977428.319, "athens": "2026-12-23 00:10:28", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "ZEC", "change_usd": 1812977, "now_usd": -9010179.68}
+{"t": 1797977429.776, "athens": "2026-12-23 00:10:29", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977431.811, "athens": "2026-12-23 00:10:31", "job": "whales", "event": "alert", "wallet": "0xd4c1f7e8d876c4749228d515473d36f919583d1d", "src": "proven", "name": null, "coin": "BTC", "change_usd": -639316, "now_usd": -6149106.81}
+{"t": 1797977434.776, "athens": "2026-12-23 00:10:34", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977434.975, "athens": "2026-12-23 00:10:34", "job": "whales", "event": "alert", "wallet": "0xfc27136e42af1732ddc9ce2605ea9bff1b959d9d", "src": "proven", "name": null, "coin": "ZEC", "change_usd": 348386, "now_usd": -1797276.99}
+{"t": 1797977439.776, "athens": "2026-12-23 00:10:39", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977444.776, "athens": "2026-12-23 00:10:44", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977449.777, "athens": "2026-12-23 00:10:49", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977454.777, "athens": "2026-12-23 00:10:54", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977459.777, "athens": "2026-12-23 00:10:59", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977464.777, "athens": "2026-12-23 00:11:04", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977469.778, "athens": "2026-12-23 00:11:09", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977474.778, "athens": "2026-12-23 00:11:14", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977479.778, "athens": "2026-12-23 00:11:19", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977484.778, "athens": "2026-12-23 00:11:24", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977489.778, "athens": "2026-12-23 00:11:29", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977494.779, "athens": "2026-12-23 00:11:34", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977499.779, "athens": "2026-12-23 00:11:39", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977504.779, "athens": "2026-12-23 00:11:44", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977509.779, "athens": "2026-12-23 00:11:49", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977514.78, "athens": "2026-12-23 00:11:54", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977519.78, "athens": "2026-12-23 00:11:59", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977524.78, "athens": "2026-12-23 00:12:04", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977529.78, "athens": "2026-12-23 00:12:09", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977534.78, "athens": "2026-12-23 00:12:14", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977539.781, "athens": "2026-12-23 00:12:19", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977544.781, "athens": "2026-12-23 00:12:24", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977549.781, "athens": "2026-12-23 00:12:29", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977554.781, "athens": "2026-12-23 00:12:34", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977559.782, "athens": "2026-12-23 00:12:39", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977564.781, "athens": "2026-12-23 00:12:44", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977569.782, "athens": "2026-12-23 00:12:49", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977574.782, "athens": "2026-12-23 00:12:54", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977579.782, "athens": "2026-12-23 00:12:59", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977584.782, "athens": "2026-12-23 00:13:04", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977589.782, "athens": "2026-12-23 00:13:09", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977594.783, "athens": "2026-12-23 00:13:14", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977599.783, "athens": "2026-12-23 00:13:19", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977604.783, "athens": "2026-12-23 00:13:24", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977609.783, "athens": "2026-12-23 00:13:29", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977614.783, "athens": "2026-12-23 00:13:34", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977619.784, "athens": "2026-12-23 00:13:39", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977624.784, "athens": "2026-12-23 00:13:44", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977629.784, "athens": "2026-12-23 00:13:49", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977634.784, "athens": "2026-12-23 00:13:54", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977639.784, "athens": "2026-12-23 00:13:59", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977644.785, "athens": "2026-12-23 00:14:04", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977649.785, "athens": "2026-12-23 00:14:09", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977654.785, "athens": "2026-12-23 00:14:14", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977659.785, "athens": "2026-12-23 00:14:19", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977664.785, "athens": "2026-12-23 00:14:24", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977669.786, "athens": "2026-12-23 00:14:29", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977674.786, "athens": "2026-12-23 00:14:34", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977679.786, "athens": "2026-12-23 00:14:39", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977684.786, "athens": "2026-12-23 00:14:44", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977689.787, "athens": "2026-12-23 00:14:49", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977694.787, "athens": "2026-12-23 00:14:54", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977699.787, "athens": "2026-12-23 00:14:59", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977704.787, "athens": "2026-12-23 00:15:04", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977709.787, "athens": "2026-12-23 00:15:09", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977714.788, "athens": "2026-12-23 00:15:14", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977719.788, "athens": "2026-12-23 00:15:19", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977724.788, "athens": "2026-12-23 00:15:24", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977729.788, "athens": "2026-12-23 00:15:29", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977734.788, "athens": "2026-12-23 00:15:34", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977739.789, "athens": "2026-12-23 00:15:39", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977744.789, "athens": "2026-12-23 00:15:44", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977749.789, "athens": "2026-12-23 00:15:49", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977754.789, "athens": "2026-12-23 00:15:54", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977762.036, "athens": "2026-12-23 00:16:02", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977767.036, "athens": "2026-12-23 00:16:07", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977767.786, "athens": "2026-12-23 00:16:07", "job": "whales", "event": "alert", "wallet": "0x45d26f28196d226497130c4bac709d808fed4029", "src": "proven", "name": null, "coin": "HYPE", "change_usd": 265478, "now_usd": -29707988.76}
+{"t": 1797977769.011, "athens": "2026-12-23 00:16:09", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "ETH", "change_usd": -543750, "now_usd": -22146302.29}
+{"t": 1797977772.037, "athens": "2026-12-23 00:16:12", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1797977773.118, "athens": "2026-12-23 00:16:13", "job": "whales", "event": "alert", "wallet": "0xfc27136e42af1732ddc9ce2605ea9bff1b959d9d", "src": "proven", "name": null, "coin": "ZEC", "change_usd": 378887, "now_usd": -1418390.26}
+{"t": 1797977777.037, "athens": "2026-12-23 00:16:17", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
