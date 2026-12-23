@@ -11690,3 +11690,18 @@
 {"t": 1798061443.373, "athens": "2026-12-23 23:30:43", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
 {"t": 1798061995.552, "athens": "2026-12-23 23:39:55", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "ZEC", "change_usd": 280672, "now_usd": -4353676.12}
 {"t": 1798061999.501, "athens": "2026-12-23 23:39:59", "job": "whales", "event": "alert", "wallet": "0xf5d81a135f756ca16544e53c20fc20643ec3ad53", "src": "proven", "name": null, "coin": "BTC", "change_usd": -348227, "now_usd": 23091.09}
+{"t": 1798062330.375, "athens": "2026-12-23 23:45:30", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "BTC", "change_usd": 436900, "now_usd": -17349724.61}
+{"t": 1798063972.0, "athens": "2026-12-24 00:12:52", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
+{"t": 1798063972.013, "athens": "2026-12-24 00:12:52", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1798063977.002, "athens": "2026-12-24 00:12:57", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1798063982.003, "athens": "2026-12-24 00:13:02", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1798063987.003, "athens": "2026-12-24 00:13:07", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1798063992.003, "athens": "2026-12-24 00:13:12", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1798063997.004, "athens": "2026-12-24 00:13:17", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1798063999.833, "athens": "2026-12-24 00:13:19", "job": "whales", "event": "alert", "wallet": "0x218a65e21eddeece7a9df38c6bbdd89f692b7da2", "src": "proven", "name": null, "coin": "BTC", "change_usd": -316619, "now_usd": -52309521.08}
+{"t": 1798064000.646, "athens": "2026-12-24 00:13:20", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "ETH", "change_usd": -5570348, "now_usd": -15351950.56}
+{"t": 1798064000.646, "athens": "2026-12-24 00:13:20", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "BTC", "change_usd": 1895332, "now_usd": -15454392.55}
+{"t": 1798064000.646, "athens": "2026-12-24 00:13:20", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "ZEC", "change_usd": -962582, "now_usd": -5238802.72}
+{"t": 1798064001.45, "athens": "2026-12-24 00:13:21", "job": "whales", "event": "alert", "wallet": "0xc926ddba8b7617dbc65712f20cf8e1b58b8598d3", "src": "proven", "name": null, "coin": "ETH", "change_usd": -862377, "now_usd": -862376.83}
+{"t": 1798064002.003, "athens": "2026-12-24 00:13:22", "job": "futures", "event": "eod", "book": "paper", "balance": 51646.24, "eod_high": 51646.24, "floor": 49646.24}
+{"t": 1798064002.226, "athens": "2026-12-24 00:13:22", "job": "whales", "event": "alert", "wallet": "0x7fdafde5cfb5465924316eced2d3715494c517d1", "src": "proven", "name": "BobbyBigSize", "coin": "BTC", "change_usd": -530676, "now_usd": -88782001.74}
