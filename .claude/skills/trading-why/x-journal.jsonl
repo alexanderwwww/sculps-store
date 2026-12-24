@@ -12272,3 +12272,4 @@
 {"t": 1798099522.981, "athens": "2026-12-24 10:05:22", "job": "whales", "event": "alert", "wallet": "0xfc27136e42af1732ddc9ce2605ea9bff1b959d9d", "src": "proven", "name": null, "coin": "BTC", "change_usd": -711642, "now_usd": -40778036.65}
 {"t": 1798099523.405, "athens": "2026-12-24 10:05:23", "job": "whales", "event": "alert", "wallet": "0xdf954bbe619273a56e0cfa90dad8382195dc7d72", "src": "proven", "name": null, "coin": "ETH", "change_usd": -952802, "now_usd": -59021409.0}
 {"t": 1798099523.406, "athens": "2026-12-24 10:05:23", "job": "whales", "event": "alert", "wallet": "0xdf954bbe619273a56e0cfa90dad8382195dc7d72", "src": "proven", "name": null, "coin": "BTC", "change_usd": -861323, "now_usd": -47438641.67}
+{"t": 1798101837.419, "athens": "2026-12-24 10:43:57", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
