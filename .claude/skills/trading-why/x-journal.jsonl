@@ -12456,3 +12456,30 @@
 {"t": 1798152619.115, "athens": "2026-12-25 00:50:19", "job": "futures", "event": "eod", "book": "paper", "balance": 51737.08, "eod_high": 51737.08, "floor": 49737.08}
 {"t": 1798152624.115, "athens": "2026-12-25 00:50:24", "job": "futures", "event": "eod", "book": "paper", "balance": 51737.08, "eod_high": 51737.08, "floor": 49737.08}
 {"t": 1798152629.116, "athens": "2026-12-25 00:50:29", "job": "futures", "event": "eod", "book": "paper", "balance": 51737.08, "eod_high": 51737.08, "floor": 49737.08}
+{"t": 1798152632.257, "athens": "2026-12-25 00:50:32", "job": "whales", "event": "alert", "wallet": "0x45d26f28196d226497130c4bac709d808fed4029", "src": "proven", "name": null, "coin": "HYPE", "change_usd": -265478, "now_usd": -30298709.88}
+{"t": 1798152632.69, "athens": "2026-12-25 00:50:32", "job": "whales", "event": "alert", "wallet": "0x218a65e21eddeece7a9df38c6bbdd89f692b7da2", "src": "proven", "name": null, "coin": "BTC", "change_usd": -497418, "now_usd": -54280580.72}
+{"t": 1798152633.574, "athens": "2026-12-25 00:50:33", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "XRP", "change_usd": -348929, "now_usd": -369957.12}
+{"t": 1798152633.575, "athens": "2026-12-25 00:50:33", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "SOL", "change_usd": -418327, "now_usd": -13364442.71}
+{"t": 1798152633.575, "athens": "2026-12-25 00:50:33", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "BTC", "change_usd": -7546946, "now_usd": -20647373.04}
+{"t": 1798152633.575, "athens": "2026-12-25 00:50:33", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "ZEC", "change_usd": -4495838, "now_usd": -8447506.47}
+{"t": 1798152634.116, "athens": "2026-12-25 00:50:34", "job": "futures", "event": "eod", "book": "paper", "balance": 51737.08, "eod_high": 51737.08, "floor": 49737.08}
+{"t": 1798152634.457, "athens": "2026-12-25 00:50:34", "job": "whales", "event": "alert", "wallet": "0xc926ddba8b7617dbc65712f20cf8e1b58b8598d3", "src": "proven", "name": null, "coin": "ZEC", "change_usd": -414184, "now_usd": -690894.54}
+{"t": 1798152634.904, "athens": "2026-12-25 00:50:34", "job": "whales", "event": "alert", "wallet": "0xd4c1f7e8d876c4749228d515473d36f919583d1d", "src": "proven", "name": null, "coin": "HYPE", "change_usd": -316776, "now_usd": -2664974.8}
+{"t": 1798152635.427, "athens": "2026-12-25 00:50:35", "job": "whales", "event": "alert", "wallet": "0x7fdafde5cfb5465924316eced2d3715494c517d1", "src": "proven", "name": "BobbyBigSize", "coin": "ZEC", "change_usd": -263697, "now_usd": -160328.88}
+{"t": 1798152635.427, "athens": "2026-12-25 00:50:35", "job": "whales", "event": "alert", "wallet": "0x7fdafde5cfb5465924316eced2d3715494c517d1", "src": "proven", "name": "BobbyBigSize", "coin": "HYPE", "change_usd": 274295, "now_usd": 9604592.06}
+{"t": 1798152635.428, "athens": "2026-12-25 00:50:35", "job": "whales", "event": "alert", "wallet": "0x7fdafde5cfb5465924316eced2d3715494c517d1", "src": "proven", "name": "BobbyBigSize", "coin": "BTC", "change_usd": -845298, "now_usd": -85694866.44}
+{"t": 1798152636.376, "athens": "2026-12-25 00:50:36", "job": "whales", "event": "alert", "wallet": "0xca4903c207a0df58bf37d4bc8bbc5210726f53c8", "src": "proven", "name": null, "coin": "BTC", "change_usd": -301405, "now_usd": -47481487.45}
+{"t": 1798152638.236, "athens": "2026-12-25 00:50:38", "job": "whales", "event": "alert", "wallet": "0xfc27136e42af1732ddc9ce2605ea9bff1b959d9d", "src": "proven", "name": null, "coin": "BTC", "change_usd": -791670, "now_usd": -37992995.24}
+{"t": 1798152638.693, "athens": "2026-12-25 00:50:38", "job": "whales", "event": "alert", "wallet": "0xdf954bbe619273a56e0cfa90dad8382195dc7d72", "src": "proven", "name": null, "coin": "ETH", "change_usd": -368289, "now_usd": -59372796.57}
+{"t": 1798152638.693, "athens": "2026-12-25 00:50:38", "job": "whales", "event": "alert", "wallet": "0xdf954bbe619273a56e0cfa90dad8382195dc7d72", "src": "proven", "name": null, "coin": "BTC", "change_usd": -475452, "now_usd": -49159765.61}
+{"t": 1798152639.116, "athens": "2026-12-25 00:50:39", "job": "futures", "event": "eod", "book": "paper", "balance": 51737.08, "eod_high": 51737.08, "floor": 49737.08}
+{"t": 1798152644.116, "athens": "2026-12-25 00:50:44", "job": "futures", "event": "eod", "book": "paper", "balance": 51737.08, "eod_high": 51737.08, "floor": 49737.08}
+{"t": 1798152649.117, "athens": "2026-12-25 00:50:49", "job": "futures", "event": "eod", "book": "paper", "balance": 51737.08, "eod_high": 51737.08, "floor": 49737.08}
+{"t": 1798152654.117, "athens": "2026-12-25 00:50:54", "job": "futures", "event": "eod", "book": "paper", "balance": 51737.08, "eod_high": 51737.08, "floor": 49737.08}
+{"t": 1798152659.117, "athens": "2026-12-25 00:50:59", "job": "futures", "event": "eod", "book": "paper", "balance": 51737.08, "eod_high": 51737.08, "floor": 49737.08}
+{"t": 1798152664.117, "athens": "2026-12-25 00:51:04", "job": "futures", "event": "eod", "book": "paper", "balance": 51737.08, "eod_high": 51737.08, "floor": 49737.08}
+{"t": 1798152669.117, "athens": "2026-12-25 00:51:09", "job": "futures", "event": "eod", "book": "paper", "balance": 51737.08, "eod_high": 51737.08, "floor": 49737.08}
+{"t": 1798152674.119, "athens": "2026-12-25 00:51:14", "job": "futures", "event": "eod", "book": "paper", "balance": 51737.08, "eod_high": 51737.08, "floor": 49737.08}
+{"t": 1798152679.119, "athens": "2026-12-25 00:51:19", "job": "futures", "event": "eod", "book": "paper", "balance": 51737.08, "eod_high": 51737.08, "floor": 49737.08}
+{"t": 1798152684.119, "athens": "2026-12-25 00:51:24", "job": "futures", "event": "eod", "book": "paper", "balance": 51737.08, "eod_high": 51737.08, "floor": 49737.08}
+{"t": 1798152689.119, "athens": "2026-12-25 00:51:29", "job": "futures", "event": "eod", "book": "paper", "balance": 51737.08, "eod_high": 51737.08, "floor": 49737.08}
