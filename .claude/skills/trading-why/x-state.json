@@ -32,21 +32,22 @@
   "open": {},
   "done_days": {
    "gold_asia_range": "2026-12-23",
-   "gold_asia": "2026-12-22"
+   "gold_asia": "2026-12-24",
+   "shrink_green_2h": "2026-12-24"
   },
   "paper": {
-   "trades": 1,
-   "usd": 1646.24
+   "trades": 2,
+   "usd": 1737.08
   },
   "acct": {},
   "pacct": {
    "start_balance": 50000.0,
    "eod_high": 50000.0,
-   "balance": 51646.24,
+   "balance": 51737.08,
    "day": {
-    "date": "2026-12-15",
-    "start_balance": 50000.0,
-    "realized": 1646.2386000000108,
+    "date": "2026-12-24",
+    "start_balance": 51646.24,
+    "realized": 90.84014720040432,
     "trades": 1
    }
   },
