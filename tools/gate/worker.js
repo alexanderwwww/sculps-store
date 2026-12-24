@@ -1,5 +1,5 @@
 // ma-gate — the code lock in front of mysteriousarchive.com. See wrangler.jsonc for what it is and how to remove it.
-import { checkout } from "./checkout.js";
+import { checkout, ownerLink } from "./checkout.js";
 
 // Paths that always go straight to the shop: the owner's tools, payment webhooks, Apple Pay's domain check, files.
 const PASS = [
@@ -111,6 +111,7 @@ export default {
       return new Response(null, { status: 301, headers: { Location: url.toString() } });
     }
 
+    if (url.pathname === "/__owner/square-link") return ownerLink(request, env);
     const pay = PAY[url.pathname.replace(/\/+$/, "").toLowerCase()];
     if (typeof pay === "string") return new Response(null, { status: 302, headers: { Location: pay, "Cache-Control": "no-store" } });
     if (pay) return checkout(request, env, pay);

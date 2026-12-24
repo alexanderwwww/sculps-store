@@ -1,4 +1,6 @@
 {
-  "what": "Access code for the lock page on mysteriousarchive.com (worker ma-gate). Set 10 Dec 2026 on Alex's order: 'put code on my website, no one can enter'.",
-  "code": "499259"
+ "what": "Access code for the lock page on mysteriousarchive.com (worker ma-gate). Set 10 Dec 2026 on Alex's order: 'put code on my website, no one can enter'.",
+ "code": "499259",
+ "ownerKey": "5b605b49f6963bb9b8bff381d685a735",
+ "ownerKeyUse": "X-Owner-Key header for POST /__owner/square-link on mysteriousarchive.com"
 }

@@ -443,3 +443,32 @@ export async function checkout(request, env, cfg) {
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "strict-origin-when-cross-origin" },
   });
 }
+
+// Owner command: make a Square payment link (Alex, 24 Dec 2026: "make me a square link, you have the key").
+// POST /__owner/square-link with header X-Owner-Key and JSON {amount_usd, name, note?, key}. Reads the merchant and the
+// location first (rule 18) and refuses if either is not ACTIVE. `key` makes it idempotent: the same key never makes two links.
+export async function ownerLink(request, env) {
+  if (request.method !== "POST") return json({ error: "POST only" }, 405);
+  if (!env.OWNER_KEY || request.headers.get("X-Owner-Key") !== env.OWNER_KEY) return json({ error: "forbidden" }, 403);
+  const b = await request.json().catch(() => null);
+  const cents = Math.round(Number(b && b.amount_usd) * 100);
+  const name = String((b && b.name) || "").trim().slice(0, 120);
+  const key = String((b && b.key) || "").trim().slice(0, 45);
+  if (!Number.isFinite(cents) || cents < 100 || cents > 1000000 || !name || !key) return json({ error: "need amount_usd 1-10000, name, key" }, 400);
+  const me = await sq(env, "GET", "/merchants/me");
+  const merchant = me.json && me.json.merchant;
+  if (!merchant || merchant.status !== "ACTIVE") return json({ error: "merchant not active", status: me.status, merchant_status: merchant && merchant.status, errors: me.json.errors }, 502);
+  const locs = await sq(env, "GET", "/locations");
+  const loc = ((locs.json && locs.json.locations) || []).find((l) => l.id === merchant.main_location_id) || ((locs.json && locs.json.locations) || []).find((l) => l.status === "ACTIVE");
+  if (!loc || loc.status !== "ACTIVE") return json({ error: "no active location", locations: (locs.json.locations || []).map((l) => [l.id, l.status]) }, 502);
+  const body = {
+    idempotency_key: "owner-" + key,
+    quick_pay: { name, price_money: { amount: cents, currency: loc.currency || "USD" }, location_id: loc.id },
+    checkout_options: { accepted_payment_methods: { apple_pay: true, google_pay: true } },
+  };
+  if (b.note) body.payment_note = String(b.note).slice(0, 500);
+  const r = await sq(env, "POST", "/online-checkout/payment-links", body);
+  const l = r.json && r.json.payment_link;
+  if (!l) return json({ error: "square refused", status: r.status, errors: r.json.errors }, 502);
+  return json({ url: l.url, long_url: l.long_url, id: l.id, order_id: l.order_id, amount_usd: cents / 100, merchant_status: merchant.status, business: merchant.business_name, location: loc.id, location_status: loc.status, capabilities: loc.capabilities });
+}
