@@ -76,3 +76,11 @@ Alex: "You give me an indicator that loses? ... Forget it. Go clean." power.pine
 - Replay on 22-24 Dec (Hyperliquid XYZ100 1m, replay1m.py): 5 trades, 0 wins, -$5,362. In 3 of 5 the direction was
   right (23 Dec 17:05 sell, 24 Dec 19:53 sell, 22 Dec 20:41 buy) but the stop (last 3 candles) sat inside the burn noise.
   Next to test: stop beyond the burn's extreme (where the liquidity was taken), not the last 3 candles.
+
+## Alex's plan (25 Dec 2026, alexplan.py): 16 micro, 2 setups/day, re-enter once if stopped
+- 1) NY->Asia: after the NY close, NY high/low burned + 1m swallow -> enter, stop beyond the burn, ride to 02:00 NY.
+  1,157 trades, 25% win, +$58,851 over 2020 -> 18 Dec 2026; years +18,090 / +13,120 / +674 / +3,086 / -7,624 /
+  +24,748 / +6,758 (2026). The part that works.
+- 2) London direction at 08:00 NY (15:00 Athens), hold to 15:00 NY: 1,551 trades, -$4,618; swings -$46,572 (2026)
+  to +$55,930 (2025). Coin flip, as the day-cycle test said (NY follows London 51%).
+- Both together: +$54,234 but a -$116,632 drop. Not tradeable as one plan.
