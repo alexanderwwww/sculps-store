@@ -1,0 +1,57 @@
+//@version=6
+// LongShort PRO (remake of the sophie.tradez reel, 25 Dec 2026). WaveTrend lines cross in the extreme zone ->
+// LONG / SHORT box with stop and target, plus the stats table. Tested on BTC 5m 2025-2026: 25% win, loses after fees.
+indicator("LongShort PRO", overlay = true, max_boxes_count = 300, max_labels_count = 300)
+float slPct  = input.float(0.5, "Stop %", step = 0.1) / 100
+float tpPct  = input.float(1.5, "Target %", step = 0.1) / 100
+int   zone   = input.int(53, "Signal zone (lines must cross beyond +/-)")
+float start  = input.float(10000, "Start balance")
+float sizeX  = input.float(2.5, "Position size (x balance)", step = 0.5)
+float feePct = input.float(0.05, "Fee % per side", step = 0.01) / 100
+
+float ap  = hlc3
+float esa = ta.ema(ap, 10)
+float d   = ta.ema(math.abs(ap - esa), 10)
+float ci  = (ap - esa) / (0.015 * (d == 0 ? 1e-9 : d))
+float wt1 = ta.ema(ci, 21)
+float wt2 = ta.sma(wt1, 4)
+bool longSig  = ta.crossover(wt1, wt2) and wt1 < -zone
+bool shortSig = ta.crossunder(wt1, wt2) and wt1 > zone
+
+var int side = 0, var float entry = na, var float st = na, var float tg = na, var int eBar = na
+var box bxT = na, var box bxS = na
+var float bal = start, var int nTr = 0, var int nWin = 0, var float gW = 0.0, var float gL = 0.0, var string last = "-"
+
+if side != 0
+    bool hitS = side == 1 ? low <= st : high >= st
+    bool hitT = side == 1 ? high >= tg : low <= tg
+    box.set_right(bxT, bar_index), box.set_right(bxS, bar_index)
+    if hitS or hitT
+        float r = hitS ? -slPct : tpPct
+        float pnl = bal * sizeX * (r - 2 * feePct)
+        bal += pnl, nTr += 1, nWin += pnl > 0 ? 1 : 0
+        gW += pnl > 0 ? pnl : 0, gL += pnl < 0 ? -pnl : 0
+        last := (side == 1 ? "LONG " : "SHORT ") + (pnl >= 0 ? "+" : "") + str.tostring(pnl, "#.##")
+        side := 0
+if side == 0 and (longSig or shortSig)
+    side := longSig ? 1 : -1, entry := close, eBar := bar_index
+    st := close * (1 - side * slPct), tg := close * (1 + side * tpPct)
+    bxT := box.new(bar_index, tg, bar_index + 1, close, border_color = color.new(#00e676, 0), bgcolor = color.new(#00e676, 85))
+    bxS := box.new(bar_index, close, bar_index + 1, st, border_color = color.new(#ff5252, 0), bgcolor = color.new(#ff5252, 85))
+    label.new(bar_index, side == 1 ? low : high, side == 1 ? "LONG" : "SHORT", style = side == 1 ? label.style_label_up : label.style_label_down,
+         color = side == 1 ? #00c853 : #d50000, textcolor = color.white, size = size.small)
+
+var table tb = table.new(position.top_right, 2, 8, bgcolor = color.new(#000000, 15), border_color = #333333, border_width = 1)
+if barstate.islast
+    float openPL = side == 0 ? 0.0 : bal * sizeX * side * (close - entry) / entry
+    color g = bal >= start ? #00e676 : #ff5252
+    table.cell(tb, 0, 0, "Start", text_color = color.white), table.cell(tb, 1, 0, str.tostring(start, "#.00") + " USD", text_color = color.white)
+    table.cell(tb, 0, 1, "Balance", text_color = color.white), table.cell(tb, 1, 1, str.tostring(bal, "#.00") + " USD", text_color = g)
+    table.cell(tb, 0, 2, "Closed P/L", text_color = color.white), table.cell(tb, 1, 2, str.tostring(bal - start, "+#.00;-#.00") + " / " + str.tostring(100 * (bal - start) / start, "+#.0;-#.0") + "%", text_color = g)
+    table.cell(tb, 0, 3, "Open P/L", text_color = color.white), table.cell(tb, 1, 3, str.tostring(openPL, "+#.00;-#.00"), text_color = openPL >= 0 ? #00e676 : #ff5252)
+    table.cell(tb, 0, 4, "SL / TP", text_color = color.white), table.cell(tb, 1, 4, side == 0 ? "-" : str.tostring(st, format.mintick) + " / " + str.tostring(tg, format.mintick), text_color = color.white)
+    table.cell(tb, 0, 5, "Closed / Win rate", text_color = color.white), table.cell(tb, 1, 5, str.tostring(nTr) + " / " + str.tostring(nTr > 0 ? 100.0 * nWin / nTr : 0, "#.0") + "%", text_color = color.white)
+    table.cell(tb, 0, 6, "Profit factor", text_color = color.white), table.cell(tb, 1, 6, str.tostring(gL > 0 ? gW / gL : 0, "#.00"), text_color = color.white)
+    table.cell(tb, 0, 7, "Last trade", text_color = color.white), table.cell(tb, 1, 7, last, text_color = color.white)
+alertcondition(longSig, "LONG", "LongShort PRO: LONG {{ticker}} {{close}}")
+alertcondition(shortSig, "SHORT", "LongShort PRO: SHORT {{ticker}} {{close}}")
