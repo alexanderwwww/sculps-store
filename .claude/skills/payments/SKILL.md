@@ -286,3 +286,4 @@ Alex, 11 Dec: "we must establish it fr and make it sure that is not gonna be on 
 - 24 Dec 2026: more Square links via owner command: $500 https://square.link/u/9ZzZTDHh (5GU56YL4CZBI367U), $150 https://square.link/u/ax0XXzYB (COWX42FSOHUH6YWU), title "Mysterious Archive"; merchant + location ACTIVE.
 - 25 Dec 2026, Alex (angry): NEVER give the mysteriousarchive.com access code to Krepling or any processor/outsider. Replies to Krepling say the site is under maintenance (adding inventory, refreshing the design) and access follows when it is back.
 - 25 Dec 2026: Gunslinger Square links: $5,000 https://square.link/u/049depVZ (RKVIG2JVW7OQ6L2S), $4,900 https://square.link/u/cdZ1KbMF (SLKZPU56QDESZXNF, for after the $100 test); merchant + location ACTIVE.
+- 25 Dec 2026: Gunslinger partial payment $500 https://square.link/u/Atemgq3c (4WDYV6S2QUUKDA3I, payment_note "Partial payment").
