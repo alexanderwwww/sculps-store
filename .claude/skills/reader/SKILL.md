@@ -103,3 +103,4 @@ Alex: "You give me an indicator that loses? ... Forget it. Go clean." power.pine
   buy/sell OUT OF 10 (7/3 = 7 bought, 3 sold; Alex: "1 to 10, what is so difficult") ON TOP OF EVERY CANDLE (Alex: "on top of every candle a number"), candles tinted cyan (buyers) to magenta (sellers); right-side profile with buy/sell per
   row, % of volume, POC line, 70% value area. Display only, makes no prediction (power candles -> levels tested below
   chance). Compiles on TradingView's compiler; preview.py renders it on real candles.
+- 25 Dec 2026: Alex showed a footprint chart (bid x ask per price, yellow imbalance boxes) and said "I just want to simplify that". Simple version agreed to show: ONE candle, every price row = out of 10 bought/sold, yellow box when 8+ on one side (tools/flowprofile/onecandle.py).
