@@ -1,0 +1,244 @@
+//@version=6
+// reader (Alex, 25 Dec 2026: "the indicator all together": every candle named with its function, candle sequences,
+// fair value gaps, Asia / London / New York highs and lows, volume power, then read together into one call on the chart).
+// Every percentage is measured live on the chart's own history (nothing hard-coded): how often price was higher
+// N candles after that candle / sequence / volume state.
+indicator("reader", overlay = true, max_labels_count = 500, max_lines_count = 60, max_boxes_count = 60)
+
+G1 = "Read"
+int   fN     = input.int(4, "Odds measured over the next (candles)", minval = 1, maxval = 50, group = G1)
+int   minN   = input.int(30, "A reading needs at least (past cases)", minval = 5, group = G1)
+float edge   = input.float(5.0, "Call only when the odds lean at least (points away from 50%)", minval = 0.0, step = 0.5, group = G1)
+G2 = "Draw"
+bool  showNames = input.bool(true, "Name every candle", group = G2)
+bool  showFvg   = input.bool(true, "Fair value gaps", group = G2)
+float fvgMin    = input.float(0.3, "Smallest gap (x ATR)", minval = 0.0, step = 0.05, group = G2)
+int   fvgKeep   = input.int(4, "Open gaps kept on each side", minval = 1, maxval = 15, group = G2)
+bool  showSess  = input.bool(true, "Asia / London / New York highs and lows", group = G2)
+string asiaS    = input.session("2000-0000", "Asia hours (New York time)", group = G2)
+string lonS     = input.session("0200-0500", "London hours (New York time)", group = G2)
+string nyS      = input.session("0930-1100", "New York morning hours (New York time)", group = G2)
+bool  paint     = input.bool(true, "Colour power-volume candles", group = G2)
+float strongV   = input.float(2.0, "Power volume = above (x 20-candle average)", minval = 1.1, step = 0.1, group = G2)
+const string TZ = "America/New_York"
+
+// ---------- every candle, measured
+float bd  = math.abs(close - open)
+float rg  = high - low
+float uw  = high - math.max(open, close)
+float lw  = math.min(open, close) - low
+float ab  = ta.sma(bd, 14)
+bool  bu  = close > open
+bool  be  = close < open
+float e20 = ta.ema(close, 20)
+bool  dnT = close[1] < e20[1]
+bool  upT = close[1] > e20[1]
+float atr = ta.atr(14)
+
+// ---------- candle names (most specific first). dir: +1 bullish, -1 bearish, 0 neutral
+var array<string> NAMES = array.from("Morning star", "Evening star", "Three white soldiers", "Three black crows", "Bullish engulfing", "Bearish engulfing", "Piercing line", "Dark cloud cover", "Tweezer bottom", "Tweezer top", "Bullish harami", "Bearish harami", "Hammer", "Hanging man", "Inverted hammer", "Shooting star", "Bullish marubozu", "Bearish marubozu", "Doji", "Spinning top", "Inside bar", "Outside bar")
+var array<string> FUNCS = array.from("bullish reversal", "bearish reversal", "bullish continuation", "bearish continuation", "bullish reversal", "bearish reversal", "bullish reversal", "bearish reversal", "bullish reversal", "bearish reversal", "bullish reversal", "bearish reversal", "bullish reversal", "bearish reversal", "bullish reversal", "bearish reversal", "buyers in control", "sellers in control", "indecision", "indecision", "compression", "expansion")
+var array<int>    DIRS  = array.from(1, -1, 1, -1, 1, -1, 1, -1, 1, -1, 1, -1, 1, -1, 1, -1, 1, -1, 0, 0, 0, 0)
+int NP = 22
+
+bool hamShape = rg > 0 and bd >= 0.05 * rg and lw >= 2 * bd and uw <= 0.15 * rg
+bool invShape = rg > 0 and bd >= 0.05 * rg and uw >= 2 * bd and lw <= 0.15 * rg
+int pid = be[2] and bd[2] > ab and bd[1] < 0.3 * bd[2] and bu and close > (open[2] + close[2]) / 2 ? 0 :
+     bu[2] and bd[2] > ab and bd[1] < 0.3 * bd[2] and be and close < (open[2] + close[2]) / 2 ? 1 :
+     bu and bu[1] and bu[2] and close > close[1] and close[1] > close[2] and bd > 0.5 * ab and bd[1] > 0.5 * ab and bd[2] > 0.5 * ab and uw < 0.3 * bd and uw[1] < 0.3 * bd[1] ? 2 :
+     be and be[1] and be[2] and close < close[1] and close[1] < close[2] and bd > 0.5 * ab and bd[1] > 0.5 * ab and bd[2] > 0.5 * ab and lw < 0.3 * bd and lw[1] < 0.3 * bd[1] ? 3 :
+     bu and be[1] and close >= open[1] and open <= close[1] and bd > bd[1] ? 4 :
+     be and bu[1] and close <= open[1] and open >= close[1] and bd > bd[1] ? 5 :
+     be[1] and bd[1] > ab and bu and open <= close[1] and close > (open[1] + close[1]) / 2 and close < open[1] ? 6 :
+     bu[1] and bd[1] > ab and be and open >= close[1] and close < (open[1] + close[1]) / 2 and close > open[1] ? 7 :
+     dnT and be[1] and bu and math.abs(low - low[1]) <= 0.05 * atr ? 8 :
+     upT and bu[1] and be and math.abs(high - high[1]) <= 0.05 * atr ? 9 :
+     be[1] and bd[1] > ab and bu and math.max(open, close) <= open[1] and math.min(open, close) >= close[1] and bd < 0.6 * bd[1] ? 10 :
+     bu[1] and bd[1] > ab and be and math.max(open, close) <= close[1] and math.min(open, close) >= open[1] and bd < 0.6 * bd[1] ? 11 :
+     hamShape and dnT ? 12 :
+     hamShape and upT ? 13 :
+     invShape and dnT ? 14 :
+     invShape and upT ? 15 :
+     bu and rg > 0 and bd >= 0.9 * rg and bd > ab ? 16 :
+     be and rg > 0 and bd >= 0.9 * rg and bd > ab ? 17 :
+     rg > 0 and bd <= 0.1 * rg ? 18 :
+     rg > 0 and bd > 0.1 * rg and bd <= 0.3 * rg and uw > bd and lw > bd ? 19 :
+     high < high[1] and low > low[1] ? 20 :
+     high > high[1] and low < low[1] ? 21 : -1
+
+// ---------- 3-candle sequence: each candle is one of 5 kinds
+int cls = rg > 0 and bd <= 0.1 * rg ? 2 : bu ? (bd > ab ? 0 : 1) : (bd > ab ? 4 : 3)
+int seq = bar_index >= 2 ? cls[2] * 25 + cls[1] * 5 + cls : -1
+kindName(int k) => k == 0 ? "big green" : k == 1 ? "small green" : k == 2 ? "doji" : k == 3 ? "small red" : "big red"
+
+// ---------- volume power
+float avgV = ta.sma(volume, 20)
+float rv   = avgV > 0 ? volume / avgV : 0.0
+float bR   = rg > 0 ? bd / rg : 0.0
+int vid = rv >= strongV and bu and bR >= 0.6 ? 0 : rv >= strongV and be and bR >= 0.6 ? 1 : rv >= strongV and bR <= 0.3 ? 2 : 3
+var array<string> VNAMES = array.from("power buying", "power selling", "absorption (huge volume, no move)", "normal volume")
+
+// ---------- live odds (only cases whose outcome is already known)
+var array<int>   pCnt = array.new_int(NP, 0)
+var array<int>   pUp  = array.new_int(NP, 0)
+var array<int>   sCnt = array.new_int(125, 0)
+var array<int>   sUp  = array.new_int(125, 0)
+var array<int>   vCnt = array.new_int(4, 0)
+var array<int>   vUp  = array.new_int(4, 0)
+if bar_index > fN + 2
+    bool wentUp = close > close[fN]
+    int p0 = pid[fN]
+    if p0 >= 0
+        array.set(pCnt, p0, array.get(pCnt, p0) + 1)
+        array.set(pUp, p0, array.get(pUp, p0) + (wentUp ? 1 : 0))
+    int s0 = seq[fN]
+    if s0 >= 0
+        array.set(sCnt, s0, array.get(sCnt, s0) + 1)
+        array.set(sUp, s0, array.get(sUp, s0) + (wentUp ? 1 : 0))
+    int v0 = vid[fN]
+    array.set(vCnt, v0, array.get(vCnt, v0) + 1)
+    array.set(vUp, v0, array.get(vUp, v0) + (wentUp ? 1 : 0))
+
+pct(array<int> c, array<int> u, int i) => i >= 0 and array.get(c, i) > 0 ? 100.0 * array.get(u, i) / array.get(c, i) : na
+cnt(array<int> c, int i) => i >= 0 ? array.get(c, i) : 0
+
+// ---------- the read: weighted lean of every source that has enough history
+float wSum = 0.0
+float lean = 0.0
+int pN = cnt(pCnt, pid)
+int sN = cnt(sCnt, seq)
+int vN = cnt(vCnt, vid)
+if pid >= 0 and pN >= minN
+    float w = math.min(pN, 200)
+    wSum += w, lean += (pct(pCnt, pUp, pid) - 50) * w
+if seq >= 0 and sN >= minN
+    float w = math.min(sN, 200)
+    wSum += w, lean += (pct(sCnt, sUp, seq) - 50) * w
+if vid != 3 and vN >= minN
+    float w = math.min(vN, 200)
+    wSum += w, lean += (pct(vCnt, vUp, vid) - 50) * w
+float score = wSum > 0 ? lean / wSum : 0.0
+int call = score >= edge ? 1 : score <= -edge ? -1 : 0
+
+// ---------- fair value gaps
+var array<box> bullG = array.new_box()
+var array<box> bearG = array.new_box()
+if showFvg and bar_index > 2
+    if low > high[2] and low - high[2] >= fvgMin * atr
+        array.push(bullG, box.new(bar_index - 2, low, bar_index + 10, high[2], border_color = color.new(#00e676, 60), bgcolor = color.new(#00e676, 85), extend = extend.right))
+    if high < low[2] and low[2] - high >= fvgMin * atr
+        array.push(bearG, box.new(bar_index - 2, low[2], bar_index + 10, high, border_color = color.new(#ff1744, 60), bgcolor = color.new(#ff1744, 85), extend = extend.right))
+    if array.size(bullG) > 0
+        for i = array.size(bullG) - 1 to 0
+            box g = array.get(bullG, i)
+            if low <= box.get_bottom(g)
+                box.delete(g), array.remove(bullG, i)
+    if array.size(bearG) > 0
+        for i = array.size(bearG) - 1 to 0
+            box g = array.get(bearG, i)
+            if high >= box.get_top(g)
+                box.delete(g), array.remove(bearG, i)
+    while array.size(bullG) > fvgKeep
+        box.delete(array.shift(bullG))
+    while array.size(bearG) > fvgKeep
+        box.delete(array.shift(bearG))
+
+// ---------- session highs and lows (last finished session)
+sessHL(string sess) =>
+    var float sh = na
+    var float sl = na
+    var float lh = na
+    var float ll = na
+    bool inS = not na(time(timeframe.period, sess, TZ))
+    if inS and not inS[1]
+        sh := high, sl := low
+    else if inS
+        sh := math.max(sh, high), sl := math.min(sl, low)
+    if not inS and inS[1]
+        lh := sh, ll := sl
+    [lh, ll]
+[aH, aL] = sessHL(asiaS)
+[lH, lL] = sessHL(lonS)
+[nH, nL] = sessHL(nyS)
+bool intra = timeframe.isintraday
+
+// ---------- target: nearest gap edge or session level in the call's direction, else 2 ATR
+var array<float>  lvP = array.new_float()
+var array<string> lvN = array.new_string()
+array.clear(lvP), array.clear(lvN)
+if intra
+    array.push(lvP, aH), array.push(lvN, "Asia high"), array.push(lvP, aL), array.push(lvN, "Asia low")
+    array.push(lvP, lH), array.push(lvN, "London high"), array.push(lvP, lL), array.push(lvN, "London low")
+    array.push(lvP, nH), array.push(lvN, "New York high"), array.push(lvP, nL), array.push(lvN, "New York low")
+for g in bullG
+    array.push(lvP, box.get_top(g)), array.push(lvN, "gap top")
+    array.push(lvP, box.get_bottom(g)), array.push(lvN, "gap bottom")
+for g in bearG
+    array.push(lvP, box.get_top(g)), array.push(lvN, "gap top")
+    array.push(lvP, box.get_bottom(g)), array.push(lvN, "gap bottom")
+float tgt = na
+string tgtName = ""
+if call != 0
+    for i = 0 to array.size(lvP) - 1
+        float p = array.get(lvP, i)
+        if not na(p)
+            if call == 1 and p > close + 0.5 * atr and (na(tgt) or p < tgt)
+                tgt := p, tgtName := array.get(lvN, i)
+            if call == -1 and p < close - 0.5 * atr and (na(tgt) or p > tgt)
+                tgt := p, tgtName := array.get(lvN, i)
+    if na(tgt)
+        tgt := close + call * 2 * atr, tgtName := "2 ATR"
+float stp = call == 1 ? math.min(low, low[1]) - 0.1 * atr : call == -1 ? math.max(high, high[1]) + 0.1 * atr : na
+
+// ---------- draw
+color cBuy = color.new(#00e676, 0)
+color cSell = color.new(#ff1744, 0)
+barcolor(paint ? (vid == 0 ? cBuy : vid == 1 ? cSell : vid == 2 ? color.new(#ffd600, 0) : na) : na)
+
+if showNames and pid >= 0
+    int d = array.get(DIRS, pid)
+    string tip = array.get(NAMES, pid) + ": " + array.get(FUNCS, pid) + "\nhere: up " + str.tostring(pct(pCnt, pUp, pid), "#") + "% of " + str.tostring(pN) + " times, " + str.tostring(fN) + " candles later"
+    label.new(bar_index, d == 1 ? low : high, array.get(NAMES, pid), style = d == 1 ? label.style_label_up : label.style_label_down, color = color.new(color.black, 100), textcolor = d == 1 ? color.new(#00e676, 0) : d == -1 ? color.new(#ff1744, 0) : color.new(#b0bec5, 0), size = size.tiny, tooltip = tip)
+
+var array<line>  sLines = array.new_line()
+var array<label> sLabs  = array.new_label()
+var label pop = na
+var line tl = na
+var line sl = na
+var table tb = table.new(position.top_right, 2, 6, bgcolor = color.new(#0d1117, 10), border_width = 1, border_color = color.new(#30363d, 0))
+if barstate.islast
+    for x in sLines
+        line.delete(x)
+    for x in sLabs
+        label.delete(x)
+    array.clear(sLines), array.clear(sLabs)
+    if showSess and intra
+        for i = 0 to 5
+            float p = array.get(lvP, i)
+            if not na(p)
+                bool hi = i % 2 == 0
+                array.push(sLines, line.new(bar_index - 40, p, bar_index + 8, p, color = hi ? color.new(#ff9800, 20) : color.new(#29b6f6, 20), style = line.style_dashed))
+                array.push(sLabs, label.new(bar_index + 8, p, array.get(lvN, i), style = label.style_label_left, color = color.new(color.black, 100), textcolor = hi ? color.new(#ff9800, 0) : color.new(#29b6f6, 0), size = size.tiny))
+    label.delete(pop), line.delete(tl), line.delete(sl)
+    string head = call == 1 ? "BUY ↑ " + str.tostring(tgt, format.mintick) + " (" + tgtName + ")" : call == -1 ? "SELL ↓ " + str.tostring(tgt, format.mintick) + " (" + tgtName + ")" : "WAIT"
+    string body = call != 0 ? "\nstop " + str.tostring(stp, format.mintick) + "\nodds lean " + str.tostring(50 + score, "#") + "% " + (call == 1 ? "up" : "down") : "\nno clear lean (" + str.tostring(50 + score, "#") + "% up)"
+    pop := label.new(bar_index + 3, close, head + body, style = label.style_label_left, color = call == 1 ? color.new(#00e676, 15) : call == -1 ? color.new(#ff1744, 15) : color.new(#455a64, 15), textcolor = call == -1 ? color.white : color.black, size = size.small)
+    if call != 0
+        tl := line.new(bar_index, tgt, bar_index + 15, tgt, color = call == 1 ? cBuy : cSell, style = line.style_dashed)
+        sl := line.new(bar_index, stp, bar_index + 15, stp, color = color.gray, style = line.style_dotted)
+    color tc = color.new(#e6edf3, 0)
+    table.cell(tb, 0, 0, "Candle", text_color = tc, text_size = size.small)
+    table.cell(tb, 1, 0, pid >= 0 ? array.get(NAMES, pid) + " (" + array.get(FUNCS, pid) + "), up " + str.tostring(pct(pCnt, pUp, pid), "#") + "% of " + str.tostring(pN) : "no named pattern", text_color = tc, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 0, 1, "Sequence", text_color = tc, text_size = size.small)
+    table.cell(tb, 1, 1, kindName(cls[2]) + " → " + kindName(cls[1]) + " → " + kindName(cls) + ", up " + str.tostring(pct(sCnt, sUp, seq), "#") + "% of " + str.tostring(sN), text_color = tc, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 0, 2, "Volume", text_color = tc, text_size = size.small)
+    table.cell(tb, 1, 2, array.get(VNAMES, vid) + (vid != 3 ? ", up " + str.tostring(pct(vCnt, vUp, vid), "#") + "% of " + str.tostring(vN) : ""), text_color = tc, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 0, 3, "Read", text_color = tc, text_size = size.small)
+    table.cell(tb, 1, 3, call == 1 ? "BUY" : call == -1 ? "SELL" : "WAIT", text_color = call == 1 ? cBuy : call == -1 ? cSell : tc, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 0, 4, "Target", text_color = tc, text_size = size.small)
+    table.cell(tb, 1, 4, call != 0 ? str.tostring(tgt, format.mintick) + " (" + tgtName + ")" : "-", text_color = tc, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 0, 5, "Stop", text_color = tc, text_size = size.small)
+    table.cell(tb, 1, 5, call != 0 ? str.tostring(stp, format.mintick) : "-", text_color = tc, text_size = size.small, text_halign = text.align_left)
+
+alertcondition(call == 1 and call[1] != 1, "reader BUY", "reader: BUY on {{ticker}} at {{close}}")
+alertcondition(call == -1 and call[1] != -1, "reader SELL", "reader: SELL on {{ticker}} at {{close}}")
