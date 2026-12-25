@@ -53,7 +53,7 @@ plotshape(tags and absorb,    "Absorption", shape.diamond,      location.aboveba
 plotshape(huntLow,  "Sell stops taken", shape.labelup,   location.belowbar, cBuy,  text = "stops\ntaken", textcolor = color.black, size = size.tiny)
 plotshape(huntHigh, "Buy stops taken",  shape.labeldown, location.abovebar, cSell, text = "stops\ntaken", textcolor = color.white, size = size.tiny)
 
-// --- the call: latest footprint wins (stop hunt > power candle > absorption), trend breaks ties
+// --- the call: latest footprint wins (power candle > absorption), only with the trend
 var int   side   = 0      // 1 buy, -1 sell
 var float stopPx = na
 var int   since  = 0
