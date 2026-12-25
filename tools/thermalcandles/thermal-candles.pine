@@ -19,3 +19,14 @@ thermal(float x) =>
 
 color c = thermal(math.max(-1.0, math.min(1.0, heat * 1.6)))
 plotcandle(open, high, low, close, "thermal", color = c, wickcolor = c, bordercolor = c)
+
+// ---------- see it BEFORE it gets hot (Alex: "when it is getting hot I see it before and I buy")
+// HEATING: heat rising 2 candles in a row while still warm, not hot yet. COOLING: the same on the ice side.
+bool  showPre = input.bool(true, "Show HEATING / COOLING before it gets hot")
+float hv = math.max(-1.0, math.min(1.0, heat * 1.6))
+bool heating = hv > hv[1] and hv[1] > hv[2] and hv > 0.15 and hv < 0.66 and hv[1] < 0.66
+bool cooling = hv < hv[1] and hv[1] < hv[2] and hv < -0.15 and hv > -0.66 and hv[1] > -0.66
+plotshape(showPre and heating and not heating[1], "heating", shape.triangleup, location.belowbar, color = #ffb000, size = size.small, text = "HEATING", textcolor = #ffb000)
+plotshape(showPre and cooling and not cooling[1], "cooling", shape.triangledown, location.abovebar, color = #00e5ff, size = size.small, text = "COOLING", textcolor = #00e5ff)
+alertcondition(heating and not heating[1], "Heating", "thermal candles: HEATING on {{ticker}} at {{close}}")
+alertcondition(cooling and not cooling[1], "Cooling", "thermal candles: COOLING on {{ticker}} at {{close}}")

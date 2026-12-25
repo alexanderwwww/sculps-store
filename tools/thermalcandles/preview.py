@@ -17,6 +17,11 @@ fig,ax=plt.subplots(figsize=(18,8),facecolor='#07080c'); ax.set_facecolor('#0708
 for i in range(n):
     col=gold(hs[i]) if hs[i]>=0 else ice(-hs[i])
     ax.vlines(i,l[i],h[i],color=col,lw=1); ax.add_patch(plt.Rectangle((i-0.38,min(o[i],c[i])),0.76,max(abs(c[i]-o[i]),0.6),color=col))
+for i in range(3,n):
+    he=hs[i]>hs[i-1]>hs[i-2] and 0.15<hs[i]<0.66 and hs[i-1]<0.66; he1=hs[i-1]>hs[i-2]>hs[i-3] and 0.15<hs[i-1]<0.66 and hs[i-2]<0.66
+    co=hs[i]<hs[i-1]<hs[i-2] and -0.66<hs[i]<-0.15 and hs[i-1]>-0.66; co1=hs[i-1]<hs[i-2]<hs[i-3] and -0.66<hs[i-1]<-0.15 and hs[i-2]>-0.66
+    if he and not he1: ax.annotate('HEATING',(i,l[i]-4),(i,l[i]-26),color='#ffb000',fontsize=7,ha='center',fontweight='bold',arrowprops=dict(arrowstyle='-|>',color='#ffb000',lw=1))
+    if co and not co1: ax.annotate('COOLING',(i,h[i]+4),(i,h[i]+26),color='#00e5ff',fontsize=7,ha='center',fontweight='bold',arrowprops=dict(arrowstyle='-|>',color='#00e5ff',lw=1))
 ax.grid(color='#11141c',lw=0.7); ax.set_axisbelow(True)
 tk=list(range(0,n,12)); ax.set_xticks(tk); ax.set_xticklabels([dt.datetime.fromtimestamp(T[i]/1000,ATH).strftime('%a %H:%M') for i in tk],color='#8a90a0',fontsize=8)
 ax.yaxis.tick_right(); ax.tick_params(colors='#8a90a0',labelsize=8); [s.set_color('#151925') for s in ax.spines.values()]; ax.set_xlim(-1,n)
