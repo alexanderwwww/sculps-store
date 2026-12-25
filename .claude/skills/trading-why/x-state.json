@@ -29,39 +29,26 @@
  "council_day": "2026-12-20",
  "last_mnq": 1796049300000,
  "futures": {
-  "open": {
-   "gold_asia_range": {
-    "mode": "paper",
-    "side": "buy",
-    "sym": "MGC",
-    "contracts": 15,
-    "entry": 3640.34402,
-    "entry_at_ms": 1798187470000,
-    "stop": 3638.693295,
-    "target": 3640.9450050000005,
-    "t_ms": 1798187520000,
-    "risk_usd": 237.8782499999934
-   }
-  },
+  "open": {},
   "done_days": {
    "gold_asia_range": "2026-12-25",
    "gold_asia": "2026-12-24",
    "shrink_green_2h": "2026-12-24"
   },
   "paper": {
-   "trades": 2,
-   "usd": 1737.08
+   "trades": 3,
+   "usd": 1803.23
   },
   "acct": {},
   "pacct": {
    "start_balance": 50000.0,
    "eod_high": 50000.0,
-   "balance": 51737.08,
+   "balance": 51803.23,
    "day": {
     "date": "2026-12-25",
     "start_balance": 51737.08,
-    "realized": 0.0,
-    "trades": 0
+    "realized": 66.14775000007376,
+    "trades": 1
    }
   },
   "eod": {}
