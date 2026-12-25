@@ -9,8 +9,6 @@ indicator("flow profile", overlay = true, max_boxes_count = 500, max_labels_coun
 G1 = "Candles"
 string lowTF   = input.timeframe("1", "Read buyers/sellers from this smaller timeframe", group = G1)
 bool   showRat = input.bool(true, "Show buy/sell on candles", group = G1)
-float  minRat  = input.float(2.0, "Only when one side is at least (x the other)", minval = 1.0, step = 0.5, group = G1)
-float  minVol  = input.float(1.0, "...and volume at least (x 20-candle average)", minval = 0.0, step = 0.1, group = G1)
 bool   tint    = input.bool(true, "Tint candles by who won", group = G1)
 G2 = "Profile"
 int    look    = input.int(300, "Profile covers the last (candles)", minval = 20, maxval = 1500, group = G2)
@@ -32,13 +30,11 @@ float avgV  = ta.sma(volume, 20)
 ratioText(float b, float s) =>
     s <= 0 and b > 0 ? "ALL BUY" : b <= 0 and s > 0 ? "ALL SELL" : b >= s ? str.tostring(math.round(b / s)) + "/1" : "1/" + str.tostring(math.round(s / b))
 
-float big = math.max(buyV, sellV)
-float small = math.max(math.min(buyV, sellV), 1e-9)
-bool strong = big / small >= minRat and volume >= minVol * nz(avgV, volume)
-if showRat and strong
+// the number sits on top of EVERY candle
+if showRat and volume > 0
     bool b = buyV >= sellV
-    label.new(bar_index, b ? low : high, ratioText(buyV, sellV), style = b ? label.style_label_up : label.style_label_down,
-         color = color.new(b ? #00f0ff : #ff2bd6, 80), textcolor = b ? cBuy : cSell, size = size.tiny,
+    label.new(bar_index, high, ratioText(buyV, sellV), style = label.style_label_down,
+         color = color.new(color.black, 100), textcolor = b ? cBuy : cSell, size = size.tiny,
          tooltip = "buyers " + str.tostring(buyV, format.volume) + " / sellers " + str.tostring(sellV, format.volume) + "\n" + str.tostring(100 * buyV / math.max(volume, 1e-9), "#") + "% buy")
 float share = volume > 0 ? buyV / volume : 0.5
 barcolor(tint ? (share >= 0.5 ? color.from_gradient(share, 0.5, 1.0, color.new(#4dd0e1, 40), cBuy) : color.from_gradient(share, 0.0, 0.5, cSell, color.new(#f48fb1, 40))) : na)

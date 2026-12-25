@@ -100,6 +100,6 @@ Alex: "You give me an indicator that loses? ... Forget it. Go clean." power.pine
 
 ## flow profile (tools/flowprofile/flowprofile.pine, 25 Dec 2026) - Alex: "a very futuristic volume profile on candles, buy/sell %"
 - Every candle's volume split into buyers/sellers from the 1m candles inside it (request.security_lower_tf), shown as
-  buy/sell (10/1, 1/10, ALL BUY), candles tinted cyan (buyers) to magenta (sellers); right-side profile with buy/sell per
+  buy/sell (10/1, 1/10, ALL BUY) ON TOP OF EVERY CANDLE (Alex: "on top of every candle a number"), candles tinted cyan (buyers) to magenta (sellers); right-side profile with buy/sell per
   row, % of volume, POC line, 70% value area. Display only, makes no prediction (power candles -> levels tested below
   chance). Compiles on TradingView's compiler; preview.py renders it on real candles.

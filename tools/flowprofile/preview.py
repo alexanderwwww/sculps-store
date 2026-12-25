@@ -21,11 +21,7 @@ for i in range(n):
     sh=buy[i]/max(v[i],1e-9); col=CY if sh>=0.5 else MG; alpha=0.35+0.65*abs(sh-0.5)*2
     ax.vlines(i,l[i],h[i],color=col,lw=0.9,alpha=alpha)
     ax.add_patch(plt.Rectangle((i-0.33,min(o[i],c[i])),0.66,max(abs(c[i]-o[i]),0.3),facecolor=col,alpha=alpha,edgecolor=col,lw=0.6))
-    big=max(buy[i],sell[i]); sm=max(min(buy[i],sell[i]),1e-9)
-    if big/sm>=2 and v[i]>=av[i]:
-        b_=buy[i]>=sell[i]; y=l[i]-6 if b_ else h[i]+6
-        ax.text(i,y,rt(buy[i],sell[i]),color=col,fontsize=8,fontweight='bold',ha='center',va='top' if b_ else 'bottom',
-                bbox=dict(boxstyle='round,pad=0.25',fc=BG,ec=col,lw=0.8,alpha=0.9))
+    if v[i]>0: ax.text(i,h[i]+2,rt(buy[i],sell[i]),color=col,fontsize=6,fontweight='bold',ha='center',va='bottom')
 # profile
 rows=40; bot=l.min(); top=h.max(); step=(top-bot)/rows; rb=np.zeros(rows); rs=np.zeros(rows)
 for i in range(n):
