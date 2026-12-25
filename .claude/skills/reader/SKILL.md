@@ -23,3 +23,21 @@ description: Alex's candle-reading project (Dec 2026) - the one simple indicator
 - tools/reader/reader.pine (all-in-one, live odds): NQ 2026 reads direction 52-54%, trades lose. Not good enough.
 - Swallow / character change as a fixed rule (choch_bt.py): 1m loses in every setting; 5m/15m flip between profit and loss by setting and half-year. Not proven alone.
 - power.pine: power-volume candles 49% win on 15m/1h 2026, small edge; stop hunts alone lose (20-21%).
+
+## Factor study (25 Dec 2026, tools/reader/study/factors.csv, NQ 5m 2020 -> Dec 2026, 1h and 4h outcome in ATR)
+- 4,820 factors measured (1,191 base: 61 candle patterns x bull/bear x trend, 775 sequences, anatomy, momentum, EMAs,
+  RSI, volatility, volume, 30-min time slots, prior day/week, Asia/London/NY levels + sweeps + breaks, power of 3,
+  VWAP, FVG formed/retest/inside, BOS/CHoCH, swallow candles; then each asked again in Asia / London / NY /
+  NY after London up / NY after London down).
+- Only 166 pass a strict test (500+ cases, same direction in 6-7 of 7 years including 2026, t >= 4).
+- What actually moves Nasdaq: strength continues in New York, especially after London went up (top-fifth momentum,
+  far above EMA50/200, above the NY first-hour / opening-range high -> +0.2 to +0.3 ATR next hour, 56-58% up, 7/7 years).
+  Above the Asia high during Asia -> +0.39 ATR. London sweeping the prior day high -> -0.29 ATR. Monday leans up.
+  Single candle patterns and sequences alone are mostly noise.
+- Alex's rules measured on 1,790 days: Asia moved opposite the previous NY session 52% of days; NY went London's
+  way 51% (48-54% each year); NY = 52% of the day's volume (London 21%, Asia 11%). "NY runs volume" is true;
+  "Asia flips" and "London decides" are a coin flip as day-level rules.
+- FVG touch (fvgtouch.log, 2020-2026): 94% of gaps (>=0.2 ATR) get touched again, 66-68% within 5 candles,
+  82% within 20, median wait 2 candles, same on 5m/15m/1h and in 2026. Gaps formed in NY are touched least
+  (90-91%, 1h median 3 candles); gaps against the 50-EMA trend most (96-97%).
+- Bug fixed: bars.hour is int8, hour*60 overflowed. Always .astype(int) before time maths.
