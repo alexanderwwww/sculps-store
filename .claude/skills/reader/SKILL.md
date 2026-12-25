@@ -105,3 +105,4 @@ Alex: "You give me an indicator that loses? ... Forget it. Go clean." power.pine
   chance). Compiles on TradingView's compiler; preview.py renders it on real candles.
 - 25 Dec 2026: Alex showed a footprint chart (bid x ask per price, yellow imbalance boxes) and said "I just want to simplify that". Simple version agreed to show: ONE candle, every price row = out of 10 bought/sold, yellow box when 8+ on one side (tools/flowprofile/onecandle.py).
 - 25 Dec 2026 thermal candles (tools/thermalcandles/thermal-candles.pine): candles glow by size low->high (volume ranked vs last 100); BUYING = gold heat, SELLING = ice heat (Alex corrected: "you did the opposite"); dot on the top 10% hottest. Display only.
+- thermal candles v2 (Alex: "it has to have a smooth flow"): one continuous scale, heat = direction x size rank, EMA 3 so colour flows; gold = buying heat, ice = selling heat, dark = calm. v1 kept as thermal-candles-v1.pine.
