@@ -12,15 +12,15 @@ gold=LC.from_list('g',[(0,'#2a0f05'),(0.33,'#b3410e'),(0.66,'#ffb000'),(1,'#fff6
 k=T>=a; T,o,h,l,c,heat=T[k],o[k],h[k],l[k],c[k],heat[k]; n=len(c)
 fig,ax=plt.subplots(figsize=(18,8),facecolor='#07080c'); ax.set_facecolor('#07080c')
 for i in range(n):
-    col=gold(heat[i]) if c[i]<o[i] else ice(heat[i])
+    col=ice(heat[i]) if c[i]<o[i] else gold(heat[i])
     if heat[i]>=0.9: ax.add_patch(plt.Rectangle((i-0.9,l[i]-3),1.8,h[i]-l[i]+6,color=col,alpha=0.12,lw=0))
     ax.vlines(i,l[i],h[i],color=col,lw=1); ax.add_patch(plt.Rectangle((i-0.38,min(o[i],c[i])),0.76,max(abs(c[i]-o[i]),0.6),color=col))
 ax.grid(color='#11141c',lw=0.7); ax.set_axisbelow(True)
 tk=list(range(0,n,12)); ax.set_xticks(tk); ax.set_xticklabels([dt.datetime.fromtimestamp(T[i]/1000,ATH).strftime('%a %H:%M') for i in tk],color='#8a90a0',fontsize=8)
 ax.yaxis.tick_right(); ax.tick_params(colors='#8a90a0',labelsize=8); [s.set_color('#151925') for s in ax.spines.values()]; ax.set_xlim(-1,n)
-for j,(cm,name) in enumerate([(gold,'SELL'),(ice,'BUY')]):
+for j,(cm,name) in enumerate([(ice,'SELL'),(gold,'BUY')]):
     for q in range(40): ax.add_patch(plt.Rectangle((n-26+q*0.5, l.min()+8+j*14),0.5,9,color=cm(q/39),transform=ax.transData))
     ax.text(n-27,l.min()+12+j*14,name,color=cm(0.8),fontsize=9,ha='right',va='center',fontweight='bold')
 ax.text(n-26,l.min()+38,'small  ->  big',color='#8a90a0',fontsize=8)
-ax.set_title("thermal candles · Nasdaq 5m · Wed 23 + Thu 24 Dec, New York session · sell = gold heat, buy = ice heat, by size (low -> high)",color='#d1d4dc',fontsize=11,loc='left')
+ax.set_title("thermal candles · Nasdaq 5m · Wed 23 + Thu 24 Dec, New York session · buy = gold heat, sell = ice heat, by size (low -> high)",color='#d1d4dc',fontsize=11,loc='left')
 fig.tight_layout(); fig.savefig('/tmp/claude-0/s/243845055370/thermal-candles.png',dpi=110,facecolor='#07080c'); print('ok',n)
