@@ -56,3 +56,11 @@ His words: "Asia flips and burns, chops, then continues. Then London takes the w
 - B) London up + above NY first-hour high at 10:35 -> buy, exit 16:00: 98 trades, +$120 to +$405 total. Noise.
 - C) Trading back to the FVG edge: ~46,000 trades, -$110K/micro. The touch happens (57% with 2x stop) but losers are
   bigger. FVG touch is a map (where price goes), never a trade on its own.
+
+## 3 trades a day, 15 micro (reader_3pd.py) and the live strategy (tools/reader/reader-live.pine)
+- A+B+C first 3 per day: -$160,878 over 7 years (gap trades kill it). A+B only: +$55,483 but a single A trade lost
+  $9,483 (stop under London low too wide), breaking rule 42.
+- With "skip a trade whose stop costs > $2,000" (15 micro): A+B 136 trades, 35% win, +$21,391 over 7 years, worst day
+  -$1,953, biggest drop -$12,221; 2025 -$8,650, 2026 -$1,507. Not proven for real money.
+- reader-live.pine = TradingView paper strategy with exactly these rules (A, B, 15 qty, 3/day, $2,000 cap, -$2,000 day
+  stop, flat 15:55 NY) plus the day stage, London state and NY size panel. Compiles on TradingView's compiler.

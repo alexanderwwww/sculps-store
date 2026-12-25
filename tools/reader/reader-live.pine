@@ -1,0 +1,117 @@
+//@version=6
+// reader live (Alex, 25 Dec 2026: "trade the indicator, make it in real time, only 3 trades per day, 15 micro").
+// TradingView paper strategy on MNQ: the two signals that tested positive over 2020-2026 (reader_3pd.py):
+//  A) London burned the Asia low only and closed back above it -> buy at the first New York candle, stop under the
+//     London low, target 2x risk.  B) London went up and price is above the New York first-hour high at 10:30 -> buy,
+//     stop at the first-hour low.  Gap trades are drawn only: traded alone they lost.
+// Rules: 15 micro, max 3 trades a day, skip any trade whose stop costs more than $2,000, day stops at -$2,000,
+// everything flat at 15:55 New York.  Backtest with the cap: +$21,391 over 2020-2026 but 2025 -$8,650, 2026 -$1,507.
+strategy("reader live", overlay = true, default_qty_type = strategy.fixed, default_qty_value = 15, commission_type = strategy.commission.cash_per_contract, commission_value = 0.5, process_orders_on_close = true, max_labels_count = 200, max_boxes_count = 50)
+
+int   qty      = input.int(15, "Micros per trade", minval = 1)
+int   maxDay   = input.int(3, "Max trades per day", minval = 1)
+float maxRisk  = input.float(2000, "Skip a trade whose stop costs more than ($)", minval = 100)
+float dayStop  = input.float(2000, "Day stops after losing ($)", minval = 100)
+bool  useA     = input.bool(true, "A) London burned the Asia low and closed back inside")
+bool  useB     = input.bool(true, "B) London up + above the New York first-hour high at 10:30")
+int   rangeN   = input.int(20, "New York size = average of the last (days)", minval = 5)
+const string TZ = "America/New_York"
+strategy.risk.max_intraday_loss(dayStop, strategy.cash)
+
+int hm = hour(time, TZ) * 60 + minute(time, TZ)
+bool newDay = hm >= 18 * 60 and (hm[1] < 18 * 60 or na(hm[1]))
+bool inAsia = hm >= 18 * 60 or hm < 2 * 60
+bool inLon  = hm >= 2 * 60 and hm < 8 * 60
+bool inNY   = hm >= 9 * 60 + 30 and hm < 16 * 60
+bool inFH   = hm >= 9 * 60 + 30 and hm < 10 * 60 + 30
+float pv = syminfo.pointvalue
+
+var float aH = na
+var float aL = na
+var float lO = na
+var float lH = na
+var float lL = na
+var float lC = na
+var float fH = na
+var float fL = na
+var float nyH = na
+var float nyL = na
+var int   nTr = 0
+var bool  doneA = false
+var bool  doneB = false
+var bool  burnTagged = false
+var array<float> nyRanges = array.new_float()
+if newDay
+    if not na(nyH)
+        array.push(nyRanges, nyH - nyL)
+        if array.size(nyRanges) > rangeN
+            array.shift(nyRanges)
+    aH := na, aL := na, lO := na, lH := na, lL := na, lC := na, fH := na, fL := na, nyH := na, nyL := na
+    nTr := 0, doneA := false, doneB := false, burnTagged := false
+if inAsia
+    aH := na(aH) ? high : math.max(aH, high)
+    aL := na(aL) ? low : math.min(aL, low)
+if inLon
+    lO := na(lO) ? open : lO
+    lH := na(lH) ? high : math.max(lH, high)
+    lL := na(lL) ? low : math.min(lL, low)
+    lC := close
+if inFH
+    fH := na(fH) ? high : math.max(fH, high)
+    fL := na(fL) ? low : math.min(fL, low)
+if inNY
+    nyH := na(nyH) ? high : math.max(nyH, high)
+    nyL := na(nyL) ? low : math.min(nyL, low)
+
+bool burnedLow  = not na(lL) and not na(aL) and lL < aL and lH <= aH
+bool backInside = burnedLow and lC > aL
+if inLon and burnedLow and not burnTagged
+    burnTagged := true
+    label.new(bar_index, low, "London burned\nAsia low", style = label.style_label_up, color = color.new(#ff1744, 20), textcolor = color.white, size = size.tiny)
+
+float todayPL = strategy.netprofit - nz(ta.valuewhen(newDay, strategy.netprofit[1], 0))
+bool canTrade = strategy.position_size == 0 and nTr < maxDay and todayPL > -dayStop
+
+// A) first New York candle
+bool firstNY = inNY and not inNY[1]
+if useA and firstNY and not doneA and backInside and canTrade
+    doneA := true
+    float st = math.min(lL, low) - syminfo.mintick
+    float risk = (close - st) * pv * qty
+    if risk <= maxRisk
+        strategy.entry("A London burn", strategy.long, qty)
+        strategy.exit("A exit", "A London burn", stop = st, limit = close + 2 * (close - st))
+        nTr += 1
+// B) 10:30
+bool at1030 = hm >= 10 * 60 + 30 and hm[1] < 10 * 60 + 30
+if useB and at1030 and not doneB and not na(lO) and lC > lO and close > fH and canTrade
+    doneB := true
+    float st = fL
+    if (close - st) * pv * qty <= maxRisk and close > st
+        strategy.entry("B NY strength", strategy.long, qty)
+        strategy.exit("B exit", "B NY strength", stop = st)
+        nTr += 1
+if hm >= 15 * 60 + 55 and hm < 16 * 60
+    strategy.close_all("15:55 flat")
+
+// ---------- what it reads, live
+bgcolor(inAsia ? color.new(#7e57c2, 92) : inLon ? color.new(#29b6f6, 92) : inNY ? color.new(#ffca28, 93) : na)
+plot(inAsia or inLon or inNY ? aH : na, "Asia high", color.new(#ff9800, 0), 1, plot.style_linebr)
+plot(inAsia or inLon or inNY ? aL : na, "Asia low", color.new(#29b6f6, 0), 1, plot.style_linebr)
+float avgNY = array.size(nyRanges) > 0 ? array.avg(nyRanges) : na
+var table tb = table.new(position.top_right, 2, 5, bgcolor = color.new(#0d1117, 10), border_width = 1, border_color = color.new(#30363d, 0))
+if barstate.islast
+    color tc = color.new(#e6edf3, 0)
+    string stage = inAsia ? "Asia (burns both sides)" : inLon ? "London (takes the wheel)" : inNY ? "New York (big move)" : "break"
+    string lon = na(lL) ? "-" : burnedLow ? (backInside ? "burned Asia low, back inside → NY leans up" : "burned Asia low, still below") : (not na(lH) and lH > aH) ? "took Asia high" : "inside Asia range"
+    string nyp = inNY and not na(avgNY) ? str.tostring(nyH - nyL, "#") + " / " + str.tostring(avgNY, "#") + " pts (" + str.tostring(100 * (nyH - nyL) / avgNY, "#") + "%)" : na(avgNY) ? "-" : "usual size " + str.tostring(avgNY, "#") + " pts"
+    table.cell(tb, 0, 0, "Stage", text_color = tc, text_size = size.small)
+    table.cell(tb, 1, 0, stage, text_color = tc, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 0, 1, "London", text_color = tc, text_size = size.small)
+    table.cell(tb, 1, 1, lon, text_color = tc, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 0, 2, "NY move", text_color = tc, text_size = size.small)
+    table.cell(tb, 1, 2, nyp, text_color = tc, text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 0, 3, "Today", text_color = tc, text_size = size.small)
+    table.cell(tb, 1, 3, str.tostring(nTr) + " / " + str.tostring(maxDay) + " trades, $" + str.tostring(todayPL, "#,###"), text_color = todayPL >= 0 ? color.new(#00e676, 0) : color.new(#ff1744, 0), text_size = size.small, text_halign = text.align_left)
+    table.cell(tb, 0, 4, "Total", text_color = tc, text_size = size.small)
+    table.cell(tb, 1, 4, "$" + str.tostring(strategy.netprofit, "#,###") + " on " + str.tostring(strategy.closedtrades) + " trades", text_color = strategy.netprofit >= 0 ? color.new(#00e676, 0) : color.new(#ff1744, 0), text_size = size.small, text_halign = text.align_left)
