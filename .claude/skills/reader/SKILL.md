@@ -67,3 +67,12 @@ His words: "Asia flips and burns, chops, then continues. Then London takes the w
 
 ## Closed (25 Dec 2026)
 Alex: "You give me an indicator that loses? ... Forget it. Go clean." power.pine, reader.pine and reader-live.pine were removed (in git history before this commit). The studies in tools/reader/study stay as the record of what was tested. Never hand Alex an indicator or strategy whose own backtest loses.
+
+## Observe -> validate -> enter (ove.py, 25 Dec 2026) - Alex: "test it like a trader"
+- 5m: only 1 of 34 in-sample winners also won both 2025 and 2026. 1m (his screenshots' timeframe): 17 of 59.
+- Best on 1m: London burned the Asia HIGH only + closed back inside -> in NY wait (up to 60 x 1m) for a swallow candle
+  down -> sell, stop beyond last 3 candles, target = next liquidity. 2020-24 194 trades 65% win +$82,133;
+  unseen 2025 69% +$32,647; unseen 2026 65% +$18,037; positive every year; worst day -$1,908 (15 micro).
+- Replay on 22-24 Dec (Hyperliquid XYZ100 1m, replay1m.py): 5 trades, 0 wins, -$5,362. In 3 of 5 the direction was
+  right (23 Dec 17:05 sell, 24 Dec 19:53 sell, 22 Dec 20:41 buy) but the stop (last 3 candles) sat inside the burn noise.
+  Next to test: stop beyond the burn's extreme (where the liquidity was taken), not the last 3 candles.
