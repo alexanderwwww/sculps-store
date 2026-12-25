@@ -41,3 +41,11 @@ description: Alex's candle-reading project (Dec 2026) - the one simple indicator
   82% within 20, median wait 2 candles, same on 5m/15m/1h and in 2026. Gaps formed in NY are touched least
   (90-91%, 1h median 3 candles); gaps against the 50-EMA trend most (96-97%).
 - Bug fixed: bars.hour is int8, hour*60 overflowed. Always .astype(int) before time maths.
+
+## Alex's day cycle, tested (daycycle.py, 1,785 NQ days 2020 -> Dec 2026; Asia 18-02, London 02-08, NY 09:30-16 NY time)
+His words: "Asia flips and burns, chops, then continues. Then London takes the wheel, burns. Then the big ones come."
+- The SHAPE is true: Asia trades through its early (18-20) high or low 95%; London takes exactly one side of the Asia
+  range 73% (both 15%); NY range bigger than Asia and London 89% (medians: Asia 86 pts, London 100, NY 226).
+- The DIRECTION steps alone are a coin flip: early Asia against prior NY 51%; Asia ends in prior NY direction 48%;
+  NY follows London's move 51%; London burned Asia high -> NY down 47%.
+- The one lean: London burns the Asia LOW only and closes 08:00 back above it -> NY closes up 58% (248 days, 2026 59%).
