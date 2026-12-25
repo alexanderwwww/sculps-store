@@ -64,3 +64,6 @@ His words: "Asia flips and burns, chops, then continues. Then London takes the w
   -$1,953, biggest drop -$12,221; 2025 -$8,650, 2026 -$1,507. Not proven for real money.
 - reader-live.pine = TradingView paper strategy with exactly these rules (A, B, 15 qty, 3/day, $2,000 cap, -$2,000 day
   stop, flat 15:55 NY) plus the day stage, London state and NY size panel. Compiles on TradingView's compiler.
+
+## Closed (25 Dec 2026)
+Alex: "You give me an indicator that loses? ... Forget it. Go clean." power.pine, reader.pine and reader-live.pine were removed (in git history before this commit). The studies in tools/reader/study stay as the record of what was tested. Never hand Alex an indicator or strategy whose own backtest loses.
