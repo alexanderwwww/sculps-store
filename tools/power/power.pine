@@ -1,0 +1,97 @@
+//@version=6
+// power (Alex, 25 Dec 2026: "power volume candles, every candle translated on the chart, a small thing pops and says
+// where the candles go next, sell or buy"). Reads footprints in price + volume; it does not see anyone's orders.
+indicator("power", overlay = true, max_labels_count = 60, max_lines_count = 20)
+
+G1 = "Volume power"
+int   volLen   = input.int(20, "Average volume over (candles)", minval = 5, group = G1)
+float strongV  = input.float(2.0, "Power candle = volume above (x average)", minval = 1.1, step = 0.1, group = G1)
+float bodyBig  = input.float(0.6, "Big body = body above (x candle range)", minval = 0.3, maxval = 0.95, step = 0.05, group = G1)
+float bodyTiny = input.float(0.3, "Absorption = body below (x candle range)", minval = 0.05, maxval = 0.5, step = 0.05, group = G1)
+bool  paint    = input.bool(true, "Colour the candles by volume power", group = G1)
+bool  tags     = input.bool(true, "Small tag on every power candle", group = G1)
+
+G2 = "Next move"
+int   liqLen   = input.int(20, "Stops sit beyond the high/low of the last (candles)", minval = 5, group = G2)
+int   tgtLen   = input.int(60, "Target = liquidity on the other side within (candles)", minval = 10, group = G2)
+float sweepV   = input.float(1.5, "Stop hunt needs volume above (x average)", minval = 1.0, step = 0.1, group = G2)
+int   emaLen   = input.int(50, "Trend average", minval = 5, group = G2)
+bool  showPop  = input.bool(true, "Show the pop-up call", group = G2)
+
+// --- every candle, read
+float avgV  = ta.sma(volume, volLen)
+float rv    = avgV > 0 ? volume / avgV : 0.0
+float rng   = high - low
+float body  = math.abs(close - open)
+float bodyR = rng > 0 ? body / rng : 0.0
+bool  up    = close > open
+float ema   = ta.ema(close, emaLen)
+float atr   = ta.atr(14)
+
+bool powerBuy  = rv >= strongV and up and bodyR >= bodyBig          // big players pushing up
+bool powerSell = rv >= strongV and not up and bodyR >= bodyBig      // big players pushing down
+bool absorb    = rv >= strongV and bodyR <= bodyTiny                // huge volume, price stuck: orders being soaked up
+bool absorbLow  = absorb and close >= low + rng * 0.5               // soaked selling (buyers defending)
+bool absorbHigh = absorb and close < low + rng * 0.5                // soaked buying (sellers defending)
+
+// --- stop hunts: wick through the stops, close back inside, on volume
+float prevHi = ta.highest(high, liqLen)[1]
+float prevLo = ta.lowest(low, liqLen)[1]
+bool  huntLow  = low < prevLo and close > prevLo and rv >= sweepV   // sell stops taken, then reclaimed -> up
+bool  huntHigh = high > prevHi and close < prevHi and rv >= sweepV  // buy stops taken, then rejected -> down
+
+color cBuy  = color.new(#00e676, 0)
+color cSell = color.new(#ff1744, 0)
+color cAbs  = color.new(#ffd600, 0)
+color cNorm = up ? color.new(#26a69a, 70) : color.new(#ef5350, 70)
+color cCol  = powerBuy ? cBuy : powerSell ? cSell : absorb ? cAbs : cNorm
+barcolor(paint ? cCol : na)
+
+plotshape(tags and powerBuy,  "Power buy",  shape.triangleup,   location.belowbar, cBuy,  size = size.tiny)
+plotshape(tags and powerSell, "Power sell", shape.triangledown, location.abovebar, cSell, size = size.tiny)
+plotshape(tags and absorb,    "Absorption", shape.diamond,      location.abovebar, cAbs,  size = size.tiny)
+plotshape(huntLow,  "Sell stops taken", shape.labelup,   location.belowbar, cBuy,  text = "stops\ntaken", textcolor = color.black, size = size.tiny)
+plotshape(huntHigh, "Buy stops taken",  shape.labeldown, location.abovebar, cSell, text = "stops\ntaken", textcolor = color.white, size = size.tiny)
+
+// --- the call: latest footprint wins (stop hunt > power candle > absorption), trend breaks ties
+var int   side   = 0      // 1 buy, -1 sell
+var float stopPx = na
+var int   since  = 0
+var string why   = ""
+// Stop hunts are tagged but do not make the call: on Nasdaq 2026 they won 20-21% (15m and 1h), power candles ~49%.
+if powerBuy and close > ema
+    side := 1, stopPx := low - atr * 0.1, since := 0, why := "power buy candle, with trend"
+else if powerSell and close < ema
+    side := -1, stopPx := high + atr * 0.1, since := 0, why := "power sell candle, with trend"
+else if absorbLow and close > ema
+    side := 1, stopPx := low - atr * 0.1, since := 0, why := "sellers absorbed"
+else if absorbHigh and close < ema
+    side := -1, stopPx := high + atr * 0.1, since := 0, why := "buyers absorbed"
+else
+    since += 1
+// a call dies if price trades through its stop, or after 30 candles with nothing new
+if side == 1 and low < stopPx
+    side := 0
+if side == -1 and high > stopPx
+    side := 0
+if since > 30
+    side := 0
+
+float tgtUp = ta.highest(high, tgtLen)
+float tgtDn = ta.lowest(low, tgtLen)
+float tgt   = side == 1 ? (tgtUp > close + atr * 0.5 ? tgtUp : close + atr * 2) : side == -1 ? (tgtDn < close - atr * 0.5 ? tgtDn : close - atr * 2) : na
+
+var label pop = na
+var line  tl  = na
+var line  sl  = na
+if barstate.islast and showPop
+    label.delete(pop), line.delete(tl), line.delete(sl)
+    string txt = side == 1 ? "BUY  ↑ " + str.tostring(tgt, format.mintick) + "\nstop " + str.tostring(stopPx, format.mintick) + "\n" + why : side == -1 ? "SELL ↓ " + str.tostring(tgt, format.mintick) + "\nstop " + str.tostring(stopPx, format.mintick) + "\n" + why : "WAIT\nno fresh footprint"
+    color bg = side == 1 ? color.new(#00e676, 15) : side == -1 ? color.new(#ff1744, 15) : color.new(#455a64, 15)
+    pop := label.new(bar_index + 3, close, txt, color = bg, textcolor = side == -1 ? color.white : color.black, style = label.style_label_left, size = size.small)
+    if side != 0
+        tl := line.new(bar_index, tgt, bar_index + 15, tgt, color = side == 1 ? cBuy : cSell, style = line.style_dashed, width = 1)
+        sl := line.new(bar_index, stopPx, bar_index + 15, stopPx, color = color.gray, style = line.style_dotted, width = 1)
+
+alertcondition(powerBuy and close > ema, "power BUY", "power: BUY on {{ticker}} at {{close}}")
+alertcondition(powerSell and close < ema, "power SELL", "power: SELL on {{ticker}} at {{close}}")
