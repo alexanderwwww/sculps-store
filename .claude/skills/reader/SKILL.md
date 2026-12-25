@@ -84,3 +84,8 @@ Alex: "You give me an indicator that loses? ... Forget it. Go clean." power.pine
 - 2) London direction at 08:00 NY (15:00 Athens), hold to 15:00 NY: 1,551 trades, -$4,618; swings -$46,572 (2026)
   to +$55,930 (2025). Coin flip, as the day-cycle test said (NY follows London 51%).
 - Both together: +$54,234 but a -$116,632 drop. Not tradeable as one plan.
+
+## Same plan on gold (alexplan_any.py gold, 1m 2020 -> 18 Dec 2026, 0.2 pt cost)
+- 16 micro, $2,000 caps (as Alex asked): +$117,731 but +$143,224 of it is 2026 alone (Asia burn +$125,839 in the gold
+  rally); 2020-2025 together -$25,493 (2024 -$37,658); biggest drop -$92,302. One year carries it.
+- Under rule 41 (15 micro, $500 per trade and per day): -$51,283, 2026 -$33,843. Stops beyond the burn don't fit $500.
