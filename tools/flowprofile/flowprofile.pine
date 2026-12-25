@@ -1,0 +1,116 @@
+//@version=6
+// flow profile (Alex, 25 Dec 2026): a futuristic volume profile on the candles. Every candle's volume is split into
+// buyers and sellers from the smaller candles inside it (up candles = buying, down candles = selling), shown as
+// "buy/sell" (10/1 = 10 buy to 1 sell, 1/10 = 1 buy to 10 sell), plus a buy/sell volume profile on the right with
+// each level's share of the volume, the busiest level (POC) and the 70% value area. It shows the flow; it does not
+// predict.
+indicator("flow profile", overlay = true, max_boxes_count = 500, max_labels_count = 500, max_lines_count = 50)
+
+G1 = "Candles"
+string lowTF   = input.timeframe("1", "Read buyers/sellers from this smaller timeframe", group = G1)
+bool   showRat = input.bool(true, "Show buy/sell on candles", group = G1)
+float  minRat  = input.float(2.0, "Only when one side is at least (x the other)", minval = 1.0, step = 0.5, group = G1)
+float  minVol  = input.float(1.0, "...and volume at least (x 20-candle average)", minval = 0.0, step = 0.1, group = G1)
+bool   tint    = input.bool(true, "Tint candles by who won", group = G1)
+G2 = "Profile"
+int    look    = input.int(300, "Profile covers the last (candles)", minval = 20, maxval = 1500, group = G2)
+int    rows    = input.int(40, "Price rows", minval = 10, maxval = 120, group = G2)
+int    width   = input.int(60, "Widest row (candles wide)", minval = 10, maxval = 300, group = G2)
+int    gap     = input.int(8, "Distance from the last candle", minval = 0, maxval = 100, group = G2)
+float  vaPct   = input.float(70, "Value area (% of volume)", minval = 10, maxval = 95, group = G2)
+
+color cBuy  = color.new(#00f0ff, 0)     // neon cyan
+color cSell = color.new(#ff2bd6, 0)     // neon magenta
+color cPoc  = color.new(#fff200, 0)
+
+// ---------- buyers vs sellers inside each candle
+[ups, dns] = request.security_lower_tf(syminfo.tickerid, lowTF, [close > open ? volume : close == open ? volume / 2 : 0.0, close < open ? volume : close == open ? volume / 2 : 0.0])
+float buyV  = array.size(ups) > 0 ? array.sum(ups) : (high > low ? volume * (close - low) / (high - low) : volume / 2)
+float sellV = array.size(dns) > 0 ? array.sum(dns) : volume - buyV
+float avgV  = ta.sma(volume, 20)
+
+ratioText(float b, float s) =>
+    s <= 0 and b > 0 ? "ALL BUY" : b <= 0 and s > 0 ? "ALL SELL" : b >= s ? str.tostring(math.round(b / s)) + "/1" : "1/" + str.tostring(math.round(s / b))
+
+float big = math.max(buyV, sellV)
+float small = math.max(math.min(buyV, sellV), 1e-9)
+bool strong = big / small >= minRat and volume >= minVol * nz(avgV, volume)
+if showRat and strong
+    bool b = buyV >= sellV
+    label.new(bar_index, b ? low : high, ratioText(buyV, sellV), style = b ? label.style_label_up : label.style_label_down,
+         color = color.new(b ? #00f0ff : #ff2bd6, 80), textcolor = b ? cBuy : cSell, size = size.tiny,
+         tooltip = "buyers " + str.tostring(buyV, format.volume) + " / sellers " + str.tostring(sellV, format.volume) + "\n" + str.tostring(100 * buyV / math.max(volume, 1e-9), "#") + "% buy")
+float share = volume > 0 ? buyV / volume : 0.5
+barcolor(tint ? (share >= 0.5 ? color.from_gradient(share, 0.5, 1.0, color.new(#4dd0e1, 40), cBuy) : color.from_gradient(share, 0.0, 0.5, cSell, color.new(#f48fb1, 40))) : na)
+
+// ---------- keep the last `look` candles for the profile
+var array<float> aH = array.new_float()
+var array<float> aL = array.new_float()
+var array<float> aB = array.new_float()
+var array<float> aS = array.new_float()
+array.push(aH, high), array.push(aL, low), array.push(aB, buyV), array.push(aS, sellV)
+if array.size(aH) > look
+    array.shift(aH), array.shift(aL), array.shift(aB), array.shift(aS)
+
+var array<box>   pBoxes = array.new_box()
+var array<label> pLabs  = array.new_label()
+var line pocLine = na
+if barstate.islast
+    for x in pBoxes
+        box.delete(x)
+    for x in pLabs
+        label.delete(x)
+    array.clear(pBoxes), array.clear(pLabs)
+    line.delete(pocLine)
+    float top = array.max(aH)
+    float bot = array.min(aL)
+    float step = (top - bot) / rows
+    if step > 0
+        array<float> rb = array.new_float(rows, 0.0)
+        array<float> rs = array.new_float(rows, 0.0)
+        for i = 0 to array.size(aH) - 1
+            float hi = array.get(aH, i)
+            float lo = array.get(aL, i)
+            int r0 = math.max(0, math.min(rows - 1, int(math.floor((lo - bot) / step))))
+            int r1 = math.max(0, math.min(rows - 1, int(math.floor((hi - bot) / step))))
+            int k = r1 - r0 + 1
+            for r = r0 to r1
+                array.set(rb, r, array.get(rb, r) + array.get(aB, i) / k)
+                array.set(rs, r, array.get(rs, r) + array.get(aS, i) / k)
+        float total = 0.0
+        float mx = 0.0
+        int poc = 0
+        for r = 0 to rows - 1
+            float t = array.get(rb, r) + array.get(rs, r)
+            total += t
+            if t > mx
+                mx := t, poc := r
+        // value area: grow from the POC until vaPct of the volume is inside
+        float inside = mx
+        int va0 = poc
+        int va1 = poc
+        while inside < total * vaPct / 100 and (va0 > 0 or va1 < rows - 1)
+            float up = va1 < rows - 1 ? array.get(rb, va1 + 1) + array.get(rs, va1 + 1) : -1
+            float dn = va0 > 0 ? array.get(rb, va0 - 1) + array.get(rs, va0 - 1) : -1
+            if up >= dn
+                va1 += 1, inside += up
+            else
+                va0 -= 1, inside += dn
+        int x0 = bar_index + gap
+        for r = 0 to rows - 1
+            float b = array.get(rb, r)
+            float s = array.get(rs, r)
+            float t = b + s
+            if t > 0
+                int wb = int(math.round(width * b / mx))
+                int ws = int(math.round(width * s / mx))
+                float y0 = bot + r * step
+                float y1 = y0 + step * 0.86
+                bool inVA = r >= va0 and r <= va1
+                array.push(pBoxes, box.new(x0, y1, x0 + math.max(wb, 0), y0, border_color = color.new(#00f0ff, inVA ? 0 : 60), bgcolor = color.new(#00f0ff, inVA ? 45 : 75), border_width = 1))
+                array.push(pBoxes, box.new(x0 + wb, y1, x0 + wb + math.max(ws, 0), y0, border_color = color.new(#ff2bd6, inVA ? 0 : 60), bgcolor = color.new(#ff2bd6, inVA ? 45 : 75), border_width = 1))
+                if t >= mx * 0.35
+                    array.push(pLabs, label.new(x0 + wb + ws + 1, (y0 + y1) / 2, str.tostring(100 * t / total, "#.#") + "%  " + ratioText(b, s), style = label.style_none, textcolor = b >= s ? cBuy : cSell, size = size.tiny))
+        float pocY = bot + (poc + 0.43) * step
+        pocLine := line.new(bar_index - math.min(look, bar_index), pocY, x0 + width, pocY, color = color.new(#fff200, 20), width = 2)
+        array.push(pLabs, label.new(x0 - 1, pocY, "POC", style = label.style_label_right, color = color.new(#fff200, 70), textcolor = cPoc, size = size.tiny))
