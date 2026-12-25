@@ -12,7 +12,9 @@ for k,t in enumerate(T):
     m=(t1>=t)&(t1<t+300000); up=c1[m]>o1[m]; dn=c1[m]<o1[m]; eq=~up&~dn
     buy[k]=v1[m][up].sum()+v1[m][eq].sum()/2; sell[k]=v1[m][dn].sum()+v1[m][eq].sum()/2
 av=np.array([v[max(0,i-19):i+1].mean() for i in range(len(v))])
-def rt(bb,ss): return "ALL BUY" if ss<=0 and bb>0 else "ALL SELL" if bb<=0 and ss>0 else (f"{round(bb/ss)}/1" if bb>=ss else f"1/{round(ss/bb)}")
+def rt(bb,ss):
+    nb=int(round(10*bb/(bb+ss))) if bb+ss>0 else 5
+    return f"{nb}/{10-nb}"
 CY='#00f0ff'; MG='#ff2bd6'; BG='#05070d'
 fig,ax=plt.subplots(figsize=(17,8.5),facecolor=BG); ax.set_facecolor(BG)
 for y in np.linspace(l.min(),h.max(),14): ax.axhline(y,color='#0f1a2a',lw=0.6)

@@ -1,7 +1,7 @@
 //@version=6
 // flow profile (Alex, 25 Dec 2026): a futuristic volume profile on the candles. Every candle's volume is split into
 // buyers and sellers from the smaller candles inside it (up candles = buying, down candles = selling), shown as
-// "buy/sell" (10/1 = 10 buy to 1 sell, 1/10 = 1 buy to 10 sell), plus a buy/sell volume profile on the right with
+// "buy/sell" out of 10 (7/3 = 7 bought, 3 sold), plus a buy/sell volume profile on the right with
 // each level's share of the volume, the busiest level (POC) and the 70% value area. It shows the flow; it does not
 // predict.
 indicator("flow profile", overlay = true, max_boxes_count = 500, max_labels_count = 500, max_lines_count = 50)
@@ -27,8 +27,10 @@ float buyV  = array.size(ups) > 0 ? array.sum(ups) : (high > low ? volume * (clo
 float sellV = array.size(dns) > 0 ? array.sum(dns) : volume - buyV
 float avgV  = ta.sma(volume, 20)
 
+// out of 10 people: 7/3 = 7 bought, 3 sold (always adds up to 10)
 ratioText(float b, float s) =>
-    s <= 0 and b > 0 ? "ALL BUY" : b <= 0 and s > 0 ? "ALL SELL" : b >= s ? str.tostring(math.round(b / s)) + "/1" : "1/" + str.tostring(math.round(s / b))
+    int nb = b + s > 0 ? int(math.round(10 * b / (b + s))) : 5
+    str.tostring(nb) + "/" + str.tostring(10 - nb)
 
 // the number sits on top of EVERY candle
 if showRat and volume > 0
