@@ -12918,3 +12918,7 @@
 {"t": 1798237974.829, "athens": "2026-12-26 00:32:54", "job": "futures", "event": "eod", "book": "paper", "balance": 51803.23, "eod_high": 51803.23, "floor": 49803.23}
 {"t": 1798237979.829, "athens": "2026-12-26 00:32:59", "job": "futures", "event": "eod", "book": "paper", "balance": 51803.23, "eod_high": 51803.23, "floor": 49803.23}
 {"t": 1798242044.908, "athens": "2026-12-26 01:40:44", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
+{"t": 1798242073.923, "athens": "2026-12-26 01:41:13", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "SOL", "change_usd": -330646, "now_usd": -14934450.2}
+{"t": 1798242073.923, "athens": "2026-12-26 01:41:13", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "ETH", "change_usd": 908207, "now_usd": -9694540.23}
+{"t": 1798242073.923, "athens": "2026-12-26 01:41:13", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "BTC", "change_usd": -1065223, "now_usd": -8035892.3}
+{"t": 1798242075.5, "athens": "2026-12-26 01:41:15", "job": "whales", "event": "alert", "wallet": "0xd4c1f7e8d876c4749228d515473d36f919583d1d", "src": "proven", "name": null, "coin": "BTC", "change_usd": -296016, "now_usd": -5117866.6}
