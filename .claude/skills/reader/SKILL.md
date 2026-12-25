@@ -109,3 +109,11 @@ Alex: "You give me an indicator that loses? ... Forget it. Go clean." power.pine
 - 25 Dec 2026 "when it gets hot I see it before and buy?" TESTED on all NQ 5m 2020-2026 (~43k signals each side): buying when heat turns gold = 51-52% up, avg +0.3 pts over 6 candles = same as any random candle (+0.24); selling when ice builds = 47-48% right, LOSES. The heat shows the push AFTER it happens, it does not warn before. Do not sell it as an entry signal.
 - Alex: "do what I want not what u imagine" -> added HEATING (gold) / COOLING (ice) markers: heat rising 2 candles in a row while warm but not hot yet, plus alerts.
 - 25 Dec 2026 burn & swallow indicator (tools/burnswallow/burn-swallow.pine): live liquidity map (prior day/Asia/London highs+lows, LIQUIDITY vs taken), London-burned-Asia-high flag at NY open, NY burns of a key high marked "next: down", swallow-down SELL with stop above last 3 candles and target = next liquidity below (no first-hour low: that was look-ahead in ove.py), max 3/day. Low burns marked only (no tested direction). Preview on 23+24 Dec HL 1m: every sell got stopped (both days went up) - shown to Alex as-is.
+
+## CORRECTION 25 Dec 2026 - the "65% burn & swallow" was look-ahead. DO NOT TRADE IT.
+- ove.py's "next level" target included the NY first-hour low (fL) computed over the WHOLE 09:30-10:30 hour, but most
+  entries happen inside that hour -> the target used future prices. Re-run with real-time info only (tools/burnswallow/
+  realtime_test.py, same rules as burn-swallow.pine): London-burn only: 286 trades 2020-2026, 49% win, 2026 -453 pts;
+  with NY burns (the indicator as shipped): 3,246 trades, 37% win, 2026 -1,958 pts. Last 140 days: 23 trades 43%, -297 pts.
+- burn-swallow.pine stays as a liquidity MAP only (where the highs/lows sit, which are taken); its SELL signal loses.
+- Lesson: any level used as a target must be fully known at the entry bar.
