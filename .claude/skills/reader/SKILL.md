@@ -10,6 +10,7 @@ description: Alex's candle-reading project (Dec 2026) - the one simple indicator
 - **London decides direction.**
 - When the character changes (a move one way, then one strong opposite candle that swallows the last few), the next move is obvious (his 24 Dec 1m screenshots: 13:11 big green swallowing 3 reds after a drop -> up; 12:22 stall at the top then a big red closing below the little range -> down).
 - Price will come back and touch the fair value gap: show WHEN and WHERE.
+- They liquidate everything and chop, they break barriers: the read must update constantly as every candle prints and stay flexible (no fixed level is sacred).
 
 ## How he wants it built (order matters, do not skip ahead)
 1. Gather all day-trading + Nasdaq knowledge (candles, sequences, market-maker moves, sessions, FVG/retests, structure, volume, VWAP, time) as at least 1,440 measured factors on all NQ data (2020 -> now).
