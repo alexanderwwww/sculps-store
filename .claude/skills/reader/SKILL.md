@@ -49,3 +49,10 @@ His words: "Asia flips and burns, chops, then continues. Then London takes the w
 - The DIRECTION steps alone are a coin flip: early Asia against prior NY 51%; Asia ends in prior NY direction 48%;
   NY follows London's move 51%; London burned Asia high -> NY down 47%.
 - The one lean: London burns the Asia LOW only and closes 08:00 back above it -> NY closes up 58% (248 days, 2026 59%).
+
+## Traded (reader_trades.py, NQ 5m 2020 -> Dec 2026, 1 micro, 0.5 pt cost)
+- A) London burned Asia low + closed back above -> buy 09:35 NY, stop under London low, 2R: 248 trades, 42% win,
+  +$4,404/micro over 7 years (~$630/yr); 2025 +$3,034, 2026 -$204, 2022 -$221. Best of the three, small, 2026 flat.
+- B) London up + above NY first-hour high at 10:35 -> buy, exit 16:00: 98 trades, +$120 to +$405 total. Noise.
+- C) Trading back to the FVG edge: ~46,000 trades, -$110K/micro. The touch happens (57% with 2x stop) but losers are
+  bigger. FVG touch is a map (where price goes), never a trade on its own.
