@@ -89,3 +89,11 @@ Alex: "You give me an indicator that loses? ... Forget it. Go clean." power.pine
 - 16 micro, $2,000 caps (as Alex asked): +$117,731 but +$143,224 of it is 2026 alone (Asia burn +$125,839 in the gold
   rally); 2020-2025 together -$25,493 (2024 -$37,658); biggest drop -$92,302. One year carries it.
 - Under rule 41 (15 micro, $500 per trade and per day): -$51,283, 2026 -$33,843. Stops beyond the burn don't fit $500.
+
+## Alex 25 Dec 2026 (late): gold counts as working for him ("the loss would never be realistic"). "On Nasdaq only trade liquidity."
+## Power candles -> next volume-profile level (powerlevels.py, NQ 1m/5m 2020 -> 18 Dec 2026)
+- Price reaches the next high-volume level BELOW chance on both timeframes (1m sells 27.5% vs 30.4% chance; 5m 43.9%
+  vs 46.8%). 1m total -$9,826, 5m -$43,424 at 16 micro. Power candles do not tell where the next drop goes. Do not
+  build a "next drop" predictor on them.
+- What works on Nasdaq = liquidity: NY->Asia burn (+$58,851, 6/7 years) and London burned Asia high -> 1m swallow ->
+  sell in NY (positive every year, unseen 2025 +$32,647, 2026 +$18,037).
