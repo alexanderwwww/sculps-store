@@ -1,0 +1,1 @@
+- 25 Dec 2026 DgsWH79Mgoc terminal-phone (iPhone in the terminal for AI agents): needs Apple silicon + Xcode 26; Alex's Mac is Intel; finger already does the job. reels/DgsWH79Mgoc.md
