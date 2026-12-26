@@ -232,3 +232,10 @@ Ladder ON TOP of a 4h pattern = strong (pts/trade 2020-24 / 2025 / 2026):
 - london-hunt-strategy.pine (Alex: "we hunt Asia and take position in London"): final-burn rule + 1/3/5/10m gates agree.
   Tested (londonhunt.py): 276 days 2020-26, 41% win, 2026 +2,027 pts = +$4,053 on 1 micro; 2025 +$4,158; 2024 -197 pts.
 - gates12-strategy.pine: the indicator's turns traded (stop at wick, 2R, 8 candles). Not backtested in Python as a whole.
+
+## 26 Dec 2026 builds (Alex): colours gold = buy / up, ice #00e5ff = sell / down, never green/red boxes
+- tools/orderzones/order-zones.pine: zones say BUY HERE / SELL HERE (fresh / touches / power), follow price, die on a close through;
+  BUY NOW / SELL NOW = tested 2h rule (only on 2h by default). Replaces tools/zones (Alex: "fuck the zones", wanted order zones).
+- tools/livefvg/live-fvg.pine: live gaps shrink as filled, "% open", 50% line, dashed "forming" on the live candle, broken = faint ghost.
+- tools/thermaltube: heat colours OFF by default (Alex: tube + Fibonacci work, colours don't). Old version thermal-tube-heat.pine.
+- tools/gates12: dark HUD panel (CHECK/MAIN/TREND+DAY, ▰▱ meter, ENTER / READY / WAIT line).

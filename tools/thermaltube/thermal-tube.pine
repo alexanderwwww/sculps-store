@@ -12,6 +12,7 @@ showFib = input.bool(true, "Fibonacci inside the tube")
 showTZ  = input.bool(true, "Fib time zones")
 tzLook  = input.int(100, "Time zones start at the lowest low of the last N bars")
 showFVG = input.bool(true, "Fair value gaps")
+showHeat = input.bool(false, "Heat colours inside the tube")
 heatT   = input.int(45, "Heat see-through (0 solid, 100 invisible)", minval = 0, maxval = 100)
 
 basis = ta.sma(close, len)
@@ -31,7 +32,7 @@ iron(float t) =>
     tt = math.max(0.0, math.min(1.0, t)) * 7
     i  = math.min(int(math.floor(tt)), 6)
     color.from_gradient(tt - i, 0, 1, pal.get(i), pal.get(i + 1))
-heat(int k) => color.new(iron(0.1 + 0.9 * (k / 8.0) * (0.45 + 0.55 * tight)), heatT)
+heat(int k) => not showHeat ? na : color.new(iron(0.1 + 0.9 * (k / 8.0) * (0.45 + 0.55 * tight)), heatT)
 // step boundary: heat = ceil((1 - r^2)^1.8 * 8) / 8  ->  r_k = sqrt(1 - (k/8)^(1/1.8))
 rk(int k) => math.sqrt(1 - math.pow(k / 8.0, 1 / 1.8))
 
@@ -112,8 +113,8 @@ fb1 = plot(okB ? bTop : na, color = na, style = plot.style_linebr, editable = fa
 fb2 = plot(okB ? bBot : na, color = na, style = plot.style_linebr, editable = false)
 fs1 = plot(okS ? sTop : na, color = na, style = plot.style_linebr, editable = false)
 fs2 = plot(okS ? sBot : na, color = na, style = plot.style_linebr, editable = false)
-fill(fb1, fb2, color.new(#00e676, 65), title = "Bull gap")
-fill(fs1, fs2, color.new(#ff5252, 65), title = "Bear gap")
+fill(fb1, fb2, color.new(#ffb000, 80), title = "Bull gap")
+fill(fs1, fs2, color.new(#00e5ff, 80), title = "Bear gap")
 
 // labels and Fib time zones, redrawn on the last bar
 lowOff = ta.lowestbars(low, tzLook)
