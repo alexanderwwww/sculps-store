@@ -1,11 +1,15 @@
 {
   "manifest_version": 3,
   "name": "tube X",
-  "description": "The thermal tube without the colours (Bollinger tube + Fibonacci + time zones) drawn on Vest and Kraken charts.",
-  "version": "1.0.1",
-  "version_name": "build 1",
-  "content_scripts": [{
-    "matches": ["https://*.vestmarkets.com/*", "https://vestmarkets.com/*", "https://*.vest.exchange/*", "https://pro.kraken.com/*", "https://*.kraken.com/*"],
-    "js": ["tube.js"], "all_frames": true, "match_about_blank": true, "run_at": "document_idle", "world": "MAIN"
-  }]
+  "description": "BTC on Vest and Kraken: colour-free tube + Fibonacci, FVG heatmap, liquidity heatmap, 12 gates from live BTC. Each part on/off and recolourable.",
+  "version": "1.0.2",
+  "version_name": "build 2",
+  "background": { "service_worker": "background.js" },
+  "host_permissions": ["https://data-api.binance.vision/*"],
+  "content_scripts": [
+    { "matches": ["https://*.vestmarkets.com/*", "https://vestmarkets.com/*", "https://*.vest.exchange/*", "https://*.kraken.com/*"],
+      "js": ["tube.js"], "all_frames": true, "match_about_blank": true, "run_at": "document_idle", "world": "MAIN" },
+    { "matches": ["https://*.vestmarkets.com/*", "https://vestmarkets.com/*", "https://*.vest.exchange/*", "https://*.kraken.com/*"],
+      "js": ["relay.js"], "all_frames": true, "match_about_blank": true, "run_at": "document_idle" }
+  ]
 }
