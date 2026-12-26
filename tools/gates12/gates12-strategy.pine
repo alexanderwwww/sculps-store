@@ -1,0 +1,299 @@
+//@version=6
+// 12 gates (Alex, 26 Dec 2026). Nasdaq. Load on a 15-minute chart (works 1m-1h).
+// - Asia / London / New York boxes for the last 2 weeks (Asia high+low, London high+low, New York high+low).
+// - 12 gates: 1m 3m 5m 10m (validation) · 15m 30m 45m 1h 2h 4h (main) · 8h 12h (background).
+//   A gate is BULL when that timeframe's last finished candle closed above the previous candle's high, BEAR when it
+//   closed below the previous low; it holds until the opposite break. Panel shows all 12 live.
+// - Turning moves only: a tier S/A candle pattern finishes on a MAIN gate (15m-4h) and enough gates agree, with the
+//   1-10 minute gates validating -> LONG / SHORT label with the stop at the pattern's wick.
+// - Burned Asia high / low marked. Fair value gaps shown until filled. Alerts on every turn.
+// Marks appear when the candle has closed (no prediction, no repaint).
+strategy("12 gates strategy", overlay = true, initial_capital = 50000, default_qty_type = strategy.fixed, default_qty_value = 1, commission_type = strategy.commission.cash_per_contract, commission_value = 0.5, slippage = 1, process_orders_on_close = true, max_boxes_count = 500, max_labels_count = 500, max_lines_count = 300)
+
+int   daysBack = input.int(3650, "Days to trade and draw", minval = 1)
+int   minGates = input.int(11, "Gates needed (of 12)", minval = 1, maxval = 12)
+bool  tierOnly = input.bool(true, "Only the tested tier S/A patterns per timeframe")
+int   minVal   = input.int(3, "Validation gates needed (1m 3m 5m 10m, of 4)", minval = 0, maxval = 4)
+bool  showSes  = input.bool(true, "Asia / London / New York boxes")
+bool  showFvg  = input.bool(false, "Fair value gaps (thin grey outline)")
+bool  showBurn = input.bool(true, "Burned Asia high / low")
+
+bool inRange = time >= timenow - daysBack * 86400000
+int  hm = hour(time, "America/New_York") * 60 + minute(time, "America/New_York")
+
+// ---------------- gates ----------------
+f_state() =>
+    var int st = 0
+    st := close > high[1] ? 1 : close < low[1] ? -1 : st
+    st
+f_prevState() =>
+    int s = f_state()
+    s[1]
+gate(string tf) =>
+    var int last = 0
+    int cs = timeframe.in_seconds()
+    int ts = timeframe.in_seconds(tf)
+    int here = f_state()
+    int hi = request.security(syminfo.tickerid, tf, f_state())   // updates on the chart candle where that timeframe closes
+    if ts < cs
+        arr = request.security_lower_tf(syminfo.tickerid, tf, f_state())
+        if array.size(arr) > 0
+            last := array.last(arr)
+    else if ts == cs
+        last := here
+    else
+        last := hi
+    last
+
+int g1   = gate("1")
+int g3   = gate("3")
+int g5   = gate("5")
+int g10  = gate("10")
+int g15  = gate("15")
+int g30  = gate("30")
+int g45  = gate("45")
+int g60  = gate("60")
+int g120 = gate("120")
+int g240 = gate("240")
+int g480 = gate("480")
+int g720 = gate("720")
+array<int> G = array.from(g1, g3, g5, g10, g15, g30, g45, g60, g120, g240, g480, g720)
+array<string> GN = array.from("1m", "3m", "5m", "10m", "15m", "30m", "45m", "1h", "2h", "4h", "8h", "12h")
+
+countDir(int d) =>
+    int n = 0
+    for i = 0 to 11
+        if array.get(G, i) == d
+            n += 1
+    n
+countVal(int d) =>
+    int n = 0
+    for i = 0 to 3
+        if array.get(G, i) == d
+            n += 1
+    n
+
+// ---------------- validation candles: mark when a gate flips (a timeframe's candle closes past the previous high / low) ----------------
+string markWhich = input.string("Main + trend (15m-12h)", "Mark validation candles", options = ["Off", "Main + trend (15m-12h)", "All 12"])
+if inRange and markWhich != "Off"
+    string up = "", string dn = ""
+    for i = (markWhich == "All 12" ? 0 : 4) to 11
+        int v = array.get(G, i)
+        int pv = nz(array.get(G, i)[1])
+        if v != pv and v == 1
+            up += (up == "" ? "" : " ") + array.get(GN, i)
+        else if v != pv and v == -1
+            dn += (dn == "" ? "" : " ") + array.get(GN, i)
+    if up != ""
+        label.new(bar_index, low, "▲" + up, style = label.style_label_up, color = color.new(#000000, 100), textcolor = color.new(chart.fg_color, 30), size = size.tiny)
+    if dn != ""
+        label.new(bar_index, high, "▼" + dn, style = label.style_label_down, color = color.new(#000000, 100), textcolor = color.new(chart.fg_color, 30), size = size.tiny)
+
+// ---------------- patterns (tier S/A) ----------------
+// code: 1 wick+swallow 2 outside bar 3 soldiers/crows 4 star 5 tweezer 6 sweep+close back 7 engulfing
+f_pat() =>
+    float body = math.abs(close - open)
+    float rng  = math.max(high - low, syminfo.mintick)
+    float lw   = math.min(open, close) - low
+    float uw   = high - math.max(open, close)
+    bool up = close > open, dn = close < open
+    int sig = 0, int code = 0
+    // bullish
+    if dn[1] and lw[1] >= 2 * math.max(body[1], syminfo.mintick) and up and close > open[1]
+        sig := 1, code := 1
+    else if high > high[1] and low < low[1] and close > high[1]
+        sig := 1, code := 2
+    else if up[2] and up[1] and up and close[1] > close[2] and close > close[1] and body[2] > 0.5 * rng[2] and body[1] > 0.5 * rng[1] and body > 0.5 * rng
+        sig := 1, code := 3
+    else if dn[2] and body[2] > 0.6 * rng[2] and body[1] < 0.3 * rng[1] and up and close > (open[2] + close[2]) / 2
+        sig := 1, code := 4
+    else if dn[1] and up and math.abs(low - low[1]) <= 0.05 * rng[1]
+        sig := 1, code := 5
+    else if low[1] < math.min(low[2], low) and up and close > high[1]
+        sig := 1, code := 6
+    else if dn[1] and up and close >= open[1] and open <= close[1] and body > body[1]
+        sig := 1, code := 7
+    // bearish
+    else if up[1] and uw[1] >= 2 * math.max(body[1], syminfo.mintick) and dn and close < open[1]
+        sig := -1, code := 1
+    else if high > high[1] and low < low[1] and close < low[1]
+        sig := -1, code := 2
+    else if dn[2] and dn[1] and dn and close[1] < close[2] and close < close[1] and body[2] > 0.5 * rng[2] and body[1] > 0.5 * rng[1] and body > 0.5 * rng
+        sig := -1, code := 3
+    else if up[2] and body[2] > 0.6 * rng[2] and body[1] < 0.3 * rng[1] and dn and close < (open[2] + close[2]) / 2
+        sig := -1, code := 4
+    else if up[1] and dn and math.abs(high - high[1]) <= 0.05 * rng[1]
+        sig := -1, code := 5
+    else if high[1] > math.max(high[2], high) and dn and close < low[1]
+        sig := -1, code := 6
+    else if up[1] and dn and close <= open[1] and open >= close[1] and body > body[1]
+        sig := -1, code := 7
+    float lo3 = ta.lowest(low, 3)
+    float hi3 = ta.highest(high, 3)
+    float stp = sig == 1 ? lo3 - syminfo.mintick : sig == -1 ? hi3 + syminfo.mintick : na
+    [sig, stp, code]
+f_patPrev() =>
+    [s, st, cd] = f_pat()
+    [s[1], st[1], cd[1], time[1]]
+patName(int cd) =>
+    switch cd
+        1 => "wick + swallow"
+        2 => "outside bar"
+        3 => "3 soldiers / crows"
+        4 => "star"
+        5 => "tweezer"
+        6 => "sweep + close back"
+        7 => "engulfing"
+        => ""
+mainPat(string tf) =>
+    int cs = timeframe.in_seconds()
+    int ts = timeframe.in_seconds(tf)
+    [a0, b0, c0] = f_pat()
+    [a1, b1, c1, t1] = request.security(syminfo.tickerid, tf, f_patPrev(), lookahead = barmerge.lookahead_on)
+    bool newHtf = ta.change(t1) != 0
+    int s = 0, float st = na, int cd = 0, bool fresh = false
+    if ts == cs
+        s := a0, st := b0, cd := c0, fresh := barstate.isconfirmed
+    else if ts > cs
+        s := a1, st := b1, cd := c1, fresh := newHtf
+    [s, st, cd, fresh]
+
+[s15, st15, c15, f15]     = mainPat("15")
+[s30, st30, c30, f30]     = mainPat("30")
+[s45, st45, c45, f45]     = mainPat("45")
+[s60, st60, c60, f60]     = mainPat("60")
+[s120, st120, c120, f120] = mainPat("120")
+[s240, st240, c240, f240] = mainPat("240")
+
+// tier S/A from the 2020-2026 test (timeframe | pattern code | direction)
+var array<string> ALLOW = array.from("15m|6|1", "30m|3|-1", "30m|1|1", "30m|7|-1", "30m|6|1", "45m|3|1", "45m|6|1", "45m|5|1", "45m|1|1",
+     "1h|3|1", "1h|1|1", "1h|4|1", "1h|4|-1", "1h|6|1", "1h|6|-1", "1h|5|1", "2h|5|1", "2h|3|1", "2h|6|1", "2h|7|1", "4h|2|1", "4h|1|1", "4h|6|1")
+allowed(string tfn, int cd, int s) =>
+    not tierOnly or array.includes(ALLOW, tfn + "|" + str.tostring(cd) + "|" + str.tostring(s))
+bool turnsOnly = input.bool(true, "Turns only (mark a side only when it flips from the last mark)")
+ok(int s, int cd, bool fr, string tfn) =>
+    fr and s != 0 and inRange and allowed(tfn, cd, s) and countDir(s) >= minGates and countVal(s) >= minVal
+bool a15  = ok(s15, c15, f15, "15m")
+bool a30  = ok(s30, c30, f30, "30m")
+bool a45  = ok(s45, c45, f45, "45m")
+bool a60  = ok(s60, c60, f60, "1h")
+bool a120 = ok(s120, c120, f120, "2h")
+bool a240 = ok(s240, c240, f240, "4h")
+// biggest timeframe that fired this bar wins
+int sigDir = 0, float sigStop = na, int sigCode = 0, string sigTf = "", int sigMins = 0
+if a240
+    sigDir := s240, sigStop := st240, sigCode := c240, sigTf := "4h", sigMins := 240
+else if a120
+    sigDir := s120, sigStop := st120, sigCode := c120, sigTf := "2h", sigMins := 120
+else if a60
+    sigDir := s60, sigStop := st60, sigCode := c60, sigTf := "1h", sigMins := 60
+else if a45
+    sigDir := s45, sigStop := st45, sigCode := c45, sigTf := "45m", sigMins := 45
+else if a30
+    sigDir := s30, sigStop := st30, sigCode := c30, sigTf := "30m", sigMins := 30
+else if a15
+    sigDir := s15, sigStop := st15, sigCode := c15, sigTf := "15m", sigMins := 15
+var int lastDir = 0
+bool turn = sigDir != 0 and (not turnsOnly or sigDir != lastDir)
+if turn
+    lastDir := sigDir
+    int ng = countDir(sigDir), int nv = countVal(sigDir)
+    string txt = (sigDir == 1 ? "LONG" : "SHORT") + " · " + sigTf + " " + patName(sigCode) + "\ngates " + str.tostring(ng) + "/12 · val " + str.tostring(nv) + "/4\nstop " + str.tostring(sigStop, format.mintick)
+    label.new(bar_index, sigDir == 1 ? low : high, (sigDir == 1 ? "▲ " : "▼ ") + txt, style = sigDir == 1 ? label.style_label_up : label.style_label_down,
+         color = color.new(#000000, 100), textcolor = chart.fg_color, size = size.small)
+    line.new(bar_index, sigStop, bar_index + 12, sigStop, color = color.new(chart.fg_color, 40), style = line.style_dotted, width = 1)
+bool anyLong  = turn and sigDir == 1
+bool anyShort = turn and sigDir == -1
+alertcondition(anyLong, "12 gates LONG", "12 gates: LONG {{ticker}} at {{close}}")
+alertcondition(anyShort, "12 gates SHORT", "12 gates: SHORT {{ticker}} at {{close}}")
+
+// ---------------- sessions: Asia 18:00-02:00, London 02:00-08:00, New York 08:00-16:00 (New York time) ----------------
+int ses = (hm >= 18 * 60 or hm < 2 * 60) ? 1 : (hm >= 2 * 60 and hm < 8 * 60) ? 2 : (hm >= 8 * 60 and hm < 16 * 60) ? 3 : 0
+var box sb = na
+var float sH = na, var float sL = na
+var float aH = na, var float aL = na
+var bool burnH = false, var bool burnL = false
+if ses != ses[1]
+    sH := high, sL := low
+    if ses == 1
+        burnH := false, burnL := false
+    if showSes and inRange and ses != 0
+        color cc = ses == 1 ? #ffb000 : ses == 2 ? #2196f3 : #ab47bc
+        sb := box.new(bar_index, high, bar_index, low, border_color = cc, border_width = 2, bgcolor = color.new(cc, 90),
+             text = ses == 1 ? "ASIA" : ses == 2 ? "LONDON" : "NEW YORK", text_color = cc, text_size = size.small, text_valign = text.align_top, text_halign = text.align_left)
+    else
+        sb := na
+else if ses != 0
+    sH := math.max(sH, high), sL := math.min(sL, low)
+if ses != 0 and not na(sb)
+    box.set_top(sb, sH), box.set_bottom(sb, sL), box.set_right(sb, bar_index)
+if ses == 1
+    aH := sH, aL := sL
+if showBurn and inRange and ses >= 2 and not na(aH)
+    if not burnH and high > aH
+        burnH := true
+        label.new(bar_index, high, "Asia high burned", style = label.style_label_down, color = color.new(#ffb000, 20), textcolor = color.black, size = size.tiny)
+    if not burnL and low < aL
+        burnL := true
+        label.new(bar_index, low, "Asia low burned", style = label.style_label_up, color = color.new(#ffb000, 20), textcolor = color.black, size = size.tiny)
+
+// ---------------- fair value gaps (chart timeframe) ----------------
+var array<box> fv = array.new<box>()
+if showFvg and inRange and barstate.isconfirmed
+    if low > high[2]
+        array.push(fv, box.new(bar_index - 2, low, bar_index, high[2], border_color = color.new(#9e9e9e, 40), bgcolor = color.new(#000000, 100)))
+    if high < low[2]
+        array.push(fv, box.new(bar_index - 2, low[2], bar_index, high, border_color = color.new(#9e9e9e, 40), bgcolor = color.new(#000000, 100)))
+if array.size(fv) > 0
+    for i = array.size(fv) - 1 to 0
+        box b = array.get(fv, i)
+        float top = box.get_top(b), float bot = box.get_bottom(b)
+        bool filled = low <= bot and high >= top
+        if filled
+            box.set_right(b, bar_index)
+            array.remove(fv, i)
+        else
+            box.set_right(b, bar_index)
+    while array.size(fv) > 80
+        array.shift(fv)
+
+// ---------------- 12-gate panel: small, plain, no coloured boxes ----------------
+string posIn = input.string("Top center", "Panel position", options = ["Top center", "Top right", "Top left", "Bottom right", "Bottom left"])
+string pSize = input.string("Small", "Panel size", options = ["Tiny", "Small", "Normal"])
+var table tb = table.new(posIn == "Top center" ? position.top_center : posIn == "Top right" ? position.top_right : posIn == "Top left" ? position.top_left : posIn == "Bottom right" ? position.bottom_right : position.bottom_left, 7, 4, border_width = 0)
+cellTxt(int i) =>
+    int v = array.get(G, i)
+    array.get(GN, i) + (v == 1 ? " ▲" : v == -1 ? " ▼" : " ·")
+if barstate.islast
+    string ts = pSize == "Tiny" ? size.tiny : pSize == "Small" ? size.small : size.normal
+    color fg = chart.fg_color
+    color dim = color.new(chart.fg_color, 45)
+    color clr = color.new(#000000, 100)
+    table.cell(tb, 0, 0, "check", text_color = dim, bgcolor = clr, text_size = ts, text_halign = text.align_left)
+    for i = 0 to 3
+        table.cell(tb, i + 1, 0, cellTxt(i), text_color = dim, bgcolor = clr, text_size = ts)
+    table.cell(tb, 0, 1, "main", text_color = fg, bgcolor = clr, text_size = ts, text_halign = text.align_left)
+    for i = 4 to 9
+        table.cell(tb, i - 3, 1, cellTxt(i), text_color = fg, bgcolor = clr, text_size = ts)
+    table.cell(tb, 0, 2, "trend", text_color = dim, bgcolor = clr, text_size = ts, text_halign = text.align_left)
+    for i = 10 to 11
+        table.cell(tb, i - 9, 2, cellTxt(i), text_color = dim, bgcolor = clr, text_size = ts)
+    int nb = countDir(1), int ns = countDir(-1)
+    string lead = nb >= ns ? "▲ UP  " + str.tostring(nb) + "/12 gates · check " + str.tostring(countVal(1)) + "/4" : "▼ DOWN  " + str.tostring(ns) + "/12 gates · check " + str.tostring(countVal(-1)) + "/4"
+    table.cell(tb, 0, 3, lead, text_color = fg, bgcolor = clr, text_size = ts, text_halign = text.align_left)
+    table.merge_cells(tb, 0, 3, 6, 3)
+
+// ---------------- trades (as tested: stop at the pattern wick, target 2x the risk, out after 8 candles of the pattern's timeframe) ----------------
+int qty = input.int(1, "Micros per trade", minval = 1)
+float rr = input.float(2.0, "Target (x risk)")
+var int holdUntil = 0
+if turn
+    float risk = sigDir == 1 ? close - sigStop : sigStop - close
+    if risk > 0
+        if strategy.position_size != 0
+            strategy.close_all(comment = "flip")
+        strategy.entry(sigDir == 1 ? "LONG" : "SHORT", sigDir == 1 ? strategy.long : strategy.short, qty = qty)
+        strategy.exit(sigDir == 1 ? "L out" : "S out", sigDir == 1 ? "LONG" : "SHORT", stop = sigStop, limit = close + sigDir * rr * risk)
+        holdUntil := time + sigMins * 8 * 60000
+if strategy.position_size != 0 and time >= holdUntil
+    strategy.close_all(comment = "time")

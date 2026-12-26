@@ -223,3 +223,12 @@ Ladder ON TOP of a 4h pattern = strong (pts/trade 2020-24 / 2025 / 2026):
 - Mark only turning moves: tier S/A pattern on a main gate + small gates validating + gate count; stop at the wick;
   mark burned Asia high/low; FVG zone shown. Live 12-gate panel. Alerts. No prediction before the candle closes.
 - Not about win rate: it is about how many gates the move passes.
+
+## BUILT 26 Dec 2026: tools/gates12/
+- gates12.pine (indicator): Asia/London/NY boxes 2 weeks, 12 gates (update on the candle where each timeframe closes),
+  small plain panel (check 1-10m / main 15m-4h / trend 8h-12h, no coloured boxes - Alex hates green/red boxes),
+  validation-candle marks (gate flips) as small text, turns only (tier S/A pattern on a main gate, >=11/12 gates, >=3/4
+  check gates, only when side flips): 6 marks in 7-18 Dec preview. Alerts.
+- london-hunt-strategy.pine (Alex: "we hunt Asia and take position in London"): final-burn rule + 1/3/5/10m gates agree.
+  Tested (londonhunt.py): 276 days 2020-26, 41% win, 2026 +2,027 pts = +$4,053 on 1 micro; 2025 +$4,158; 2024 -197 pts.
+- gates12-strategy.pine: the indicator's turns traded (stop at wick, 2R, 8 candles). Not backtested in Python as a whole.

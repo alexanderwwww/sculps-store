@@ -1,0 +1,126 @@
+//@version=6
+// 12 gates · London hunt (Alex, 26 Dec 2026): "we hunt Asia and take position in London".
+// Same tested final-burn rule + the 4 validation gates (1m 3m 5m 10m) must agree with the turn. Trades placed by TradingView.
+// Rule (tools/reader/study/finalburn.py, positive every year 2020-2026): London burns the Asia high (or low) AND the
+// prior-day high (or low), the burn has a 1-minute candle with >= 2x the 60-minute average volume, then a 15-minute candle
+// CLOSES back inside the Asia range -> SHORT (after a high burn) / LONG (after a low burn) at that close. Stop 10 pts past
+// the burn extreme. Hold to 16:00 NY (23:00 Athens). If stopped, take the next close back inside once more. No new
+// entries after 10:30 NY (17:30 Athens). USE ON A 15-MINUTE CHART (Nasdaq: MNQ / NQ).
+strategy("12 gates · London hunt", overlay = true, max_lines_count = 300, max_labels_count = 300, max_boxes_count = 100, initial_capital = 50000, default_qty_type = strategy.fixed, default_qty_value = 1, commission_type = strategy.commission.cash_per_contract, commission_value = 0.5, slippage = 1, process_orders_on_close = true)
+float buf    = input.float(10, "Stop past the burn extreme (points)")
+float minVol = input.float(2.0, "Burn volume (x 60-min average, 1m)")
+float minSz  = input.float(0.1, "Burn size (x Asia range)")
+int   tries  = input.int(2, "Tries per day", minval = 1, maxval = 5)
+int   qty    = input.int(1, "Micros per trade", minval = 1)
+bool  useVal = input.bool(true, "Validation gates 1m 3m 5m 10m must agree")
+
+f_state() =>
+    var int st = 0
+    st := close > high[1] ? 1 : close < low[1] ? -1 : st
+    st
+f_prevState() =>
+    int s = f_state()
+    s[1]
+gate(string tf) =>
+    var int last = 0
+    int cs = timeframe.in_seconds()
+    int ts = timeframe.in_seconds(tf)
+    int here = f_state()
+    int hi = request.security(syminfo.tickerid, tf, f_state())   // updates on the chart candle where that timeframe closes
+    if ts < cs
+        arr = request.security_lower_tf(syminfo.tickerid, tf, f_state())
+        if array.size(arr) > 0
+            last := array.last(arr)
+    else if ts == cs
+        last := here
+    else
+        last := hi
+    last
+
+int g1   = gate("1")
+int g3   = gate("3")
+int g5   = gate("5")
+int g10  = gate("10")
+
+
+int hm = hour(time, "America/New_York") * 60 + minute(time, "America/New_York")
+int hmEnd = hour(time_close, "America/New_York") * 60 + minute(time_close, "America/New_York")
+bool asia   = hm >= 18 * 60 or hm < 2 * 60
+bool newDay = hm >= 18 * 60 and (na(hm[1]) or hm[1] < 18 * 60)
+bool win    = hm >= 2 * 60 and hm < 10 * 60 + 30
+
+// 1-minute detail inside each 15-minute candle: highs, lows and volume vs its 60-minute average
+[hs, ls, vr] = request.security_lower_tf(syminfo.tickerid, "1", [high, low, volume / ta.sma(volume, 60)])
+
+var float aH = na, var float aL = na, var float dH = na, var float dL = na, var float pdH = na, var float pdL = na
+var int side = 0, var float ext = na, var float bv = 0.0, var int used = 0
+var int pos = 0, var float ent = na, var float stp = na
+var box asiaBox = na
+if newDay
+    pdH := dH, pdL := dL, dH := high, dL := low
+    aH := na, aL := na, side := 0, ext := na, bv := 0.0, used := 0
+else
+    dH := math.max(nz(dH, high), high), dL := math.min(nz(dL, low), low)
+if asia
+    aH := na(aH) ? high : math.max(aH, high), aL := na(aL) ? low : math.min(aL, low)
+if asia and not asia[1]
+    asiaBox := box.new(bar_index, high, bar_index, low, border_color = color.new(#ffb000, 60), bgcolor = color.new(#ffb000, 92))
+if asia and not na(asiaBox)
+    box.set_top(asiaBox, aH), box.set_bottom(asiaBox, aL), box.set_right(asiaBox, bar_index)
+bool asiaDone = not asia and asia[1]
+if asiaDone
+    line.new(bar_index, aH, bar_index + 56, aH, color = #ffb000, width = 2)
+    line.new(bar_index, aL, bar_index + 56, aL, color = #00e5ff, width = 2)
+    label.new(bar_index, aH, "ASIA HIGH", style = label.style_label_down, color = color.new(#ffb000, 80), textcolor = #ffb000, size = size.small)
+    label.new(bar_index, aL, "ASIA LOW", style = label.style_label_up, color = color.new(#00e5ff, 80), textcolor = #00e5ff, size = size.small)
+    if not na(pdH)
+        line.new(bar_index, pdH, bar_index + 56, pdH, color = color.new(#ffb000, 50), style = line.style_dotted)
+        line.new(bar_index, pdL, bar_index + 56, pdL, color = color.new(#00e5ff, 50), style = line.style_dotted)
+
+// burn tracking (1-minute precision)
+if win and not na(aH) and pos == 0
+    for k = 0 to array.size(hs) - 1
+        float h1 = array.get(hs, k), float l1 = array.get(ls, k), float v1 = nz(array.get(vr, k))
+        if side == 0
+            if h1 > aH
+                side := -1, ext := h1, bv := v1
+            else if l1 < aL
+                side := 1, ext := l1, bv := v1
+        else if side == -1 and h1 >= ext
+            ext := h1, bv := math.max(bv, v1)
+        else if side == 1 and l1 <= ext
+            ext := l1, bv := math.max(bv, v1)
+    if side == -1 and high > nz(ext)
+        ext := high
+    if side == 1 and low < nz(ext, low)
+        ext := low
+
+// manage an open trade
+if pos != 0
+    bool hit = pos == -1 ? high >= stp : low <= stp
+    bool eod = hm >= 15 * 60 + 45 and hm < 18 * 60
+    if hit or eod
+        float px = hit ? stp : close
+        float pts = (px - ent) * pos
+        label.new(bar_index, px, (hit ? "STOP " : "CLOSE ") + str.tostring(pts, "+#;-#") + " pts", style = label.style_label_left,
+             color = color.new(#000000, 100), textcolor = chart.fg_color, size = size.small)
+        pos := 0
+        if eod
+            strategy.close_all(comment = "New York close")
+
+// entry: a 15-minute candle closes back inside the Asia range after the burn
+float rng = aH - aL
+bool backIn = side == -1 ? close < aH : side == 1 ? close > aL : false
+float size = side == -1 ? (ext - aH) / rng : side == 1 ? (aL - ext) / rng : 0.0
+bool prevOk = side == -1 ? (not na(pdH) and ext > pdH) : side == 1 ? (not na(pdL) and ext < pdL) : false
+bool valOk = not useVal or (g1 == side and g3 == side and g5 == side and g10 == side)
+bool sig = pos == 0 and win and side != 0 and backIn and size >= minSz and prevOk and bv >= minVol and used < tries and rng > 0 and valOk
+if sig
+    pos := side, ent := close, stp := ext + buf * (-side), used += 1
+    strategy.entry(side == 1 ? "LONG" : "SHORT", side == 1 ? strategy.long : strategy.short, qty = qty)
+    strategy.exit(side == 1 ? "L stop" : "S stop", side == 1 ? "LONG" : "SHORT", stop = stp)
+    label.new(bar_index, side == -1 ? high : low, (side == -1 ? "SHORT" : "LONG") + "\nFINAL BURN\nstop " + str.tostring(stp, format.mintick),
+         style = side == -1 ? label.style_label_down : label.style_label_up, color = color.new(#000000, 100), textcolor = chart.fg_color, size = size.normal)
+    line.new(bar_index, stp, bar_index + 30, stp, color = color.new(chart.fg_color, 40), style = line.style_dotted)
+alertcondition(sig and side == -1, "Final burn SHORT", "final burn: SHORT {{ticker}} at {{close}}")
+alertcondition(sig and side == 1, "Final burn LONG", "final burn: LONG {{ticker}} at {{close}}")
