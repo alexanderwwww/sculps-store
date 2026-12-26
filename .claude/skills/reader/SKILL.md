@@ -196,3 +196,16 @@ Strongest (2026, 1 micro): 1h sweep-low + close back BULL 487 trades +$11,924 (1
 above range BULL 64 trades +$7,086; 30m Alex wick+swallow BULL +$5,603; 30m three outside DOWN +$5,410;
 30m bear engulfing +$4,959; 1h three soldiers +$4,391; 1h Alex wick+swallow BULL +$4,223; 1h morning star +$3,916.
 5m: nothing works. 1D: too few signals, random. Bullish patterns dominate (Nasdaq rose 2020-26).
+
+## TIER LIST + VALIDATION LADDER (26 Dec 2026; tierpatterns/tier/ladder/cascade.py)
+11 patterns x bull/bear x 12 timeframes (1,3,5,10,15,30,45m,1,2,4,8,12h) = 264. Tier S = positive 2020-24, 2025 and 2026
+with >=3 pts/trade; A = positive all three. Result: S 9, A 24, B 49, C 182. 1m/3m/5m/8h/12h: nothing in S/A.
+S: 4h outside bar close above range BULL; 1h three soldiers BULL; 1h Alex wick+swallow BULL; 1h morning star BULL;
+2h tweezer bottom; 30m three crows BEAR; 2h three soldiers; 4h dark cloud BEAR; 2h three outside up.
+Best A by 2026 $: 1h sweep-low+close-back BULL (+$11,924), 45m three soldiers (+$7,832), 45m sweep-low (+$6,576).
+Ladder alone (all 12 timeframes broke the same way, structure state) = coin flip 50-53%, no edge.
+Ladder ON TOP of a 4h pattern = strong (pts/trade 2020-24 / 2025 / 2026):
+ 4h outside bar BULL: all +11/+3/+55; 4-6 of the small TFs (1-30m) agree +19/+28/+71; 0-2 agree -28/-31/+23.
+ 4h Alex wick+swallow BULL: all +2/+9/+14; 6/6 agree +15/+58/+58; 0-2 agree -27/-42/-41.
+ 4h dark cloud BEAR: 6/6 agree +41/+88/+90 (small n).
+1h patterns: validation does not help consistently.
