@@ -147,3 +147,4 @@ Alex: "You give me an indicator that loses? ... Forget it. Go clean." power.pine
   40% win, worst day -297 pts. Positive every year 2020-2026. 125 of 432 versions positive in all three periods.
 - $: 1 micro 2026 +$3,774; 15 micros 2026 +$56,610 (~$1,800 per trade, ~31 trade days a year); worst day at 15 micros
   about -$8,900 (breaks a -$2,000 day rule: size so worst day fits).
+- Collage of all 97 entries 2025-2026 (fbcollage.py): 33 wins, +3,113 pts. Wins are the afternoon rides (+100 to +1,132 pts); losses mostly -30 to -150. One day (19 Nov 2026, +1,132 pts) is 60% of 2026: without it 2026 is +755 pts.
