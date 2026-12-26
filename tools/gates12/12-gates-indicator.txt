@@ -59,6 +59,7 @@ int g480 = gate("480")
 int g720 = gate("720")
 array<int> G = array.from(g1, g3, g5, g10, g15, g30, g45, g60, g120, g240, g480, g720)
 array<string> GN = array.from("1m", "3m", "5m", "10m", "15m", "30m", "45m", "1h", "2h", "4h", "8h", "12h")
+array<int> GP = array.from(nz(g1[1]), nz(g3[1]), nz(g5[1]), nz(g10[1]), nz(g15[1]), nz(g30[1]), nz(g45[1]), nz(g60[1]), nz(g120[1]), nz(g240[1]), nz(g480[1]), nz(g720[1]))
 
 countDir(int d) =>
     int n = 0
@@ -79,7 +80,7 @@ if inRange and markWhich != "Off"
     string up = "", string dn = ""
     for i = (markWhich == "All 12" ? 0 : 4) to 11
         int v = array.get(G, i)
-        int pv = nz(array.get(G, i)[1])
+        int pv = array.get(GP, i)
         if v != pv and v == 1
             up += (up == "" ? "" : " ") + array.get(GN, i)
         else if v != pv and v == -1
