@@ -34,3 +34,4 @@
 - 25 Dec 2026 sophie.tradez "LongShort PRO v2" (IG screenshot, BTC 1m, 7 trades 71% win, PF 7.56, "comment INDICATOR" funnel): remade as WaveTrend cross in the extreme zone, stop 0.5%, target 1.5%, 2.5x. Tested BTC 5m Jan 2025 -> 18 Dec 2026 with 0.05%/side fees: ~2,265 trades, 25% win, PF 0.75, $10,000 -> $17. Without fees PF 0.97, still loses in 2026. NOT built for Alex (rule: never hand a losing indicator). tools/longshortpro/test.py
 - DhXO31eN5MU pitchfork+CHoCH: Asia low->London high version positive 2020-25, -$9.9k 2026 (15 micro). Not live.
 | DhZUeMuKZYQ (2026-12-26) | takiay112 | Opus + 20 GitHub trading repos, replay/paper BTC dashboard (5 trades) | hype funnel; tools real, half already evaluated (Freqtrade use, Kronos skip); no strategy or proof |
+| DhZQlFwvF46 (2026-12-26) | paulmarcusfx | 15m supply/demand zone + 1m CHoCH + 5m order block retest, 5R | tested: loses every year 2020-2026 (2,957 trades, -$290K at 15 micro) |
