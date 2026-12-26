@@ -13,6 +13,10 @@ showTZ  = input.bool(true, "Fib time zones")
 tzLook  = input.int(100, "Time zones start at the lowest low of the last N bars")
 showFVG = input.bool(true, "Fair value gaps")
 showHeat = input.bool(false, "Heat colours inside the tube")
+cWall   = input.color(#000000, "Tube walls")
+cMid    = input.color(#000000, "Middle line")
+fibC    = input.color(#434651, "Fibonacci lines")
+cTZ     = input.color(#434651, "Time zones")
 heatT   = input.int(45, "Heat see-through (0 solid, 100 invisible)", minval = 0, maxval = 100)
 
 basis = ta.sma(close, len)
@@ -77,12 +81,11 @@ fill(d2, d1, heat(2), editable = false)
 fill(d1, d0, heat(1), editable = false)
 
 // tube walls and Fibonacci that bends with the tube
-fibC = color.new(#7fe0ff, 0)
-plot(up, "Top wall (1)", color.new(#a9c4ff, 0), 2)
-plot(dn, "Bottom wall (0)", color.new(#a9c4ff, 0), 2)
+plot(up, "Top wall (1)", cWall, 2)
+plot(dn, "Bottom wall (0)", cWall, 2)
 plot(showFib ? dn + 0.786 * w : na, "0.786", fibC, 1, plot.style_circles)
 plot(showFib ? dn + 0.618 * w : na, "0.618", fibC, 1, plot.style_circles)
-plot(basis, "0.5 / middle", color.white, 2)
+plot(basis, "0.5 / middle", cMid, 2)
 plot(showFib ? dn + 0.382 * w : na, "0.382", fibC, 1, plot.style_circles)
 plot(showFib ? dn + 0.236 * w : na, "0.236", fibC, 1, plot.style_circles)
 
@@ -136,5 +139,5 @@ if barstate.islast
             x = anchor + z
             if x <= bar_index
                 off = bar_index - x
-                tzL.push(line.new(x, dn[off], x, up[off], color = color.new(#ff7ad9, 0), style = line.style_dotted, width = 1))
-                lbs.push(label.new(x, up[off], str.tostring(z), style = label.style_label_down, color = color.new(color.black, 100), textcolor = color.new(#ff7ad9, 0), size = size.tiny))
+                tzL.push(line.new(x, dn[off], x, up[off], color = cTZ, style = line.style_dotted, width = 1))
+                lbs.push(label.new(x, up[off], str.tostring(z), style = label.style_label_down, color = color.new(color.black, 100), textcolor = cTZ, size = size.tiny))
