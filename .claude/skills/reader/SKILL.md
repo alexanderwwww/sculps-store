@@ -161,3 +161,13 @@ Alex: "You give me an indicator that loses? ... Forget it. Go clean." power.pine
   Mon 316). Biggest day of the week: Thu 28%, Fri 24%, Mon 22%, Tue 14%, Wed 12%. In the 16 biggest weeks Wednesday makes
   the week's HIGH 44% (the turn), the big leg comes Thu/Fri, the week's low is Mon 31% / Fri 38%. Big down weeks:
   high Mon or Wed, low Friday (16 Nov -2,828, 12 Oct -1,736, 1 Jun -1,559, 2 Nov -1,497).
+
+## WEDNESDAY TURN TRADE (26 Dec 2026, weektrade.py) - Alex: "Wednesday the turn happens"
+- Turn of the week (top of down week / bottom of up week): Mon 40%, Tue 24%, Wed 28%, Thu 8%, Fri 0% (2026).
+- Rule: at Wednesday's close (16:00 NY = 23:00 Athens) go AGAINST the week so far (Monday open -> Wednesday close).
+  Exit next Monday close, next Wednesday close, or Friday close. No stop. First week of 2026 watched only.
+- 2026 (49 trades): exit next Mon 63% win, 1 micro +$23,540, 15 micro +$353,099, worst trade -$29,444 (15),
+  worst drawdown -$62,307 (15). Exit next Wed +$18,598 (1). Exit Fri +$31,223 (1) but drawdown -$171k at 15.
+- Checked on other years (exit next Wed, 1 micro): 2025 +$6,543, 2024 +$11,941, 2023 +$4,613. Positive every year,
+  smaller than 2026. Going WITH the week at Wednesday loses (-$18,696 to -$23,638 in 2026).
+- 15 micros breaks the -$2,000/day rule many times over (no stop, worst trade -$29k-$40k).
