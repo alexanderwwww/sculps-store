@@ -209,3 +209,8 @@ Ladder ON TOP of a 4h pattern = strong (pts/trade 2020-24 / 2025 / 2026):
  4h Alex wick+swallow BULL: all +2/+9/+14; 6/6 agree +15/+58/+58; 0-2 agree -27/-42/-41.
  4h dark cloud BEAR: 6/6 agree +41/+88/+90 (small n).
 1h patterns: validation does not help consistently.
+- 12 GATES rating (Alex: "12 doors, 1 min to 12 hours"), gates12.py, 91,941 S/A pattern signals 2020-26:
+  win rate rises with gates: 0-3 gates 37%, 6 gates 41%, 9 gates 43%, 11 gates 46%, 12 gates 47%.
+  pts/trade 2020-24: 11-12 gates +4.8/+4.9, 10 +2.8, 9 +1.4, 8 +0.1, 6 +0.4, 0-3 +0.8. 2025-26 noisier (11 gates
+  2026 +9.7 pts, +$27,349 on 1 micro, the best bucket). Gates matter most for 4h patterns: 9-12 gates +14.4 pts vs
+  0-6 gates -1.4; 45m +4.6 vs +1.4. Rating: 11-12 gates = S, 9-10 = A, 7-8 = B, 6 or fewer = C (skip).
