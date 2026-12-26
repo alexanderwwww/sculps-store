@@ -134,3 +134,7 @@ Alex: "You give me an indicator that loses? ... Forget it. Go clean." power.pine
   inside: 1,408 trades, 5% win (94% stopped the same day, small losses), +$4,073 total (~$3/day), 2026 -$3,677, worst
   -$1,175. Limit AT the burned Asia level: -$13,233. The burn is not "the absolute limit": price closes back past the
   entry on a 15m candle in ~95% of days.
+- HINDSIGHT ceiling Alex asked for ("100% version, I know it's fake"): entry at the exact London extreme that burned Asia,
+  hold to 16:00 NY: 1,546 days, 65% win, avg 72 pts; 1 micro $144/day, 15 micro $2,158/day. Only the 999 days the turn
+  came: 181 pts/day, 1 micro $362/day, 15 micro $5,433/day. Gap to the live version (~$3-17/day) = the cost of not
+  knowing which wick is the final one.
