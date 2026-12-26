@@ -148,3 +148,12 @@ Alex: "You give me an indicator that loses? ... Forget it. Go clean." power.pine
 - $: 1 micro 2026 +$3,774; 15 micros 2026 +$56,610 (~$1,800 per trade, ~31 trade days a year); worst day at 15 micros
   about -$8,900 (breaks a -$2,000 day rule: size so worst day fits).
 - Collage of all 97 entries 2025-2026 (fbcollage.py): 33 wins, +3,113 pts. Wins are the afternoon rides (+100 to +1,132 pts); losses mostly -30 to -150. One day (19 Nov 2026, +1,132 pts) is 60% of 2026: without it 2026 is +755 pts.
+
+## Alex's session flip rule (26 Dec 2026, flipsess.py / fliptrade.py, Nasdaq 1m 2020-2026)
+"Each session burns the previous session's high AND low, and it always flips." Asia 18-02, London 02-08, NY 08-16 NY time.
+- Burns BOTH sides of the previous session: New York 46% (2025-26 44%), London 15% (11%), Asia 1-2%. Not always.
+- When a session does burn both, it ends toward the SECOND burn 77-79% of the time: the flip is real once both are burned.
+- The next session keeps that direction only ~50%: no carry-over edge.
+- Full chain (London both, NY both, next Asia both): 0 of 506 days in 2025-26.
+- Live trade (enter at the second burn, hold to session close): New York 821 trades, 53% win, +5,698 pts 2020-26,
+  2025-26 +4,388 pts (222 trades, $8,777 on 1 micro), worst -1,329 pts (no stop). London loses (-431 pts).
