@@ -101,3 +101,8 @@ Losers: Asia-session break (0% in 2026), weekly-range break (22%), previous-day 
 
 ## Asia vs US session on BTC (19 Dec 2026, tools/supercomputer/edgetests/btc/asia_flip.py, Bitstamp 5m)
 US session = 16:30-23:00 Athens, Asia = 01:00-10:00 Athens, weekdays. 2026: Asia ends against the US move 47% (coin flip). BTC DOWN in US -> Asia keeps falling 60% (push $538 vs pullback $366). BTC UP in US -> small fade 53-55%, typical pullback $484. Every night swings ~$400-500 both ways. Deepest counter-move hour (Sep-Dec 2026): 01:00-02:00 (19%) or 09:00-10:00 (21%).
+
+## BTC system search, 26 Dec 2026 (Alex: "trade BTC and find a system"). Bitstamp 5m Jan 2025 -> 26 Dec 2026, $100 risk per trade, 0.10% round-trip cost, pick on 2025, judge on 2026. Scripts tools/reader/study/btc/.
+- 324 intraday versions (Asia-range breakout at London/NY, Asia sweep-fade, 15m Donchian, EMA pullback): NONE positive in both years; most lose $1-4K per year. Costs eat intraday BTC.
+- Only survivor family: 4h Donchian breakout with ATR trailing stop. Best: 4h, 12-bar break, 3 ATR trail, SHORT only: 2025 n45 +$325, 2026 n50 +$623; all 95 trades +$948, win 37%, avg win $110 / loss $49, worst drawdown -$718. Both directions: +$555, dd -$992. It works because BTC fell 93k -> 46k (short-only = bear-market system; stop using it in an uptrend).
+- 26 Dec 10:00 Athens: short system flat; both-sides version is LONG from 50,316 (25 Dec 14:00), trailing stop 47,780.
