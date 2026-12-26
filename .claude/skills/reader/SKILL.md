@@ -130,3 +130,7 @@ Alex: "You give me an indicator that loses? ... Forget it. Go clean." power.pine
   (~$55 per trading day); 2024 -$2,545; 2026 +$18,939; worst trade -$5,570. Fill at the exact edge is optimistic.
 - 5m BREAK (trade through the burned gap): -$125,103. 1m BOUNCE: +$9,029 but 2022 -$52,609, worst -$10,097. 1m BREAK: -$69,588.
 - Alex's goal is $1,000/day: best version makes ~$55/day at 5 micros. Not close.
+- Same plan with Alex's eyes-stop (out of both micros when a 15m candle closes past the entry): entry at 1m close back
+  inside: 1,408 trades, 5% win (94% stopped the same day, small losses), +$4,073 total (~$3/day), 2026 -$3,677, worst
+  -$1,175. Limit AT the burned Asia level: -$13,233. The burn is not "the absolute limit": price closes back past the
+  entry on a 15m candle in ~95% of days.
