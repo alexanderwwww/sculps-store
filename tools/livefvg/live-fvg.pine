@@ -1,0 +1,114 @@
+//@version=6
+// live FVG (Alex, 26 Dec 2026): fair value gaps that live with the price. A gap is the hole a fast candle leaves
+// (low above the high 2 candles back = bullish, high below the low 2 candles back = bearish). It stretches with the
+// chart, shrinks as price eats into it, shows how much is still open, and when price goes all the way through it
+// BREAKS: it stops, turns into a faint ghost and is gone. The gap forming on the live candle shows dashed.
+indicator("live FVG", overlay = true, max_boxes_count = 500, max_lines_count = 500)
+
+minFVG  = input.float(0.2, "Min gap size, x ATR", step = 0.05)
+maxKeep = input.int(8, "Open gaps kept per side")
+showMid = input.bool(true, "Middle line (50%)")
+ghosts  = input.bool(true, "Leave broken gaps as a faint ghost")
+cUp     = input.color(#ffb000, "Bullish gap")
+cDn     = input.color(#00e5ff, "Bearish gap")
+
+atr = ta.atr(14)
+
+type Gap
+    box   b
+    line  m
+    float top
+    float bot
+    float oTop
+    float oBot
+    int   dir
+    int   born
+    bool  entered = false
+
+var array<Gap> gaps = array.new<Gap>()
+var array<box> dead = array.new<box>()
+bool newUp = false, bool newDn = false, bool inUp = false, bool inDn = false, bool brkUp = false, bool brkDn = false
+
+// live gaps: shrink as price fills them, break when price goes all the way through
+if gaps.size() > 0
+    for i = gaps.size() - 1 to 0
+        g = gaps.get(i)
+        if bar_index > g.born
+            if g.dir == 1 and low < g.top
+                g.top := math.max(low, g.bot)
+                if not g.entered
+                    g.entered := true
+                    inUp := true
+            if g.dir == -1 and high > g.bot
+                g.bot := math.min(high, g.top)
+                if not g.entered
+                    g.entered := true
+                    inDn := true
+        color c = g.dir == 1 ? cUp : cDn
+        if g.top - g.bot <= 0
+            if g.dir == 1
+                brkUp := true
+            else
+                brkDn := true
+            g.m.delete()
+            if ghosts
+                g.b.set_top(g.oTop), g.b.set_bottom(g.oBot), g.b.set_right(bar_index)
+                g.b.set_bgcolor(color.new(c, 96)), g.b.set_border_color(color.new(c, 75)), g.b.set_border_style(line.style_dotted)
+                g.b.set_text("✕ broken"), g.b.set_text_color(color.new(c, 55))
+                dead.push(g.b)
+                if dead.size() > 20
+                    dead.shift().delete()
+            else
+                g.b.delete()
+            gaps.remove(i)
+        else
+            float left = 100 * (g.top - g.bot) / (g.oTop - g.oBot)
+            g.b.set_top(g.top), g.b.set_bottom(g.bot), g.b.set_right(bar_index + 6)
+            g.b.set_text((g.dir == 1 ? "FVG ▲ " : "FVG ▼ ") + str.tostring(left, "#") + "% open")
+            g.b.set_bgcolor(color.new(c, g.entered ? 86 : 80))
+            g.m.set_x2(bar_index + 6)
+
+// new gap on a closed candle
+if barstate.isconfirmed
+    int gd = low > high[2] and low - high[2] >= minFVG * atr ? 1 : high < low[2] and low[2] - high >= minFVG * atr ? -1 : 0
+    if gd != 0
+        float gt = gd == 1 ? low : low[2]
+        float gb = gd == 1 ? high[2] : high
+        color c = gd == 1 ? cUp : cDn
+        bx = box.new(bar_index - 2, gt, bar_index + 6, gb, border_color = color.new(c, 30), border_width = 1, bgcolor = color.new(c, 80),
+             text = (gd == 1 ? "FVG ▲ " : "FVG ▼ ") + "100% open", text_size = size.tiny, text_halign = text.align_right, text_valign = text.align_center, text_color = c)
+        ln = line.new(bar_index - 2, (gt + gb) / 2, bar_index + 6, (gt + gb) / 2, color = color.new(c, showMid ? 45 : 100), style = line.style_dotted)
+        gaps.push(Gap.new(bx, ln, gt, gb, gt, gb, gd, bar_index, false))
+        if gd == 1
+            newUp := true
+        else
+            newDn := true
+        int cnt = 0
+        for g in gaps
+            if g.dir == gd
+                cnt += 1
+        if cnt > maxKeep
+            for j = 0 to gaps.size() - 1
+                if gaps.get(j).dir == gd
+                    gaps.get(j).b.delete()
+                    gaps.get(j).m.delete()
+                    gaps.remove(j)
+                    break
+
+// the gap forming right now on the live candle (dashed, redrawn every tick)
+var box pv = na
+if not na(pv)
+    pv.delete()
+    pv := na
+if barstate.islast and not barstate.isconfirmed
+    if low > high[2] and low - high[2] >= minFVG * atr
+        pv := box.new(bar_index - 2, low, bar_index + 6, high[2], border_color = cUp, border_style = line.style_dashed, bgcolor = color.new(cUp, 90),
+             text = "FVG ▲ forming", text_size = size.tiny, text_halign = text.align_right, text_color = cUp)
+    else if high < low[2] and low[2] - high >= minFVG * atr
+        pv := box.new(bar_index - 2, low[2], bar_index + 6, high, border_color = cDn, border_style = line.style_dashed, bgcolor = color.new(cDn, 90),
+             text = "FVG ▼ forming", text_size = size.tiny, text_halign = text.align_right, text_color = cDn)
+
+alertcondition(newUp, "New bullish FVG", "live FVG: new bullish gap on {{ticker}} at {{close}}")
+alertcondition(newDn, "New bearish FVG", "live FVG: new bearish gap on {{ticker}} at {{close}}")
+alertcondition(inUp or inDn, "Price entered an FVG", "live FVG: {{ticker}} entered a gap at {{close}}")
+alertcondition(brkUp or brkDn, "FVG broken", "live FVG: a gap on {{ticker}} broke at {{close}}")

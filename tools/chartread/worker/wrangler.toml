@@ -1,0 +1,9 @@
+# chartread downloads and engine updates (static files only). Deploy ONLY through ../pack.sh --publish, which runs:
+#   env -u CLOUDFLARE_WORKER_NAME npx wrangler deploy --config ./wrangler.toml   (after a --dry-run that must name "chartread")
+# Without --config wrangler can pick up the repo root's Kerberos redirect and redeploy the live store.
+name = "chartread"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[assets]
+directory = "./public"

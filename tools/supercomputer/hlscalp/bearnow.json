@@ -1,0 +1,115 @@
+{
+ "read_at": "Mon 30 Nov 10:10 Athens",
+ "btc": 59739.0,
+ "regimes": {
+  "a": true,
+  "b": true,
+  "c": false,
+  "d": true,
+  "e": true
+ },
+ "levels": {
+  "prior_day": "2026-11-29",
+  "prior_day_high": 61070.0,
+  "prior_day_low": 58212.0,
+  "prior_day_close": 60001.0,
+  "today_high": 60620.0,
+  "today_low": 59466.0,
+  "weekly_open": 60001.0,
+  "sma20": 63666.2,
+  "sma20_yesterday": 64433.1,
+  "sma50": 73391.8,
+  "ema50_4h": 60564.4,
+  "last_4h_close": 59660.0,
+  "vwap_today_utc": 60042.4,
+  "swing_highs": [
+   64575.0,
+   62207.0
+  ],
+  "swing_lows": [
+   55170.0,
+   57257.0
+  ],
+  "low_120d": 55170.0,
+  "high_120d": 87471.0
+ },
+ "rule1_15m_range_last4h": {
+  "high": 60605.0,
+  "low": 59466.0,
+  "height_pct": 1.92,
+  "valid_height": true,
+  "short_trigger": "15m close below 59466, then a red 15m retest candle that tags 59377-59466+ and closes below 59466"
+ },
+ "whales": {
+  "tiers_file_at": "2026-11-28 15:22",
+  "file_btc_long_usd": 11274964,
+  "file_btc_short_usd": 75690147,
+  "live_btc_long_usd": 21435022,
+  "live_btc_short_usd": 90245231,
+  "live_rows": [
+   {
+    "tier": "A",
+    "a": "0x218a65e2",
+    "btc": -869.38585,
+    "usd": 51937110.679,
+    "entry": 78439.7
+   },
+   {
+    "tier": "S",
+    "a": "0x7fdafde5",
+    "btc": -566.03608,
+    "usd": 33814429.38312,
+    "entry": 59910.3
+   },
+   {
+    "tier": "S",
+    "a": "0xecb63caa",
+    "btc": 358.05135,
+    "usd": 21389629.59765,
+    "entry": 59825.0
+   },
+   {
+    "tier": "A",
+    "a": "0x3fc56e94",
+    "btc": -34.0,
+    "usd": 2031296.0,
+    "entry": 73310.3
+   },
+   {
+    "tier": "A",
+    "a": "0x3dc90837",
+    "btc": -20.00538,
+    "usd": 1195201.42272,
+    "entry": 78955.4
+   },
+   {
+    "tier": "A",
+    "a": "0x856c3503",
+    "btc": -18.50345,
+    "usd": 1105377.59955,
+    "entry": 66490.6
+   },
+   {
+    "tier": "A",
+    "a": "0xe86b057f",
+    "btc": -2.70867,
+    "usd": 161815.9458,
+    "entry": 60217.1
+   },
+   {
+    "tier": "A",
+    "a": "0xd4c1f7e8",
+    "btc": 0.62244,
+    "usd": 37184.5656,
+    "entry": 59073.7
+   },
+   {
+    "tier": "A",
+    "a": "0x8cc94dc8",
+    "btc": 0.13738,
+    "usd": 8207.63072,
+    "entry": 84961.2
+   }
+  ]
+ }
+}

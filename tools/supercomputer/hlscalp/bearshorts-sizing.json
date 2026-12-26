@@ -1,0 +1,374 @@
+{
+ "breakdown/wide/15/maker/3.0/BTC/e/alex/ALL": {
+  "n": 190,
+  "stop_pct_median": 0.978,
+  "stop_pct_p90": 1.69,
+  "risk1.5%_cap3x": {
+   "full": {
+    "final": 1.5362,
+    "maxdd_pct": 6.9,
+    "taken": 190
+   },
+   "oos": {
+    "final": 1.2254,
+    "maxdd_pct": 4.9,
+    "taken": 71
+   },
+   "usd_day_40": 0.042,
+   "usd_day_1000": 1.06
+  },
+  "fixed_3x_notional": {
+   "full": {
+    "final": 1.8325,
+    "maxdd_pct": 17.9,
+    "max_risk_pct_one_trade": 5.77
+   },
+   "oos": {
+    "final": 1.3522,
+    "maxdd_pct": 10.6,
+    "max_risk_pct_one_trade": 4.85
+   },
+   "usd_day_40": 0.063,
+   "usd_day_1000": 1.57
+  },
+  "risk1.5%_cap5x": {
+   "full": {
+    "final": 1.5566,
+    "maxdd_pct": 6.9,
+    "taken": 190
+   },
+   "oos": {
+    "final": 1.2254,
+    "maxdd_pct": 4.9,
+    "taken": 71
+   },
+   "usd_day_40": 0.042,
+   "usd_day_1000": 1.06
+  },
+  "fixed_5x_notional": {
+   "full": {
+    "final": 2.5344,
+    "maxdd_pct": 28.6,
+    "max_risk_pct_one_trade": 9.61
+   },
+   "oos": {
+    "final": 1.6119,
+    "maxdd_pct": 17.3,
+    "max_risk_pct_one_trade": 8.09
+   },
+   "usd_day_40": 0.1,
+   "usd_day_1000": 2.49
+  },
+  "risk1.5%_cap10x": {
+   "full": {
+    "final": 1.5566,
+    "maxdd_pct": 6.9,
+    "taken": 190
+   },
+   "oos": {
+    "final": 1.2254,
+    "maxdd_pct": 4.9,
+    "taken": 71
+   },
+   "usd_day_40": 0.042,
+   "usd_day_1000": 1.06
+  },
+  "fixed_10x_notional": {
+   "full": {
+    "final": 6.6317,
+    "maxdd_pct": 42.0,
+    "max_risk_pct_one_trade": 19.23
+   },
+   "oos": {
+    "final": 2.3264,
+    "maxdd_pct": 32.8,
+    "max_risk_pct_one_trade": 16.17
+   },
+   "usd_day_40": 0.176,
+   "usd_day_1000": 4.41
+  },
+  "expect_usd_day_40": 0.064,
+  "expect_usd_day_1000": 1.61,
+  "trades_per_day_oos": 0.37,
+  "oos_from": "2026-05-16"
+ },
+ "breakdown/wide/15/maker/3.0/BTC/b/alex/ALL": {
+  "n": 186,
+  "stop_pct_median": 0.982,
+  "stop_pct_p90": 1.699,
+  "risk1.5%_cap3x": {
+   "full": {
+    "final": 1.4193,
+    "maxdd_pct": 7.7,
+    "taken": 186
+   },
+   "oos": {
+    "final": 1.2116,
+    "maxdd_pct": 4.0,
+    "taken": 67
+   },
+   "usd_day_40": 0.028,
+   "usd_day_1000": 0.71
+  },
+  "fixed_3x_notional": {
+   "full": {
+    "final": 1.7001,
+    "maxdd_pct": 17.4,
+    "max_risk_pct_one_trade": 5.95
+   },
+   "oos": {
+    "final": 1.3729,
+    "maxdd_pct": 10.1,
+    "max_risk_pct_one_trade": 4.85
+   },
+   "usd_day_40": 0.047,
+   "usd_day_1000": 1.17
+  },
+  "risk1.5%_cap5x": {
+   "full": {
+    "final": 1.4371,
+    "maxdd_pct": 7.7,
+    "taken": 186
+   },
+   "oos": {
+    "final": 1.211,
+    "maxdd_pct": 4.0,
+    "taken": 67
+   },
+   "usd_day_40": 0.028,
+   "usd_day_1000": 0.71
+  },
+  "fixed_5x_notional": {
+   "full": {
+    "final": 2.2361,
+    "maxdd_pct": 28.3,
+    "max_risk_pct_one_trade": 9.91
+   },
+   "oos": {
+    "final": 1.6483,
+    "maxdd_pct": 16.9,
+    "max_risk_pct_one_trade": 8.09
+   },
+   "usd_day_40": 0.074,
+   "usd_day_1000": 1.85
+  },
+  "risk1.5%_cap10x": {
+   "full": {
+    "final": 1.4371,
+    "maxdd_pct": 7.7,
+    "taken": 186
+   },
+   "oos": {
+    "final": 1.211,
+    "maxdd_pct": 4.0,
+    "taken": 67
+   },
+   "usd_day_40": 0.028,
+   "usd_day_1000": 0.71
+  },
+  "fixed_10x_notional": {
+   "full": {
+    "final": 5.1241,
+    "maxdd_pct": 47.1,
+    "max_risk_pct_one_trade": 19.82
+   },
+   "oos": {
+    "final": 2.6926,
+    "maxdd_pct": 33.7,
+    "max_risk_pct_one_trade": 16.17
+   },
+   "usd_day_40": 0.146,
+   "usd_day_1000": 3.66
+  },
+  "expect_usd_day_40": 0.042,
+  "expect_usd_day_1000": 1.05,
+  "trades_per_day_oos": 0.247,
+  "oos_from": "2026-02-26"
+ },
+ "session/first_low@16:30/5/taker/time/BTC/b/24/7/ALL": {
+  "n": 155,
+  "stop_pct_median": 0.612,
+  "stop_pct_p90": 1.044,
+  "risk1.5%_cap3x": {
+   "full": {
+    "final": 2.3365,
+    "maxdd_pct": 16.4,
+    "taken": 155
+   },
+   "oos": {
+    "final": 1.338,
+    "maxdd_pct": 16.4,
+    "taken": 46
+   },
+   "usd_day_40": 0.043,
+   "usd_day_1000": 1.08
+  },
+  "fixed_3x_notional": {
+   "full": {
+    "final": 3.3514,
+    "maxdd_pct": 18.2,
+    "max_risk_pct_one_trade": 3.54
+   },
+   "oos": {
+    "final": 1.6274,
+    "maxdd_pct": 18.2,
+    "max_risk_pct_one_trade": 3.53
+   },
+   "usd_day_40": 0.072,
+   "usd_day_1000": 1.8
+  },
+  "risk1.5%_cap5x": {
+   "full": {
+    "final": 2.2649,
+    "maxdd_pct": 17.3,
+    "taken": 155
+   },
+   "oos": {
+    "final": 1.3185,
+    "maxdd_pct": 17.3,
+    "taken": 46
+   },
+   "usd_day_40": 0.041,
+   "usd_day_1000": 1.02
+  },
+  "fixed_5x_notional": {
+   "full": {
+    "final": 6.5668,
+    "maxdd_pct": 28.6,
+    "max_risk_pct_one_trade": 5.9
+   },
+   "oos": {
+    "final": 2.1639,
+    "maxdd_pct": 28.6,
+    "max_risk_pct_one_trade": 5.89
+   },
+   "usd_day_40": 0.114,
+   "usd_day_1000": 2.85
+  },
+  "risk1.5%_cap10x": {
+   "full": {
+    "final": 2.2649,
+    "maxdd_pct": 17.3,
+    "taken": 155
+   },
+   "oos": {
+    "final": 1.3185,
+    "maxdd_pct": 17.3,
+    "taken": 46
+   },
+   "usd_day_40": 0.041,
+   "usd_day_1000": 1.02
+  },
+  "fixed_10x_notional": {
+   "full": {
+    "final": 20.1376,
+    "maxdd_pct": 45.8,
+    "max_risk_pct_one_trade": 11.79
+   },
+   "oos": {
+    "final": 4.2082,
+    "maxdd_pct": 45.8,
+    "max_risk_pct_one_trade": 11.78
+   },
+   "usd_day_40": 0.213,
+   "usd_day_1000": 5.32
+  },
+  "expect_usd_day_40": 0.044,
+  "expect_usd_day_1000": 1.1,
+  "trades_per_day_oos": 0.17,
+  "oos_from": "2026-02-26"
+ },
+ "session/first_low@16:30/5/maker/time/BTC/b/24/7/ALL": {
+  "n": 161,
+  "stop_pct_median": 0.596,
+  "stop_pct_p90": 0.962,
+  "risk1.5%_cap3x": {
+   "full": {
+    "final": 2.1445,
+    "maxdd_pct": 15.8,
+    "taken": 161
+   },
+   "oos": {
+    "final": 1.4184,
+    "maxdd_pct": 15.8,
+    "taken": 52
+   },
+   "usd_day_40": 0.052,
+   "usd_day_1000": 1.29
+  },
+  "fixed_3x_notional": {
+   "full": {
+    "final": 2.8317,
+    "maxdd_pct": 17.3,
+    "max_risk_pct_one_trade": 3.57
+   },
+   "oos": {
+    "final": 1.721,
+    "maxdd_pct": 17.3,
+    "max_risk_pct_one_trade": 3.57
+   },
+   "usd_day_40": 0.08,
+   "usd_day_1000": 2.01
+  },
+  "risk1.5%_cap5x": {
+   "full": {
+    "final": 2.2967,
+    "maxdd_pct": 17.4,
+    "taken": 161
+   },
+   "oos": {
+    "final": 1.4745,
+    "maxdd_pct": 17.4,
+    "taken": 52
+   },
+   "usd_day_40": 0.057,
+   "usd_day_1000": 1.43
+  },
+  "fixed_5x_notional": {
+   "full": {
+    "final": 5.0359,
+    "maxdd_pct": 27.2,
+    "max_risk_pct_one_trade": 5.95
+   },
+   "oos": {
+    "final": 2.3645,
+    "maxdd_pct": 27.2,
+    "max_risk_pct_one_trade": 5.95
+   },
+   "usd_day_40": 0.127,
+   "usd_day_1000": 3.18
+  },
+  "risk1.5%_cap10x": {
+   "full": {
+    "final": 2.3244,
+    "maxdd_pct": 17.4,
+    "taken": 161
+   },
+   "oos": {
+    "final": 1.5042,
+    "maxdd_pct": 17.4,
+    "taken": 52
+   },
+   "usd_day_40": 0.06,
+   "usd_day_1000": 1.51
+  },
+  "fixed_10x_notional": {
+   "full": {
+    "final": 12.585,
+    "maxdd_pct": 45.5,
+    "max_risk_pct_one_trade": 11.91
+   },
+   "oos": {
+    "final": 4.9063,
+    "maxdd_pct": 43.9,
+    "max_risk_pct_one_trade": 11.91
+   },
+   "usd_day_40": 0.235,
+   "usd_day_1000": 5.89
+  },
+  "expect_usd_day_40": 0.067,
+  "expect_usd_day_1000": 1.66,
+  "trades_per_day_oos": 0.192,
+  "oos_from": "2026-02-26"
+ }
+}

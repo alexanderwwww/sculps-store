@@ -1,0 +1,164 @@
+//@version=6
+indicator("QQQ + NDX levels on NQ", shorttitle = "QQQ levels", overlay = true, max_labels_count = 500, max_lines_count = 100)
+
+// v5 (Alex, 20 Dec 2026: "the indicator must constantly translate the levels ... I want to see it a month ago, across the whole chart").
+// Every candle converts the QQQ strikes and NDX round levels to NQ price with THAT candle's ratio:
+//   NQ level = strike x (NQ / QQQ on that candle)      NQ level = NDX level x (NQ / NDX on that candle)
+// So the bands are right on every candle in history, on every timeframe, and follow price as it moves.
+// Each strike keeps its own plot slot, so a level is one continuous band for as long as it is near price.
+// Tested 20 Dec 2026 (50 days, 5m): QQQ $5 strikes held 57% vs 48% for in-between levels; $1 strikes and NDX levels showed no edge.
+
+string G1 = "QQQ strikes"
+bool   showQ   = input.bool(true, "Show QQQ strikes", group = G1)
+string qSym    = input.symbol("NASDAQ:QQQ", "QQQ symbol", group = G1)
+float  qStep   = input.float(5.0, "Strike every ($)", minval = 0.5, group = G1)
+
+string G2 = "NDX levels"
+bool   showN   = input.bool(true, "Show NDX round levels", group = G2)
+string nSym    = input.symbol("NASDAQ:NDX", "NDX symbol", group = G2)
+float  nStep   = input.float(500.0, "Level every (points)", minval = 10, group = G2)
+
+string G3 = "Look"
+int    bandW   = input.int(6, "Band thickness", minval = 1, maxval = 30, group = G3)
+color  qBand   = input.color(color.new(#9aa0a6, 70), "QQQ band", group = G3)
+color  nBand   = input.color(color.new(#3c78d8, 70), "NDX band", group = G3)
+float  smooth  = input.float(0.1, "Ratio smoothing (0.05 calm - 1 raw)", minval = 0.01, maxval = 1, group = G3)
+color  qTxt    = input.color(#5f6368, "QQQ text", group = G3)
+color  nTxt    = input.color(#3c78d8, "NDX text", group = G3)
+bool   histTag = input.bool(true, "Name each band where it starts", group = G3)
+
+// Ratios: re-measured on every candle where QQQ / NDX printed; outside their hours the last one is kept.
+float qNew = request.security(qSym, timeframe.period, close, gaps = barmerge.gaps_on, lookahead = barmerge.lookahead_off)
+float nNew = request.security(nSym, timeframe.period, close, gaps = barmerge.gaps_on, lookahead = barmerge.lookahead_off)
+var float rQ = na
+var float rN = na
+// smoothed so the bands do not wobble with every print; a jump over 0.5% in one candle is a bad print and is ignored
+upd(float r, float x) =>
+    na(r) ? x : math.abs(x / r - 1) > 0.005 ? r : r + smooth * (x - r)
+if not na(qNew) and qNew > 0
+    rQ := upd(rQ, close / qNew)
+if not na(nNew) and nNew > 0
+    rN := upd(rN, close / nNew)
+
+// Live: the exact ratio (no smoothing). The script reruns on every tick, so while QQQ/NDX are trading this is the
+// ratio of THIS tick. When QQQ/NDX are closed (night, weekend) the last exact ratio is kept, because a stale QQQ
+// price against a moving NQ would drag the levels along with price. History keeps the smoothed ratio.
+var float rQx = na
+var float rNx = na
+if not na(qNew) and qNew > 0
+    rQx := close / qNew
+if not na(nNew) and nNew > 0
+    rNx := close / nNew
+
+// The strike number that lives in plot slot `slot` (0 .. 2n): the one strike within n strikes of price whose number mod (2n+1) == slot.
+slotK(int slot, int n, float now, float step) =>
+    int base = int(math.round(now / step))
+    int lo   = base - n
+    int m    = 2 * n + 1
+    int off  = ((slot - lo) % m + m) % m
+    lo + off
+
+float qNow = na(rQ) ? na : close / rQ
+float nNow = na(rN) ? na : close / rN
+
+// one QQQ slot -> [strike number, NQ price]
+qLevel(int slot) =>
+    int   k = na(qNow) ? na : slotK(slot, 4, qNow, qStep)
+    float v = na(k) ? na : k * qStep * rQ
+    [k, v]
+
+nLevel(int slot) =>
+    int   k = na(nNow) ? na : slotK(slot, 2, nNow, nStep)
+    float v = na(k) ? na : k * nStep * rN
+    [k, v]
+
+[q0k, q0] = qLevel(0)
+[q1k, q1] = qLevel(1)
+[q2k, q2] = qLevel(2)
+[q3k, q3] = qLevel(3)
+[q4k, q4] = qLevel(4)
+[q5k, q5] = qLevel(5)
+[q6k, q6] = qLevel(6)
+[q7k, q7] = qLevel(7)
+[q8k, q8] = qLevel(8)
+[n0k, n0] = nLevel(0)
+[n1k, n1] = nLevel(1)
+[n2k, n2] = nLevel(2)
+[n3k, n3] = nLevel(3)
+[n4k, n4] = nLevel(4)
+
+// break the band when a slot switches to a different strike, so old and new strikes never join
+qv(int k, float v) => showQ and k == k[1] ? v : na
+nv(int k, float v) => showN and k == k[1] ? v : na
+
+plot(qv(q0k, q0), "QQQ a", qBand, bandW, plot.style_linebr, editable = false)
+plot(qv(q1k, q1), "QQQ b", qBand, bandW, plot.style_linebr, editable = false)
+plot(qv(q2k, q2), "QQQ c", qBand, bandW, plot.style_linebr, editable = false)
+plot(qv(q3k, q3), "QQQ d", qBand, bandW, plot.style_linebr, editable = false)
+plot(qv(q4k, q4), "QQQ e", qBand, bandW, plot.style_linebr, editable = false)
+plot(qv(q5k, q5), "QQQ f", qBand, bandW, plot.style_linebr, editable = false)
+plot(qv(q6k, q6), "QQQ g", qBand, bandW, plot.style_linebr, editable = false)
+plot(qv(q7k, q7), "QQQ h", qBand, bandW, plot.style_linebr, editable = false)
+plot(qv(q8k, q8), "QQQ i", qBand, bandW, plot.style_linebr, editable = false)
+plot(nv(n0k, n0), "NDX a", nBand, bandW, plot.style_linebr, editable = false)
+plot(nv(n1k, n1), "NDX b", nBand, bandW, plot.style_linebr, editable = false)
+plot(nv(n2k, n2), "NDX c", nBand, bandW, plot.style_linebr, editable = false)
+plot(nv(n3k, n3), "NDX d", nBand, bandW, plot.style_linebr, editable = false)
+plot(nv(n4k, n4), "NDX e", nBand, bandW, plot.style_linebr, editable = false)
+
+// names: one per level per trading day where its band starts, and at the live candle with the NQ price
+var map<int, int> qSeen = map.new<int, int>()
+var map<int, int> nSeen = map.new<int, int>()
+tagStart(int k, float v, string pre, float step, color tc, bool on, map<int, int> seen) =>
+    if on and histTag and not na(k) and not na(v) and k != k[1] and not barstate.islast
+        int d = int(time_tradingday / 86400000)
+        if not seen.contains(k) or seen.get(k) != d
+            seen.put(k, d)
+            label.new(bar_index, v, pre + str.tostring(k * step, "#.##"), style = label.style_none, textcolor = tc, size = size.tiny)
+
+tagStart(q0k, q0, "QQQ ", qStep, qTxt, showQ, qSeen)
+tagStart(q1k, q1, "QQQ ", qStep, qTxt, showQ, qSeen)
+tagStart(q2k, q2, "QQQ ", qStep, qTxt, showQ, qSeen)
+tagStart(q3k, q3, "QQQ ", qStep, qTxt, showQ, qSeen)
+tagStart(q4k, q4, "QQQ ", qStep, qTxt, showQ, qSeen)
+tagStart(q5k, q5, "QQQ ", qStep, qTxt, showQ, qSeen)
+tagStart(q6k, q6, "QQQ ", qStep, qTxt, showQ, qSeen)
+tagStart(q7k, q7, "QQQ ", qStep, qTxt, showQ, qSeen)
+tagStart(q8k, q8, "QQQ ", qStep, qTxt, showQ, qSeen)
+tagStart(n0k, n0, "NDX ", nStep, nTxt, showN, nSeen)
+tagStart(n1k, n1, "NDX ", nStep, nTxt, showN, nSeen)
+tagStart(n2k, n2, "NDX ", nStep, nTxt, showN, nSeen)
+tagStart(n3k, n3, "NDX ", nStep, nTxt, showN, nSeen)
+tagStart(n4k, n4, "NDX ", nStep, nTxt, showN, nSeen)
+
+var array<label> live = array.new<label>()
+var array<line>  liveL = array.new<line>()
+liveTag(int k, float r, string pre, float step, color tc, color lc, bool on) =>
+    if on and not na(k) and not na(r)
+        float v = k * step * r
+        liveL.push(line.new(bar_index - 1, v, bar_index + 2, v, color = lc, width = 2))
+        live.push(label.new(bar_index + 2, v, pre + str.tostring(k * step, "#.##") + "  " + str.tostring(v, "#,###.00"), style = label.style_label_left, color = color.new(color.white, 100), textcolor = tc, size = size.small))
+
+if barstate.islast
+    for l in live
+        label.delete(l)
+    for l in liveL
+        line.delete(l)
+    live.clear()
+    liveL.clear()
+    float xq = rQx
+    float xn = rNx
+    liveTag(q0k, xq, "QQQ ", qStep, qTxt, qTxt, showQ)
+    liveTag(q1k, xq, "QQQ ", qStep, qTxt, qTxt, showQ)
+    liveTag(q2k, xq, "QQQ ", qStep, qTxt, qTxt, showQ)
+    liveTag(q3k, xq, "QQQ ", qStep, qTxt, qTxt, showQ)
+    liveTag(q4k, xq, "QQQ ", qStep, qTxt, qTxt, showQ)
+    liveTag(q5k, xq, "QQQ ", qStep, qTxt, qTxt, showQ)
+    liveTag(q6k, xq, "QQQ ", qStep, qTxt, qTxt, showQ)
+    liveTag(q7k, xq, "QQQ ", qStep, qTxt, qTxt, showQ)
+    liveTag(q8k, xq, "QQQ ", qStep, qTxt, qTxt, showQ)
+    liveTag(n0k, xn, "NDX ", nStep, nTxt, nTxt, showN)
+    liveTag(n1k, xn, "NDX ", nStep, nTxt, nTxt, showN)
+    liveTag(n2k, xn, "NDX ", nStep, nTxt, nTxt, showN)
+    liveTag(n3k, xn, "NDX ", nStep, nTxt, nTxt, showN)
+    liveTag(n4k, xn, "NDX ", nStep, nTxt, nTxt, showN)

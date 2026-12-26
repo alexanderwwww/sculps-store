@@ -1,0 +1,24 @@
+{
+ "channel": "trade",
+ "type": "update",
+ "data": [
+  {
+   "symbol": "BTC/USD",
+   "side": "buy",
+   "price": 60184.2,
+   "qty": 0.0225743,
+   "ord_type": "market",
+   "trade_id": 117324731,
+   "timestamp": "2026-11-21T22:12:58.565742Z"
+  },
+  {
+   "symbol": "BTC/USD",
+   "side": "buy",
+   "price": 60184.2,
+   "qty": 0.05244063,
+   "ord_type": "market",
+   "trade_id": 117324732,
+   "timestamp": "2026-11-21T22:12:58.565742Z"
+  }
+ ]
+}

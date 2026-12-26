@@ -1,0 +1,5 @@
+{
+ "made": "2026-11-22T02:52:37.094Z",
+ "rules": [],
+ "reason": "no smart-money rule survived out of sample after fees (sweep FAILS, fvg WEAK, bos FAILS, funding FAILS, oi FAILS, top FAILS, taker FAILS, big FAILS)"
+}

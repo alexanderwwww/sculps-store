@@ -1,0 +1,41 @@
+//@version=6
+// pressure bands v6 (Alex 20 Dec 2026: "big pressure volume points, it gets expanded; very low pressure volume
+// points, it gets tiny, because that's where it changes character"). Band width = ATR x recent volume / normal volume,
+// so the bands open wide on heavy volume and pinch to a thin neck when volume dries up.
+indicator("pressure bands", overlay = true)
+
+baseLen = input.int(10, "Center line EMA")
+atrLen  = input.int(20, "ATR length")
+widthX  = input.float(1.5, "Band width x ATR")
+fastV   = input.int(5, "Recent volume (bars)")
+slowV   = input.int(50, "Normal volume (bars)")
+neckPct = input.int(15, "Neck: volume pressure in its lowest % of the last 200 bars")
+minNk   = input.int(3, "Min bars in the neck")
+spikeX  = input.float(2.0, "Breakout candle volume at least x average")
+
+base  = ta.ema(close, baseLen)
+press = math.max(0.15, math.min(3.0, ta.sma(volume, fastV) / ta.sma(volume, slowV)))
+half  = ta.atr(atrLen) * widthX * press
+upB   = base + half
+dnB   = base - half
+
+neck = ta.percentrank(press, 200) <= neckPct
+nk = 0
+nk := neck ? nz(nk[1]) + 1 : 0
+afterNeck = nz(nk[1]) >= minNk or nz(nk[2]) >= minNk
+spike     = volume >= spikeX * ta.sma(volume, 20)[1]
+bigBody   = math.abs(close - open) >= ta.atr(atrLen)
+longSig   = afterNeck and spike and bigBody and close > upB[1] and close > open
+shortSig  = afterNeck and spike and bigBody and close < dnB[1] and close < open
+
+pU = plot(upB, "Upper", color = color.new(#5b8cff, 0))
+pD = plot(dnB, "Lower", color = color.new(#5b8cff, 0))
+plot(base, "Center", color = color.new(color.gray, 40))
+fill(pU, pD, neck ? color.new(#f59e0b, 50) : press >= 1.5 ? color.new(#5b8cff, 85) : na, title = "Neck (orange) / heavy volume (blue)")
+
+plotshape(longSig,  "Long",  shape.triangleup,   location.belowbar, color.new(#22c55e, 0), size = size.small, text = "LONG",  textcolor = #22c55e)
+plotshape(shortSig, "Short", shape.triangledown, location.abovebar, color.new(#ef4444, 0), size = size.small, text = "SHORT", textcolor = #ef4444)
+
+alertcondition(neck and not neck[1], "Neck forming", "pressure bands: volume drying up on {{ticker}}, neck forming")
+alertcondition(longSig,  "Breakout long",  "pressure bands: LONG break on {{ticker}} at {{close}}")
+alertcondition(shortSig, "Breakout short", "pressure bands: SHORT break on {{ticker}} at {{close}}")

@@ -1,0 +1,22 @@
+{
+ "channel": "ticker",
+ "type": "snapshot",
+ "data": [
+  {
+   "symbol": "BTC/USD",
+   "bid": 60181,
+   "bid_qty": 0.5011694,
+   "ask": 60181.1,
+   "ask_qty": 0.0001297,
+   "last": 60181,
+   "volume": 6060.86787944,
+   "vwap": 58107.6,
+   "low": 55100,
+   "high": 60883.4,
+   "change": 1143,
+   "change_pct": 1.94,
+   "trades": 197143,
+   "timestamp": "2026-11-21T22:12:52.977879Z"
+  }
+ ]
+}

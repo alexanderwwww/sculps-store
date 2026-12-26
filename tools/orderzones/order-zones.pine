@@ -1,0 +1,147 @@
+//@version=6
+// order zones (Alex, 26 Dec 2026): the quiet base right before a big impulse candle = where the big orders sat.
+// Base then rally = BUY HERE. Base then drop = SELL HERE. A zone dies when a candle closes through it.
+// BUY NOW / SELL NOW = the rule tested 21 Dec 2026 on Nasdaq 2h (made money 2025 and 2026): price touches the zone
+// (first 2 touches), then within 6 candles a candle closes back out of it -> enter on that close, stop 0.1 ATR past
+// the zone, target 2x the risk.
+indicator("order zones", overlay = true, max_boxes_count = 300, max_labels_count = 300, max_lines_count = 300)
+
+atrLen   = input.int(14, "ATR length")
+impMult  = input.float(1.5, "Impulse candle = body bigger than x ATR", step = 0.1)
+baseBody = input.float(0.5, "Base candle = body smaller than x ATR", step = 0.1)
+maxBase  = input.int(3, "Max base candles", minval = 1, maxval = 6)
+maxZones = input.int(6, "Zones kept per side")
+maxTouch = input.int(2, "Signals only on the first N touches")
+waitBars = input.int(6, "Candles to wait for the close back out")
+stopAtr  = input.float(0.1, "Stop past the zone, x ATR", step = 0.05)
+tgtR     = input.float(2.0, "Target, x risk", step = 0.5)
+only2h   = input.bool(true, "BUY NOW / SELL NOW only on the 2h chart (the tested one)")
+cBuy     = input.color(#ffb000, "Buy zone")
+cSell    = input.color(#00e5ff, "Sell zone")
+
+atr = ta.atr(atrLen)
+
+type Zone
+    box   b
+    float top
+    float bot
+    int   dir
+    int   born
+    int   touches = 0
+    bool  inside = false
+    float power
+
+type Arm
+    int   dir
+    float top
+    float bot
+    float stop
+    int   left
+
+var array<Zone> zones = array.new<Zone>()
+var array<Arm> arms = array.new<Arm>()
+bool sigOK = not only2h or timeframe.period == "120"
+bool buyNow = false
+bool sellNow = false
+bool touchBuy = false
+bool touchSell = false
+
+// 1) live zones: follow price, count touches, die on a close through
+if zones.size() > 0
+    for i = zones.size() - 1 to 0
+        z = zones.get(i)
+        inNow = high >= z.bot and low <= z.top and bar_index > z.born + 1
+        if inNow and not z.inside
+            z.touches += 1
+            if z.dir == 1
+                touchBuy := true
+            else
+                touchSell := true
+            if sigOK and z.touches <= maxTouch
+                st = z.dir == 1 ? z.bot - stopAtr * atr : z.top + stopAtr * atr
+                arms.push(Arm.new(z.dir, z.top, z.bot, st, waitBars))
+        z.inside := inNow
+        broken = z.dir == 1 ? close < z.bot : close > z.top
+        if broken
+            z.b.delete()
+            zones.remove(i)
+            continue
+        color c = z.dir == 1 ? cBuy : cSell
+        int tr = z.touches == 0 ? 84 : z.touches == 1 ? 89 : 93
+        z.b.set_right(bar_index + 8)
+        z.b.set_bgcolor(color.new(c, tr))
+        z.b.set_border_color(color.new(c, z.touches == 0 ? 20 : 50))
+        z.b.set_text((z.dir == 1 ? "BUY HERE" : "SELL HERE") + "   " + (z.touches == 0 ? "fresh" : str.tostring(z.touches) + (z.touches == 1 ? " touch" : " touches")) + " · " + str.tostring(z.power, "#.0") + "x")
+
+// 2) waiting setups: the first close back out of the zone fires
+if arms.size() > 0
+    for i = arms.size() - 1 to 0
+        a = arms.get(i)
+        stopHit = a.dir == 1 ? low <= a.stop : high >= a.stop
+        out = a.dir == 1 ? close > a.top and close > open : close < a.bot and close < open
+        if stopHit
+            arms.remove(i)
+        else if out
+            risk = math.abs(close - a.stop)
+            tgt  = close + a.dir * tgtR * risk
+            color c = a.dir == 1 ? cBuy : cSell
+            label.new(bar_index, a.dir == 1 ? low : high, (a.dir == 1 ? "▲ BUY NOW" : "▼ SELL NOW") + "\nstop " + str.tostring(a.stop, format.mintick) + "  ·  target " + str.tostring(tgt, format.mintick),
+                 style = a.dir == 1 ? label.style_label_up : label.style_label_down, color = color.new(#000000, 100), textcolor = c, size = size.small)
+            line.new(bar_index, a.stop, bar_index + 12, a.stop, color = color.new(chart.fg_color, 40), style = line.style_dotted)
+            line.new(bar_index, tgt, bar_index + 12, tgt, color = color.new(c, 20), style = line.style_dashed)
+            if a.dir == 1
+                buyNow := true
+            else
+                sellNow := true
+            arms.remove(i)
+        else
+            a.left -= 1
+            if a.left <= 0
+                arms.remove(i)
+
+// 3) find a new zone: impulse candle now, small base candles right before it
+body = math.abs(close - open)
+if barstate.isconfirmed and body > impMult * atr
+    n = 0
+    for k = 1 to maxBase
+        if math.abs(close[k] - open[k]) <= baseBody * atr[k]
+            n += 1
+        else
+            break
+    if n >= 1
+        hi = high[1]
+        lo = low[1]
+        bodyHi = math.max(open[1], close[1])
+        bodyLo = math.min(open[1], close[1])
+        for k = 1 to n
+            hi := math.max(hi, high[k])
+            lo := math.min(lo, low[k])
+            bodyHi := math.max(bodyHi, math.max(open[k], close[k]))
+            bodyLo := math.min(bodyLo, math.min(open[k], close[k]))
+        dir = close > open and close > hi ? 1 : close < open and close < lo ? -1 : 0
+        if dir != 0
+            zt = dir == 1 ? bodyHi : hi
+            zb = dir == 1 ? lo : bodyLo
+            overlap = false
+            cnt = 0
+            for z in zones
+                if z.dir == dir
+                    cnt += 1
+                    if zt >= z.bot and zb <= z.top
+                        overlap := true
+            if not overlap
+                color c = dir == 1 ? cBuy : cSell
+                bx = box.new(bar_index - n, zt, bar_index + 8, zb, border_color = color.new(c, 20), border_width = 1, bgcolor = color.new(c, 84),
+                     text_size = size.small, text_halign = text.align_right, text_valign = text.align_center, text_color = c)
+                zones.push(Zone.new(bx, zt, zb, dir, bar_index, 0, false, body / atr))
+                if cnt >= maxZones
+                    for j = 0 to zones.size() - 1
+                        if zones.get(j).dir == dir
+                            zones.get(j).b.delete()
+                            zones.remove(j)
+                            break
+
+alertcondition(buyNow, "BUY NOW", "order zones: BUY NOW {{ticker}} at {{close}}")
+alertcondition(sellNow, "SELL NOW", "order zones: SELL NOW {{ticker}} at {{close}}")
+alertcondition(touchBuy, "Price in a BUY zone", "order zones: {{ticker}} is in a BUY zone at {{close}}")
+alertcondition(touchSell, "Price in a SELL zone", "order zones: {{ticker}} is in a SELL zone at {{close}}")

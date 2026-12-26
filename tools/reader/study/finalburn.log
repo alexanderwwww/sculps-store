@@ -1,0 +1,37 @@
+432 versions; top 10 chosen on 2020-2024 (pts per traded day)
+confirm 15m close back inside | tries 2 | stop 10pt past extreme | until 10:30 NY | burn>=0.1 Asia range | prev-day level True | burn vol>=2.0x
+   2020-24 +3738pts | 2025 +1226 | 2026 +1887 | win 40% | worst day -297pts | trades 316
+   2020:44% +1726pts n52  2021:40% +421pts n55  2022:34% +659pts n29  2023:35% +148pts n48  2024:43% +784pts n54  2025:38% +1226pts n47  2026:45% +1887pts n31
+confirm 15m close back inside | tries 1 | stop 10pt past extreme | until 10:30 NY | burn>=0.1 Asia range | prev-day level True | burn vol>=2.0x
+   2020-24 +3657pts | 2025 +1543 | 2026 +1984 | win 36% | worst day -226pts | trades 316
+   2020:42% +1681pts n52  2021:36% +180pts n55  2022:24% +135pts n29  2023:31% +481pts n48  2024:41% +1181pts n54  2025:32% +1543pts n47  2026:42% +1984pts n31
+confirm 15m close back inside | tries 1 | stop 10pt past extreme | until 10:30 NY | burn>=0.0 Asia range | prev-day level True | burn vol>=2.0x
+   2020-24 +3791pts | 2025 +1735 | 2026 +1487 | win 35% | worst day -226pts | trades 335
+   2020:41% +1669pts n59  2021:33% +51pts n57  2022:27% +359pts n30  2023:32% +728pts n50  2024:38% +984pts n55  2025:33% +1735pts n52  2026:38% +1487pts n32
+confirm 15m close back inside | tries 2 | stop 10pt past extreme | until 10:30 NY | burn>=0.0 Asia range | prev-day level True | burn vol>=2.0x
+   2020-24 +3782pts | 2025 +1535 | 2026 +1816 | win 41% | worst day -297pts | trades 335
+   2020:44% +1711pts n59  2021:39% +314pts n57  2022:37% +868pts n30  2023:36% +294pts n50  2024:42% +595pts n55  2025:42% +1535pts n52  2026:44% +1816pts n32
+confirm 15m close back inside | tries 3 | stop 10pt past extreme | until 10:30 NY | burn>=0.1 Asia range | prev-day level True | burn vol>=2.0x
+   2020-24 +3581pts | 2025 +2414 | 2026 +1763 | win 41% | worst day -395pts | trades 316
+   2020:44% +1726pts n52  2021:40% +421pts n55  2022:34% +606pts n29  2023:35% +38pts n48  2024:43% +789pts n54  2025:40% +2414pts n47  2026:45% +1763pts n31
+confirm 1m close back inside | tries 2 | stop 10pt past extreme | until 10:30 NY | burn>=0.1 Asia range | prev-day level True | burn vol>=2.0x
+   2020-24 +4071pts | 2025 +1825 | 2026 +1547 | win 40% | worst day -274pts | trades 364
+   2020:46% +1721pts n59  2021:37% +674pts n57  2022:33% +725pts n36  2023:38% +86pts n60  2024:43% +865pts n61  2025:42% +1825pts n55  2026:42% +1547pts n36
+confirm 15m close back inside | tries 1 | stop 2pt past extreme | until 10:30 NY | burn>=0.0 Asia range | prev-day level True | burn vol>=2.0x
+   2020-24 +3720pts | 2025 +1554 | 2026 +1639 | win 31% | worst day -218pts | trades 335
+   2020:32% +1336pts n59  2021:30% +54pts n57  2022:27% +519pts n30  2023:30% +712pts n50  2024:36% +1100pts n55  2025:27% +1554pts n52  2026:38% +1639pts n32
+confirm 15m close back inside | tries 3 | stop 10pt past extreme | until 10:30 NY | burn>=0.0 Asia range | prev-day level True | burn vol>=2.0x
+   2020-24 +3599pts | 2025 +2723 | 2026 +1779 | win 41% | worst day -366pts | trades 335
+   2020:44% +1711pts n59  2021:39% +314pts n57  2022:37% +749pts n30  2023:36% +184pts n50  2024:42% +640pts n55  2025:44% +2723pts n52  2026:47% +1779pts n32
+confirm 1m close back inside | tries 3 | stop 10pt past extreme | until 10:30 NY | burn>=0.1 Asia range | prev-day level True | burn vol>=2.0x
+   2020-24 +3858pts | 2025 +3045 | 2026 +1443 | win 41% | worst day -361pts | trades 364
+   2020:46% +1722pts n59  2021:37% +674pts n57  2022:33% +671pts n36  2023:38% -115pts n60  2024:43% +906pts n61  2025:47% +3045pts n55  2026:42% +1443pts n36
+confirm 5m close back inside | tries 2 | stop 10pt past extreme | until 10:30 NY | burn>=0.1 Asia range | prev-day level True | burn vol>=2.0x
+   2020-24 +3672pts | 2025 +1401 | 2026 +1605 | win 40% | worst day -293pts | trades 346
+   2020:45% +1548pts n56  2021:38% +424pts n56  2022:37% +744pts n35  2023:38% +330pts n53  2024:43% +627pts n61  2025:38% +1401pts n50  2026:46% +1605pts n35
+positive 2020-24 AND 2025 AND 2026: 125 of 432
+   (15, 3, 10, 630, 0.1, False, 2.0) 2020-24 +2757 2025 +1537 2026 +3375 win 36% n725
+   (1, 3, 10, 630, 0.1, False, 2.0) 2020-24 +2337 2025 +1517 2026 +3388 win 37% n804
+   (15, 3, 10, 630, 0.0, False, 2.0) 2020-24 +3661 2025 +1682 2026 +3071 win 36% n785
+   (5, 3, 10, 630, 0.1, False, 2.0) 2020-24 +2345 2025 +1308 2026 +3408 win 37% n773
+   (1, 2, 10, 630, 0.25, False, 2.0) 2020-24 +2421 2025 +2579 2026 +1956 win 38% n688

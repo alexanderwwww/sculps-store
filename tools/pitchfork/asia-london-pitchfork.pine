@@ -1,0 +1,128 @@
+//@version=6
+// Asia -> London pitchfork (Alex, 26 Dec 2026, from reel DhXO31eN5MU). Nasdaq, 5-minute chart.
+// LONG: A = Asia low, B = highest high after A until London ends (08:00 NY), C = lowest low after B (above A).
+// SHORT: A = Asia high, B = lowest low after A, C = highest high after B (below A).
+// Pitchfork drawn at 08:00 NY: median from A through the middle of B-C, upper line through B, lower line through C.
+// New York: a candle closes past B = CHoCH. Then price comes back into the old zone (half of B-C) and a candle closes
+// back out, in the trade's colour -> ENTER. Stop 2 pts past the zone, target 3x the risk, out at 16:00 NY. One a day.
+// Tested 2020-2026 (15 micro): +$3.6k +$5.7k +$20.7k +$3.9k +$21.3k +$22.2k, 2026 -$9.9k.
+indicator("Asia London pitchfork", overlay = true, max_lines_count = 300, max_labels_count = 300, max_boxes_count = 100)
+
+zoneK  = input.float(0.5, "Retest zone (part of B-C)", step = 0.05)
+tgtR   = input.float(3.0, "Target, x risk", step = 0.5)
+maxRisk = input.float(66, "Skip if the stop is more than (pts)")
+cUp    = input.color(#ffb000, "Long colour")
+cDn    = input.color(#00e5ff, "Short colour")
+cFork  = input.color(#7fe0ff, "Pitchfork lines")
+
+int hm = hour(time, "America/New_York") * 60 + minute(time, "America/New_York")
+bool asia = hm >= 18 * 60 or hm < 2 * 60
+bool lon  = hm >= 2 * 60 and hm < 8 * 60
+bool ny   = hm >= 8 * 60 and hm < 16 * 60
+bool newDay = asia and not asia[1]
+bool lonEnd = ny and not ny[1]
+bool nyEnd  = not ny and ny[1]
+
+// long side points
+var float aL = na, var int aLi = na, var float bH = na, var int bHi = na, var float cL = na, var int cLi = na
+// short side points
+var float aH = na, var int aHi = na, var float bL = na, var int bLi = na, var float cH = na, var int cHi = na
+if newDay
+    aL := low, aLi := bar_index, aH := high, aHi := bar_index
+    bH := na, bL := na, cL := na, cH := na
+else if asia
+    if low < aL
+        aL := low, aLi := bar_index, bH := na, cL := na
+    if high > aH
+        aH := high, aHi := bar_index, bL := na, cH := na
+if (asia and not newDay) or lon
+    if na(bH) or high > bH
+        bH := high, bHi := bar_index, cL := na, cLi := na
+    else if na(cL) or low < cL
+        cL := low, cLi := bar_index
+    if na(bL) or low < bL
+        bL := low, bLi := bar_index, cH := na, cHi := na
+    else if na(cH) or high > cH
+        cH := high, cHi := bar_index
+
+// freeze the forks at 08:00 NY
+var bool okL = false, var bool okS = false
+var float slL = na, var float slS = na
+var int state = 0      // 0 waiting, 1 long choch seen, -1 short choch seen, 2 in trade, 3 done
+var int chL = 0, var int chS = 0
+var float zt = na, var float zb = na
+var int side = 0
+var float ent = na, var float stp = na, var float tp = na
+drawFork(float pA, int iA, float pB, int iB, float pC, int iC, color c) =>
+    float tM = (iB + iC) / 2.0
+    float pM = (pB + pC) / 2.0
+    float sl = (pM - pA) / math.max(tM - iA, 1)
+    line.new(iA, pA, iA + 1, pA + sl, extend = extend.right, color = color.new(chart.fg_color, 20), width = 1)
+    line.new(iB, pB, iB + 1, pB + sl, extend = extend.right, color = c, width = 1)
+    line.new(iC, pC, iC + 1, pC + sl, extend = extend.right, color = c, width = 1)
+    line.new(iA, pA, iB, pB, color = color.new(#ff7ad9, 30), style = line.style_dashed)
+    line.new(iB, pB, iC, pC, color = color.new(#ff7ad9, 30), style = line.style_dashed)
+    label.new(iA, pA, "A", style = label.style_none, textcolor = #ff7ad9, size = size.normal)
+    label.new(iB, pB, "B", style = label.style_none, textcolor = #ff7ad9, size = size.normal)
+    label.new(iC, pC, "C", style = label.style_none, textcolor = #ff7ad9, size = size.normal)
+    sl
+if lonEnd
+    okL := not na(cL) and cL > aL and bH > cL and cLi > bHi
+    okS := not na(cH) and cH < aH and bL < cH and cHi > bLi
+    state := 0, side := 0, chL := 0, chS := 0
+    if okL
+        slL := drawFork(aL, aLi, bH, bHi, cL, cLi, cFork)
+        line.new(bHi, bH, bar_index + 96, bH, color = color.new(cUp, 50), style = line.style_dotted)
+    if okS
+        slS := drawFork(aH, aHi, bL, bLi, cH, cHi, cFork)
+        line.new(bLi, bL, bar_index + 96, bL, color = color.new(cDn, 50), style = line.style_dotted)
+
+bool goLong = false, bool goShort = false
+if ny and barstate.isconfirmed and state < 2
+    // CHoCH
+    if okL and chL == 0 and close > bH
+        chL := 1
+        label.new(bar_index, high, "CHoCH ▲", style = label.style_label_down, color = color.new(#000000, 100), textcolor = cUp, size = size.small)
+        box.new(bar_index, bH, bar_index + 48, bH - zoneK * (bH - cL), border_color = color.new(cUp, 60), bgcolor = color.new(cUp, 88), text = "retest zone", text_color = cUp, text_size = size.tiny)
+    else if okL and chL == 1
+        float zT = bH, float zB = bH - zoneK * (bH - cL)
+        if close < zB
+            chL := 2
+        else if low <= zT and close > zT and close > open
+            goLong := true
+            zt := zT, zb := zB
+    if okS and chS == 0 and close < bL
+        chS := 1
+        label.new(bar_index, low, "CHoCH ▼", style = label.style_label_up, color = color.new(#000000, 100), textcolor = cDn, size = size.small)
+        box.new(bar_index, bL + zoneK * (cH - bL), bar_index + 48, bL, border_color = color.new(cDn, 60), bgcolor = color.new(cDn, 88), text = "retest zone", text_color = cDn, text_size = size.tiny)
+    else if okS and chS == 1 and not goLong
+        float zT = bL, float zB = bL + zoneK * (cH - bL)
+        if close > zB
+            chS := 2
+        else if high >= zT and close < zT and close < open
+            goShort := true
+            zt := zT, zb := zB
+if goLong or goShort
+    side := goLong ? 1 : -1
+    stp := zb - side * 2
+    float risk = math.abs(close - stp)
+    if risk >= 2 and risk <= maxRisk
+        ent := close, tp := close + side * tgtR * risk, state := 2
+        color c = side == 1 ? cUp : cDn
+        label.new(bar_index, side == 1 ? low : high, (side == 1 ? "▲ LONG " : "▼ SHORT ") + str.tostring(ent, format.mintick) + "\nstop " + str.tostring(stp, format.mintick) + " · target " + str.tostring(tp, format.mintick),
+             style = side == 1 ? label.style_label_up : label.style_label_down, color = color.new(#000000, 100), textcolor = c, size = size.small)
+        line.new(bar_index, stp, bar_index + 24, stp, color = color.new(chart.fg_color, 30), style = line.style_dotted)
+        line.new(bar_index, tp, bar_index + 24, tp, color = c, style = line.style_dashed)
+    else
+        goLong := false, goShort := false
+// manage the trade
+if state == 2 and not (goLong or goShort)
+    bool hitS = side == 1 ? low <= stp : high >= stp
+    bool hitT = side == 1 ? high >= tp : low <= tp
+    if hitS or hitT or nyEnd
+        float px = hitS ? stp : hitT ? tp : close
+        label.new(bar_index, px, (hitS ? "STOP " : hitT ? "TARGET " : "CLOSE ") + str.tostring((px - ent) * side, "+#;-#") + " pts", style = label.style_label_left, color = color.new(#000000, 100), textcolor = chart.fg_color, size = size.small)
+        state := 3
+
+alertcondition(goLong, "Pitchfork LONG", "Asia London pitchfork: LONG {{ticker}} at {{close}}")
+alertcondition(goShort, "Pitchfork SHORT", "Asia London pitchfork: SHORT {{ticker}} at {{close}}")

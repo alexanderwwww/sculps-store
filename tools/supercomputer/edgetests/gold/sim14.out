@@ -1,0 +1,8 @@
+{} lastmonth 8405 w62% n8 wd-961 | last6 9086 w60% n45 wd-900 | prev6 9462 w58% n40 wd-1116 | older6 4741 w50% n34 wd-1025
+{'BIAS': ('day',)} lastmonth 1350 w40% n5 wd-961 | last6 3546 w58% n26 wd-900 | prev6 5526 w61% n23 wd-1116 | older6 1063 w50% n22 wd-1025
+{'BIAS': ('4h',)} lastmonth 1800 w50% n2 wd-124 | last6 4918 w62% n26 wd-900 | prev6 8977 w62% n24 wd-904 | older6 2417 w54% n26 wd-1025
+{'BIAS': ('1h',)} lastmonth 8405 w62% n8 wd-961 | last6 9826 w64% n42 wd-900 | prev6 8790 w55% n38 wd-1116 | older6 2745 w48% n31 wd-978
+{'BIAS': ('day', '4h')} lastmonth 1800 w50% n2 wd-124 | last6 3603 w61% n18 wd-900 | prev6 5896 w65% n17 wd-904 | older6 1701 w55% n20 wd-1025
+{'BIAS': ('4h', '1h')} lastmonth 1800 w50% n2 wd-124 | last6 5275 w64% n25 wd-900 | prev6 8977 w62% n24 wd-904 | older6 422 w52% n23 wd-978
+{'BIAS': ('day', '4h', '1h')} lastmonth 1800 w50% n2 wd-124 | last6 3960 w65% n17 wd-900 | prev6 5896 w65% n17 wd-904 | older6 -295 w53% n17 wd-978
+DONE

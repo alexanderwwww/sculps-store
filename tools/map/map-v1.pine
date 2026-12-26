@@ -1,0 +1,206 @@
+//@version=6
+indicator("map", overlay = true, max_boxes_count = 200, max_lines_count = 50, max_labels_count = 300, max_bars_back = 500)
+
+// map: liquidity, sweeps, break of structure, change of character, order blocks and fair value gaps.
+// Every signal waits for the candle to CLOSE. A wick is not a break.
+
+len     = input.int(5, "Swing size (candles on each side)", minval = 2)
+eqTol   = input.float(0.10, "Equal highs/lows: how close (x ATR)", step = 0.05, minval = 0.0)
+fvgMin  = input.float(0.15, "Smallest gap to draw (x ATR)", step = 0.05, minval = 0.0)
+keep    = input.int(6, "Zones kept on screen per side", minval = 1, maxval = 30)
+showLiq = input.bool(true, "Show liquidity lines")
+showOb  = input.bool(true, "Show order blocks")
+showFvg = input.bool(true, "Show fair value gaps")
+showTbl = input.bool(true, "Show the panel")
+
+cUp   = color.new(#1f9d55, 0)
+cDn   = color.new(#d64545, 0)
+cGrey = color.new(#8a8f98, 0)
+
+atr = ta.atr(14)
+ph  = ta.pivothigh(high, len, len)
+pl  = ta.pivotlow(low, len, len)
+
+var float swH      = na
+var int   swHBar   = na
+var bool  hBroken  = true
+var bool  hSwept   = false
+var bool  hEqual   = false
+var float swL      = na
+var int   swLBar   = na
+var bool  lBroken  = true
+var bool  lSwept   = false
+var bool  lEqual   = false
+var int   trend    = 0
+var string lastSig = "none yet"
+var int   lastBar  = na
+var line  hLine    = na
+var label hLabel   = na
+var line  lLine    = na
+var label lLabel   = na
+var array<box> bullZ = array.new<box>()
+var array<box> bearZ = array.new<box>()
+
+addZone(array<box> arr, int leftBar, float top, float bottom, color c, string txt) =>
+    b = box.new(leftBar, top, bar_index, bottom, border_color = color.new(c, 40), bgcolor = color.new(c, 85), extend = extend.right, text = txt, text_color = color.new(c, 0), text_size = size.small, text_halign = text.align_right, text_valign = text.align_center)
+    array.push(arr, b)
+    if array.size(arr) > keep
+        box.delete(array.shift(arr))
+
+// The candle the move started from: the extreme between the broken swing and now, then the last opposite candle there.
+originOffset(bool bull, int fromBar) =>
+    int n = math.min(bar_index - fromBar, 200)
+    int best = 1
+    int found = 1
+    if n >= 1
+        float ext = bull ? low[1] : high[1]
+        for i = 1 to n
+            float v = bull ? low[i] : high[i]
+            if (bull and v < ext) or (not bull and v > ext)
+                ext := v
+                best := i
+        found := best
+        int last = best + 5
+        for j = best to last
+            bool opp = bull ? close[j] < open[j] : close[j] > open[j]
+            if opp
+                found := j
+                break
+    found
+
+// ---- new swing points = where the stops sit ----
+if not na(ph)
+    hEqual  := not na(swH) and math.abs(ph - swH) <= eqTol * atr
+    swH     := ph
+    swHBar  := bar_index - len
+    hBroken := false
+    hSwept  := false
+    if showLiq
+        line.delete(hLine)
+        label.delete(hLabel)
+        hLine  := line.new(swHBar, swH, bar_index, swH, extend = extend.right, color = cDn, style = line.style_dashed, width = 1)
+        hLabel := label.new(swHBar, swH, hEqual ? "EQUAL HIGHS: big pile of stops" : "stops above", style = label.style_label_down, color = color.new(cDn, 80), textcolor = cDn, size = size.small)
+
+if not na(pl)
+    lEqual  := not na(swL) and math.abs(pl - swL) <= eqTol * atr
+    swL     := pl
+    swLBar  := bar_index - len
+    lBroken := false
+    lSwept  := false
+    if showLiq
+        line.delete(lLine)
+        label.delete(lLabel)
+        lLine  := line.new(swLBar, swL, bar_index, swL, extend = extend.right, color = cUp, style = line.style_dashed, width = 1)
+        lLabel := label.new(swLBar, swL, lEqual ? "EQUAL LOWS: big pile of stops" : "stops below", style = label.style_label_up, color = color.new(cUp, 80), textcolor = cUp, size = size.small)
+
+// ---- events, only on a closed candle ----
+bool done      = barstate.isconfirmed
+bool breakUp   = done and not na(swH) and not hBroken and close > swH
+bool breakDn   = done and not na(swL) and not lBroken and close < swL
+bool sweepHigh = done and not na(swH) and not hBroken and not hSwept and high > swH and close < swH
+bool sweepLow  = done and not na(swL) and not lBroken and not lSwept and low < swL and close > swL
+bool chochUp   = breakUp and trend == -1
+bool chochDn   = breakDn and trend == 1
+bool bosUp     = breakUp and not chochUp
+bool bosDn     = breakDn and not chochDn
+
+// is this candle inside a buy zone / sell zone?
+bool inBull = false
+bool inBear = false
+if array.size(bullZ) > 0
+    for i = array.size(bullZ) - 1 to 0
+        b = array.get(bullZ, i)
+        if low <= box.get_top(b) and high >= box.get_bottom(b)
+            inBull := true
+if array.size(bearZ) > 0
+    for i = array.size(bearZ) - 1 to 0
+        b = array.get(bearZ, i)
+        if high >= box.get_bottom(b) and low <= box.get_top(b)
+            inBear := true
+
+bool buySetup  = sweepLow and inBull
+bool sellSetup = sweepHigh and inBear
+
+if sweepHigh
+    hSwept  := true
+    lastSig := sellSetup ? "SELL setup: sweep inside sell zone" : "Sweep of highs: look to sell"
+    lastBar := bar_index
+    label.new(bar_index, high, sellSetup ? "SELL\nsweep + zone" : "sweep", style = label.style_label_down, color = sellSetup ? cDn : color.new(cDn, 70), textcolor = sellSetup ? color.white : cDn, size = sellSetup ? size.normal : size.small)
+
+if sweepLow
+    lSwept  := true
+    lastSig := buySetup ? "BUY setup: sweep inside buy zone" : "Sweep of lows: look to buy"
+    lastBar := bar_index
+    label.new(bar_index, low, buySetup ? "BUY\nsweep + zone" : "sweep", style = label.style_label_up, color = buySetup ? cUp : color.new(cUp, 70), textcolor = buySetup ? color.white : cUp, size = buySetup ? size.normal : size.small)
+
+if breakUp
+    hBroken := true
+    lastSig := chochUp ? "CHOCH up: trend flipped to UP" : "BOS up: uptrend continues"
+    lastBar := bar_index
+    line.new(swHBar, swH, bar_index, swH, color = cUp, width = 1)
+    label.new(bar_index, swH, chochUp ? "CHOCH" : "BOS", style = label.style_label_up, color = color.new(cUp, 100), textcolor = cUp, size = size.small)
+    if showOb
+        int o = originOffset(true, swHBar)
+        addZone(bullZ, bar_index - o, high[o], low[o], cUp, "order block")
+    trend := 1
+
+if breakDn
+    lBroken := true
+    lastSig := chochDn ? "CHOCH down: trend flipped to DOWN" : "BOS down: downtrend continues"
+    lastBar := bar_index
+    line.new(swLBar, swL, bar_index, swL, color = cDn, width = 1)
+    label.new(bar_index, swL, chochDn ? "CHOCH" : "BOS", style = label.style_label_down, color = color.new(cDn, 100), textcolor = cDn, size = size.small)
+    if showOb
+        int o = originOffset(false, swLBar)
+        addZone(bearZ, bar_index - o, high[o], low[o], cDn, "order block")
+    trend := -1
+
+// ---- fair value gaps ----
+bool fvgUp = done and showFvg and low > high[2] and (low - high[2]) >= fvgMin * atr
+bool fvgDn = done and showFvg and high < low[2] and (low[2] - high) >= fvgMin * atr
+if fvgUp
+    addZone(bullZ, bar_index - 2, low, high[2], cUp, "gap")
+if fvgDn
+    addZone(bearZ, bar_index - 2, low[2], high, cDn, "gap")
+
+// ---- a zone is finished when a candle closes through it ----
+if done and array.size(bullZ) > 0
+    for i = array.size(bullZ) - 1 to 0
+        b = array.get(bullZ, i)
+        if close < box.get_bottom(b)
+            box.delete(b)
+            array.remove(bullZ, i)
+if done and array.size(bearZ) > 0
+    for i = array.size(bearZ) - 1 to 0
+        b = array.get(bearZ, i)
+        if close > box.get_top(b)
+            box.delete(b)
+            array.remove(bearZ, i)
+
+// ---- the panel ----
+var table t = table.new(position.top_right, 2, 6, bgcolor = color.new(color.black, 20), border_width = 1, border_color = color.new(color.gray, 70), frame_width = 1, frame_color = color.new(color.gray, 60))
+if showTbl and barstate.islast
+    string trendTxt = trend == 1 ? "UP" : trend == -1 ? "DOWN" : "not set yet"
+    color  trendCol = trend == 1 ? cUp : trend == -1 ? cDn : cGrey
+    string agoTxt   = na(lastBar) ? "" : " (" + str.tostring(bar_index - lastBar) + " candles ago)"
+    string sideTxt  = trend == 1 ? "Buy the dips into green zones" : trend == -1 ? "Sell the bounces into red zones" : "Wait for the first break"
+    table.cell(t, 0, 0, "map", text_color = color.white, text_size = size.normal, text_halign = text.align_left)
+    table.cell(t, 1, 0, syminfo.ticker + " " + timeframe.period, text_color = cGrey, text_size = size.small, text_halign = text.align_right)
+    table.cell(t, 0, 1, "Trend", text_color = cGrey, text_size = size.small, text_halign = text.align_left)
+    table.cell(t, 1, 1, trendTxt, text_color = trendCol, text_size = size.normal, text_halign = text.align_right)
+    table.cell(t, 0, 2, "Last signal", text_color = cGrey, text_size = size.small, text_halign = text.align_left)
+    table.cell(t, 1, 2, lastSig + agoTxt, text_color = color.white, text_size = size.small, text_halign = text.align_right)
+    table.cell(t, 0, 3, "Stops above", text_color = cGrey, text_size = size.small, text_halign = text.align_left)
+    table.cell(t, 1, 3, na(swH) or hBroken ? "taken" : str.tostring(swH, format.mintick) + (hEqual ? " (equal highs)" : ""), text_color = cDn, text_size = size.small, text_halign = text.align_right)
+    table.cell(t, 0, 4, "Stops below", text_color = cGrey, text_size = size.small, text_halign = text.align_left)
+    table.cell(t, 1, 4, na(swL) or lBroken ? "taken" : str.tostring(swL, format.mintick) + (lEqual ? " (equal lows)" : ""), text_color = cUp, text_size = size.small, text_halign = text.align_right)
+    table.cell(t, 0, 5, "Plan", text_color = cGrey, text_size = size.small, text_halign = text.align_left)
+    table.cell(t, 1, 5, sideTxt + ". Wait for the close.", text_color = color.white, text_size = size.small, text_halign = text.align_right)
+
+// ---- alerts ----
+alertcondition(buySetup, "BUY setup", "map: sweep of lows inside a buy zone")
+alertcondition(sellSetup, "SELL setup", "map: sweep of highs inside a sell zone")
+alertcondition(sweepLow, "Sweep of lows", "map: lows swept, candle closed back above")
+alertcondition(sweepHigh, "Sweep of highs", "map: highs swept, candle closed back below")
+alertcondition(chochUp or chochDn, "Change of character", "map: the trend flipped")
+alertcondition(bosUp or bosDn, "Break of structure", "map: the trend continues")

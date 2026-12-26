@@ -1,0 +1,82 @@
+{
+ "nq_top5": {
+  "trades": 3,
+  "win": 33,
+  "usd": 1980,
+  "per_day": 15,
+  "worst": -1980,
+  "mdd": -3960,
+  "burns2k": 1,
+  "burns5k": 0
+ },
+ "nq_top10": {
+  "trades": 6,
+  "win": 17,
+  "usd": -3960,
+  "per_day": -30,
+  "worst": -1980,
+  "mdd": -3960,
+  "burns2k": 2,
+  "burns5k": 1
+ },
+ "nq_top20": {
+  "trades": 11,
+  "win": 27,
+  "usd": -2020,
+  "per_day": -15,
+  "worst": -1980,
+  "mdd": -3960,
+  "burns2k": 3,
+  "burns5k": 2
+ },
+ "nq_top40": {
+  "trades": 17,
+  "win": 24,
+  "usd": -7980,
+  "per_day": -61,
+  "worst": -1980,
+  "mdd": -3960,
+  "burns2k": 6,
+  "burns5k": 3
+ },
+ "gold_top5": {
+  "trades": 6,
+  "win": 33,
+  "usd": 2209,
+  "per_day": 17,
+  "worst": -482,
+  "mdd": -952,
+  "burns2k": 0,
+  "burns5k": 0
+ },
+ "gold_top10": {
+  "trades": 10,
+  "win": 40,
+  "usd": 3452,
+  "per_day": 26,
+  "worst": -482,
+  "mdd": -939,
+  "burns2k": 0,
+  "burns5k": 0
+ },
+ "gold_top20": {
+  "trades": 10,
+  "win": 40,
+  "usd": 3452,
+  "per_day": 26,
+  "worst": -482,
+  "mdd": -939,
+  "burns2k": 0,
+  "burns5k": 0
+ },
+ "gold_top40": {
+  "trades": 10,
+  "win": 40,
+  "usd": 3452,
+  "per_day": 26,
+  "worst": -482,
+  "mdd": -939,
+  "burns2k": 0,
+  "burns5k": 0
+ }
+}

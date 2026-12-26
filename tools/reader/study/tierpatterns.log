@@ -1,0 +1,265 @@
+tf   pattern                          side | 2020-24: n  way4 pts/trade | 2025: n way4 pts/tr | 2026: n way4 pts/tr | 2026 $ 1 micro
+1m   engulfing                        BULL |  85050  50%  -0.3 | 19378  49%  -0.6 | 19589  49%  -0.9 | $ -33,517
+1m   engulfing                        BEAR | 116631  49%  -0.4 | 19511  49%  -0.3 | 19518  50%  -0.3 | $ -10,841
+1m   harami (inside)                  BULL |  72735  51%  -0.4 | 12604  52%  -0.5 | 12986  50%  -0.5 | $ -14,146
+1m   harami (inside)                  BEAR |  51818  50%  -0.3 | 13116  50%  -0.3 | 12945  50%  -0.3 | $  -6,726
+1m   piercing / dark cloud            BULL |  32360  51%  -0.2 |  8267  51%  -0.4 |  7851  49%  -0.6 | $ -10,061
+1m   piercing / dark cloud            BEAR |  43940  49%  -0.4 |  8166  49%  -0.3 |  7848  50%  -0.3 | $  -5,411
+1m   tweezer bottom / top             BULL |  70856  51%  -0.2 | 13354  51%  -0.4 | 13818  50%  -0.4 | $ -12,282
+1m   tweezer bottom / top             BEAR |  70888  49%  -0.4 | 14140  49%  -0.4 | 13852  50%  -0.0 | $  -1,237
+1m   Alex wick + swallow              BULL |  31919  50%  -0.3 |  8478  50%  -0.6 | 11436  49%  -0.7 | $ -15,376
+1m   Alex wick + swallow              BEAR |  30120  49%  -0.5 |  8000  49%  -0.4 | 11350  50%  -0.2 | $  -4,410
+1m   outside bar close past range     BULL |  48923  50%  -0.4 | 10591  50%  -0.4 | 10132  49%  -0.7 | $ -13,595
+1m   outside bar close past range     BEAR |  49869  48%  -0.5 | 10451  47%  -0.6 |  9972  49%  -0.5 | $ -10,923
+1m   morning / evening star           BULL |  25419  50%  -0.4 |  4803  49%  -0.4 |  4529  50%  -0.9 | $  -8,279
+1m   morning / evening star           BEAR |  22372  49%  -0.4 |  4737  47%  -0.8 |  4564  48%  -0.5 | $  -4,185
+1m   three soldiers / crows           BULL |  21683  48%  -0.5 |  4925  50%  -0.3 |  4309  49%  +0.1 | $    +472
+1m   three soldiers / crows           BEAR |  23411  46%  -0.7 |  4297  48%  -0.6 |  4157  47%  -0.9 | $  -7,794
+1m   three inside up / down           BULL |  31523  50%  -0.4 |  5459  50%  -0.9 |  5468  49%  -1.0 | $ -10,634
+1m   three inside up / down           BEAR |  22293  48%  -0.4 |  5378  48%  -0.5 |  5596  47%  -0.9 | $  -9,782
+1m   three outside up / down          BULL |  41144  49%  -0.5 |  9311  50%  -0.3 |  9487  48%  -0.8 | $ -15,917
+1m   three outside up / down          BEAR |  56253  48%  -0.6 |  9216  48%  -0.4 |  9487  50%  -0.3 | $  -5,962
+1m   sweep low + close back (3 bar)   BULL | 145886  50%  -0.4 | 29655  50%  -0.5 | 28721  50%  -0.6 | $ -34,504
+1m   sweep low + close back (3 bar)   BEAR | 146141  48%  -0.5 | 29307  48%  -0.5 | 28300  49%  -0.3 | $ -15,057
+3m   engulfing                        BULL |  30184  51%  -0.4 |  6709  50%  -0.5 |  6557  49%  -1.2 | $ -15,871
+3m   engulfing                        BEAR |  40588  48%  -0.4 |  6811  49%  -0.1 |  6655  49%  +0.3 | $  +3,419
+3m   harami (inside)                  BULL |  24230  52%  -0.4 |  4293  49%  -0.9 |  4322  51%  -0.6 | $  -5,073
+3m   harami (inside)                  BEAR |  17909  49%  -0.4 |  4449  50%  -0.3 |  4357  50%  -0.0 | $    -242
+3m   piercing / dark cloud            BULL |  10995  51%  -0.3 |  2824  52%  -0.4 |  2655  50%  -0.6 | $  -3,300
+3m   piercing / dark cloud            BEAR |  15557  48%  -0.6 |  2745  47%  -0.8 |  2559  50%  -0.5 | $  -2,621
+3m   tweezer bottom / top             BULL |  23560  51%  -0.2 |  4477  50%  -0.7 |  4575  52%  -0.8 | $  -7,547
+3m   tweezer bottom / top             BEAR |  24791  48%  -0.5 |  4903  48%  -0.3 |  4736  51%  -0.2 | $  -1,773
+3m   Alex wick + swallow              BULL |  17791  50%  -0.3 |  4181  51%  -0.4 |  4557  48%  -0.8 | $  -7,448
+3m   Alex wick + swallow              BEAR |  16682  47%  -0.6 |  3951  49%  +0.9 |  4438  50%  +0.5 | $  +4,536
+3m   outside bar close past range     BULL |  16374  50%  -0.6 |  3397  51%  +0.2 |  3441  49%  -0.6 | $  -3,925
+3m   outside bar close past range     BEAR |  16534  47%  -0.8 |  3397  48%  -0.2 |  3367  48%  -0.7 | $  -4,735
+3m   morning / evening star           BULL |   7659  52%  +0.2 |  1505  51%  +0.0 |  1589  51%  +0.1 | $    +214 <== works all 3 periods
+3m   morning / evening star           BEAR |   7189  48%  -0.5 |  1543  48%  -0.4 |  1432  46%  -0.4 | $  -1,188
+3m   three soldiers / crows           BULL |   6340  50%  -0.1 |  1529  52%  +1.0 |  1335  51%  +0.8 | $  +2,215
+3m   three soldiers / crows           BEAR |   5831  47%  -0.5 |  1125  46%  -3.2 |  1181  47%  +0.6 | $  +1,483
+3m   three inside up / down           BULL |  10600  52%  -0.3 |  1934  50%  -0.1 |  1835  51%  +1.2 | $  +4,250
+3m   three inside up / down           BEAR |   7311  49%  -0.4 |  1907  47%  -0.7 |  1877  48%  +0.4 | $  +1,448
+3m   three outside up / down          BULL |  14518  51%  -0.0 |  3253  50%  -0.6 |  3240  50%  -0.6 | $  -4,120
+3m   three outside up / down          BEAR |  19365  47%  -0.4 |  3217  47%  -0.6 |  3277  48%  -0.5 | $  -3,424
+3m   sweep low + close back (3 bar)   BULL |  48310  51%  -0.2 |  9671  51%  -0.1 |  9597  50%  -0.2 | $  -4,013
+3m   sweep low + close back (3 bar)   BEAR |  47682  48%  -0.5 |  9502  48%  -0.6 |  9350  49%  -0.3 | $  -5,685
+5m   engulfing                        BULL |  18254  51%  -0.3 |  3907  52%  -0.6 |  4061  51%  -0.9 | $  -7,042
+5m   engulfing                        BEAR |  24608  47%  -0.8 |  3942  47%  -0.8 |  4091  49%  +0.2 | $  +1,290
+5m   harami (inside)                  BULL |  14581  52%  -0.3 |  2502  53%  -0.5 |  2504  50%  -1.5 | $  -7,359
+5m   harami (inside)                  BEAR |  10745  48%  -0.8 |  2606  49%  +0.0 |  2502  50%  -0.1 | $    -288
+5m   piercing / dark cloud            BULL |   6760  52%  -0.6 |  1612  53%  +0.2 |  1616  49%  -1.4 | $  -4,648
+5m   piercing / dark cloud            BEAR |   9312  48%  -0.7 |  1608  47%  +0.5 |  1606  49%  -0.7 | $  -2,090
+5m   tweezer bottom / top             BULL |  14322  52%  -0.2 |  2509  52%  -0.2 |  2686  50%  -1.7 | $  -8,913
+5m   tweezer bottom / top             BEAR |  15460  48%  -0.6 |  2861  47%  -1.3 |  2873  49%  -1.0 | $  -6,014
+5m   Alex wick + swallow              BULL |  12123  51%  -0.6 |  2803  51%  -1.8 |  2770  50%  -1.4 | $  -7,972
+5m   Alex wick + swallow              BEAR |  11297  47%  -0.8 |  2605  48%  -0.5 |  2722  49%  +0.9 | $  +4,762
+5m   outside bar close past range     BULL |   9933  50%  -0.5 |  2039  51%  -1.5 |  2085  53%  +0.3 | $  +1,104
+5m   outside bar close past range     BEAR |  10134  47%  -0.9 |  1949  47%  +0.3 |  2003  49%  -1.0 | $  -4,120
+5m   morning / evening star           BULL |   4506  52%  +0.2 |   922  54%  +1.5 |   921  48%  -0.1 | $    -182
+5m   morning / evening star           BEAR |   4262  46%  -1.2 |   911  46%  -1.1 |   868  50%  -2.6 | $  -4,544
+5m   three soldiers / crows           BULL |   3749  52%  +1.2 |   884  53%  +4.6 |   860  48%  -2.4 | $  -4,109
+5m   three soldiers / crows           BEAR |   3230  47%  -1.1 |   664  48%  +3.6 |   706  52%  +5.5 | $  +7,810
+5m   three inside up / down           BULL |   6530  51%  +0.1 |  1159  52%  -0.3 |  1172  48%  -1.9 | $  -4,363
+5m   three inside up / down           BEAR |   4527  47%  -1.4 |  1164  48%  +0.2 |  1136  48%  +0.6 | $  +1,399
+5m   three outside up / down          BULL |   9083  52%  -0.0 |  1961  51%  -0.2 |  2019  52%  +0.7 | $  +3,000
+5m   three outside up / down          BEAR |  11624  47%  -0.5 |  1853  47%  -0.5 |  2016  46%  -0.9 | $  -3,712
+5m   sweep low + close back (3 bar)   BULL |  28732  51%  -0.1 |  5866  52%  +0.3 |  5783  51%  +0.4 | $  +5,054
+5m   sweep low + close back (3 bar)   BEAR |  28382  48%  -0.7 |  5682  48%  -0.2 |  5621  49%  +0.6 | $  +6,310
+10m  engulfing                        BULL |   9354  52%  -0.3 |  2000  53%  -0.0 |  2034  51%  -0.2 | $    -656
+10m  engulfing                        BEAR |  12483  47%  -1.1 |  2029  47%  -1.0 |  2049  47%  -1.0 | $  -4,192
+10m  harami (inside)                  BULL |   7335  54%  -0.3 |  1292  54%  +0.6 |  1191  53%  -0.4 | $    -841
+10m  harami (inside)                  BEAR |   5284  49%  -0.8 |  1347  51%  +0.5 |  1233  48%  +0.8 | $  +2,055
+10m  piercing / dark cloud            BULL |   3330  53%  -0.0 |   802  52%  -0.1 |   849  49%  -0.9 | $  -1,550
+10m  piercing / dark cloud            BEAR |   4664  48%  -0.8 |   877  48%  +2.1 |   782  48%  +1.9 | $  +2,900
+10m  tweezer bottom / top             BULL |   6865  52%  -0.4 |  1293  52%  -0.3 |  1315  50%  -2.3 | $  -6,077
+10m  tweezer bottom / top             BEAR |   7700  47%  -0.8 |  1444  49%  -0.4 |  1424  48%  +1.4 | $  +3,896
+10m  Alex wick + swallow              BULL |   7095  53%  +0.4 |  1459  50%  -2.2 |  1436  52%  -2.2 | $  -6,331
+10m  Alex wick + swallow              BEAR |   6253  47%  -1.6 |  1327  47%  -2.1 |  1410  49%  -1.3 | $  -3,702
+10m  outside bar close past range     BULL |   5250  51%  -0.4 |  1038  51%  +0.9 |  1062  53%  -0.2 | $    -437
+10m  outside bar close past range     BEAR |   5227  47%  -1.3 |  1021  49%  -0.5 |   983  46%  -0.3 | $    -591
+10m  morning / evening star           BULL |   2175  53%  +0.9 |   443  50%  -2.3 |   468  55%  +1.0 | $    +942
+10m  morning / evening star           BEAR |   2148  48%  -0.5 |   438  45%  -4.2 |   420  46%  +2.6 | $  +2,194
+10m  three soldiers / crows           BULL |   1904  50%  +0.2 |   433  51%  +2.7 |   388  46%  -3.0 | $  -2,293
+10m  three soldiers / crows           BEAR |   1492  48%  +2.6 |   300  39%  +1.0 |   354  45%  +1.4 | $    +999 <== works all 3 periods
+10m  three inside up / down           BULL |   3294  51%  -0.3 |   604  52%  -0.3 |   581  51%  +0.6 | $    +670
+10m  three inside up / down           BEAR |   2248  46%  -0.3 |   577  47%  -6.1 |   536  50%  -1.0 | $  -1,077
+10m  three outside up / down          BULL |   4694  52%  +0.7 |   988  51%  +1.0 |  1002  48%  -0.1 | $    -264
+10m  three outside up / down          BEAR |   5804  46%  -0.7 |   962  44%  -0.6 |   966  49%  -2.6 | $  -5,065
+10m  sweep low + close back (3 bar)   BULL |  14546  52%  +0.4 |  3008  51%  +0.1 |  2860  51%  +1.0 | $  +5,761 <== works all 3 periods
+10m  sweep low + close back (3 bar)   BEAR |  13960  47%  -0.4 |  2778  47%  -0.5 |  2820  50%  +1.3 | $  +7,462
+15m  engulfing                        BULL |   6264  52%  +0.7 |  1349  51%  -2.1 |  1439  53%  -0.8 | $  -2,162
+15m  engulfing                        BEAR |   8401  47%  -0.4 |  1415  46%  -1.6 |  1379  49%  -1.7 | $  -4,673
+15m  harami (inside)                  BULL |   4806  52%  -0.5 |   833  53%  -3.5 |   802  50%  -1.8 | $  -2,815
+15m  harami (inside)                  BEAR |   3445  48%  -1.2 |   834  43%  -3.8 |   865  47%  -1.7 | $  -2,864
+15m  piercing / dark cloud            BULL |   2213  52%  +0.5 |   578  55%  +2.4 |   554  53%  +1.0 | $  +1,121 <== works all 3 periods
+15m  piercing / dark cloud            BEAR |   3063  48%  -0.1 |   539  51%  +0.9 |   540  49%  +3.5 | $  +3,829
+15m  tweezer bottom / top             BULL |   4589  53%  +0.2 |   873  50%  -0.8 |   868  52%  +0.8 | $  +1,458
+15m  tweezer bottom / top             BEAR |   5050  48%  -0.7 |  1048  45%  -3.1 |   974  47%  -2.0 | $  -3,858
+15m  Alex wick + swallow              BULL |   4957  53%  +0.9 |  1019  55%  +1.3 |   963  51%  -0.1 | $    -219
+15m  Alex wick + swallow              BEAR |   4355  47%  -1.5 |   931  45%  -2.0 |   965  49%  -2.0 | $  -3,932
+15m  outside bar close past range     BULL |   3516  50%  -0.4 |   732  52%  -1.2 |   729  51%  -1.0 | $  -1,483
+15m  outside bar close past range     BEAR |   3591  46%  -0.9 |   668  46%  +0.8 |   655  49%  -2.9 | $  -3,743
+15m  morning / evening star           BULL |   1406  50%  +0.2 |   255  56%  +8.0 |   299  50%  -4.5 | $  -2,690
+15m  morning / evening star           BEAR |   1457  47%  +0.1 |   264  47%  -0.6 |   272  45%  -2.5 | $  -1,383
+15m  three soldiers / crows           BULL |   1312  50%  +0.2 |   262  46%  -0.9 |   252  51%  -6.6 | $  -3,351
+15m  three soldiers / crows           BEAR |    888  46%  -2.5 |   209  44%  +4.1 |   244  53%  +7.8 | $  +3,798
+15m  three inside up / down           BULL |   2133  50%  -1.1 |   425  53%  -0.0 |   356  53%  -1.5 | $  -1,035
+15m  three inside up / down           BEAR |   1432  45%  -2.4 |   362  38%  -5.6 |   382  48%  -0.3 | $    -259
+15m  three outside up / down          BULL |   3136  52%  +1.5 |   680  52%  -0.7 |   715  51%  -1.9 | $  -2,782
+15m  three outside up / down          BEAR |   4007  47%  -0.2 |   652  45%  +2.7 |   651  48%  -1.6 | $  -2,044
+15m  sweep low + close back (3 bar)   BULL |   9690  52%  +1.1 |  2004  51%  +1.0 |  1942  53%  +0.6 | $  +2,189 <== works all 3 periods
+15m  sweep low + close back (3 bar)   BEAR |   9228  46%  -0.2 |  1817  46%  -0.2 |  1817  49%  +0.4 | $  +1,407
+30m  engulfing                        BULL |   3125  53%  -0.1 |   705  52%  +2.2 |   708  50%  -1.3 | $  -1,826
+30m  engulfing                        BEAR |   4236  46%  +0.2 |   694  45%  +1.2 |   661  49%  +3.8 | $  +4,959 <== works all 3 periods
+30m  harami (inside)                  BULL |   2478  55%  +0.9 |   412  52%  +0.3 |   391  51%  -0.9 | $    -676
+30m  harami (inside)                  BEAR |   1780  47%  -0.6 |   484  42%  -3.1 |   432  48%  +3.1 | $  +2,699
+30m  piercing / dark cloud            BULL |   1104  54%  +0.8 |   278  61%  -0.5 |   303  50%  -2.9 | $  -1,733
+30m  piercing / dark cloud            BEAR |   1566  46%  -2.0 |   281  45%  -2.7 |   283  52%  +3.1 | $  +1,761
+30m  tweezer bottom / top             BULL |   2130  54%  +0.9 |   438  55%  +4.1 |   394  52%  -4.5 | $  -3,549
+30m  tweezer bottom / top             BEAR |   2499  47%  -0.7 |   477  45%  -4.3 |   497  49%  -0.6 | $    -556
+30m  Alex wick + swallow              BULL |   2686  53%  +0.4 |   512  51%  +2.6 |   532  54%  +5.3 | $  +5,603 <== works all 3 periods
+30m  Alex wick + swallow              BEAR |   2272  46%  -1.0 |   463  45%  -2.5 |   449  48%  -1.0 | $    -896
+30m  outside bar close past range     BULL |   1856  53%  -0.1 |   397  56%  +2.6 |   353  50%  +0.8 | $    +581
+30m  outside bar close past range     BEAR |   1774  46%  -3.2 |   358  49%  +4.4 |   334  52%  +7.6 | $  +5,078
+30m  morning / evening star           BULL |    724  56%  +5.8 |   163  53%  +9.4 |   145  49%  -3.3 | $    -944
+30m  morning / evening star           BEAR |    745  46%  -1.5 |   145  43%  -2.7 |   133  48% +13.3 | $  +3,532
+30m  three soldiers / crows           BULL |    655  49%  -0.2 |   131  45%  +1.8 |   128  58% +19.1 | $  +4,886
+30m  three soldiers / crows           BEAR |    485  54%  +9.7 |    53  53% +23.4 |   100  52%  +8.5 | $  +1,697 <== works all 3 periods
+30m  three inside up / down           BULL |   1101  55%  +6.0 |   210  54%  +1.7 |   192  56% +10.9 | $  +4,176 <== works all 3 periods
+30m  three inside up / down           BEAR |    707  48%  -4.0 |   184  51%  -3.8 |   179  54% +17.0 | $  +6,103
+30m  three outside up / down          BULL |   1563  52%  -0.1 |   366  52%  +1.4 |   338  52%  +3.0 | $  +1,996
+30m  three outside up / down          BEAR |   1982  46%  +2.4 |   322  48%  +7.4 |   302  46%  +9.0 | $  +5,410 <== works all 3 periods
+30m  sweep low + close back (3 bar)   BULL |   4945  52%  +0.5 |  1002  52%  +1.9 |   983  52%  +1.4 | $  +2,681 <== works all 3 periods
+30m  sweep low + close back (3 bar)   BEAR |   4525  46%  -1.9 |   967  43%  -3.3 |   933  49%  +2.9 | $  +5,359
+45m  engulfing                        BULL |   2127  54%  +1.2 |   484  52%  -1.0 |   491  54%  +0.7 | $    +730
+45m  engulfing                        BEAR |   2817  45%  -2.7 |   438  43%  -0.3 |   433  50%  +4.1 | $  +3,541
+45m  harami (inside)                  BULL |   1581  52%  -1.2 |   291  51%  +3.4 |   249  55%  +2.0 | $  +1,008
+45m  harami (inside)                  BEAR |   1183  45%  +0.1 |   319  45%  -1.9 |   283  41%  -2.4 | $  -1,353
+45m  piercing / dark cloud            BULL |    781  55%  +3.9 |   189  56%  -2.6 |   171  55%  +8.2 | $  +2,801
+45m  piercing / dark cloud            BEAR |   1102  45%  -0.3 |   173  49%  +2.6 |   174  54%  +2.6 | $    +901
+45m  tweezer bottom / top             BULL |   1350  54%  +3.6 |   267  52%  +0.7 |   264  60%  +9.7 | $  +5,099 <== works all 3 periods
+45m  tweezer bottom / top             BEAR |   1657  42%  -0.4 |   286  47%  +9.6 |   325  51%  +9.6 | $  +6,254
+45m  Alex wick + swallow              BULL |   1772  52%  +1.5 |   345  53%  +3.0 |   348  51%  +0.1 | $    +102 <== works all 3 periods
+45m  Alex wick + swallow              BEAR |   1514  46%  -1.8 |   310  45%  +3.5 |   303  48%  -8.8 | $  -5,360
+45m  outside bar close past range     BULL |   1215  53%  +2.6 |   256  57%  -1.6 |   260  54%  +4.3 | $  +2,229
+45m  outside bar close past range     BEAR |   1210  45%  -2.5 |   274  50%  +3.0 |   249  53% +17.7 | $  +8,795
+45m  morning / evening star           BULL |    438  52%  +5.7 |    84  51%  -1.0 |    85  51% -18.0 | $  -3,060
+45m  morning / evening star           BEAR |    471  47%  +0.7 |   106  43% -10.8 |    86  48% -20.6 | $  -3,543
+45m  three soldiers / crows           BULL |    490  52%  +2.4 |    94  56% +25.7 |    98  67% +40.0 | $  +7,832 <== works all 3 periods
+45m  three soldiers / crows           BEAR |    352  50%  +7.6 |    45  53%  +5.0 |    81  48% -14.4 | $  -2,328
+45m  three inside up / down           BULL |    718  50%  -1.1 |   127  53% +13.6 |   113  52%  +6.8 | $  +1,538
+45m  three inside up / down           BEAR |    436  44%  -9.6 |   110  44%  -0.1 |   117  52% +10.6 | $  +2,473
+45m  three outside up / down          BULL |   1087  54%  +3.6 |   238  55%  -3.3 |   269  55% +16.4 | $  +8,840
+45m  three outside up / down          BEAR |   1268  47%  -2.5 |   190  44%  -6.9 |   210  55% +25.4 | $ +10,654
+45m  sweep low + close back (3 bar)   BULL |   3328  53%  +1.5 |   679  54%  +3.4 |   642  52%  +5.1 | $  +6,576 <== works all 3 periods
+45m  sweep low + close back (3 bar)   BEAR |   3061  46%  -1.0 |   650  47%  +4.5 |   623  49%  -5.0 | $  -6,205
+1h   engulfing                        BULL |   1580  54%  +2.2 |   381  55%  -1.4 |   334  52%  -0.5 | $    -326
+1h   engulfing                        BEAR |   2106  46%  -0.1 |   315  47%  +2.4 |   335  50%  +6.1 | $  +4,054
+1h   harami (inside)                  BULL |   1165  53%  +0.9 |   214  57%  +7.3 |   204  48%  +1.7 | $    +693 <== works all 3 periods
+1h   harami (inside)                  BEAR |    911  44%  -2.7 |   270  45%  +2.7 |   214  45%  -0.5 | $    -204
+1h   piercing / dark cloud            BULL |    592  53%  +1.0 |   123  55%  +5.0 |   136  54%  -2.3 | $    -634
+1h   piercing / dark cloud            BEAR |    825  45%  -2.8 |   134  51%  -3.7 |   132  52% +16.0 | $  +4,230
+1h   tweezer bottom / top             BULL |   1031  51%  +0.8 |   191  52%  +9.4 |   187  47%  +3.8 | $  +1,409 <== works all 3 periods
+1h   tweezer bottom / top             BEAR |   1227  46%  -1.8 |   222  46%  +9.2 |   203  50% +10.5 | $  +4,250
+1h   Alex wick + swallow              BULL |   1382  55%  +5.9 |   297  57%  +4.8 |   243  52%  +8.7 | $  +4,223 <== works all 3 periods
+1h   Alex wick + swallow              BEAR |   1136  42%  -2.8 |   216  45%  +4.1 |   237  49%  +4.2 | $  +1,983
+1h   outside bar close past range     BULL |   1089  51%  -1.0 |   216  54%  -3.5 |   218  46% -17.5 | $  -7,621
+1h   outside bar close past range     BEAR |    996  45%  -4.4 |   215  42%  -5.5 |   179  50% -12.8 | $  -4,585
+1h   morning / evening star           BULL |    356  55%  +3.9 |    69  65%  +6.8 |    80  54% +24.5 | $  +3,916 <== works all 3 periods
+1h   morning / evening star           BEAR |    350  45%  +2.6 |    72  49%  +8.0 |    75  49% +17.9 | $  +2,679 <== works all 3 periods
+1h   three soldiers / crows           BULL |    370  58% +12.4 |    80  60% +25.2 |    76  51% +28.9 | $  +4,391 <== works all 3 periods
+1h   three soldiers / crows           BEAR |    222  56% +16.6 |    37  51% +11.2 |    38  47% -62.4 | $  -4,744
+1h   three inside up / down           BULL |    561  55%  +7.6 |   109  59% +20.6 |    83  57%  +0.7 | $    +110 <== works all 3 periods
+1h   three inside up / down           BEAR |    341  46%  -2.3 |    90  41%  +3.5 |    97  49% -14.6 | $  -2,842
+1h   three outside up / down          BULL |    790  53%  +3.8 |   198  56%  +1.7 |   167  59%  +5.1 | $  +1,696 <== works all 3 periods
+1h   three outside up / down          BEAR |    960  46%  -1.0 |   150  44% -12.8 |   158  51%  +9.0 | $  +2,836
+1h   sweep low + close back (3 bar)   BULL |   2513  52%  +3.9 |   522  53%  +1.9 |   487  55% +12.2 | $ +11,924 <== works all 3 periods
+1h   sweep low + close back (3 bar)   BEAR |   2237  47%  +0.4 |   471  49%  +7.7 |   450  51%  +1.6 | $  +1,446 <== works all 3 periods
+2h   engulfing                        BULL |    776  57%  +4.8 |   183  55%  +5.4 |   180  51%  +0.9 | $    +323 <== works all 3 periods
+2h   engulfing                        BEAR |   1099  47%  -2.4 |   139  51% -16.7 |   194  43% -21.7 | $  -8,400
+2h   harami (inside)                  BULL |    641  53%  -1.3 |    99  56% +11.2 |   114  40% -14.9 | $  -3,390
+2h   harami (inside)                  BEAR |    512  40%  -4.5 |   131  44%  +3.0 |   109  50%  +0.0 | $      +5
+2h   piercing / dark cloud            BULL |    276  54%  +1.2 |    67  55% +13.9 |    56  59%  -2.1 | $    -235
+2h   piercing / dark cloud            BEAR |    365  46%  -1.9 |    66  44%  +7.7 |    60  50% -18.3 | $  -2,200
+2h   tweezer bottom / top             BULL |    480  58%  +4.6 |    88  53% +23.4 |    89  64% +19.6 | $  +3,481 <== works all 3 periods
+2h   tweezer bottom / top             BEAR |    591  44%  -0.0 |   119  44% -15.7 |   116  44%  -7.3 | $  -1,695
+2h   Alex wick + swallow              BULL |    710  54%  +5.3 |   170  53% +11.4 |   138  49% -22.7 | $  -6,271
+2h   Alex wick + swallow              BEAR |    615  50%  -1.3 |    92  46%  -1.4 |   120  40% -17.4 | $  -4,185
+2h   outside bar close past range     BULL |    648  57%  +7.5 |   134  51%  -2.8 |   129  58% -13.7 | $  -3,525
+2h   outside bar close past range     BEAR |    605  43%  -4.2 |   116  48%  -1.1 |   130  49% +26.7 | $  +6,946
+2h   morning / evening star           BULL |    196  46%  +7.9 |    36  53% +44.6 |    31  52% -36.2 | $  -2,245
+2h   morning / evening star           BEAR |    195  45%  -6.8 |    29  48%  -4.4 |    25  20%  -0.7 | $     -35
+2h   three soldiers / crows           BULL |    246  59% +10.7 |    49  65% +57.3 |    44  55% +17.2 | $  +1,518 <== works all 3 periods
+2h   three soldiers / crows           BEAR |     93  48%  +3.3 |    21  43%  -8.0 |    21  33% +37.9 | $  +1,592
+2h   three inside up / down           BULL |    288  55%  +3.2 |    55  64%  -0.3 |    43  65%  +5.2 | $    +443
+2h   three inside up / down           BEAR |    162  41% -22.9 |    46  41% +18.0 |    47  45%  +1.7 | $    +161
+2h   three outside up / down          BULL |    396  59%  +9.3 |   101  59% +16.2 |    89  49%  +4.7 | $    +845 <== works all 3 periods
+2h   three outside up / down          BEAR |    481  47%  +0.8 |    68  37%  -5.0 |    94  49% -34.6 | $  -6,512
+2h   sweep low + close back (3 bar)   BULL |   1264  54%  +7.6 |   263  57% +21.4 |   266  51%  +2.6 | $  +1,383 <== works all 3 periods
+2h   sweep low + close back (3 bar)   BEAR |   1133  46%  -2.4 |   227  42%  +1.9 |   232  47%  -1.7 | $    -769
+4h   engulfing                        BULL |    397  55%  -1.0 |    93  60% +23.7 |    76  59% +13.8 | $  +2,101
+4h   engulfing                        BEAR |    538  45% -10.0 |    83  42% -18.0 |    87  56% +56.4 | $  +9,813
+4h   harami (inside)                  BULL |    299  59%  -2.1 |    53  64% +16.6 |    57  51% +35.2 | $  +4,015
+4h   harami (inside)                  BEAR |    238  41%  -6.8 |    47  38% -23.8 |    41  44% -12.8 | $  -1,053
+4h   piercing / dark cloud            BULL |    156  59%  +8.8 |    34  56% +102.8 |    22  59% +63.3 | $  +2,785 <== works all 3 periods
+4h   piercing / dark cloud            BEAR |    174  47%  +5.0 |    27  48% +16.0 |    41  37% +15.6 | $  +1,283 <== works all 3 periods
+4h   tweezer bottom / top             BULL |    233  56%  -2.1 |    36  61% +43.2 |    44  50% +53.7 | $  +4,724
+4h   tweezer bottom / top             BEAR |    292  46%  -8.9 |    73  51%  +8.2 |    68  50% +63.6 | $  +8,649
+4h   Alex wick + swallow              BULL |    382  55%  +2.4 |    74  47%  +8.6 |    68  59% +13.7 | $  +1,862 <== works all 3 periods
+4h   Alex wick + swallow              BEAR |    303  40% -14.8 |    57  47% -18.3 |    52  48% +28.5 | $  +2,960
+4h   outside bar close past range     BULL |    332  61% +11.3 |    73  53%  +3.1 |    64  62% +55.4 | $  +7,086 <== works all 3 periods
+4h   outside bar close past range     BEAR |    331  44%  -8.2 |    67  45%  +2.2 |    64  53% +65.6 | $  +8,397
+4h   morning / evening star           BULL |     77  53% +13.6 |    19  63% +27.3 |    13  46% -55.8 | $  -1,450
+4h   morning / evening star           BEAR |    106  43%  +1.0 |    21  43% +31.5 |    14  57% -44.6 | $  -1,250
+4h   three soldiers / crows           BULL |    130  52% +16.2 |    25  32% -70.2 |    25  52% +35.4 | $  +1,768
+4h   three soldiers / crows           BEAR |     60  48% +41.0 |     7  29% -358.3 |     8  50% -185.0 | $  -2,960
+4h   three inside up / down           BULL |    132  56%  +2.6 |    29  66% -48.9 |    28  54% -40.7 | $  -2,276
+4h   three inside up / down           BEAR |     71  45% +23.0 |    17  47% -35.8 |    21  57%  -3.5 | $    -146
+4h   three outside up / down          BULL |    199  58%  -3.0 |    52  54%  -2.4 |    37  57% +34.1 | $  +2,524
+4h   three outside up / down          BEAR |    246  44% -15.7 |    43  30% -103.1 |    43  58% +30.6 | $  +2,629
+4h   sweep low + close back (3 bar)   BULL |    670  54%  +0.2 |   147  60% +22.9 |   129  53% +11.5 | $  +2,960 <== works all 3 periods
+4h   sweep low + close back (3 bar)   BEAR |    591  44% -13.9 |   119  39% -31.8 |   123  49% -28.2 | $  -6,942
+8h   engulfing                        BULL |    208  54% +24.3 |    41  54% +35.6 |    37  49% +41.2 | $  +3,051 <== works all 3 periods
+8h   engulfing                        BEAR |    265  44% -11.4 |    51  51% +34.4 |    47  34% -96.0 | $  -9,027
+8h   harami (inside)                  BULL |    137  53% -15.3 |    28  50% -25.3 |    34  65% +32.5 | $  +2,212
+8h   harami (inside)                  BEAR |    130  42%  -5.4 |    28  54%  -2.4 |    22  41% -35.9 | $  -1,580
+8h   piercing / dark cloud            BULL |     59  51% -16.8 |    17  59% +21.9 |    21  38% -58.4 | $  -2,454
+8h   piercing / dark cloud            BEAR |     84  38% -23.3 |    17  53% -31.8 |    19  53% -11.3 | $    -429
+8h   tweezer bottom / top             BULL |     94  51% -12.9 |    15  60% +57.9 |    25  56% +102.0 | $  +5,098
+8h   tweezer bottom / top             BEAR |    131  43% -18.2 |    22  32%  +9.5 |    30  37% -76.1 | $  -4,569
+8h   Alex wick + swallow              BULL |    194  60% +42.9 |    40  57%  +1.3 |    36  50% -51.7 | $  -3,723
+8h   Alex wick + swallow              BEAR |    143  43% -29.3 |    26  46% +10.5 |    33  45% -57.2 | $  -3,773
+8h   outside bar close past range     BULL |    261  56% +12.1 |    41  56% -10.0 |    24  46% +34.2 | $  +1,641
+8h   outside bar close past range     BEAR |    234  43% -21.4 |    43  40% -40.9 |    25  36% -138.1 | $  -6,904
+8h   morning / evening star           BULL |     36  47% -37.4 |    10  60%  -0.4 |     5  40% -100.8 | $  -1,008
+8h   morning / evening star           BEAR |     54  39%  -6.7 |    12  58% +215.7 |     7  71% +132.3 | $  +1,852
+8h   three soldiers / crows           BULL |     78  63% +47.6 |     8  62% +168.0 |    14  43% -100.1 | $  -2,802
+8h   three soldiers / crows           BEAR |     27  59% +47.0 |     3  33%  +2.0 |     7  71% -60.4 | $    -845
+8h   three inside up / down           BULL |     53  45%  -5.8 |    17  65% +122.7 |    15  53% +173.2 | $  +5,196
+8h   three inside up / down           BEAR |     58  48% -17.7 |    12  58% +22.9 |     7  29% -178.6 | $  -2,500
+8h   three outside up / down          BULL |    122  58%  +2.5 |    24  50% -11.9 |    20  60% +11.9 | $    +475
+8h   three outside up / down          BEAR |    126  46% -26.5 |    24  38% +55.0 |    20  40% -238.0 | $  -9,518
+8h   sweep low + close back (3 bar)   BULL |    360  57% +41.5 |    80  52% +30.0 |    67  46% -33.2 | $  -4,454
+8h   sweep low + close back (3 bar)   BEAR |    281  46% -22.5 |    72  39% -35.0 |    53  60% +38.0 | $  +4,031
+12h  engulfing                        BULL |    127  57%  +5.8 |    32  47% -90.4 |    24  62% -42.4 | $  -2,034
+12h  engulfing                        BEAR |    185  40% -42.6 |    35  40% -59.6 |    31  39% -136.1 | $  -8,436
+12h  harami (inside)                  BULL |    112  56% +21.3 |    22  59% -24.9 |    16  50% +27.6 | $    +883
+12h  harami (inside)                  BEAR |     97  49% +17.5 |    20  35% -110.5 |    18  56%  +1.7 | $     +62
+12h  piercing / dark cloud            BULL |     48  52%  +8.4 |    12  58% +169.3 |     9  44% -93.4 | $  -1,682
+12h  piercing / dark cloud            BEAR |     53  26% -53.2 |     5  40% -48.3 |    10 100% +184.3 | $  +3,687
+12h  tweezer bottom / top             BULL |     75  57%  -3.8 |    10  40% +133.1 |    18  56% -122.8 | $  -4,419
+12h  tweezer bottom / top             BEAR |    110  35% -33.5 |    21  33% -28.8 |    14  79%  -0.1 | $      -2
+12h  Alex wick + swallow              BULL |    119  55%  -2.2 |    27  63% -21.8 |    21  62% -187.7 | $  -7,883
+12h  Alex wick + swallow              BEAR |     68  53%  -4.6 |    21  33%  -8.7 |    17  29% -109.2 | $  -3,714
+12h  outside bar close past range     BULL |    221  58% +21.4 |    23  74% -62.3 |    17  47% -41.3 | $  -1,406
+12h  outside bar close past range     BEAR |    181  35% -45.1 |    38  34% -138.9 |    22  27% -214.4 | $  -9,435
+12h  morning / evening star           BULL |     40  68% +51.4 |     5  80% +302.4 |     5  40% -486.5 | $  -4,865
+12h  morning / evening star           BEAR |     35  54% +28.0 |     8  25% -72.2 |     5  40% +145.3 | $  +1,453
+12h  three soldiers / crows           BULL |     63  54% +50.8 |     7  86% +349.2 |     6  83% +606.7 | $  +7,280
+12h  three soldiers / crows           BEAR |     22  50% -53.9 |     2   0% -26.3 |     4  50% +281.3 | $  +2,250
+12h  three inside up / down           BULL |     54  59% -32.2 |     8  62% +89.9 |     5  60% +94.6 | $    +946
+12h  three inside up / down           BEAR |     36  42% -39.6 |     4  25% -154.8 |     7  43% +266.5 | $  +3,731
+12h  three outside up / down          BULL |     71  54% -10.3 |    13  46% -262.0 |    14  64% +38.2 | $  +1,069
+12h  three outside up / down          BEAR |     78  41% -84.4 |     9  56%  -3.6 |    16  38% -231.0 | $  -7,392
+12h  sweep low + close back (3 bar)   BULL |    195  61% +27.7 |    51  57% +36.2 |    43  49% -90.4 | $  -7,776
+12h  sweep low + close back (3 bar)   BEAR |    163  42% -36.4 |    32  34% -39.7 |    35  49% +78.3 | $  +5,484

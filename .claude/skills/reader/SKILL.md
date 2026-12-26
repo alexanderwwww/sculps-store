@@ -1,0 +1,247 @@
+---
+name: reader
+description: Alex's candle-reading project (Dec 2026) - the one simple indicator that reads Nasdaq like a human (where price goes next, when it touches the fair value gap, on every timeframe). His rules, the 1,440+ factor study, the FVG touch study and what each test proved. Load before touching tools/reader, the factor study, or any "read the candles / guess the next move" request.
+---
+# reader - Alex's rules and the plan (25 Dec 2026)
+
+## Alex's market rules (his words, saved as he said them)
+- **New York runs volume.**
+- **Asia flips.**
+- **London decides direction.**
+- When the character changes (a move one way, then one strong opposite candle that swallows the last few), the next move is obvious (his 24 Dec 1m screenshots: 13:11 big green swallowing 3 reds after a drop -> up; 12:22 stall at the top then a big red closing below the little range -> down).
+- Price will come back and touch the fair value gap: show WHEN and WHERE.
+- They liquidate everything and chop, they break barriers: the read must update constantly as every candle prints and stay flexible (no fixed level is sacred).
+
+## How he wants it built (order matters, do not skip ahead)
+1. Gather all day-trading + Nasdaq knowledge (candles, sequences, market-maker moves, sessions, FVG/retests, structure, volume, VWAP, time) as at least 1,440 measured factors on all NQ data (2020 -> now).
+2. Connect the dots: a network of questions and answers (which factor, in which session, after which move, leads where).
+3. Learn the pattern recognition from that, save it here.
+4. Only then make the complex simple: ONE indicator that shows the next moves and the FVG touch (time + place) on every timeframe.
+- "Do what I say, not what you imagine." No extra features he did not ask for. Build only after the study.
+
+## Results so far
+- tools/reader/reader.pine (all-in-one, live odds): NQ 2026 reads direction 52-54%, trades lose. Not good enough.
+- Swallow / character change as a fixed rule (choch_bt.py): 1m loses in every setting; 5m/15m flip between profit and loss by setting and half-year. Not proven alone.
+- power.pine: power-volume candles 49% win on 15m/1h 2026, small edge; stop hunts alone lose (20-21%).
+
+## Factor study (25 Dec 2026, tools/reader/study/factors.csv, NQ 5m 2020 -> Dec 2026, 1h and 4h outcome in ATR)
+- 4,820 factors measured (1,191 base: 61 candle patterns x bull/bear x trend, 775 sequences, anatomy, momentum, EMAs,
+  RSI, volatility, volume, 30-min time slots, prior day/week, Asia/London/NY levels + sweeps + breaks, power of 3,
+  VWAP, FVG formed/retest/inside, BOS/CHoCH, swallow candles; then each asked again in Asia / London / NY /
+  NY after London up / NY after London down).
+- Only 166 pass a strict test (500+ cases, same direction in 6-7 of 7 years including 2026, t >= 4).
+- What actually moves Nasdaq: strength continues in New York, especially after London went up (top-fifth momentum,
+  far above EMA50/200, above the NY first-hour / opening-range high -> +0.2 to +0.3 ATR next hour, 56-58% up, 7/7 years).
+  Above the Asia high during Asia -> +0.39 ATR. London sweeping the prior day high -> -0.29 ATR. Monday leans up.
+  Single candle patterns and sequences alone are mostly noise.
+- Alex's rules measured on 1,790 days: Asia moved opposite the previous NY session 52% of days; NY went London's
+  way 51% (48-54% each year); NY = 52% of the day's volume (London 21%, Asia 11%). "NY runs volume" is true;
+  "Asia flips" and "London decides" are a coin flip as day-level rules.
+- FVG touch (fvgtouch.log, 2020-2026): 94% of gaps (>=0.2 ATR) get touched again, 66-68% within 5 candles,
+  82% within 20, median wait 2 candles, same on 5m/15m/1h and in 2026. Gaps formed in NY are touched least
+  (90-91%, 1h median 3 candles); gaps against the 50-EMA trend most (96-97%).
+- Bug fixed: bars.hour is int8, hour*60 overflowed. Always .astype(int) before time maths.
+
+## Alex's day cycle, tested (daycycle.py, 1,785 NQ days 2020 -> Dec 2026; Asia 18-02, London 02-08, NY 09:30-16 NY time)
+His words: "Asia flips and burns, chops, then continues. Then London takes the wheel, burns. Then the big ones come."
+- The SHAPE is true: Asia trades through its early (18-20) high or low 95%; London takes exactly one side of the Asia
+  range 73% (both 15%); NY range bigger than Asia and London 89% (medians: Asia 86 pts, London 100, NY 226).
+- The DIRECTION steps alone are a coin flip: early Asia against prior NY 51%; Asia ends in prior NY direction 48%;
+  NY follows London's move 51%; London burned Asia high -> NY down 47%.
+- The one lean: London burns the Asia LOW only and closes 08:00 back above it -> NY closes up 58% (248 days, 2026 59%).
+
+## Traded (reader_trades.py, NQ 5m 2020 -> Dec 2026, 1 micro, 0.5 pt cost)
+- A) London burned Asia low + closed back above -> buy 09:35 NY, stop under London low, 2R: 248 trades, 42% win,
+  +$4,404/micro over 7 years (~$630/yr); 2025 +$3,034, 2026 -$204, 2022 -$221. Best of the three, small, 2026 flat.
+- B) London up + above NY first-hour high at 10:35 -> buy, exit 16:00: 98 trades, +$120 to +$405 total. Noise.
+- C) Trading back to the FVG edge: ~46,000 trades, -$110K/micro. The touch happens (57% with 2x stop) but losers are
+  bigger. FVG touch is a map (where price goes), never a trade on its own.
+
+## 3 trades a day, 15 micro (reader_3pd.py) and the live strategy (tools/reader/reader-live.pine)
+- A+B+C first 3 per day: -$160,878 over 7 years (gap trades kill it). A+B only: +$55,483 but a single A trade lost
+  $9,483 (stop under London low too wide), breaking rule 42.
+- With "skip a trade whose stop costs > $2,000" (15 micro): A+B 136 trades, 35% win, +$21,391 over 7 years, worst day
+  -$1,953, biggest drop -$12,221; 2025 -$8,650, 2026 -$1,507. Not proven for real money.
+- reader-live.pine = TradingView paper strategy with exactly these rules (A, B, 15 qty, 3/day, $2,000 cap, -$2,000 day
+  stop, flat 15:55 NY) plus the day stage, London state and NY size panel. Compiles on TradingView's compiler.
+
+## Closed (25 Dec 2026)
+Alex: "You give me an indicator that loses? ... Forget it. Go clean." power.pine, reader.pine and reader-live.pine were removed (in git history before this commit). The studies in tools/reader/study stay as the record of what was tested. Never hand Alex an indicator or strategy whose own backtest loses.
+
+## Observe -> validate -> enter (ove.py, 25 Dec 2026) - Alex: "test it like a trader"
+- 5m: only 1 of 34 in-sample winners also won both 2025 and 2026. 1m (his screenshots' timeframe): 17 of 59.
+- Best on 1m: London burned the Asia HIGH only + closed back inside -> in NY wait (up to 60 x 1m) for a swallow candle
+  down -> sell, stop beyond last 3 candles, target = next liquidity. 2020-24 194 trades 65% win +$82,133;
+  unseen 2025 69% +$32,647; unseen 2026 65% +$18,037; positive every year; worst day -$1,908 (15 micro).
+- Replay on 22-24 Dec (Hyperliquid XYZ100 1m, replay1m.py): 5 trades, 0 wins, -$5,362. In 3 of 5 the direction was
+  right (23 Dec 17:05 sell, 24 Dec 19:53 sell, 22 Dec 20:41 buy) but the stop (last 3 candles) sat inside the burn noise.
+  Next to test: stop beyond the burn's extreme (where the liquidity was taken), not the last 3 candles.
+
+## Alex's plan (25 Dec 2026, alexplan.py): 16 micro, 2 setups/day, re-enter once if stopped
+- 1) NY->Asia: after the NY close, NY high/low burned + 1m swallow -> enter, stop beyond the burn, ride to 02:00 NY.
+  1,157 trades, 25% win, +$58,851 over 2020 -> 18 Dec 2026; years +18,090 / +13,120 / +674 / +3,086 / -7,624 /
+  +24,748 / +6,758 (2026). The part that works.
+- 2) London direction at 08:00 NY (15:00 Athens), hold to 15:00 NY: 1,551 trades, -$4,618; swings -$46,572 (2026)
+  to +$55,930 (2025). Coin flip, as the day-cycle test said (NY follows London 51%).
+- Both together: +$54,234 but a -$116,632 drop. Not tradeable as one plan.
+
+## Same plan on gold (alexplan_any.py gold, 1m 2020 -> 18 Dec 2026, 0.2 pt cost)
+- 16 micro, $2,000 caps (as Alex asked): +$117,731 but +$143,224 of it is 2026 alone (Asia burn +$125,839 in the gold
+  rally); 2020-2025 together -$25,493 (2024 -$37,658); biggest drop -$92,302. One year carries it.
+- Under rule 41 (15 micro, $500 per trade and per day): -$51,283, 2026 -$33,843. Stops beyond the burn don't fit $500.
+
+## Alex 25 Dec 2026 (late): gold counts as working for him ("the loss would never be realistic"). "On Nasdaq only trade liquidity."
+## Power candles -> next volume-profile level (powerlevels.py, NQ 1m/5m 2020 -> 18 Dec 2026)
+- Price reaches the next high-volume level BELOW chance on both timeframes (1m sells 27.5% vs 30.4% chance; 5m 43.9%
+  vs 46.8%). 1m total -$9,826, 5m -$43,424 at 16 micro. Power candles do not tell where the next drop goes. Do not
+  build a "next drop" predictor on them.
+- What works on Nasdaq = liquidity: NY->Asia burn (+$58,851, 6/7 years) and London burned Asia high -> 1m swallow ->
+  sell in NY (positive every year, unseen 2025 +$32,647, 2026 +$18,037).
+
+## flow profile (tools/flowprofile/flowprofile.pine, 25 Dec 2026) - Alex: "a very futuristic volume profile on candles, buy/sell %"
+- Every candle's volume split into buyers/sellers from the 1m candles inside it (request.security_lower_tf), shown as
+  buy/sell OUT OF 10 (7/3 = 7 bought, 3 sold; Alex: "1 to 10, what is so difficult") ON TOP OF EVERY CANDLE (Alex: "on top of every candle a number"), candles tinted cyan (buyers) to magenta (sellers); right-side profile with buy/sell per
+  row, % of volume, POC line, 70% value area. Display only, makes no prediction (power candles -> levels tested below
+  chance). Compiles on TradingView's compiler; preview.py renders it on real candles.
+- 25 Dec 2026: Alex showed a footprint chart (bid x ask per price, yellow imbalance boxes) and said "I just want to simplify that". Simple version agreed to show: ONE candle, every price row = out of 10 bought/sold, yellow box when 8+ on one side (tools/flowprofile/onecandle.py).
+- 25 Dec 2026 thermal candles (tools/thermalcandles/thermal-candles.pine): candles glow by size low->high (volume ranked vs last 100); BUYING = gold heat, SELLING = ice heat (Alex corrected: "you did the opposite"); dot on the top 10% hottest. Display only.
+- thermal candles v2 (Alex: "it has to have a smooth flow"): one continuous scale, heat = direction x size rank, EMA 3 so colour flows; gold = buying heat, ice = selling heat, dark = calm. v1 kept as thermal-candles-v1.pine.
+- 25 Dec 2026 "when it gets hot I see it before and buy?" TESTED on all NQ 5m 2020-2026 (~43k signals each side): buying when heat turns gold = 51-52% up, avg +0.3 pts over 6 candles = same as any random candle (+0.24); selling when ice builds = 47-48% right, LOSES. The heat shows the push AFTER it happens, it does not warn before. Do not sell it as an entry signal.
+- Alex: "do what I want not what u imagine" -> added HEATING (gold) / COOLING (ice) markers: heat rising 2 candles in a row while warm but not hot yet, plus alerts.
+- 25 Dec 2026 burn & swallow indicator (tools/burnswallow/burn-swallow.pine): live liquidity map (prior day/Asia/London highs+lows, LIQUIDITY vs taken), London-burned-Asia-high flag at NY open, NY burns of a key high marked "next: down", swallow-down SELL with stop above last 3 candles and target = next liquidity below (no first-hour low: that was look-ahead in ove.py), max 3/day. Low burns marked only (no tested direction). Preview on 23+24 Dec HL 1m: every sell got stopped (both days went up) - shown to Alex as-is.
+
+## CORRECTION 25 Dec 2026 - the "65% burn & swallow" was look-ahead. DO NOT TRADE IT.
+- ove.py's "next level" target included the NY first-hour low (fL) computed over the WHOLE 09:30-10:30 hour, but most
+  entries happen inside that hour -> the target used future prices. Re-run with real-time info only (tools/burnswallow/
+  realtime_test.py, same rules as burn-swallow.pine): London-burn only: 286 trades 2020-2026, 49% win, 2026 -453 pts;
+  with NY burns (the indicator as shipped): 3,246 trades, 37% win, 2026 -1,958 pts. Last 140 days: 23 trades 43%, -297 pts.
+- burn-swallow.pine stays as a liquidity MAP only (where the highs/lows sit, which are taken); its SELL signal loses.
+- Lesson: any level used as a target must be fully known at the entry bar.
+
+## Alex's London-burn plan, no stop (26 Dec 2026, londonburn.py / londonburn2.py), NQ 1m 2020 -> 18 Dec 2026
+- Entry: first London candle that takes the Asia high/low. Best version = FADE after a 1m close back inside Asia.
+- 1 micro, exit 16:00 NY: 1,459 days, 51% win, +$12,325 total (~$8/day); 2023 -$5,313; 2026 +$77; worst day -$4,270.
+- 2 micros, sell 1 at 16:00 NY, hold 1 to next day's 16:00 NY: +$23,873 total; 2023 -$6,685, 2024 -$4,386, 2026 -$1,033;
+  worst trade -$6,834, worst open loss -$8,781 (no stop). GO with the burn loses (-$14,409).
+- Verdict: roughly a coin flip (49-51%), edge only in some years, no-stop tail risk breaks any prop account.
+
+## Every FVG, 5 micros, close 1 per hour (26 Dec 2026, fvgburn5.py), NQ 2020 -> 18 Dec 2026, no stop
+- 5m BOUNCE (limit at the gap edge on first touch, trade the gap's way): 7,325 trades, 51% win, +$97,719 total
+  (~$55 per trading day); 2024 -$2,545; 2026 +$18,939; worst trade -$5,570. Fill at the exact edge is optimistic.
+- 5m BREAK (trade through the burned gap): -$125,103. 1m BOUNCE: +$9,029 but 2022 -$52,609, worst -$10,097. 1m BREAK: -$69,588.
+- Alex's goal is $1,000/day: best version makes ~$55/day at 5 micros. Not close.
+- Same plan with Alex's eyes-stop (out of both micros when a 15m candle closes past the entry): entry at 1m close back
+  inside: 1,408 trades, 5% win (94% stopped the same day, small losses), +$4,073 total (~$3/day), 2026 -$3,677, worst
+  -$1,175. Limit AT the burned Asia level: -$13,233. The burn is not "the absolute limit": price closes back past the
+  entry on a 15m candle in ~95% of days.
+- HINDSIGHT ceiling Alex asked for ("100% version, I know it's fake"): entry at the exact London extreme that burned Asia,
+  hold to 16:00 NY: 1,546 days, 65% win, avg 72 pts; 1 micro $144/day, 15 micro $2,158/day. Only the 999 days the turn
+  came: 181 pts/day, 1 micro $362/day, 15 micro $5,433/day. Gap to the live version (~$3-17/day) = the cost of not
+  knowing which wick is the final one.
+
+## HOW TO SPOT THE FINAL BURN LIVE (26 Dec 2026, finalburn.py, 432 versions chosen on 2020-24, 2025+2026 untouched)
+- WINNER: London burns the Asia high/low AND also takes the prior-day high/low, the burn candle has >= 2x the 60-min
+  average volume, then a 15-minute candle CLOSES back inside the Asia range -> enter at that close, stop 10 pts past the
+  burn extreme, hold to 16:00 NY (23:00 Athens); if stopped, take the next confirmation once more (2 tries); only until
+  10:30 NY (17:30 Athens). 316 trades: 2020-24 +3,738 pts, 2025 +1,226 pts (47 trades), 2026 +1,887 pts (31 trades),
+  40% win, worst day -297 pts. Positive every year 2020-2026. 125 of 432 versions positive in all three periods.
+- $: 1 micro 2026 +$3,774; 15 micros 2026 +$56,610 (~$1,800 per trade, ~31 trade days a year); worst day at 15 micros
+  about -$8,900 (breaks a -$2,000 day rule: size so worst day fits).
+- Collage of all 97 entries 2025-2026 (fbcollage.py): 33 wins, +3,113 pts. Wins are the afternoon rides (+100 to +1,132 pts); losses mostly -30 to -150. One day (19 Nov 2026, +1,132 pts) is 60% of 2026: without it 2026 is +755 pts.
+
+## Alex's session flip rule (26 Dec 2026, flipsess.py / fliptrade.py, Nasdaq 1m 2020-2026)
+"Each session burns the previous session's high AND low, and it always flips." Asia 18-02, London 02-08, NY 08-16 NY time.
+- Burns BOTH sides of the previous session: New York 46% (2025-26 44%), London 15% (11%), Asia 1-2%. Not always.
+- When a session does burn both, it ends toward the SECOND burn 77-79% of the time: the flip is real once both are burned.
+- The next session keeps that direction only ~50%: no carry-over edge.
+- Full chain (London both, NY both, next Asia both): 0 of 506 days in 2025-26.
+- Live trade (enter at the second burn, hold to session close): New York 821 trades, 53% win, +5,698 pts 2020-26,
+  2025-26 +4,388 pts (222 trades, $8,777 on 1 micro), worst -1,329 pts (no stop). London loses (-431 pts).
+- Big weekly moves 2026 (weekbig.py): NOT Wednesday. Wednesday is the quietest day (avg 236 pts vs Thu 373, Fri 344,
+  Mon 316). Biggest day of the week: Thu 28%, Fri 24%, Mon 22%, Tue 14%, Wed 12%. In the 16 biggest weeks Wednesday makes
+  the week's HIGH 44% (the turn), the big leg comes Thu/Fri, the week's low is Mon 31% / Fri 38%. Big down weeks:
+  high Mon or Wed, low Friday (16 Nov -2,828, 12 Oct -1,736, 1 Jun -1,559, 2 Nov -1,497).
+
+## WEDNESDAY TURN TRADE (26 Dec 2026, weektrade.py) - Alex: "Wednesday the turn happens"
+- Turn of the week (top of down week / bottom of up week): Mon 40%, Tue 24%, Wed 28%, Thu 8%, Fri 0% (2026).
+- Rule: at Wednesday's close (16:00 NY = 23:00 Athens) go AGAINST the week so far (Monday open -> Wednesday close).
+  Exit next Monday close, next Wednesday close, or Friday close. No stop. First week of 2026 watched only.
+- 2026 (49 trades): exit next Mon 63% win, 1 micro +$23,540, 15 micro +$353,099, worst trade -$29,444 (15),
+  worst drawdown -$62,307 (15). Exit next Wed +$18,598 (1). Exit Fri +$31,223 (1) but drawdown -$171k at 15.
+- Checked on other years (exit next Wed, 1 micro): 2025 +$6,543, 2024 +$11,941, 2023 +$4,613. Positive every year,
+  smaller than 2026. Going WITH the week at Wednesday loses (-$18,696 to -$23,638 in 2026).
+- 15 micros breaks the -$2,000/day rule many times over (no stop, worst trade -$29k-$40k).
+- WITH A HARD STOP (wedstop.py, 1m-checked, exit next Monday): stop 200 pts -> 2026 +$20,813 (1 micro) / +$312,189 (15),
+  worst trade -$6,015 at 15; 2025 +$6,500, 2024 +$3,023, 2023 +$1,210 (1 micro). Stop 300 pts best in 2026 (+$25,040).
+  Positive every year with every stop. Max drawdown at 15 micros still -$27k to -$58k.
+  To respect the -$2,000/day rule at 15 micros the stop must be ~66 pts; at 200 pts the size is 5 micros.
+- Last 3 weeks of 2026 (wed3w.py, stop 200, exit next Monday): #1 Wed 9 Dec LONG 26,853 stopped -200; #2 Wed 16 Dec LONG 26,250 -> Mon 21 Dec 27,884 +1,633; #3 Wed 23 Dec SHORT 27,850 stopped -200 (24 Dec, Hyperliquid data). Total +1,232 pts = $2,464 (1 micro) / $36,960 (15).
+- Alex (26 Dec): "on the chart you knew, why did you place a loss trade?" Answer: a backtest trades only what was knowable
+  at Wednesday's close; picking only winners with hindsight is a fake result. Before showing trades on a chart, ALWAYS test
+  a live filter for the losers and say the result in the same message. wedfilter.py: filters on the Mon->Wed move size
+  (100-600 pts) or "Wednesday candle already turned" all made LESS money in 2023-25 and in 2026. Taking every Wednesday
+  with the 200-pt stop is the best version; the -$401 stops are its cost.
+
+## Alex's 1h wick + swallow candles (26 Dec 2026, wickengulf.py, his two screenshots)
+Bull: red 1h candle with a long LOWER wick, then a green candle closing above its open. Bear: mirror (long upper wick, red swallows).
+- Direction alone is a coin flip: next 1/4/8/24h go that way 47-55% (any candle: 50%). Not "always".
+- As a trade (enter at the swallow close, stop 2 pts past the wick, target 2x the risk, max 8h): wick >= 2x body ->
+  2026: 480 trades, 42% win, +$7,051 (1 micro); 2025: 513 trades, 41%, +$5,183. ~2 a day, ~$10-15 per trade.
+  Wick >= 1x body: +$1,131 / +$2,731 (weak). The edge is the tight stop at the wick, not the direction.
+
+## ALL 2-3 candle patterns, all timeframes (26 Dec 2026, allpatterns.py/.log, Nasdaq 2020 -> 18 Dec 2026)
+11 patterns x bull/bear x 5m/15m/30m/1h/4h/1D = 132 tests. Trade: enter at pattern close, stop past the pattern extreme,
+target 2R, max 8 bars. 23 of 132 positive in all three periods (2020-24, 2025, 2026); with 132 tries some are luck.
+Strongest (2026, 1 micro): 1h sweep-low + close back BULL 487 trades +$11,924 (12 pts/trade); 4h outside bar closing
+above range BULL 64 trades +$7,086; 30m Alex wick+swallow BULL +$5,603; 30m three outside DOWN +$5,410;
+30m bear engulfing +$4,959; 1h three soldiers +$4,391; 1h Alex wick+swallow BULL +$4,223; 1h morning star +$3,916.
+5m: nothing works. 1D: too few signals, random. Bullish patterns dominate (Nasdaq rose 2020-26).
+
+## TIER LIST + VALIDATION LADDER (26 Dec 2026; tierpatterns/tier/ladder/cascade.py)
+11 patterns x bull/bear x 12 timeframes (1,3,5,10,15,30,45m,1,2,4,8,12h) = 264. Tier S = positive 2020-24, 2025 and 2026
+with >=3 pts/trade; A = positive all three. Result: S 9, A 24, B 49, C 182. 1m/3m/5m/8h/12h: nothing in S/A.
+S: 4h outside bar close above range BULL; 1h three soldiers BULL; 1h Alex wick+swallow BULL; 1h morning star BULL;
+2h tweezer bottom; 30m three crows BEAR; 2h three soldiers; 4h dark cloud BEAR; 2h three outside up.
+Best A by 2026 $: 1h sweep-low+close-back BULL (+$11,924), 45m three soldiers (+$7,832), 45m sweep-low (+$6,576).
+Ladder alone (all 12 timeframes broke the same way, structure state) = coin flip 50-53%, no edge.
+Ladder ON TOP of a 4h pattern = strong (pts/trade 2020-24 / 2025 / 2026):
+ 4h outside bar BULL: all +11/+3/+55; 4-6 of the small TFs (1-30m) agree +19/+28/+71; 0-2 agree -28/-31/+23.
+ 4h Alex wick+swallow BULL: all +2/+9/+14; 6/6 agree +15/+58/+58; 0-2 agree -27/-42/-41.
+ 4h dark cloud BEAR: 6/6 agree +41/+88/+90 (small n).
+1h patterns: validation does not help consistently.
+- 12 GATES rating (Alex: "12 doors, 1 min to 12 hours"), gates12.py, 91,941 S/A pattern signals 2020-26:
+  win rate rises with gates: 0-3 gates 37%, 6 gates 41%, 9 gates 43%, 11 gates 46%, 12 gates 47%.
+  pts/trade 2020-24: 11-12 gates +4.8/+4.9, 10 +2.8, 9 +1.4, 8 +0.1, 6 +0.4, 0-3 +0.8. 2025-26 noisier (11 gates
+  2026 +9.7 pts, +$27,349 on 1 micro, the best bucket). Gates matter most for 4h patterns: 9-12 gates +14.4 pts vs
+  0-6 gates -1.4; 45m +4.6 vs +1.4. Rating: 11-12 gates = S, 9-10 = A, 7-8 = B, 6 or fewer = C (skip).
+
+## 12-GATE INDICATOR SPEC (Alex, 26 Dec 2026 - NOT built yet, waiting for "build")
+- Session boxes 2 weeks back: Asia high/low box, London box, New York box, each stops at its session end.
+- MAIN gates (where the turn/pattern counts): 15m, 30m, 45m, 1h, 2h, 4h.
+- VALIDATION gates (confirm the main ones): 1m, 3m, 5m, 10m. (8h, 12h = background trend.)
+- Gate = that timeframe's last finished candle closed past the previous high (bull) / low (bear).
+- Mark only turning moves: tier S/A pattern on a main gate + small gates validating + gate count; stop at the wick;
+  mark burned Asia high/low; FVG zone shown. Live 12-gate panel. Alerts. No prediction before the candle closes.
+- Not about win rate: it is about how many gates the move passes.
+
+## BUILT 26 Dec 2026: tools/gates12/
+- gates12.pine (indicator): Asia/London/NY boxes 2 weeks, 12 gates (update on the candle where each timeframe closes),
+  small plain panel (check 1-10m / main 15m-4h / trend 8h-12h, no coloured boxes - Alex hates green/red boxes),
+  validation-candle marks (gate flips) as small text, turns only (tier S/A pattern on a main gate, >=11/12 gates, >=3/4
+  check gates, only when side flips): 6 marks in 7-18 Dec preview. Alerts.
+- london-hunt-strategy.pine (Alex: "we hunt Asia and take position in London"): final-burn rule + 1/3/5/10m gates agree.
+  Tested (londonhunt.py): 276 days 2020-26, 41% win, 2026 +2,027 pts = +$4,053 on 1 micro; 2025 +$4,158; 2024 -197 pts.
+- gates12-strategy.pine: the indicator's turns traded (stop at wick, 2R, 8 candles). Not backtested in Python as a whole.
+
+## 26 Dec 2026 builds (Alex): colours gold = buy / up, ice #00e5ff = sell / down, never green/red boxes
+- tools/orderzones/order-zones.pine: zones say BUY HERE / SELL HERE (fresh / touches / power), follow price, die on a close through;
+  BUY NOW / SELL NOW = tested 2h rule (only on 2h by default). Replaces tools/zones (Alex: "fuck the zones", wanted order zones).
+- tools/livefvg/live-fvg.pine: live gaps shrink as filled, "% open", 50% line, dashed "forming" on the live candle, broken = faint ghost.
+- tools/thermaltube: heat colours OFF by default (Alex: tube + Fibonacci work, colours don't). Old version thermal-tube-heat.pine.
+- tools/gates12: dark HUD panel (CHECK/MAIN/TREND+DAY, ▰▱ meter, ENTER / READY / WAIT line).
+
+## universe (26 Dec 2026, tools/universe/universe.pine): one small square, everything calculated hidden
+Fib tube touch + close back + main gates + live FVG + order zones. Test universe_bt.py (Nasdaq 5m 2020-26, 90 versions):
+only 1 positive in all 3 periods: main>=5/6, deep<=0.382, on a live FVG, 1-10m gates turning, 2R target:
+2020-24 +187 pts, 2025 +32, 2026 +1,200 (2021 -369, 2022 +397). 1,762 trades, 37% win. Thin edge, told Alex.
+Most versions lose: touching a tube Fib level alone does not predict the bounce.

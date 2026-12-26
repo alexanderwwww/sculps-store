@@ -1,0 +1,54 @@
+{
+ "all": {
+  "trades": 10,
+  "win_rate": 0.5,
+  "avg_net": 0.0526,
+  "median_net": 0.0301,
+  "sum_sol_at_size": 0.0526,
+  "avg_hold_s": 25,
+  "exits": {
+   "stop": 3,
+   "take": 4,
+   "time": 1,
+   "trail": 2
+  }
+ },
+ "first_half": {
+  "trades": 5,
+  "win_rate": 0.2,
+  "avg_net": -0.0622,
+  "median_net": -0.0573,
+  "sum_sol_at_size": -0.0311,
+  "avg_hold_s": 37,
+  "exits": {
+   "stop": 2,
+   "take": 1,
+   "time": 1,
+   "trail": 1
+  }
+ },
+ "second_half": {
+  "trades": 5,
+  "win_rate": 0.8,
+  "avg_net": 0.1674,
+  "median_net": 0.1406,
+  "sum_sol_at_size": 0.0837,
+  "avg_hold_s": 13,
+  "exits": {
+   "stop": 1,
+   "take": 3,
+   "trail": 1
+  }
+ },
+ "refusals": {
+  "too": 30892,
+  "thin": 113997,
+  "sellers": 3182,
+  "no valid dip": 4605,
+  "mayhem": 4458,
+  "cooldown": 2392,
+  "lost on it today": 8
+ },
+ "events": 521821,
+ "cost_round_trip": 0.05
+}

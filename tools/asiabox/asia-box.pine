@@ -1,0 +1,28 @@
+//@version=6
+// asia box (Alex, 26 Dec 2026): "just mark Asian high and Asian low, and put them in a square box."
+// Asia = 18:00-02:00 New York (01:00-09:00 Athens). The box spans the Asia high to the Asia low and, once Asia ends,
+// stretches right until the New York close (16:00 NY = 23:00 Athens). Works on any intraday timeframe.
+indicator("asia box", overlay = true, max_boxes_count = 200, max_labels_count = 400)
+color cBox = input.color(color.new(#ffb000, 88), "Box fill")
+color cHi  = input.color(#ffb000, "Asia high")
+color cLo  = input.color(#00b8d4, "Asia low")
+
+int hm = hour(time, "America/New_York") * 60 + minute(time, "America/New_York")
+bool asia = hm >= 18 * 60 or hm < 2 * 60
+bool day  = hm >= 2 * 60 and hm < 16 * 60
+
+var float aH = na, var float aL = na
+var box bx = na
+var label lH = na, var label lL = na
+if asia and not asia[1]
+    aH := high, aL := low
+    bx := box.new(bar_index, high, bar_index, low, border_color = cHi, border_width = 2, bgcolor = cBox)
+    lH := label.new(bar_index, high, "ASIA HIGH", style = label.style_label_lower_left, color = color.new(cHi, 100), textcolor = cHi, size = size.small)
+    lL := label.new(bar_index, low, "ASIA LOW", style = label.style_label_upper_left, color = color.new(cLo, 100), textcolor = cLo, size = size.small)
+else if asia
+    aH := math.max(aH, high), aL := math.min(aL, low)
+if not na(bx) and (asia or day)
+    box.set_top(bx, aH), box.set_bottom(bx, aL), box.set_right(bx, bar_index)
+    label.set_y(lH, aH), label.set_y(lL, aL)
+    label.set_text(lH, "ASIA HIGH " + str.tostring(aH, format.mintick))
+    label.set_text(lL, "ASIA LOW " + str.tostring(aL, format.mintick))
