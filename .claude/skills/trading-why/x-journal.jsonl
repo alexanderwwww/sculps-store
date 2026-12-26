@@ -13069,3 +13069,5 @@
 {"t": 1798276458.894, "athens": "2026-12-26 11:14:18", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
 {"t": 1798277440.038, "athens": "2026-12-26 11:30:40", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
 {"t": 1798277468.372, "athens": "2026-12-26 11:31:08", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "ZEC", "change_usd": -543968, "now_usd": -615888.33}
+{"t": 1798278133.118, "athens": "2026-12-26 11:42:13", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "ZEC", "change_usd": 676897, "now_usd": 55230.47}
+{"t": 1798278133.119, "athens": "2026-12-26 11:42:13", "job": "whales", "event": "alert", "wallet": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00", "src": "proven", "name": null, "coin": "BTC", "change_usd": 565259, "now_usd": -3390262.04}
