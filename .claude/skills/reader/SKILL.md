@@ -157,3 +157,7 @@ Alex: "You give me an indicator that loses? ... Forget it. Go clean." power.pine
 - Full chain (London both, NY both, next Asia both): 0 of 506 days in 2025-26.
 - Live trade (enter at the second burn, hold to session close): New York 821 trades, 53% win, +5,698 pts 2020-26,
   2025-26 +4,388 pts (222 trades, $8,777 on 1 micro), worst -1,329 pts (no stop). London loses (-431 pts).
+- Big weekly moves 2026 (weekbig.py): NOT Wednesday. Wednesday is the quietest day (avg 236 pts vs Thu 373, Fri 344,
+  Mon 316). Biggest day of the week: Thu 28%, Fri 24%, Mon 22%, Tue 14%, Wed 12%. In the 16 biggest weeks Wednesday makes
+  the week's HIGH 44% (the turn), the big leg comes Thu/Fri, the week's low is Mon 31% / Fri 38%. Big down weeks:
+  high Mon or Wed, low Friday (16 Nov -2,828, 12 Oct -1,736, 1 Jun -1,559, 2 Nov -1,497).
