@@ -175,3 +175,4 @@ Alex: "You give me an indicator that loses? ... Forget it. Go clean." power.pine
   worst trade -$6,015 at 15; 2025 +$6,500, 2024 +$3,023, 2023 +$1,210 (1 micro). Stop 300 pts best in 2026 (+$25,040).
   Positive every year with every stop. Max drawdown at 15 micros still -$27k to -$58k.
   To respect the -$2,000/day rule at 15 micros the stop must be ~66 pts; at 200 pts the size is 5 micros.
+- Last 3 weeks of 2026 (wed3w.py, stop 200, exit next Monday): #1 Wed 9 Dec LONG 26,853 stopped -200; #2 Wed 16 Dec LONG 26,250 -> Mon 21 Dec 27,884 +1,633; #3 Wed 23 Dec SHORT 27,850 stopped -200 (24 Dec, Hyperliquid data). Total +1,232 pts = $2,464 (1 micro) / $36,960 (15).
