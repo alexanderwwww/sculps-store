@@ -188,3 +188,11 @@ Bull: red 1h candle with a long LOWER wick, then a green candle closing above it
 - As a trade (enter at the swallow close, stop 2 pts past the wick, target 2x the risk, max 8h): wick >= 2x body ->
   2026: 480 trades, 42% win, +$7,051 (1 micro); 2025: 513 trades, 41%, +$5,183. ~2 a day, ~$10-15 per trade.
   Wick >= 1x body: +$1,131 / +$2,731 (weak). The edge is the tight stop at the wick, not the direction.
+
+## ALL 2-3 candle patterns, all timeframes (26 Dec 2026, allpatterns.py/.log, Nasdaq 2020 -> 18 Dec 2026)
+11 patterns x bull/bear x 5m/15m/30m/1h/4h/1D = 132 tests. Trade: enter at pattern close, stop past the pattern extreme,
+target 2R, max 8 bars. 23 of 132 positive in all three periods (2020-24, 2025, 2026); with 132 tries some are luck.
+Strongest (2026, 1 micro): 1h sweep-low + close back BULL 487 trades +$11,924 (12 pts/trade); 4h outside bar closing
+above range BULL 64 trades +$7,086; 30m Alex wick+swallow BULL +$5,603; 30m three outside DOWN +$5,410;
+30m bear engulfing +$4,959; 1h three soldiers +$4,391; 1h Alex wick+swallow BULL +$4,223; 1h morning star +$3,916.
+5m: nothing works. 1D: too few signals, random. Bullish patterns dominate (Nasdaq rose 2020-26).
