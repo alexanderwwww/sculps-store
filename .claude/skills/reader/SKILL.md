@@ -171,3 +171,7 @@ Alex: "You give me an indicator that loses? ... Forget it. Go clean." power.pine
 - Checked on other years (exit next Wed, 1 micro): 2025 +$6,543, 2024 +$11,941, 2023 +$4,613. Positive every year,
   smaller than 2026. Going WITH the week at Wednesday loses (-$18,696 to -$23,638 in 2026).
 - 15 micros breaks the -$2,000/day rule many times over (no stop, worst trade -$29k-$40k).
+- WITH A HARD STOP (wedstop.py, 1m-checked, exit next Monday): stop 200 pts -> 2026 +$20,813 (1 micro) / +$312,189 (15),
+  worst trade -$6,015 at 15; 2025 +$6,500, 2024 +$3,023, 2023 +$1,210 (1 micro). Stop 300 pts best in 2026 (+$25,040).
+  Positive every year with every stop. Max drawdown at 15 micros still -$27k to -$58k.
+  To respect the -$2,000/day rule at 15 micros the stop must be ~66 pts; at 200 pts the size is 5 micros.
