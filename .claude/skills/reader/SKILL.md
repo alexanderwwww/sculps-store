@@ -181,3 +181,10 @@ Alex: "You give me an indicator that loses? ... Forget it. Go clean." power.pine
   a live filter for the losers and say the result in the same message. wedfilter.py: filters on the Mon->Wed move size
   (100-600 pts) or "Wednesday candle already turned" all made LESS money in 2023-25 and in 2026. Taking every Wednesday
   with the 200-pt stop is the best version; the -$401 stops are its cost.
+
+## Alex's 1h wick + swallow candles (26 Dec 2026, wickengulf.py, his two screenshots)
+Bull: red 1h candle with a long LOWER wick, then a green candle closing above its open. Bear: mirror (long upper wick, red swallows).
+- Direction alone is a coin flip: next 1/4/8/24h go that way 47-55% (any candle: 50%). Not "always".
+- As a trade (enter at the swallow close, stop 2 pts past the wick, target 2x the risk, max 8h): wick >= 2x body ->
+  2026: 480 trades, 42% win, +$7,051 (1 micro); 2025: 513 trades, 41%, +$5,183. ~2 a day, ~$10-15 per trade.
+  Wick >= 1x body: +$1,131 / +$2,731 (weak). The edge is the tight stop at the wick, not the direction.
