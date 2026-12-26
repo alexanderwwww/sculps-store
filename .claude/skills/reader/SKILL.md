@@ -124,3 +124,9 @@ Alex: "You give me an indicator that loses? ... Forget it. Go clean." power.pine
 - 2 micros, sell 1 at 16:00 NY, hold 1 to next day's 16:00 NY: +$23,873 total; 2023 -$6,685, 2024 -$4,386, 2026 -$1,033;
   worst trade -$6,834, worst open loss -$8,781 (no stop). GO with the burn loses (-$14,409).
 - Verdict: roughly a coin flip (49-51%), edge only in some years, no-stop tail risk breaks any prop account.
+
+## Every FVG, 5 micros, close 1 per hour (26 Dec 2026, fvgburn5.py), NQ 2020 -> 18 Dec 2026, no stop
+- 5m BOUNCE (limit at the gap edge on first touch, trade the gap's way): 7,325 trades, 51% win, +$97,719 total
+  (~$55 per trading day); 2024 -$2,545; 2026 +$18,939; worst trade -$5,570. Fill at the exact edge is optimistic.
+- 5m BREAK (trade through the burned gap): -$125,103. 1m BOUNCE: +$9,029 but 2022 -$52,609, worst -$10,097. 1m BREAK: -$69,588.
+- Alex's goal is $1,000/day: best version makes ~$55/day at 5 micros. Not close.
