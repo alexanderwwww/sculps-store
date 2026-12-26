@@ -245,3 +245,4 @@ Fib tube touch + close back + main gates + live FVG + order zones. Test universe
 only 1 positive in all 3 periods: main>=5/6, deep<=0.382, on a live FVG, 1-10m gates turning, 2R target:
 2020-24 +187 pts, 2025 +32, 2026 +1,200 (2021 -369, 2022 +397). 1,762 trades, 37% win. Thin edge, told Alex.
 Most versions lose: touching a tube Fib level alone does not predict the bounce.
+- 26 Dec 2026 zone hunter (tools/zonehunter/zone-hunter.pine): draws the paulmarcusfx method live: current 15m supply/demand zone, CHoCH on the chart TF, 5m order block, limit/stop/5R lines, status box, 3 alerts. Compiles 0/0. Gold buy / ice sell, purple zone. Backtest of the rules loses (sdzone.py): drawing tool only.
