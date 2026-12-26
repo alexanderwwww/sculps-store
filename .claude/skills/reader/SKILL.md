@@ -214,3 +214,12 @@ Ladder ON TOP of a 4h pattern = strong (pts/trade 2020-24 / 2025 / 2026):
   pts/trade 2020-24: 11-12 gates +4.8/+4.9, 10 +2.8, 9 +1.4, 8 +0.1, 6 +0.4, 0-3 +0.8. 2025-26 noisier (11 gates
   2026 +9.7 pts, +$27,349 on 1 micro, the best bucket). Gates matter most for 4h patterns: 9-12 gates +14.4 pts vs
   0-6 gates -1.4; 45m +4.6 vs +1.4. Rating: 11-12 gates = S, 9-10 = A, 7-8 = B, 6 or fewer = C (skip).
+
+## 12-GATE INDICATOR SPEC (Alex, 26 Dec 2026 - NOT built yet, waiting for "build")
+- Session boxes 2 weeks back: Asia high/low box, London box, New York box, each stops at its session end.
+- MAIN gates (where the turn/pattern counts): 15m, 30m, 45m, 1h, 2h, 4h.
+- VALIDATION gates (confirm the main ones): 1m, 3m, 5m, 10m. (8h, 12h = background trend.)
+- Gate = that timeframe's last finished candle closed past the previous high (bull) / low (bear).
+- Mark only turning moves: tier S/A pattern on a main gate + small gates validating + gate count; stop at the wick;
+  mark burned Asia high/low; FVG zone shown. Live 12-gate panel. Alerts. No prediction before the candle closes.
+- Not about win rate: it is about how many gates the move passes.
