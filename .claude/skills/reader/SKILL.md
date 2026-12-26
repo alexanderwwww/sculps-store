@@ -117,3 +117,10 @@ Alex: "You give me an indicator that loses? ... Forget it. Go clean." power.pine
   with NY burns (the indicator as shipped): 3,246 trades, 37% win, 2026 -1,958 pts. Last 140 days: 23 trades 43%, -297 pts.
 - burn-swallow.pine stays as a liquidity MAP only (where the highs/lows sit, which are taken); its SELL signal loses.
 - Lesson: any level used as a target must be fully known at the entry bar.
+
+## Alex's London-burn plan, no stop (26 Dec 2026, londonburn.py / londonburn2.py), NQ 1m 2020 -> 18 Dec 2026
+- Entry: first London candle that takes the Asia high/low. Best version = FADE after a 1m close back inside Asia.
+- 1 micro, exit 16:00 NY: 1,459 days, 51% win, +$12,325 total (~$8/day); 2023 -$5,313; 2026 +$77; worst day -$4,270.
+- 2 micros, sell 1 at 16:00 NY, hold 1 to next day's 16:00 NY: +$23,873 total; 2023 -$6,685, 2024 -$4,386, 2026 -$1,033;
+  worst trade -$6,834, worst open loss -$8,781 (no stop). GO with the burn loses (-$14,409).
+- Verdict: roughly a coin flip (49-51%), edge only in some years, no-stop tail risk breaks any prop account.
