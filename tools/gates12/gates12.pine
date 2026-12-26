@@ -26,9 +26,6 @@ f_state() =>
     var int st = 0
     st := close > high[1] ? 1 : close < low[1] ? -1 : st
     st
-f_prevState() =>
-    int s = f_state()
-    s[1]
 gate(string tf) =>
     var int last = 0
     int cs = timeframe.in_seconds()
@@ -233,10 +230,10 @@ if ses == 1
 if showBurn and inRange and ses >= 2 and not na(aH)
     if not burnH and high > aH
         burnH := true
-        label.new(bar_index, high, "Asia high burned", style = label.style_label_down, color = color.new(#ffb000, 20), textcolor = color.black, size = size.tiny)
+        label.new(bar_index, high, "Asia high burned", style = label.style_label_down, color = color.new(#000000, 100), textcolor = #ffb000, size = size.tiny)
     if not burnL and low < aL
         burnL := true
-        label.new(bar_index, low, "Asia low burned", style = label.style_label_up, color = color.new(#ffb000, 20), textcolor = color.black, size = size.tiny)
+        label.new(bar_index, low, "Asia low burned", style = label.style_label_up, color = color.new(#000000, 100), textcolor = #ffb000, size = size.tiny)
 
 // ---------------- fair value gaps (chart timeframe) ----------------
 var array<box> fv = array.new<box>()
@@ -249,12 +246,9 @@ if array.size(fv) > 0
     for i = array.size(fv) - 1 to 0
         box b = array.get(fv, i)
         float top = box.get_top(b), float bot = box.get_bottom(b)
-        bool filled = low <= bot and high >= top
-        if filled
-            box.set_right(b, bar_index)
+        box.set_right(b, bar_index)
+        if low <= bot and high >= top
             array.remove(fv, i)
-        else
-            box.set_right(b, bar_index)
     while array.size(fv) > 80
         array.shift(fv)
 

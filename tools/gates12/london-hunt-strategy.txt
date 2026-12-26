@@ -18,9 +18,6 @@ f_state() =>
     var int st = 0
     st := close > high[1] ? 1 : close < low[1] ? -1 : st
     st
-f_prevState() =>
-    int s = f_state()
-    s[1]
 gate(string tf) =>
     var int last = 0
     int cs = timeframe.in_seconds()
@@ -71,8 +68,8 @@ bool asiaDone = not asia and asia[1]
 if asiaDone
     line.new(bar_index, aH, bar_index + 56, aH, color = #ffb000, width = 2)
     line.new(bar_index, aL, bar_index + 56, aL, color = #00e5ff, width = 2)
-    label.new(bar_index, aH, "ASIA HIGH", style = label.style_label_down, color = color.new(#ffb000, 80), textcolor = #ffb000, size = size.small)
-    label.new(bar_index, aL, "ASIA LOW", style = label.style_label_up, color = color.new(#00e5ff, 80), textcolor = #00e5ff, size = size.small)
+    label.new(bar_index, aH, "ASIA HIGH", style = label.style_label_down, color = color.new(#000000, 100), textcolor = #ffb000, size = size.small)
+    label.new(bar_index, aL, "ASIA LOW", style = label.style_label_up, color = color.new(#000000, 100), textcolor = #00e5ff, size = size.small)
     if not na(pdH)
         line.new(bar_index, pdH, bar_index + 56, pdH, color = color.new(#ffb000, 50), style = line.style_dotted)
         line.new(bar_index, pdL, bar_index + 56, pdL, color = color.new(#00e5ff, 50), style = line.style_dotted)
