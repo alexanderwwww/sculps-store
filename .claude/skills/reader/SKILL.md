@@ -138,3 +138,12 @@ Alex: "You give me an indicator that loses? ... Forget it. Go clean." power.pine
   hold to 16:00 NY: 1,546 days, 65% win, avg 72 pts; 1 micro $144/day, 15 micro $2,158/day. Only the 999 days the turn
   came: 181 pts/day, 1 micro $362/day, 15 micro $5,433/day. Gap to the live version (~$3-17/day) = the cost of not
   knowing which wick is the final one.
+
+## HOW TO SPOT THE FINAL BURN LIVE (26 Dec 2026, finalburn.py, 432 versions chosen on 2020-24, 2025+2026 untouched)
+- WINNER: London burns the Asia high/low AND also takes the prior-day high/low, the burn candle has >= 2x the 60-min
+  average volume, then a 15-minute candle CLOSES back inside the Asia range -> enter at that close, stop 10 pts past the
+  burn extreme, hold to 16:00 NY (23:00 Athens); if stopped, take the next confirmation once more (2 tries); only until
+  10:30 NY (17:30 Athens). 316 trades: 2020-24 +3,738 pts, 2025 +1,226 pts (47 trades), 2026 +1,887 pts (31 trades),
+  40% win, worst day -297 pts. Positive every year 2020-2026. 125 of 432 versions positive in all three periods.
+- $: 1 micro 2026 +$3,774; 15 micros 2026 +$56,610 (~$1,800 per trade, ~31 trade days a year); worst day at 15 micros
+  about -$8,900 (breaks a -$2,000 day rule: size so worst day fits).
