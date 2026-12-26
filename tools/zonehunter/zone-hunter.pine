@@ -88,9 +88,20 @@ var line  lEnt = na
 var line  lStp = na
 var line  lTgt = na
 var string status = "waiting for a 15m zone"
+var array<label> labs = array.new<label>()
+tooHigh = timeframe.in_seconds() > timeframe.in_seconds(obtf)
 
-newZone = zS != 0 and (zS != nz(zS[1]) or zT != nz(zT[1]) or zB != nz(zB[1]))
+newZone = not tooHigh and zS != 0 and (zS != nz(zS[1]) or zT != nz(zT[1]) or zB != nz(zB[1]))
 if newZone
+    // only the CURRENT zone of the CURRENT move stays on the chart
+    box.delete(zBox)
+    box.delete(obBox)
+    line.delete(lEnt)
+    line.delete(lStp)
+    line.delete(lTgt)
+    for lb in labs
+        label.delete(lb)
+    array.clear(labs)
     state := 0
     piv := na
     obH := na
@@ -108,7 +119,7 @@ if zS == 0 and nz(zS[1]) != 0
 
 sell = zS < 0
 // 1) touch
-if state == 0 and zS != 0 and ((sell and high >= zB) or (not sell and low <= zT))
+if not tooHigh and state == 0 and zS != 0 and ((sell and high >= zB) or (not sell and low <= zT))
     state := 1
     touchBar := bar_index
     status := "in the zone: waiting for the CHoCH"
@@ -136,19 +147,19 @@ if state == 1
             state := 2
             placedBar := bar_index
             col = sell ? cSell : cBuy
-            label.new(bar_index, sell ? low : high, "CHoCH", style = sell ? label.style_label_up : label.style_label_down,
-                 color = color.new(col, 70), textcolor = cText, size = size.tiny)
+            array.push(labs, label.new(bar_index, sell ? low : high, "CHoCH", style = sell ? label.style_label_up : label.style_label_down,
+                 color = color.new(col, 70), textcolor = cText, size = size.tiny))
             obBox := box.new(bar_index - 6, obH, bar_index + 30, obL, border_color = col, bgcolor = color.new(col, 85),
                  text = "5m ORDER BLOCK", text_color = col, text_size = size.tiny)
             lEnt := line.new(bar_index, ent, bar_index + 30, ent, color = cText, width = 2)
             lStp := line.new(bar_index, stp, bar_index + 30, stp, color = col, style = line.style_dashed)
             lTgt := line.new(bar_index, tgt, bar_index + 30, tgt, color = col, style = line.style_dotted)
-            label.new(bar_index + 30, ent, (sell ? "SELL LIMIT " : "BUY LIMIT ") + str.tostring(ent, format.mintick),
-                 style = label.style_label_left, color = color.new(col, 60), textcolor = cText, size = size.small)
-            label.new(bar_index + 30, stp, "stop " + str.tostring(stp, format.mintick), style = label.style_label_left,
-                 color = color.new(col, 85), textcolor = col, size = size.tiny)
-            label.new(bar_index + 30, tgt, str.tostring(tgR) + "R target " + str.tostring(tgt, format.mintick),
-                 style = label.style_label_left, color = color.new(col, 85), textcolor = col, size = size.tiny)
+            array.push(labs, label.new(bar_index + 30, ent, (sell ? "SELL LIMIT " : "BUY LIMIT ") + str.tostring(ent, format.mintick),
+                 style = label.style_label_left, color = color.new(col, 60), textcolor = cText, size = size.small))
+            array.push(labs, label.new(bar_index + 30, stp, "stop " + str.tostring(stp, format.mintick), style = label.style_label_left,
+                 color = color.new(col, 85), textcolor = col, size = size.tiny))
+            array.push(labs, label.new(bar_index + 30, tgt, str.tostring(tgR) + "R target " + str.tostring(tgt, format.mintick),
+                 style = label.style_label_left, color = color.new(col, 85), textcolor = col, size = size.tiny))
             status := (sell ? "SELL LIMIT " : "BUY LIMIT ") + str.tostring(ent, format.mintick) + "  stop " + str.tostring(stp, format.mintick) + "  target " + str.tostring(tgt, format.mintick)
 // 3) limit waiting / trade running
 if state == 2 or state == 4
@@ -159,8 +170,8 @@ riskNow = math.abs(stp - ent)
 if state == 2 and bar_index > placedBar
     if (sell and high >= ent) or (not sell and low <= ent)
         state := 4
-        label.new(bar_index, ent, sell ? "SELL ▼ filled" : "BUY ▲ filled", style = label.style_label_left,
-             color = color.new(sell ? cSell : cBuy, 40), textcolor = cText, size = size.small)
+        array.push(labs, label.new(bar_index, ent, sell ? "SELL ▼ filled" : "BUY ▲ filled", style = label.style_label_left,
+             color = color.new(sell ? cSell : cBuy, 40), textcolor = cText, size = size.small))
         status := "in the trade: " + (sell ? "short " : "long ") + str.tostring(ent, format.mintick)
     else if bar_index - placedBar > maxW or (sell and low <= ent - 2 * riskNow) or (not sell and high >= ent + 2 * riskNow)
         state := 3
@@ -168,17 +179,17 @@ if state == 2 and bar_index > placedBar
 if state == 4
     if (sell and high >= stp) or (not sell and low <= stp)
         state := 3
-        label.new(bar_index, stp, "stop -1R", style = label.style_label_left, color = color.new(#5c6773, 30), textcolor = cText, size = size.small)
+        array.push(labs, label.new(bar_index, stp, "stop -1R", style = label.style_label_left, color = color.new(#5c6773, 30), textcolor = cText, size = size.small))
         status := "stopped out (-1R): waiting for the next zone"
     else if (sell and low <= tgt) or (not sell and high >= tgt)
         state := 3
-        label.new(bar_index, tgt, "+" + str.tostring(tgR) + "R", style = label.style_label_left, color = color.new(sell ? cSell : cBuy, 30), textcolor = cText, size = size.small)
+        array.push(labs, label.new(bar_index, tgt, "+" + str.tostring(tgR) + "R", style = label.style_label_left, color = color.new(sell ? cSell : cBuy, 30), textcolor = cText, size = size.small))
         status := "target hit (+" + str.tostring(tgR) + "R): waiting for the next zone"
 
 var table tb = table.new(position.top_right, 1, 2, bgcolor = color.new(#0b111c, 10), border_color = color.new(#b39ddb, 50), border_width = 1)
 if barstate.islast
     table.cell(tb, 0, 0, "◢ ZONE HUNTER · " + (zS < 0 ? "15m BEARISH" : zS > 0 ? "15m BULLISH" : "no zone"), text_color = zS < 0 ? cSell : zS > 0 ? cBuy : cText, text_size = size.small)
-    table.cell(tb, 0, 1, status, text_color = cText, text_size = size.small)
+    table.cell(tb, 0, 1, tooHigh ? "open a 1m or 5m chart: zones are 15m" : status, text_color = cText, text_size = size.small)
 
 alertcondition(state == 1 and state[1] == 0, "Price in the zone", "zone hunter: {{ticker}} reached the 15m zone")
 alertcondition(state == 2 and state[1] == 1, "Order block ready (CHoCH)", "zone hunter: CHoCH on {{ticker}}, limit at the 5m order block")
