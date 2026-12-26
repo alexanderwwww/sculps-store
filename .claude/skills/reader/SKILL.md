@@ -239,3 +239,9 @@ Ladder ON TOP of a 4h pattern = strong (pts/trade 2020-24 / 2025 / 2026):
 - tools/livefvg/live-fvg.pine: live gaps shrink as filled, "% open", 50% line, dashed "forming" on the live candle, broken = faint ghost.
 - tools/thermaltube: heat colours OFF by default (Alex: tube + Fibonacci work, colours don't). Old version thermal-tube-heat.pine.
 - tools/gates12: dark HUD panel (CHECK/MAIN/TREND+DAY, ▰▱ meter, ENTER / READY / WAIT line).
+
+## universe (26 Dec 2026, tools/universe/universe.pine): one small square, everything calculated hidden
+Fib tube touch + close back + main gates + live FVG + order zones. Test universe_bt.py (Nasdaq 5m 2020-26, 90 versions):
+only 1 positive in all 3 periods: main>=5/6, deep<=0.382, on a live FVG, 1-10m gates turning, 2R target:
+2020-24 +187 pts, 2025 +32, 2026 +1,200 (2021 -369, 2022 +397). 1,762 trades, 37% win. Thin edge, told Alex.
+Most versions lose: touching a tube Fib level alone does not predict the bounce.
