@@ -6,3 +6,4 @@ limit at the FVG near edge, stop 1 pt past the sweep, target 1/2/3R, flat 60 min
 - 03-04 NY: -$11K to -$33K. 14-15 NY: -$20K to -$113K.
 Verdict: no edge on Nasdaq; only 2022 (trend year) paid. Not built unless Alex asks for it as a drawing tool.
 (bug fixed on the way: bars hour/minute are uint8, hour*60 overflowed -> cast to int32.)
+- 27 Dec 2026: built tools/silverbullet/silver-bullet.pine (drawing tool, same rules as the backtest; compiles 0/0; 1m-5m charts only).

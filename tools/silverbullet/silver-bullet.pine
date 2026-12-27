@@ -1,0 +1,134 @@
+//@version=6
+// silver bullet (Alex, 27 Dec 2026). Draws the ICT Silver Bullet live, the same rules as the backtest
+// (tools/reader/study/silverbullet.py): liquidity range before the window, sweep inside the window,
+// fair value gap the other way, limit at the gap edge, stop past the sweep, target in R, flat 60 min after.
+// Backtest NQ 2020-2026: no edge (main window with 5m gaps about break-even). A drawing tool, not a signal.
+indicator("silver bullet", overlay = true, max_boxes_count = 120, max_lines_count = 300, max_labels_count = 200)
+
+w1     = input.bool(true, "Window 10:00-11:00 Athens (03-04 NY)")
+w2     = input.bool(true, "Window 17:00-18:00 Athens (10-11 NY), the main one")
+w3     = input.bool(true, "Window 21:00-22:00 Athens (14-15 NY)")
+tgR    = input.float(2.0, "Target (R)", minval = 0.5, step = 0.5)
+buf    = input.float(1.0, "Stop buffer (points)", minval = 0)
+maxRk  = input.float(80, "Skip if stop is bigger than (points)")
+cBuy   = input.color(#ffb000, "Buy colour")
+cSell  = input.color(#00e5ff, "Sell colour")
+cRange = input.color(#b39ddb, "Liquidity range colour")
+cText  = input.color(#d1d4dc, "Text colour")
+
+ok = timeframe.in_seconds() <= 300
+tz = "America/New_York"
+mins = hour(time, tz) * 60 + minute(time, tz)
+
+preId = mins >= 0 and mins < 180 and w1 ? 1 : mins >= 570 and mins < 600 and w2 ? 2 : mins >= 780 and mins < 840 and w3 ? 3 : 0
+winId = mins >= 180 and mins < 240 and w1 ? 1 : mins >= 600 and mins < 660 and w2 ? 2 : mins >= 840 and mins < 900 and w3 ? 3 : 0
+
+var float rH = na
+var float rL = na
+var int   rStart = na
+var box   rBox = na
+var line  hiL = na
+var line  loL = na
+var int   state = 0      // 0 idle, 1 wait sweep, 2 wait gap, 3 limit placed, 4 in trade
+var int   side = 0
+var float ext = na
+var float ent = na
+var float stp = na
+var float tgt = na
+var int   wStart = na
+var int   wEnd = na
+var line  eL = na
+var line  sL = na
+var line  tL = na
+var string status = "waiting for a window"
+
+athens(m) => str.format("{0,number,00}:00", (m / 60 + 7) % 24)
+
+// 1) liquidity range before the window
+if ok and preId != 0
+    if preId != preId[1]
+        rH := high, rL := low, rStart := bar_index
+        rBox := box.new(bar_index, high, bar_index, low, border_color = color.new(cRange, 40), bgcolor = color.new(cRange, 90), text = "LIQUIDITY RANGE", text_color = color.new(cRange, 20), text_size = size.tiny, text_halign = text.align_left, text_valign = text.align_top)
+    else
+        rH := math.max(rH, high), rL := math.min(rL, low)
+        box.set_top(rBox, rH), box.set_bottom(rBox, rL), box.set_right(rBox, bar_index)
+
+// 2) window opens: draw the range edges through it and wait for the sweep
+if ok and winId != 0 and winId != winId[1] and not na(rH)
+    state := 1, side := 0, ext := na
+    wStart := bar_index
+    wEnd := winId == 1 ? 240 : winId == 2 ? 660 : 900
+    hiL := line.new(rStart, rH, bar_index, rH, color = color.new(cRange, 0), width = 1, style = line.style_dashed)
+    loL := line.new(rStart, rL, bar_index, rL, color = color.new(cRange, 0), width = 1, style = line.style_dashed)
+    label.new(bar_index, rH, "SILVER BULLET " + athens(wEnd - 60) + " Athens", style = label.style_label_down, color = color.new(color.black, 100), textcolor = cText, size = size.small)
+    status := "window open: waiting for a sweep"
+
+if ok and state >= 1 and state <= 2
+    line.set_x2(hiL, bar_index), line.set_x2(loL, bar_index)
+
+inWin = winId != 0 and bar_index >= wStart
+if ok and state == 1 and inWin
+    if high > rH
+        side := -1, ext := high, state := 2
+        label.new(bar_index, high, "high swept", style = label.style_label_down, color = color.new(color.black, 100), textcolor = cSell, size = size.small)
+        status := "high swept: waiting for a gap down"
+    else if low < rL
+        side := 1, ext := low, state := 2
+        label.new(bar_index, low, "low swept", style = label.style_label_up, color = color.new(color.black, 100), textcolor = cBuy, size = size.small)
+        status := "low swept: waiting for a gap up"
+else if ok and state == 2 and inWin
+    ext := side < 0 ? math.max(ext, high) : math.min(ext, low)
+    gapDn = side < 0 and high < low[2] and bar_index - 2 >= wStart
+    gapUp = side > 0 and low > high[2] and bar_index - 2 >= wStart
+    if gapDn or gapUp
+        ent := gapDn ? high : low
+        stp := gapDn ? ext + buf : ext - buf
+        rk = math.abs(stp - ent)
+        if rk > syminfo.mintick and rk <= maxRk
+            tgt := ent + (gapDn ? -1 : 1) * rk * tgR
+            c = gapDn ? cSell : cBuy
+            box.new(bar_index - 2, gapDn ? low[2] : low, bar_index, gapDn ? high : high[2], border_color = color.new(c, 30), bgcolor = color.new(c, 80), text = "FVG", text_color = c, text_size = size.tiny)
+            eL := line.new(bar_index, ent, bar_index + 1, ent, color = c, width = 2)
+            sL := line.new(bar_index, stp, bar_index + 1, stp, color = color.new(cText, 30), width = 1, style = line.style_dotted)
+            tL := line.new(bar_index, tgt, bar_index + 1, tgt, color = c, width = 1, style = line.style_dashed)
+            label.new(bar_index, ent, (gapDn ? "SELL LIMIT " : "BUY LIMIT ") + str.tostring(ent, format.mintick), style = label.style_label_left, color = color.new(color.black, 100), textcolor = c, size = size.small)
+            label.new(bar_index, stp, "stop " + str.tostring(stp, format.mintick), style = label.style_label_left, color = color.new(color.black, 100), textcolor = cText, size = size.tiny)
+            label.new(bar_index, tgt, str.tostring(tgR) + "R " + str.tostring(tgt, format.mintick), style = label.style_label_left, color = color.new(color.black, 100), textcolor = c, size = size.tiny)
+            state := 3
+            status := (gapDn ? "SELL" : "BUY") + " limit placed at " + str.tostring(ent, format.mintick)
+        else
+            state := 0
+            status := "gap found but stop too big: skipped"
+
+if ok and state == 2 and winId == 0 and bar_index > wStart
+    state := 0
+    status := "no gap in the window: no trade"
+
+// 3) limit waits inside the window, then the trade runs to stop, target or 60 min after
+if ok and state >= 3
+    line.set_x2(eL, bar_index), line.set_x2(sL, bar_index), line.set_x2(tL, bar_index)
+if ok and state == 3
+    if mins >= wEnd or winId == 0
+        state := 0
+        label.new(bar_index, ent, "no fill", style = label.style_label_left, color = color.new(color.black, 100), textcolor = cText, size = size.tiny)
+        status := "limit not filled: no trade"
+    else if (side < 0 and high >= ent) or (side > 0 and low <= ent)
+        state := 4
+        status := "in trade"
+else if ok and state == 4
+    hitS = side < 0 ? high >= stp : low <= stp
+    hitT = side < 0 ? low <= tgt : high >= tgt
+    late = mins >= wEnd + 60 or mins < wEnd - 300
+    if hitS or hitT or late
+        txt = hitS ? "stop -1R" : hitT ? "+" + str.tostring(tgR) + "R" : "flat " + str.tostring((close - ent) * side / math.abs(stp - ent), "#.#") + "R"
+        label.new(bar_index, hitS ? stp : hitT ? tgt : close, txt, style = label.style_label_left, color = color.new(color.black, 100), textcolor = hitS ? cText : side < 0 ? cSell : cBuy, size = size.small)
+        state := 0
+        status := "last trade: " + txt
+
+alertcondition(ok and state == 3 and state[1] != 3, "Silver Bullet limit placed", "silver bullet: limit placed on {{ticker}}")
+alertcondition(ok and state == 4 and state[1] != 4, "Silver Bullet filled", "silver bullet: limit filled on {{ticker}}")
+
+var table tb = table.new(position.top_right, 1, 2, bgcolor = color.new(#0b111c, 10), border_color = color.new(cSell, 40), border_width = 1)
+if barstate.islast
+    table.cell(tb, 0, 0, "◢ SILVER BULLET", text_color = cText, text_size = size.small)
+    table.cell(tb, 0, 1, ok ? status : "open a 1m-5m chart", text_color = ok ? cText : cSell, text_size = size.small)
