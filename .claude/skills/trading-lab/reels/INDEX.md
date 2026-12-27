@@ -36,3 +36,5 @@
 | DhZUeMuKZYQ (2026-12-26) | takiay112 | Opus + 20 GitHub trading repos, replay/paper BTC dashboard (5 trades) | hype funnel; tools real, half already evaluated (Freqtrade use, Kronos skip); no strategy or proof |
 | DhZQlFwvF46 (2026-12-26) | paulmarcusfx | 15m supply/demand zone + 1m CHoCH + 5m order block retest, 5R | tested: loses every year 2020-2026 (2,957 trades, -$290K at 15 micro) |
 | DhbKpt5SW7z (2026-12-26) | asndtrading | GEX / gamma exposure levels and gamma balance (SPX), 3 checks | funnel; untested; needs options data (no Pine); extension plan written |
+| yt-ed0Q4tBTpFE (2026-12-27) | thekryptoking (YouTube) | OpenAI Skydive (ChatGPT controls the Mac) used on GMGN memecoins | blocked from watching here; demo + affiliate links, no strategy |
+| DhbICcpvR1o (2026-12-27) | cabatrades | NQ + ES both break the level = go, only one = wait | funnel, one day; test running |
