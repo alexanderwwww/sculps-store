@@ -38,3 +38,4 @@
 | DhbKpt5SW7z (2026-12-26) | asndtrading | GEX / gamma exposure levels and gamma balance (SPX), 3 checks | funnel; untested; needs options data (no Pine); extension plan written |
 | yt-ed0Q4tBTpFE (2026-12-27) | thekryptoking (YouTube) | OpenAI Skydive (ChatGPT controls the Mac) used on GMGN memecoins | blocked from watching here; demo + affiliate links, no strategy |
 | DhbICcpvR1o (2026-12-27) | cabatrades | NQ + ES both break the level = go, only one = wait | funnel, one day; test running |
+| Dhbp_Bdq7TE (2026-12-27) | mgd.trades | ICT Silver Bullet (sweep + FVG in 10-11 NY window) | tested 2020-2026: loses in all 3 windows; 10-11 5m about break-even |
