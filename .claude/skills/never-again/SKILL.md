@@ -161,3 +161,7 @@ The phone pad died on load ("__name is not defined": the worker bundle wraps inj
 - "Where" means a place: name it in the first three words (Seoul, Gangnam). "Show me on the map" means a picture of a map, sent as an image; "in the world map" means zoomed out to the world first.
 - Look at a generated map before sending: the first tile source returned "API KEY REQUIRED" placeholders. Esri World_Street_Map tiles served through a local http page rendered fine, with English names.
 - Also this day: a six-agent research workflow ran into his 5-hour usage limit and returned nothing. Read sources directly with small scripts; no agent fan-out on his account without knowing the budget.
+
+
+## Prop firms (Alex, 29 Dec 2026)
+- Never recommend a firm with soft breaches or a mandatory stop-loss rule (Top One Trader killed his account at -$5.61 on day one). TradingView only. Read the firm's own breach/prohibited rules BEFORE recommending, and tell him the account-killers first.
