@@ -13,7 +13,7 @@
   "trend_ma:ETH:n50": 1795509900000,
   "trend_ma:ETH:n20:fcap0.3": 1795509900000
  },
- "learn_at": 1798417415.1417325,
+ "learn_at": 1798526432.7753808,
  "hl_scalp_day": {
   "day": "2026-11-24",
   "eq0": 43.43535031,
@@ -29,9 +29,22 @@
  "council_day": "2026-12-20",
  "last_mnq": 1796049300000,
  "futures": {
-  "open": {},
+  "open": {
+   "gold_asia_range": {
+    "mode": "paper",
+    "side": "buy",
+    "sym": "MGC",
+    "contracts": 2,
+    "entry": 3618.51674,
+    "entry_at_ms": 1798528810000,
+    "stop": 3605.008925,
+    "target": 3632.5036950000003,
+    "t_ms": 1798528860000,
+    "risk_usd": 284.147699999997
+   }
+  },
   "done_days": {
-   "gold_asia_range": "2026-12-28",
+   "gold_asia_range": "2026-12-29",
    "gold_asia": "2026-12-29",
    "shrink_green_2h": "2026-12-24"
   },
@@ -45,10 +58,10 @@
    "eod_high": 50000.0,
    "balance": 51803.23,
    "day": {
-    "date": "2026-12-25",
-    "start_balance": 51737.08,
-    "realized": 66.14775000007376,
-    "trades": 1
+    "date": "2026-12-29",
+    "start_balance": 51803.23,
+    "realized": 0.0,
+    "trades": 0
    }
   },
   "eod": {}
