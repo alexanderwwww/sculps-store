@@ -260,3 +260,9 @@ VERDICT: nothing passes reliably. Best = noise area at 3 MNQ (~1 in 2 in good ye
   The untuned original (30 min, x1.0, VWAP, from 10:00 NY) stays the pick: +573/+1,725/+2,514/+1,958/+1,893/+1,424/+2,928 pts 2020-26, worst day -352 pts, max drawdown -1,989 pts.
   Money: $2/pt per MNQ -> 2 MNQ = ~$2.9K-$11.7K a year (worst day -$1,408, fits the -$2,000 Nasdaq day rule; 3 MNQ worst day -$2,112 breaks it).
   Its ~2,000 pt losing streak is bigger than any 50K eval's $2,000 trailing at any size (1 MNQ = -$3,978): that is why it fails evals.
+- TRAINING 31 Dec (3 agents x 48 = 144 versions, walk-forward 2022-26: pick on past years only, trade the next year blind). Base walk-forward total +10,716 pts.
+  Filters (trend SMA, vol regime, skip Mon/Fri, max entries): +7,194. Sizing (vol targeting, equity filter, DD throttle): +8,999. Exits (hard stop, BE lock, day cap, times): +6,176.
+  NOTHING BEATS THE BASE in honest training. Daily caps and earlier exits hurt everywhere.
+  Worth watching (hindsight only): hard stop 0.5 x band width, base timing: full +13,831 pts, max DD -1,019 (base -1,989), worst day -474;
+  per year +457/+1,629/+3,519/+2,548/+839/+2,315/+2,523. Eval sim 2 MNQ: 2020-22 75%, 2023-24 54%, 2025 0%, 2026 44%.
+  DECISION: trade the base (30 min, band x1.0, VWAP, 10:00-15:30 NY entries, flat 16:00 NY) at 2 MNQ; optional 0.5-band hard stop.
