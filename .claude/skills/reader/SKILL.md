@@ -255,3 +255,8 @@ Sim (tools/reader/study/evalteam/evalsim.py): 50K eval, +$3,000 target, $2,000 E
 - Thermal tube + fib + gates (24 versions): 2025 -620 pts, 0% pass 2025, <=13% 2026. Fails.
 - Break+retest: 12-35%, noise. CRT 9:30: 2020-24 strong, 2026 -1,191 pts, 9% last 3 months.
 VERDICT: nothing passes reliably. Best = noise area at 3 MNQ (~1 in 2 in good years, 1 in 3 in 2026, 0 in 2025), takes 1-2 months.
+- Noise optimisation 31 Dec (noise_opt.py, 48 versions: check 15/30/60 min x band 0.75/1/1.25/1.5 x VWAP on/off x start 10:00/10:30, picked on 2020-24):
+  best by 2020-24 points AND by return/drawdown = 15 min, band x0.75 -> 2025 -1,317 pts, 2026 +893: OVERFIT, worse than the untuned original.
+  The untuned original (30 min, x1.0, VWAP, from 10:00 NY) stays the pick: +573/+1,725/+2,514/+1,958/+1,893/+1,424/+2,928 pts 2020-26, worst day -352 pts, max drawdown -1,989 pts.
+  Money: $2/pt per MNQ -> 2 MNQ = ~$2.9K-$11.7K a year (worst day -$1,408, fits the -$2,000 Nasdaq day rule; 3 MNQ worst day -$2,112 breaks it).
+  Its ~2,000 pt losing streak is bigger than any 50K eval's $2,000 trailing at any size (1 MNQ = -$3,978): that is why it fails evals.
