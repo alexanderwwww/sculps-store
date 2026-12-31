@@ -267,3 +267,4 @@ VERDICT: nothing passes reliably. Best = noise area at 3 MNQ (~1 in 2 in good ye
   per year +457/+1,629/+3,519/+2,548/+839/+2,315/+2,523. Eval sim 2 MNQ: 2020-22 75%, 2023-24 54%, 2025 0%, 2026 44%.
   DECISION: trade the base (30 min, band x1.0, VWAP, 10:00-15:30 NY entries, flat 16:00 NY) at 2 MNQ; optional 0.5-band hard stop.
 - 31 Dec 2026 PLAN 3 passes (noise area, 3 MNQ, MFFU Rapid 50K sim, 60-day window): pass/eval 2026 35% (27-42 trading days), 2023-24 42%, 2025 0%. Need ~9 evals for 3 passes: ~$675 evals (CLUB) + PickMyTrade ~$150 + TradingView ~$45 = ~$870, 3-4 months, 3 staggered evals a week apart. 2025-type year = all lost.
+- 31 Dec 2026 FAST PASS test (Alex wants 3-5 days): noise area at 5/8/12 MNQ passes 0-0.5% within 5 days, 2-6% within 10, fails 60-87% at 12. Not possible with any tested system.
