@@ -14247,3 +14247,5 @@
 {"t": 1798756684.35, "athens": "2027-01-01 00:38:04", "job": "futures", "event": "eod", "book": "paper", "balance": 51529.87, "eod_high": 51529.87, "floor": 49529.87}
 {"t": 1798756689.351, "athens": "2027-01-01 00:38:09", "job": "futures", "event": "eod", "book": "paper", "balance": 51529.87, "eod_high": 51529.87, "floor": 49529.87}
 {"t": 1798756694.351, "athens": "2027-01-01 00:38:14", "job": "futures", "event": "eod", "book": "paper", "balance": 51529.87, "eod_high": 51529.87, "floor": 49529.87}
+{"t": 1798756699.351, "athens": "2027-01-01 00:38:19", "job": "futures", "event": "eod", "book": "paper", "balance": 51529.87, "eod_high": 51529.87, "floor": 49529.87}
+{"t": 1798756704.351, "athens": "2027-01-01 00:38:24", "job": "futures", "event": "eod", "book": "paper", "balance": 51529.87, "eod_high": 51529.87, "floor": 49529.87}
