@@ -246,3 +246,12 @@ only 1 positive in all 3 periods: main>=5/6, deep<=0.382, on a live FVG, 1-10m g
 2020-24 +187 pts, 2025 +32, 2026 +1,200 (2021 -369, 2022 +397). 1,762 trades, 37% win. Thin edge, told Alex.
 Most versions lose: touching a tube Fib level alone does not predict the bounce.
 - 26 Dec 2026 zone hunter (tools/zonehunter/zone-hunter.pine): draws the paulmarcusfx method live: current 15m supply/demand zone, CHoCH on the chart TF, 5m order block, limit/stop/5R lines, status box, 3 alerts. Compiles 0/0. Gold buy / ice sell, purple zone. Backtest of the rules loses (sdzone.py): drawing tool only.
+
+## EVAL TEAM, 31 Dec 2026 (Alex: "find a system that passes the eval, hire the team")
+Sim (tools/reader/study/evalteam/evalsim.py): 50K eval, +$3,000 target, $2,000 EOD trailing (intraday touch fails), best day <= 50%, flat 16:00 NY, new eval started every day 2020-Dec 2026. 4 agents, params on 2020-24 only.
+- Final burn: best 22% pass (2020-22, 5 MNQ); 2026 4-10%; 0% of last-3-month starts. Worst day -297 pts kills it.
+- 5m opening range 2R: 17-31% pass; 10R version +points every year but passes less.
+- NOISE AREA + VWAP trail (edge-lab E, no tuning): PROFITABLE EVERY YEAR 2020-26 (+573..+2,928 pts/yr, 1 contract). Eval at 3 MNQ / 250 days: 2020-22 55%, 2023-24 50%, 2025 0%, 2026 35%, last-3-months 35% (33% still open, data ends 18 Dec). 2 MNQ: 76/49/0/34%. Hard stops 25/40/60 pts did not help.
+- Thermal tube + fib + gates (24 versions): 2025 -620 pts, 0% pass 2025, <=13% 2026. Fails.
+- Break+retest: 12-35%, noise. CRT 9:30: 2020-24 strong, 2026 -1,191 pts, 9% last 3 months.
+VERDICT: nothing passes reliably. Best = noise area at 3 MNQ (~1 in 2 in good years, 1 in 3 in 2026, 0 in 2025), takes 1-2 months.
