@@ -136,7 +136,8 @@ var table tb = table.new(position.top_right, 2, 5, bgcolor = color.new(#131722, 
 if barstate.islast
     float open_ = pos == 1 ? close - entry : pos == -1 ? entry - close : 0.0
     table.cell(tb, 0, 0, "◢ NOISE AREA", text_color = color.white, text_size = size.small)
-    table.cell(tb, 1, 0, okTF ? "" : "use 1-30m chart", text_color = cSell, text_size = size.small)
+    int warm = hist.get(0).v.size()
+    table.cell(tb, 1, 0, not okTF ? "use 1-30m chart" : warm < look ? "warming up " + str.tostring(warm) + "/" + str.tostring(look) + " days: use 30m chart" : "ready", text_color = not okTF or warm < look ? cSell : cBuy, text_size = size.small)
     table.cell(tb, 0, 1, "Position", text_color = color.gray, text_size = size.small)
     table.cell(tb, 1, 1, pos == 1 ? "LONG" : pos == -1 ? "SHORT" : "flat", text_color = pos == 1 ? cBuy : pos == -1 ? cSell : color.gray, text_size = size.small)
     table.cell(tb, 0, 2, "Open P&L", text_color = color.gray, text_size = size.small)
