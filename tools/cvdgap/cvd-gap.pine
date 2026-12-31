@@ -1,0 +1,72 @@
+//@version=6
+// cvd gap (Alex, 31 Dec 2026, from the flashdashtrades reel): real Cumulative Volume Delta drawn ON the price chart as a glowing line,
+// and the GAP between CVD and price filled in gold. CVD comes from real intrabar up/down volume (TradingView's own
+// requestUpAndDownVolume on a lower timeframe), reset every New York session. When CVD climbs but price does not, someone is
+// absorbing the buyers with limit orders: "HIDDEN SELLER". When CVD falls but price holds: "HIDDEN BUYER". Live, every tick.
+// Context, not a buy/sell signal on its own.
+indicator("cvd gap", overlay = true, max_labels_count = 50)
+import TradingView/ta/9 as tav
+
+ltf     = input.timeframe("", "Lower timeframe for real delta (empty = auto)")
+lookN   = input.int(60, "Bars to scale CVD onto price", minval = 20)
+gapMin  = input.float(1.0, "Gap that counts as absorption (x normal)", step = 0.1)
+cBuy    = input.color(#ffb000, "Buyers / gap gold")
+cSell   = input.color(#00e5ff, "CVD line ice")
+cText   = input.color(#d1d4dc, "Text")
+
+string autoTf = timeframe.isseconds ? "1S" : timeframe.multiplier <= 5 and timeframe.isminutes ? "1S" : timeframe.isintraday ? "1" : "60"
+string useTf = ltf == "" ? autoTf : ltf
+[upV, dnV, dlt] = tav.requestUpAndDownVolume(useTf)
+
+tz = "America/New_York"
+bool newSess = ta.change(time("D", "0930-1600", tz)) != 0
+var float cvd = 0.0
+var float cvdA = na
+var float pxA = na
+if newSess
+    cvd := 0.0
+    cvdA := 0.0
+    pxA := open
+cvd += nz(dlt)
+
+// scale CVD onto price: same size of moves as price over the last lookN bars, anchored at the session open
+float sP = ta.stdev(close - close[1], lookN)
+float sC = ta.stdev(cvd - cvd[1], lookN)
+float k = sC > 0 ? sP / sC : 0.0
+float cvdPx = na(pxA) ? na : pxA + (cvd - nz(cvdA)) * k
+
+// the gap: how far CVD (scaled) sits from price, compared with normal
+float gap = cvdPx - close
+float gapN = ta.stdev(gap, lookN)
+bool sellerHidden = gap > gapMin * gapN and gapN > 0       // buyers pushing, price not following
+bool buyerHidden  = gap < -gapMin * gapN and gapN > 0      // sellers pushing, price holding
+float absorbed = math.abs(cvd - cvd[10])                   // contracts of net delta in the last 10 bars
+
+// glow: the same CVD line drawn 4 times, wide and faint to thin and bright, breathing with the delta
+float pulse = math.min(1.0, math.abs(nz(dlt)) / math.max(ta.sma(math.abs(nz(dlt)), 20), 1))
+pG1 = plot(cvdPx, "CVD glow 1", color.new(cSell, 88), 8)
+pG2 = plot(cvdPx, "CVD glow 2", color.new(cSell, 75), 5)
+pG3 = plot(cvdPx, "CVD glow 3", color.new(cSell, int(60 - 30 * pulse)), 3)
+pC  = plot(cvdPx, "CVD", color.new(#ffffff, 0), 1)
+pPx = plot(close, "Price", color.new(cText, 100))
+color gapCol = sellerHidden ? color.new(cBuy, 55) : buyerHidden ? color.new(cSell, 60) : color.new(cBuy, 88)
+fill(pC, pPx, gapCol, title = "The gap")
+
+// words on the chart, once per new absorption episode
+var label lab = na
+if sellerHidden and not sellerHidden[1]
+    lab := label.new(bar_index, cvdPx, "HIDDEN SELLER\n" + str.tostring(absorbed, "#,###") + " contracts absorbed\nbuyers stuck, watch for a drop", style = label.style_label_down, color = color.new(#131722, 0), textcolor = cBuy, size = size.small)
+if buyerHidden and not buyerHidden[1]
+    lab := label.new(bar_index, cvdPx, "HIDDEN BUYER\n" + str.tostring(absorbed, "#,###") + " contracts absorbed\nsellers stuck, watch for a pop", style = label.style_label_up, color = color.new(#131722, 0), textcolor = cSell, size = size.small)
+
+// live panel
+var table tb = table.new(position.top_right, 1, 4, bgcolor = color.new(#131722, 10), border_width = 1)
+if barstate.islast
+    string state = sellerHidden ? "HIDDEN SELLER: buyers pushing, price stuck" : buyerHidden ? "HIDDEN BUYER: sellers pushing, price holding" : math.sign(cvd - cvd[5]) == math.sign(close - close[5]) ? "MOVING TOGETHER: the push is working" : "PULLING APART: watch it"
+    table.cell(tb, 0, 0, "◢ CVD GAP  (real delta, " + useTf + " data)", text_color = color.white, text_size = size.small)
+    table.cell(tb, 0, 1, "CVD today " + (cvd >= 0 ? "+" : "") + str.tostring(cvd, "#,###") + " contracts", text_color = cvd >= 0 ? cBuy : cSell, text_size = size.small)
+    table.cell(tb, 0, 2, state, text_color = sellerHidden ? cBuy : buyerHidden ? cSell : cText, text_size = size.small)
+    table.cell(tb, 0, 3, "context, not a signal alone", text_color = color.gray, text_size = size.tiny)
+
+alertcondition(sellerHidden and not sellerHidden[1], "Hidden seller", "cvd gap: HIDDEN SELLER on {{ticker}} at {{close}}")
+alertcondition(buyerHidden and not buyerHidden[1], "Hidden buyer", "cvd gap: HIDDEN BUYER on {{ticker}} at {{close}}")

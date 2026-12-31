@@ -40,3 +40,4 @@
 | DhbICcpvR1o (2026-12-27) | cabatrades | NQ + ES both break the level = go, only one = wait | funnel, one day; test running |
 | Dhbp_Bdq7TE (2026-12-27) | mgd.trades | ICT Silver Bullet (sweep + FVG in 10-11 NY window) | tested 2020-2026: loses in all 3 windows; 10-11 5m about break-even |
 - Dhkap_LzrqT marketmax.ig Tempus Model: NQ premarket 12.5/50 bracket, bias hidden (comment BIAS funnel); our simple biases: no stable edge
+- DheQeqbN-3I flashdashtrades CVD vs price gap (absorption) -> built cvd gap indicator, untested as a signal
