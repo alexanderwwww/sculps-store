@@ -1,0 +1,155 @@
+//@version=6
+// noise area (Alex, 31 Dec 2026). The one Nasdaq system that made money every year 2020-2026 in our tests (untuned, 144-version training
+// could not beat it). New York cash session only. Every 30 minutes from 10:00 to 15:30 New York (17:00-22:30 Athens):
+//   LONG  if close > max(upper noise band, session VWAP)
+//   SHORT if close < min(lower noise band, session VWAP)
+//   EXIT  when a check closes back through that line, or at 16:00 New York (23:00 Athens). An exit can flip to the other side.
+// Noise band: sigma = 14-day average of |close at that time / 09:30 open - 1|. Upper = max(open, prior close) x (1 + sigma),
+// lower = min(open, prior close) x (1 - sigma). Optional hard stop at 0.5 x band width (hindsight-only improvement, off by default).
+// Use on MNQ1! / NQ1! with a 1, 5, 15 or 30 minute chart. Plan: 2 MNQ.
+indicator("noise area", overlay = true, max_labels_count = 500, max_lines_count = 500)
+
+mult    = input.float(1.0, "Band width x sigma", step = 0.05)
+look    = input.int(14, "Sigma lookback (days)", minval = 5)
+useStop = input.bool(false, "Hard stop (0.5 x band width)")
+stopK   = input.float(0.5, "Hard stop, x band width", step = 0.25)
+micros  = input.int(2, "Size (MNQ micros, for the $ panel)")
+ptVal   = input.float(2.0, "$ per point per contract (MNQ 2, NQ 20)")
+cBuy    = input.color(#ffb000, "Long")
+cSell   = input.color(#00e5ff, "Short")
+cBand   = input.color(color.new(#9aa0a6, 30), "Bands")
+cVwap   = input.color(color.new(#c9b6ff, 10), "VWAP")
+
+tz = "America/New_York"
+int mo = hour(time, tz) * 60 + minute(time, tz)            // bar open, NY minutes
+int mc = hour(time_close, tz) * 60 + minute(time_close, tz) // bar close, NY minutes
+bool rth = mo >= 570 and mo < 960
+bool firstBar = rth and (not rth[1] or mo == 570)
+bool okTF = timeframe.isintraday and timeframe.in_seconds() <= 1800
+
+type Hist
+    array<float> v
+
+var array<Hist> hist = array.new<Hist>()
+if hist.size() == 0
+    for k = 0 to 11
+        hist.push(Hist.new(array.new<float>()))
+
+var float dOpen = na
+var float prevClose = na
+var float lastRthClose = na
+var float sPV = 0.0
+var float sV = 0.0
+var float sig = na
+var int pos = 0
+var float entry = na
+var float stopPx = na
+var float bandW = na
+var float dayPts = 0.0
+
+// new session: open, prior close, VWAP reset
+if firstBar
+    dOpen := open
+    prevClose := lastRthClose
+    sPV := 0.0
+    sV := 0.0
+    dayPts := 0.0
+if rth
+    float tp = hlc3
+    float vv = nz(volume, 1.0)
+    sPV += tp * vv
+    sV += vv
+float vwapS = rth and sV > 0 ? sPV / sV : na
+
+bool buySig = false, bool sellSig = false, bool exitSig = false
+float exitPnl = na
+
+// hard stop inside the bar
+if useStop and pos != 0 and rth
+    if pos == 1 and low <= stopPx
+        exitPnl := stopPx - entry, exitSig := true, pos := 0
+    else if pos == -1 and high >= stopPx
+        exitPnl := entry - stopPx, exitSig := true, pos := 0
+
+float UB = na, float LB = na
+bool isCheck = okTF and rth and mc >= 600 and mc <= 930 and mc % 30 == 0
+bool isClose = okTF and mc == 960 and rth
+if isCheck and not na(dOpen) and not na(prevClose)
+    int k = (mc - 600) / 30
+    array<float> h = hist.get(k).v
+    float today = math.abs(close / dOpen - 1)
+    if h.size() >= look
+        sig := h.avg() * mult
+        UB := math.max(dOpen, prevClose) * (1 + sig)
+        LB := math.min(dOpen, prevClose) * (1 - sig)
+        float up = math.max(UB, vwapS)
+        float dn = math.min(LB, vwapS)
+        if pos == 1 and close < up
+            exitPnl := close - entry, exitSig := true, pos := 0
+        else if pos == -1 and close > dn
+            exitPnl := entry - close, exitSig := true, pos := 0
+        if pos == 0 and mc <= 930
+            if close > up
+                pos := 1, entry := close, buySig := true
+                bandW := sig * math.max(dOpen, prevClose)
+                stopPx := close - stopK * bandW
+            else if close < dn
+                pos := -1, entry := close, sellSig := true
+                bandW := sig * math.min(dOpen, prevClose)
+                stopPx := close + stopK * bandW
+    h.push(today)
+    if h.size() > look
+        h.shift()
+if isClose and pos != 0
+    exitPnl := pos == 1 ? close - entry : entry - close
+    exitSig := true
+    pos := 0
+if rth and mc == 960
+    lastRthClose := close
+if not na(exitPnl)
+    dayPts += exitPnl
+
+// live bands for the chart (recomputed from the latest sigma)
+var float showUB = na
+var float showLB = na
+if rth and not na(sig) and not na(dOpen) and not na(prevClose)
+    showUB := math.max(dOpen, prevClose) * (1 + sig)
+    showLB := math.min(dOpen, prevClose) * (1 - sig)
+if not rth
+    showUB := na
+    showLB := na
+plot(showUB, "Upper band", cBand, 1, plot.style_linebr)
+plot(showLB, "Lower band", cBand, 1, plot.style_linebr)
+plot(vwapS, "Session VWAP", cVwap, 1, plot.style_linebr)
+plot(useStop and pos != 0 ? stopPx : na, "Stop", color.new(#ff5a5a, 0), 1, plot.style_linebr)
+
+if buySig
+    label.new(bar_index, low, "BUY\n" + str.tostring(close, format.mintick), style = label.style_label_up, color = cBuy, textcolor = color.black, size = size.small)
+if sellSig
+    label.new(bar_index, high, "SELL\n" + str.tostring(close, format.mintick), style = label.style_label_down, color = cSell, textcolor = color.black, size = size.small)
+if exitSig
+    label.new(bar_index, pos == 0 and not na(exitPnl) and exitPnl >= 0 ? high : low, "EXIT " + (exitPnl >= 0 ? "+" : "") + str.tostring(exitPnl, "#.##") + " pts",
+         style = label.style_label_left, color = color.new(#30343c, 0), textcolor = exitPnl >= 0 ? cBuy : cSell, size = size.tiny)
+
+// panel
+var table tb = table.new(position.top_right, 2, 5, bgcolor = color.new(#131722, 10), border_width = 1)
+if barstate.islast
+    float open_ = pos == 1 ? close - entry : pos == -1 ? entry - close : 0.0
+    table.cell(tb, 0, 0, "◢ NOISE AREA", text_color = color.white, text_size = size.small)
+    table.cell(tb, 1, 0, okTF ? "" : "use 1-30m chart", text_color = cSell, text_size = size.small)
+    table.cell(tb, 0, 1, "Position", text_color = color.gray, text_size = size.small)
+    table.cell(tb, 1, 1, pos == 1 ? "LONG" : pos == -1 ? "SHORT" : "flat", text_color = pos == 1 ? cBuy : pos == -1 ? cSell : color.gray, text_size = size.small)
+    table.cell(tb, 0, 2, "Open P&L", text_color = color.gray, text_size = size.small)
+    table.cell(tb, 1, 2, str.tostring(open_, "#.##") + " pts  $" + str.tostring(open_ * ptVal * micros, "#"), text_color = open_ >= 0 ? cBuy : cSell, text_size = size.small)
+    table.cell(tb, 0, 3, "Today closed", text_color = color.gray, text_size = size.small)
+    table.cell(tb, 1, 3, str.tostring(dayPts, "#.##") + " pts  $" + str.tostring(dayPts * ptVal * micros, "#"), text_color = dayPts >= 0 ? cBuy : cSell, text_size = size.small)
+    table.cell(tb, 0, 4, "Checks", text_color = color.gray, text_size = size.small)
+    table.cell(tb, 1, 4, "17:00-22:30 Athens, flat 23:00", text_color = color.gray, text_size = size.small)
+
+// Alerts for auto-trading (one alert per signal, never two on the same bar):
+// BUY  = go long (closes a short first if the bridge reverses), SELL = go short (closes a long first),
+// EXIT = close and stay flat (only fires when no new entry happens on that bar).
+bool exitOnly = exitSig and not buySig and not sellSig
+alertcondition(buySig, "noise area BUY", "noise area: BUY {{ticker}} at {{close}}")
+alertcondition(sellSig, "noise area SELL", "noise area: SELL {{ticker}} at {{close}}")
+alertcondition(exitOnly, "noise area EXIT", "noise area: EXIT {{ticker}} at {{close}}")
