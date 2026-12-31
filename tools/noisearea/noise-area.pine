@@ -30,10 +30,31 @@ bool okTF = timeframe.isintraday and timeframe.in_seconds() <= 1800
 type Hist
     array<float> v
 
-var array<Hist> hist = array.new<Hist>()
-if hist.size() == 0
-    for k = 0 to 11
-        hist.push(Hist.new(array.new<float>()))
+// Sigma engine, run on the 30-minute timeframe through request.security: the 30m series has months of history even when the
+// chart is 1m/5m, so the 14 days are always there. Returns, at each 30m checkpoint close: sigma (before today's value), and the
+// number of days in the window.
+f30(int lk) =>
+    var array<Hist> H = array.new<Hist>()
+    if H.size() == 0
+        for k = 0 to 11
+            H.push(Hist.new(array.new<float>()))
+    var float o930 = na
+    int a = hour(time, "America/New_York") * 60 + minute(time, "America/New_York")
+    int c = hour(time_close, "America/New_York") * 60 + minute(time_close, "America/New_York")
+    if a == 570
+        o930 := open
+    float sg = na
+    int n = 0
+    if c >= 600 and c <= 930 and c % 30 == 0 and not na(o930) and a >= 570
+        array<float> h = H.get((c - 600) / 30).v
+        n := h.size()
+        if h.size() >= lk
+            sg := h.avg()
+        h.push(math.abs(close / o930 - 1))
+        if h.size() > lk
+            h.shift()
+    [sg, n]
+[sig30, days30] = request.security(syminfo.tickerid, "30", f30(look), lookahead = barmerge.lookahead_off)
 
 var float dOpen = na
 var float prevClose = na
@@ -75,11 +96,8 @@ float UB = na, float LB = na
 bool isCheck = okTF and rth and mc >= 600 and mc <= 930 and mc % 30 == 0
 bool isClose = okTF and mc == 960 and rth
 if isCheck and not na(dOpen) and not na(prevClose)
-    int k = (mc - 600) / 30
-    array<float> h = hist.get(k).v
-    float today = math.abs(close / dOpen - 1)
-    if h.size() >= look
-        sig := h.avg() * mult
+    if not na(sig30)
+        sig := sig30 * mult
         UB := math.max(dOpen, prevClose) * (1 + sig)
         LB := math.min(dOpen, prevClose) * (1 - sig)
         float up = math.max(UB, vwapS)
@@ -97,9 +115,6 @@ if isCheck and not na(dOpen) and not na(prevClose)
                 pos := -1, entry := close, sellSig := true
                 bandW := sig * math.min(dOpen, prevClose)
                 stopPx := close + stopK * bandW
-    h.push(today)
-    if h.size() > look
-        h.shift()
 if isClose and pos != 0
     exitPnl := pos == 1 ? close - entry : entry - close
     exitSig := true
@@ -136,8 +151,8 @@ var table tb = table.new(position.top_right, 2, 5, bgcolor = color.new(#131722, 
 if barstate.islast
     float open_ = pos == 1 ? close - entry : pos == -1 ? entry - close : 0.0
     table.cell(tb, 0, 0, "◢ NOISE AREA", text_color = color.white, text_size = size.small)
-    int warm = hist.get(0).v.size()
-    table.cell(tb, 1, 0, not okTF ? "use 1-30m chart" : warm < look ? "warming up " + str.tostring(warm) + "/" + str.tostring(look) + " days: use 30m chart" : "ready", text_color = not okTF or warm < look ? cSell : cBuy, text_size = size.small)
+    int warm = nz(days30)
+    table.cell(tb, 1, 0, not okTF ? "use 1-30m chart" : na(prevClose) ? "waiting for the next New York session" : "ready (" + str.tostring(look) + " days loaded)", text_color = not okTF or na(prevClose) ? cSell : cBuy, text_size = size.small)
     table.cell(tb, 0, 1, "Position", text_color = color.gray, text_size = size.small)
     table.cell(tb, 1, 1, pos == 1 ? "LONG" : pos == -1 ? "SHORT" : "flat", text_color = pos == 1 ? cBuy : pos == -1 ? cSell : color.gray, text_size = size.small)
     table.cell(tb, 0, 2, "Open P&L", text_color = color.gray, text_size = size.small)
