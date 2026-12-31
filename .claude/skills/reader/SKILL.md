@@ -270,3 +270,12 @@ VERDICT: nothing passes reliably. Best = noise area at 3 MNQ (~1 in 2 in good ye
 - 31 Dec 2026 FAST PASS test (Alex wants 3-5 days): noise area at 5/8/12 MNQ passes 0-0.5% within 5 days, 2-6% within 10, fails 60-87% at 12. Not possible with any tested system.
 - 31 Dec 2026 LIQUIDITY-ONLY eval test (liqonly.py; A = NY->Asia burn + 1m swallow, stop beyond burn, to 02:00 NY; B = London burns Asia, 15m-close stop, exit 16:00 NY). 50K sim 60 days: A alone 2026 pass 0-6.5%; A+B 2026 0-2%; NOISE + A best: 2 MNQ 2026 33% (26 days), last 3 months 36% (31 days); 3 MNQ last 3 months 26% (18 days). 2025 ~0-2%. Volume profile power levels: no edge (powerlevels.py). Nothing passes in 3-5 days.
 - 31 Dec 2026 $500-600/day test (daycap.py, noise+liqA, day stop +600/-500, 15-day window): 4 MNQ pass 7-8%, 6 MNQ 5-13% (8-12 days), 8 MNQ 0-15%, fails 46-98%. Options given: fast/lottery 6 MNQ ~10% pass in 8-12 days (~$600-750 per pass) vs patient 2 MNQ ~33% in 5-6 weeks (~$225 per pass).
+## FAST-PASS TEAM (31 Dec 2026, 4 agents, picked on 2020-24, blind 2025/2026, 50K MFFU rules)
+- WINNER (fast, variance not edge): at 10:30 NY (17:30 Athens) enter 10 MNQ in the direction of the 09:30->10:30 move, only if the
+  09:30->10:00 move >= 0.14 x 20-day avg RTH range. Stop 0.4 x 20-day avg RTH range. Day target +$1,550 then stop (2 wins = pass,
+  each day exactly 50%). Else exit 15:59. Pass in 10 days: 38% / 33.7% (2025) / 33.2% (2026), median 3 days; fails ~66% in 2-3 days.
+  Coin-flip direction does ~32%: the pass comes from size + the 2-wins target, not prediction. ~3 evals per pass.
+- Momentum/ORB/VWAP (92 versions): ~15% in 10 days, = coin flip. Money management (97,020 settings): 3-6% blind.
+  Key finding: the 50% best-day rule kills fast passes; a fixed day profit target fixes it.
+- Gold London->NY continuation ($2,000 risk sizing): 18-30% in 10 days, ~coin flip. Gold+MNQ noise uncorrelated (-0.02), helps slow passes only.
+- NY->Asia ride may break MFFU flat-by-16:10 NY: dropped from eval plans.
