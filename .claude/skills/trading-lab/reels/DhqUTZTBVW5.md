@@ -10,3 +10,4 @@
 - At 1 NQ (=10 MNQ), TP120/SL60, slip 5: 24 full +$2,390 wins, 20 smaller wins (avg +$726), 33 losses (avg -$1,127), 4 no fill of 81. 2026 total ~+$3,770.
 - SCALE-OUT (cpiscale.py, 10 MNQ = 3/3/4, stop 60, slip 5): 40/80/120 + stop to breakeven after TP1 = win 67%, +$32,533 over 81 CPIs, avg +$402, worst -$1,310, best +$1,670, 2026 +$6,346; 2020 and 2023 negative in every version. 30/60/120+BE: win 69%, +$28,952. All-at-120: +$34,705 but lower win rate.
 - EVERY-DAY straddle (dailystraddle.py, same 3/3/4 40/80/120 BE rules, 10 MNQ): 08:29 NY daily -$48,727 (2026 +$8,544, other years mostly negative); 09:29 NY open daily -$117,619. The edge exists only on CPI days.
+- CORRECTION (cpiscale2.py): on 10 of 81 CPI days the 08:29 bar already held the spike, so reference moved to the 08:28 close. Corrected 40/80/120+BE: win 60%, +$25,122 over 81 CPIs, avg +$310, 2026 +$5,139, worst -$1,310. Still positive.
