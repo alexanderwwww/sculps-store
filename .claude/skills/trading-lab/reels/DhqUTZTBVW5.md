@@ -7,3 +7,4 @@
   2023 negative in all; edge shrinks fast with slippage; CPI fills often slip 10+ pts. One trade a month.
 - BLOCKERS: MFFU bans trading 2 min around Tier-1 news (CPI) -> not allowed there. One CPI win can't pass alone (50% best-day rule).
 - CPI dates: BLS archive via web-fetch agent (cpi_dates.txt). Oct 2025 CPI not published (shutdown).
+- At 1 NQ (=10 MNQ), TP120/SL60, slip 5: 24 full +$2,390 wins, 20 smaller wins (avg +$726), 33 losses (avg -$1,127), 4 no fill of 81. 2026 total ~+$3,770.
