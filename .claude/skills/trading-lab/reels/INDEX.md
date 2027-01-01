@@ -42,3 +42,4 @@
 - Dhkap_LzrqT marketmax.ig Tempus Model: NQ premarket 12.5/50 bracket, bias hidden (comment BIAS funnel); our simple biases: no stable edge
 - DheQeqbN-3I flashdashtrades CVD vs price gap (absorption) -> built cvd gap indicator, untested as a signal
 - Dhntq6EBXnD quiverquantitative Quiver Quant connector: Congress/insider/13F buys (delayed filings, stocks only) -> have trader-pelosi already
+- tt-hedgeorsink-moon: moon-phase NQ $200k = overfitting demo (823,543 combos). Lesson, not a strategy.
