@@ -1,7 +1,7 @@
 {
- "day": "2026-12-31",
+ "day": "2027-01-01",
  "tab": null,
  "tab_owned": false,
  "tab_opened_t": 0,
- "done": "late: no retest by 18:00 (18:07), no trade"
+ "skipped": "US market holiday (New Year)"
 }
