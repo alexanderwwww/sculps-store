@@ -322,3 +322,11 @@ Day stops (-$2k NQ / -$500 gold) at 20 micros make both lose or barely win: this
 - 2026 only (asialondon26.py, 20 micros): NQ plain +$684k (59% green, max DD -$104k); NQ R2 half-out +$691k, 57% green, worst day -$33k,
   max DD -$87k, 10/12 months green (Feb -21k, Mar -37k). Gold plain +$247k (DD -$173k); gold R2 +$276k, 52% green, DD -$169k, 9/12 months green.
   Bigger-chart filter in 2026 cut totals by more than half on both.
+
+## ALEX'S REAL ENTRY: Asia liquidity sweep (2 Jan 2027, asiasweep.py). "My system always enters here": inside Asia candle 1.
+Rule tested: early range 01:00-02:30 Athens; sweep of its low/high between 02:30-04:30 Athens; confirm = 1m close back inside within 30 min (C1);
+enter 20 micros the reversal way, stop 2 pts past the sweep extreme, reverse once if stopped, half out at London open 10:00 Athens, rest out 23:14 Athens.
+NASDAQ C1 + half at London + reverse: 1,436 trades, 22% win (small losses, big winners), train +$84k, BLIND 2024-26 +$37.6k,
+years: 2020 -59k, 2021 +18k, 2022 +119k, 2023 +6k, 2024 +10k, 2025 +12k, 2026 +16k; worst day -$7.3k.
+Without the reverse, blind loses (-$39k). Without the half-out: +$137k train / +$72k blind but 2020 -96k, 2025 -5k.
+Stricter confirm (C2, close past the sweep candle) loses blind. GOLD: loses 2020-23 and 2025, wins 2024/2026 only -> not stable.
