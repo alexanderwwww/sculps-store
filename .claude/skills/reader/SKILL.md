@@ -313,3 +313,9 @@ GOLD best: A2 (22-02) dir + NY ORB break, 0.25 ATR stop, reverse, cap 1500, <= $
 - NQ A1 (18-22 NY = 01:00-05:00 Athens, enter 05:00) no stop: +$815k but 2022 -59k, 2023 -190k, worst day -$42k. NQ A2 loses (-$719k).
 - Gold A1 no stop +$632k (2021-23 red). With day stops (NQ -2k, gold -500) at 20 micros the stop is too tight: NQ A1 +$218k 22% green; gold A2 +$143k 13% green.
 - At 20 micros single days lose $30-55k with no stop: impossible inside any eval ($2k drawdown). Personal account only.
+
+## Asia ride + London half-out/add-back + bigger chart (Alex 2 Jan 2027, asialondon.py, 20 micros, out 23:14 Athens)
+NQ (enter 05:00 Athens): plain +$815k; London burns Asia's other side -> half out, half back at entry (R1): +$845k, 2022 -1k (was -59k),
+2023 -175k (was -190k), worst day -$42k. Gold (enter 09:00 Athens): plain +$583k; R1 +$606k; R2 (0.25 ATR against) +$615k, 2022 -26k.
+Bigger-chart filter (daily close vs 20-day avg agrees): halves trades, totals drop (NQ +$342k, gold +$266-281k), fixes NQ 2023 but 2025 worse.
+Day stops (-$2k NQ / -$500 gold) at 20 micros make both lose or barely win: this style needs room (personal account).
