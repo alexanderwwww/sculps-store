@@ -45,3 +45,4 @@
 - tt-hedgeorsink-moon: moon-phase NQ $200k = overfitting demo (823,543 combos). Lesson, not a strategy.
 - DhqUTZTBVW5 dexfy CPI straddle +-30: tight stop loses; 60-pt stop small edge that dies with 10-15 pt slippage; banned on MFFU (news rule)
 - DhqZ-FzpREg dr1bex absorption bubbles (big sells at a low that fail) -> buildable approx, untested
+- Dhq1Bb5vef7 tradingelder value building higher: open entry loses; pullback to prior VAH/VAL with 50/75 pts +2,497 pts 6/7 years green
