@@ -279,3 +279,9 @@ VERDICT: nothing passes reliably. Best = noise area at 3 MNQ (~1 in 2 in good ye
   Key finding: the 50% best-day rule kills fast passes; a fixed day profit target fixes it.
 - Gold London->NY continuation ($2,000 risk sizing): 18-30% in 10 days, ~coin flip. Gold+MNQ noise uncorrelated (-0.02), helps slow passes only.
 - NY->Asia ride may break MFFU flat-by-16:10 NY: dropped from eval plans.
+
+## Alex's London 4h plan (2 Jan 2027), tested (alexplan2c.py, NQ 1m 2020-2026, MNQ, real costs)
+07:00 NY enter 10 MNQ in the London 4h candle direction (03:00-07:00); 07:50 close half; if London's opposite side burns -> close and flip 5;
+13:30 NY add 5 MNQ in the 09:30-13:30 direction; out 16:14 NY; -$2,000 day stop.
+Result: 46% green days, +$35,535 over 1,715 days (+$21/day), 2026 +$27,508, 2020 -$38,810, 2023 -$20,183; 404 days hit the -$2,000 stop.
+Evals (50K, 30 days): with 50% rule pass 6-8%; no consistency rule pass 28-30% (median 1-2 days). Dec 2026: 11 of 14 days at the day stop.
