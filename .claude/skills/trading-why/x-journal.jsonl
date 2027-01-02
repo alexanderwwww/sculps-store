@@ -14624,3 +14624,5 @@
 {"t": 1798836063.869, "athens": "2027-01-01 22:41:03", "job": "whales", "event": "alert", "wallet": "0x7fdafde5cfb5465924316eced2d3715494c517d1", "src": "proven", "name": "BobbyBigSize", "coin": "ZEC", "change_usd": 357720, "now_usd": 1079853.91}
 {"t": 1798836066.384, "athens": "2027-01-01 22:41:06", "job": "whales", "event": "alert", "wallet": "0xf5d81a135f756ca16544e53c20fc20643ec3ad53", "src": "proven", "name": null, "coin": "BTC", "change_usd": 507261, "now_usd": 386143.79}
 {"t": 1798836067.192, "athens": "2027-01-01 22:41:07", "job": "whales", "event": "alert", "wallet": "0xdf954bbe619273a56e0cfa90dad8382195dc7d72", "src": "proven", "name": null, "coin": "BTC", "change_usd": 306623, "now_usd": -71789693.61}
+{"t": 1798869116.626, "athens": "2027-01-02 07:51:56", "job": "x", "event": "start", "mode": "live", "press": true, "line": "https://daytrader.gardenbuddystore.workers.dev/agent", "jobs": null}
+{"t": 1798869116.635, "athens": "2027-01-02 07:51:56", "job": "crt_hl", "event": "skip", "venue": "hyperliquid", "coin": "xyz:XYZ100", "day": "2027-01-02", "reason": "no trade today: weekend"}
