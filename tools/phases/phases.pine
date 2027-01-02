@@ -1,0 +1,89 @@
+//@version=6
+// phases (Alex, 2 Jan 2027): the map of Nasdaq/gold up and down phases, live, on any timeframe.
+// A phase ends only when price turns K x the daily ATR(20) against its extreme (same rule as the 2020-2026 study: K=2 ->
+// median phase 5 days, ~1,000 NQ points). So a new phase is confirmed late (about 2 days on NQ): it is a map, not an entry signal.
+indicator("phases", overlay = true, max_boxes_count = 500, max_labels_count = 500, max_lines_count = 50)
+
+K      = input.float(2.0, "Turn needed to end a phase (x daily ATR)", step = 0.5, minval = 0.5)
+cUp    = input.color(#ffb000, "Up phase")
+cDn    = input.color(#00e5ff, "Down phase")
+fillT  = input.int(85, "Box transparency", minval = 0, maxval = 100)
+showLv = input.bool(true, "Show the flip level (where the current phase would end)")
+
+float dATR = request.security(syminfo.tickerid, "D", ta.atr(20)[1], lookahead = barmerge.lookahead_on)
+float thr  = K * nz(dATR, ta.atr(50) * 5)
+
+var int   dir      = 1
+var float ext      = high
+var int   extBar   = bar_index
+var int   extTime  = time
+var int   stBar    = bar_index
+var int   stTime   = time
+var float stPx     = low
+var box   liveBox  = na
+var label liveLab  = na
+var line  flipLine = na
+
+fmtDays(int ms) =>
+    float d = ms / 86400000.0
+    d < 1 ? str.tostring(d * 24, "#") + "h" : str.tostring(d, "#.#") + "d"
+
+finish(int d, int b0, int b1, float p0, float p1, int t0, int t1) =>
+    color col = d > 0 ? cUp : cDn
+    float top = math.max(p0, p1)
+    float bot = math.min(p0, p1)
+    box.new(b0, top, b1, bot, border_color = color.new(col, 40), bgcolor = color.new(col, fillT))
+    label.new(b0, d > 0 ? top : bot, (d > 0 ? "UP " : "DOWN ") + fmtDays(t1 - t0) + "  " + str.tostring(math.abs(p1 - p0), "#,###") + " pts",
+         style = d > 0 ? label.style_label_lower_left : label.style_label_upper_left, color = color.new(col, 100), textcolor = col, size = size.small)
+
+if not na(thr)
+    if dir == 1
+        if high > ext
+            ext := high
+            extBar := bar_index
+            extTime := time
+        else if ext - low >= thr
+            finish(1, stBar, extBar, stPx, ext, stTime, extTime)
+            dir := -1
+            stBar := extBar
+            stTime := extTime
+            stPx := ext
+            ext := low
+            extBar := bar_index
+            extTime := time
+    else
+        if low < ext
+            ext := low
+            extBar := bar_index
+            extTime := time
+        else if high - ext >= thr
+            finish(-1, stBar, extBar, stPx, ext, stTime, extTime)
+            dir := 1
+            stBar := extBar
+            stTime := extTime
+            stPx := ext
+            ext := high
+            extBar := bar_index
+            extTime := time
+
+// the live (unconfirmed) phase, redrawn on the last bar
+if barstate.islast
+    box.delete(liveBox)
+    label.delete(liveLab)
+    line.delete(flipLine)
+    color col = dir > 0 ? cUp : cDn
+    float top = math.max(stPx, ext)
+    float bot = math.min(stPx, ext)
+    liveBox := box.new(stBar, top, bar_index, bot, border_color = col, border_style = line.style_dashed, bgcolor = color.new(col, math.min(100, fillT + 5)))
+    liveLab := label.new(stBar, dir > 0 ? top : bot, "NOW " + (dir > 0 ? "UP " : "DOWN ") + fmtDays(time - stTime) + "  " + str.tostring(math.abs(ext - stPx), "#,###") + " pts",
+         style = dir > 0 ? label.style_label_lower_left : label.style_label_upper_left, color = col, textcolor = color.black, size = size.small)
+    if showLv
+        float lvl = dir > 0 ? ext - thr : ext + thr
+        flipLine := line.new(bar_index - 20, lvl, bar_index + 10, lvl, color = dir > 0 ? cDn : cUp, style = line.style_dotted, width = 2)
+        label.new(bar_index + 10, lvl, (dir > 0 ? "DOWN phase starts below " : "UP phase starts above ") + str.tostring(lvl, format.mintick),
+             style = label.style_label_left, color = color.new(color.black, 100), textcolor = dir > 0 ? cDn : cUp, size = size.small)
+
+bool newUp = dir == 1 and dir[1] == -1
+bool newDn = dir == -1 and dir[1] == 1
+alertcondition(newUp, "New UP phase confirmed", "phases: new UP phase confirmed on {{ticker}} at {{close}}")
+alertcondition(newDn, "New DOWN phase confirmed", "phases: new DOWN phase confirmed on {{ticker}} at {{close}}")
