@@ -298,3 +298,12 @@ Evals (50K, 30 days): with 50% rule pass 6-8%; no consistency rule pass 28-30% (
 - Day cap +$1,500 (Alex: take 50% and come back tomorrow) lifts 50%-rule eval passes from ~1% to 33-39% (median 2 days NQ, 6 days gold),
   but NQ A1 with the cap loses money overall (-$64k 7y). Best combo: GOLD A2 (22:00-02:00 NY candle, enter 02:00 NY = 09:00 Athens),
   burn-first, cap +1,500, stop -500: +$56k 7y, 2025 +28k, 2026 +12k, eval pass 37%.
+
+## ASIA + NY ORB quant winner (2 Jan 2027, asiaquant.py, 108 combos, picked on 2020-23, blind 2024-26)
+NASDAQ: both Asia 4h candles (18-22 and 22-02 NY) close the same direction -> NY ORB 09:30-09:45 break in that direction by 11:00 NY
+-> enter at the ORB level, stop 0.25 x 20-day avg RTH range, size up to 10 MNQ so the stop is <= $2,000; if stopped, reverse once
+(same distance); take profit at +$1,500 for the day; out 16:14 NY.
+Train pass 38% / +$65k; BLIND 2024-26 pass 39% / +$70k; every year positive (20 +30k, 21 +8k, 22 +13k, 23 +14k, 24 +35k, 25 +9k, 26 +26k);
+576 trades (about 1 day in 3), 67% green.
+GOLD best: A2 (22-02) dir + NY ORB break, 0.25 ATR stop, reverse, cap 1500, <= $500 risk: blind pass 31%, +$22k; 2022 and 2024 slightly negative.
+69/108 NQ and 61/108 gold combos positive in both halves: the Asia direction edge is broad, not one lucky setting.
