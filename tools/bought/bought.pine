@@ -1,0 +1,26 @@
+//@version=6
+// bought (Alex, 2 Jan 2027): how many contracts were BOUGHT in every candle, written above every candle.
+// Split from 1-minute data (5m+ charts); on a 1m chart the candle's own volume is split by where it closed.
+// Bigger than normal buying = bold with a box, so the turn is easy to see. Shows the last 500 candles (TradingView label limit).
+indicator("bought", overlay = true, max_labels_count = 500)
+import TradingView/ta/9 as tav
+
+bigX  = input.float(1.8, "Bold when buying is x normal", step = 0.1)
+cBuy  = input.color(#ffb000, "Colour")
+cBig  = input.color(#ffb000, "Big buying box")
+
+int tfSec = timeframe.in_seconds()
+string ltf = tfSec <= 3600 ? "1" : tfSec <= 14400 ? "5" : tfSec <= 86400 ? "30" : "240"
+bool ownSplit = tfSec <= 60
+[upV, dnV, dlt] = tav.requestUpAndDownVolume(ownSplit ? "1" : ltf)
+float rngC = high - low
+float estB = rngC > 0 ? volume * (close - low) / rngC : volume * 0.5
+float buyV = ownSplit ? estB : nz(upV, estB)
+float avgB = ta.sma(buyV, 50)
+bool big = avgB > 0 and buyV >= bigX * avgB
+
+fmt(float v) =>
+    v >= 10000 ? str.tostring(v / 1000, "#") + "K" : v >= 1000 ? str.tostring(v / 1000, "#.#") + "K" : str.tostring(v, "#")
+
+label.new(bar_index, high, fmt(buyV), style = big ? label.style_label_down : label.style_none, yloc = yloc.abovebar,
+     color = big ? color.new(cBig, 20) : color.new(color.black, 100), textcolor = big ? color.black : cBuy, size = big ? size.small : size.tiny)
