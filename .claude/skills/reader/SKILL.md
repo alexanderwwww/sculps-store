@@ -330,3 +330,7 @@ NASDAQ C1 + half at London + reverse: 1,436 trades, 22% win (small losses, big w
 years: 2020 -59k, 2021 +18k, 2022 +119k, 2023 +6k, 2024 +10k, 2025 +12k, 2026 +16k; worst day -$7.3k.
 Without the reverse, blind loses (-$39k). Without the half-out: +$137k train / +$72k blind but 2020 -96k, 2025 -5k.
 Stricter confirm (C2, close past the sweep candle) loses blind. GOLD: loses 2020-23 and 2025, wins 2024/2026 only -> not stable.
+- "Way more money, 300 pts every day?" (sweepmfe.py): NQ daily range 18:00-16:14 NY median 285 pts (2026 median 501; 25% of days < 200).
+  After the sweep entry the best move our way before 23:14 Athens: median 120 pts; 58% reach 100, 28% reach 200, 14% reach 300.
+  ~80% of sweep entries get stopped first (tight stop). Exits tested: target 100 +$84k (20 MNQ, 7y), target 150 +$81k, trail 100 no half +$107k;
+  no exit gets close to 300 pts a day: the range includes the move before entry and both directions.
