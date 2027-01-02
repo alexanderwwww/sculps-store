@@ -334,3 +334,6 @@ Stricter confirm (C2, close past the sweep candle) loses blind. GOLD: loses 2020
   After the sweep entry the best move our way before 23:14 Athens: median 120 pts; 58% reach 100, 28% reach 200, 14% reach 300.
   ~80% of sweep entries get stopped first (tight stop). Exits tested: target 100 +$84k (20 MNQ, 7y), target 150 +$81k, trail 100 no half +$107k;
   no exit gets close to 300 pts a day: the range includes the move before entry and both directions.
+- "Asia always reverses NY, buy its top/bottom, hold to NY close" (nyasia.py, 20 MNQ, exit 23:10 Athens): Asia candle 1 opposite to the
+  previous NY day only 51% of days (coin flip). Ride Asia, enter 05:00 Athens: +$889k 7y (2022 -84k, 2023 -196k). Same with the EXACT Asia
+  extreme as entry (hindsight ceiling): +$5.74M, 64% green: the money Alex sees is entry precision. Going back to NY's direction at 05:00 loses (-$402k).
