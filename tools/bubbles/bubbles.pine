@@ -1,6 +1,6 @@
 //@version=6
 // bubbles (Alex, 2 Jan 2027, from the dr1bex absorption reel). Live circles of real buy/sell volume on every candle.
-// Buy/sell split = TradingView's up/down volume from 1-second bars (about 90% right on NQ; exact aggressor data needs Premium footprint).
+// Buy/sell split = TradingView's up/down volume from 1-minute bars (use a 5m+ chart; ~1S needs Plus; exact aggressor data needs Premium footprint).
 // ABSORBED = a big sell circle at a low, then the next candle does not go lower -> those sellers are losing -> BUY. Mirror for tops.
 indicator("bubbles", overlay = true, max_labels_count = 500)
 import TradingView/ta/9 as tav
@@ -13,7 +13,8 @@ cBuy    = input.color(#ffb000, "Buyers")
 cSell   = input.color(#00e5ff, "Sellers")
 cText   = input.color(#0b0e14, "Number colour")
 
-string autoTf = timeframe.isseconds ? "1S" : timeframe.isminutes and timeframe.multiplier <= 15 ? "1S" : timeframe.isintraday ? "1" : "60"
+// no seconds data (needs TradingView Plus): split candles from 1-minute bars
+string autoTf = timeframe.isintraday ? "1" : "60"
 [upV, dnV, dlt] = tav.requestUpAndDownVolume(ltf == "" ? autoTf : ltf)
 float buyV  = nz(upV)
 float sellV = math.abs(nz(dnV))

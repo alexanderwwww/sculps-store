@@ -14,7 +14,8 @@ cBuy    = input.color(#ffb000, "Buyers / gap gold")
 cSell   = input.color(#00e5ff, "CVD line ice")
 cText   = input.color(#d1d4dc, "Text")
 
-string autoTf = timeframe.isseconds ? "1S" : timeframe.multiplier <= 5 and timeframe.isminutes ? "1S" : timeframe.isintraday ? "1" : "60"
+// no seconds data (needs TradingView Plus): split candles from 1-minute bars
+string autoTf = timeframe.isintraday ? "1" : "60"
 string useTf = ltf == "" ? autoTf : ltf
 [upV, dnV, dlt] = tav.requestUpAndDownVolume(useTf)
 
