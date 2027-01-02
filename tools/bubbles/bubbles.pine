@@ -40,7 +40,7 @@ bool bigBuy  = rB >= bigX
 // circle (see-through) with its number centred on it, at the price where that side hit
 bubble(float y, float v, float r, color col) =>
     label.new(bar_index, y, "", style = label.style_circle, color = color.new(col, 60), size = sizeFor(r))
-    label.new(bar_index, y, fmt(v), style = label.style_label_center, color = color.new(color.black, 100), textcolor = col, size = size.small)
+    label.new(bar_index, y, fmt(v), style = label.style_label_center, color = color.new(color.black, 100), textcolor = chart.fg_color, size = size.small)
 if bigSell
     bubble(low, sellV, rS, cSell)
 if bigBuy
