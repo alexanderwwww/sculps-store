@@ -319,3 +319,6 @@ NQ (enter 05:00 Athens): plain +$815k; London burns Asia's other side -> half ou
 2023 -175k (was -190k), worst day -$42k. Gold (enter 09:00 Athens): plain +$583k; R1 +$606k; R2 (0.25 ATR against) +$615k, 2022 -26k.
 Bigger-chart filter (daily close vs 20-day avg agrees): halves trades, totals drop (NQ +$342k, gold +$266-281k), fixes NQ 2023 but 2025 worse.
 Day stops (-$2k NQ / -$500 gold) at 20 micros make both lose or barely win: this style needs room (personal account).
+- 2026 only (asialondon26.py, 20 micros): NQ plain +$684k (59% green, max DD -$104k); NQ R2 half-out +$691k, 57% green, worst day -$33k,
+  max DD -$87k, 10/12 months green (Feb -21k, Mar -37k). Gold plain +$247k (DD -$173k); gold R2 +$276k, 52% green, DD -$169k, 9/12 months green.
+  Bigger-chart filter in 2026 cut totals by more than half on both.
