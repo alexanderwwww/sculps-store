@@ -307,3 +307,9 @@ Train pass 38% / +$65k; BLIND 2024-26 pass 39% / +$70k; every year positive (20 
 576 trades (about 1 day in 3), 67% green.
 GOLD best: A2 (22-02) dir + NY ORB break, 0.25 ATR stop, reverse, cap 1500, <= $500 risk: blind pass 31%, +$22k; 2022 and 2024 slightly negative.
 69/108 NQ and 61/108 gold combos positive in both halves: the Asia direction edge is broad, not one lucky setting.
+
+## Asia direction EVERY day to NY close, 20 micros (Alex 2 Jan 2027, asia20.py)
+- GOLD A2 (candle 22-02 NY = 05:00-09:00 Athens, enter 09:00 Athens) no stop: +$583k 7y, 52% green, only 2022 red (-24k), worst day -$36.8k. Most consistent.
+- NQ A1 (18-22 NY = 01:00-05:00 Athens, enter 05:00) no stop: +$815k but 2022 -59k, 2023 -190k, worst day -$42k. NQ A2 loses (-$719k).
+- Gold A1 no stop +$632k (2021-23 red). With day stops (NQ -2k, gold -500) at 20 micros the stop is too tight: NQ A1 +$218k 22% green; gold A2 +$143k 13% green.
+- At 20 micros single days lose $30-55k with no stop: impossible inside any eval ($2k drawdown). Personal account only.
