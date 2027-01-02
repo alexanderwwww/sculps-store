@@ -337,3 +337,11 @@ Stricter confirm (C2, close past the sweep candle) loses blind. GOLD: loses 2020
 - "Asia always reverses NY, buy its top/bottom, hold to NY close" (nyasia.py, 20 MNQ, exit 23:10 Athens): Asia candle 1 opposite to the
   previous NY day only 51% of days (coin flip). Ride Asia, enter 05:00 Athens: +$889k 7y (2022 -84k, 2023 -196k). Same with the EXACT Asia
   extreme as entry (hindsight ceiling): +$5.74M, 64% green: the money Alex sees is entry precision. Going back to NY's direction at 05:00 loses (-$402k).
+
+## Nasdaq PHASES (Alex 2 Jan 2027: up/down phases of 1 day to a week+, "not small"), phases.py / phases4h.py
+Phase = daily zigzag swing that ends when price reverses K x ATR(20d) from the extreme. K=2: 226 phases 2020-26, median 5 days (up 7, down 4;
+25-75% 3-11 days, longest 44), median 1,029 pts. K=3: median 14 days, 1,579 pts. K=4: median 35 days, 2,388 pts.
+LIVE: a phase is only confirmed after the reversal: K=2 median 2 days late, K=3 5 days, K=4 8 days. Trading the confirmed flips (10 MNQ):
+K=2 -$105k, K=3 +$95k (2021/22/24/26 red), K=4 +$172k (only 2022 -1k, 2024 -22k red). On 4h candles (confirm 20-138 h late) every K loses.
+=> the 1-5 day phases are real but a live detector sees them too late to trade alone; use as direction filter, or big K=4 phases for swing.
+Chart 2026: nasdaq-phases-2026.png (scratchpad).
