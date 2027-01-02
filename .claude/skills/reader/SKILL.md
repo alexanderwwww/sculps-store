@@ -285,3 +285,9 @@ VERDICT: nothing passes reliably. Best = noise area at 3 MNQ (~1 in 2 in good ye
 13:30 NY add 5 MNQ in the 09:30-13:30 direction; out 16:14 NY; -$2,000 day stop.
 Result: 46% green days, +$35,535 over 1,715 days (+$21/day), 2026 +$27,508, 2020 -$38,810, 2023 -$20,183; 404 days hit the -$2,000 stop.
 Evals (50K, 30 days): with 50% rule pass 6-8%; no consistency rule pass 28-30% (median 1-2 days). Dec 2026: 11 of 14 days at the day stop.
+
+## Hold-the-4h-candle plans (Alex 2 Jan 2027), tested (hold4h.py, 1m 2020-2026, 10 micros, no position changes, out 16:14 NY)
+- NQ London 4h (enter 07:00 NY): +$257k no stop (2025 -17k, 2026 -5k, worst day -34.6k); with -$2k day stop +$155k, 39% green, 2026 +36k.
+- NQ Asia 4h (enter 22:00 NY): +$441k no stop (2026 +345k, 2023 -94k, 2022 -37k, worst -21k); with -$2k stop +$166k, 36% green, 2026 +121k.
+- Gold London 4h: flat (+$2.7k); with -$500 stop -$51k. Gold Asia 4h: +$315k no stop (2026 +227k, 2022/23 negative, worst -26.8k); -$500 stop +$77k, 21% green.
+- Evals 50K: 50% best-day rule pass 0-7%; no consistency rule pass 20-35%, median 1-4 days. Big regime dependence (2026 very trendy).
