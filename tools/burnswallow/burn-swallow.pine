@@ -1,0 +1,116 @@
+//@version=6
+// burn & swallow (Alex, 25 Dec 2026: "make an indicator that reads this" + "show me where the liquidity is going to burn and the next direction"). The one turn setup that survived the test
+// (tools/reader/study/ove.py, NQ 1m): London burns the Asia HIGH only and closes back inside -> in New York (09:30-15:00 NY,
+// up to 60 candles) wait for a SWALLOW candle down (red, body >= 1.5x the 20-candle average body, closes below the last
+// 3 bodies) -> SELL at its close, stop above the last 3 candles' high, target = next liquidity below (prior day low,
+// Asia low, London low), out at 15:55 NY. 2020-24: 65% win; unseen 2025: 69%; unseen 2026: 65%. Use on a 1-minute chart.
+indicator("burn & swallow", overlay = true, max_lines_count = 200, max_labels_count = 200)
+bool showLv = input.bool(true, "Draw Asia / London levels")
+
+int hm = hour(time, "America/New_York") * 60 + minute(time, "America/New_York")
+bool asia   = hm >= 18 * 60 or hm < 2 * 60
+bool london = hm >= 2 * 60 and hm < 8 * 60
+bool nyWin  = hm >= 9 * 60 + 30 and hm < 15 * 60
+bool newDay = hm >= 18 * 60 and (hm[1] < 18 * 60 or na(hm[1]))
+
+var float aH = na, var float aL = na, var float lH = na, var float lL = na, var float lC = na
+var float dH = na, var float dL = na, var float pdL = na, var float pdH = na
+var int trades = 0
+var bool burned = false, var int nyCount = 0, var bool done = false
+var int sideOpen = 0, var float stopPx = na, var float tgtPx = na
+var line lnS = na, var line lnT = na
+
+if newDay
+    pdL := dL, pdH := dH, dH := high, dL := low, trades := 0
+    aH := na, aL := na, lH := na, lL := na, lC := na
+    burned := false, nyCount := 0, done := false
+else
+    dH := math.max(nz(dH, high), high), dL := math.min(nz(dL, low), low)
+if asia
+    aH := na(aH) ? high : math.max(aH, high), aL := na(aL) ? low : math.min(aL, low)
+if london
+    lH := na(lH) ? high : math.max(lH, high), lL := na(lL) ? low : math.min(lL, low), lC := close
+
+// OBSERVE at the New York open: London burned the Asia high only and closed back inside
+bool nyOpen = nyWin and not nyWin[1]
+if nyOpen and not na(aH) and not na(lH)
+    burned := lH > aH and lL >= aL and lC < aH
+    if burned
+        label.new(bar_index, high, "LONDON BURNED\nASIA HIGH", style = label.style_label_down, color = color.new(#ffb000, 75), textcolor = #ffb000, size = size.small)
+if showLv and nyOpen and not na(aH)
+    line.new(bar_index, aH, bar_index + 330, aH, color = color.new(#ffb000, 40), style = line.style_dashed)
+    line.new(bar_index, aL, bar_index + 330, aL, color = color.new(#00e5ff, 40), style = line.style_dashed)
+
+// OBSERVE 2: in New York a candle burns a key HIGH (prior day, Asia, London high) and closes back below it
+var int burnBar = na
+bool nyBurn = false
+if nyWin and sideOpen == 0
+    for lv in array.from(pdH, aH, lH)
+        if not na(lv) and high > lv and close < lv
+            nyBurn := true
+if nyBurn
+    burnBar := bar_index
+    label.new(bar_index, high, "BURNED\n▼ next: down", style = label.style_label_down, color = color.new(#ffb000, 80), textcolor = #ffb000, size = size.tiny)
+// a burned LOW is marked too, but has no tested direction
+bool lowBurn = false
+if nyWin
+    for lv in array.from(pdL, aL, lL)
+        if not na(lv) and low < lv and close > lv
+            lowBurn := true
+if lowBurn
+    label.new(bar_index, low, "burned low", style = label.style_label_up, color = color.new(#00e5ff, 85), textcolor = #00e5ff, size = size.tiny)
+
+// VALIDATE: swallow candle down within 60 New York candles
+float bd = math.abs(close - open)
+float ab = ta.sma(bd, 20)
+float bot3 = math.min(math.min(open[1], close[1]), math.min(open[2], close[2]), math.min(open[3], close[3]))
+bool swallowDn = close < open and bd >= 1.5 * ab and close < bot3
+if nyWin
+    nyCount += 1
+bool armed = (burned and not done and nyCount <= 60) or (not na(burnBar) and bar_index - burnBar <= 60)
+bool sellSig = armed and nyWin and swallowDn and sideOpen == 0 and trades < 3
+
+// ENTER: sell at the close, stop above the last 3 candles, target the next liquidity below
+if sellSig
+    done := true, burnBar := na, trades += 1
+    stopPx := math.max(high, high[1], high[2]) + 0.25
+    float t = na
+    for lv in array.from(pdL, aL, lL)
+        if not na(lv) and lv < close
+            t := na(t) ? lv : math.max(t, lv)
+    tgtPx := t
+    sideOpen := -1
+    label.new(bar_index, high, "SELL\nstop " + str.tostring(stopPx, format.mintick) + (na(t) ? "" : "\ntarget " + str.tostring(t, format.mintick)),
+         style = label.style_label_down, color = color.new(#ff2bd6, 20), textcolor = color.white, size = size.normal)
+    lnS := line.new(bar_index, stopPx, bar_index + 60, stopPx, color = #ff5252, width = 2)
+    if not na(t)
+        lnT := line.new(bar_index, t, bar_index + 60, t, color = #00e676, width = 2)
+if sideOpen == -1 and not sellSig
+    bool hitS = high >= stopPx
+    bool hitT = not na(tgtPx) and low <= tgtPx
+    bool late = hm >= 15 * 60 + 55
+    if hitS or hitT or late
+        label.new(bar_index, hitS ? stopPx : hitT ? tgtPx : close, hitS ? "STOP" : hitT ? "TARGET" : "15:55 OUT", style = label.style_label_left,
+             color = color.new(hitS ? #ff5252 : #00e676, 60), textcolor = color.white, size = size.small)
+        sideOpen := 0
+alertcondition(sellSig, "burn & swallow SELL", "burn & swallow: SELL {{ticker}} at {{close}}")
+
+// ---------- LIQUIDITY MAP: where the liquidity sits, waiting to be burned (live, extends right)
+var array<line>  lqL = array.new_line()
+var array<label> lqT = array.new_label()
+if barstate.islast
+    for x in lqL
+        line.delete(x)
+    for x in lqT
+        label.delete(x)
+    array.clear(lqL), array.clear(lqT)
+    names = array.from("prior day high", "Asia high", "London high", "prior day low", "Asia low", "London low")
+    vals  = array.from(pdH, aH, lH, pdL, aL, lL)
+    for i = 0 to 5
+        float v = array.get(vals, i)
+        if not na(v)
+            bool hi = i < 3
+            bool taken = hi ? dH > v : dL < v
+            color col = hi ? #ffb000 : #00e5ff
+            array.push(lqL, line.new(bar_index - 120, v, bar_index + 40, v, color = color.new(col, taken ? 75 : 10), width = taken ? 1 : 2, style = taken ? line.style_dotted : line.style_solid))
+            array.push(lqT, label.new(bar_index + 40, v, (taken ? "taken · " : "LIQUIDITY · ") + array.get(names, i) + (hi and not taken ? "  (burn -> look down)" : ""), style = label.style_label_left, color = color.new(col, 85), textcolor = col, size = size.small))

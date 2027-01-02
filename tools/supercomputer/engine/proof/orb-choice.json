@@ -1,0 +1,36 @@
+{
+ "variant": "london-60m-far-1.5R-priorDay",
+ "markets": [
+  "BTC",
+  "ETH",
+  "SOL"
+ ],
+ "how": "pooled in-sample best, confirmed out of sample; markets = those positive in-sample",
+ "outOfSample": {
+  "trades": 114,
+  "winRate": 0.5,
+  "avgNetR": 0.1,
+  "avgGrossR": 0.255,
+  "avgFeeR": 0.155,
+  "netR": 11.37,
+  "netPct": 3.41,
+  "maxDrawdownR": 12.39,
+  "maxDrawdownPct": 3.72,
+  "tStat": 0.84,
+  "avgRiskPct": 0.657
+ },
+ "randomOutOfSample": {
+  "trades": 2340,
+  "winRate": 0.419,
+  "avgNetR": -0.091,
+  "avgGrossR": 0.032,
+  "avgFeeR": 0.123,
+  "netR": -213.25,
+  "netPct": -63.97,
+  "maxDrawdownR": 228.39,
+  "maxDrawdownPct": 68.52,
+  "tStat": -3.62,
+  "avgRiskPct": 0.692
+ },
+ "made": "2026-11-21T23:23:08.525Z"
+}

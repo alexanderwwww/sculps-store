@@ -12,7 +12,21 @@ import { SPEC_PENDING } from "~/lib/sections";
  */
 
 type Vals = Record<string, string>;
-const val = (v: Vals, k: string) => (v[k] ?? "").trim();
+/*
+ * Always a string, whatever is in the row.
+ *
+ * This trimmed the raw value, so one section value stored as an object
+ * instead of a string threw inside the render and turned every page that
+ * drew that section into "Something went wrong" -- the whole store, home
+ * page included, for hours. A storefront must not be that easy to take down
+ * from a data row: an object with a `value` is unwrapped, anything else is
+ * stringified, and a genuinely empty or missing value stays "".
+ */
+const val = (v: Vals, k: string): string => {
+  const raw: unknown = v[k];
+  const inner = raw && typeof raw === "object" && "value" in (raw as object) ? (raw as { value?: unknown }).value : raw;
+  return inner == null ? "" : String(inner).trim();
+};
 const has = (v: Vals, ...keys: string[]) => keys.some((k) => val(v, k) !== "");
 
 export function GardenKneelerStorefront({ page }: { page: LoadedProductPage }) {
@@ -22,6 +36,15 @@ export function GardenKneelerStorefront({ page }: { page: LoadedProductPage }) {
     <>
       <header className="gk-header">
         <span className="gk-logo">{store.name}</span>
+        {page.nav.main.length ? (
+          <nav className="gk-nav">
+            {page.nav.main.map((link) => (
+              <a key={link.href + link.label} href={link.href}>
+                {link.label}
+              </a>
+            ))}
+          </nav>
+        ) : null}
         <span className="gk-header-note">{store.domain}</span>
       </header>
 
@@ -32,16 +55,14 @@ export function GardenKneelerStorefront({ page }: { page: LoadedProductPage }) {
       </main>
 
       <footer className="gk-footer">
-        <div className="gk-wrap">
-          <a href="/pages/refund-policy">Refund policy</a>
-          <a href="/pages/privacy-policy">Privacy policy</a>
-          <a href="/pages/terms-of-service">Terms of service</a>
-          <a href="/pages/shipping-policy">Shipping policy</a>
-          <a href="/pages/contact">Contact</a>
-          <p style={{ marginTop: 18 }}>
-            © {new Date().getFullYear()} {store.name} · {product.title}
-          </p>
-        </div>
+        <nav>
+          {page.nav.footer.map((link) => (
+            <a key={link.href + link.label} href={link.href}>
+              {link.label}
+            </a>
+          ))}
+        </nav>
+        <p className="gk-sub" style={{ marginTop: 18 }}>© {new Date().getFullYear()} {store.name}</p>
       </footer>
     </>
   );
@@ -171,6 +192,36 @@ function renderSection(s: LoadedSection, page: LoadedProductPage): React.ReactNo
     /* ----------------------------------------------------------- product grid */
     case "product_grid": {
       const { variants, product } = page;
+
+      // What is in the set, when the section lists it. This is the tool grid:
+      // the items that come with the bundle, not products of their own — the
+      // tools are never sold separately, they are what the second and third
+      // variants include.
+      const tools = blocks.filter((b) => has(b.values, "image"));
+      if (tools.length > 0) {
+        return (
+          <>
+            <Head v={v} />
+            <div className="gk-grid gk-grid--4">
+              {tools.map((block) => (
+                <div className="gk-tool" key={block.id}>
+                  {block.values.image && (
+                    <img src={block.values.image} alt={block.values.title ?? ""} loading="lazy" />
+                  )}
+                  {block.values.title && <h4>{block.values.title}</h4>}
+                  {block.values.note && <p className="gk-sub">{block.values.note}</p>}
+                </div>
+              ))}
+            </div>
+            {val(v, "footnote") && (
+              <p className="gk-sub" style={{ marginTop: 22 }}>
+                {val(v, "footnote")}
+              </p>
+            )}
+          </>
+        );
+      }
+
       if (variants.length === 0) return null;
       return (
         <>

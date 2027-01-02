@@ -1,0 +1,6 @@
+{
+ "_what": "Alex's insider watch list. Add a wallet as one line: {\"address\": \"0x...\", \"name\": \"who\", \"why\": \"what you heard\"}. The whale spy reads every wallet here every 5 minutes (public data) and journals every position change over $250k.",
+ "wallets": [
+  {"address": "0x1f250df59a777d61cb8bd043c12970f3afe4f925", "name": "Ninja", "why": "the drifting whale Alex copies (drifting skill)"}
+ ]
+}

@@ -1,0 +1,100 @@
+{
+ "registered": "2026-11-26 (Athens)",
+ "frozen": true,
+ "size_usd": 100,
+ "coins": [
+  "kPEPE",
+  "kSHIB",
+  "MEME",
+  "kBONK",
+  "WIF",
+  "PEOPLE",
+  "kFLOKI",
+  "BOME",
+  "POPCAT",
+  "NOT",
+  "TURBO",
+  "BRETT",
+  "HMSTR",
+  "kNEIRO",
+  "GOAT",
+  "MOODENG",
+  "PURR",
+  "PNUT",
+  "PENGU",
+  "FARTCOIN",
+  "GRIFFAIN",
+  "SPX",
+  "MELANIA",
+  "USELESS"
+ ],
+ "bars": "1h signal and 1h exits (SL first when a bar touches both)",
+ "cost_round_trip": 0.0019,
+ "rules": [
+  {
+   "name": "utc0_dip_long",
+   "setup": "sessutc0_fade2",
+   "side": "long",
+   "filt": "-",
+   "tp": 0.03,
+   "sl": 0.04,
+   "hold": 12,
+   "train": {
+    "n": 61,
+    "win": 0.6229508196721312,
+    "avg": 0.004533312883504007,
+    "net": 27.653208589374444,
+    "dd": 23.950261327423142,
+    "net_ex3": 19.050604619374422
+   },
+   "test": {
+    "n": 57,
+    "win": 0.8070175438596491,
+    "avg": 0.015080290718471447,
+    "net": 85.95765709528725,
+    "dd": 9.891939317677663,
+    "net_ex3": 76.58718486162296
+   },
+   "wf_pool": {
+    "n": 74,
+    "win": 0.7027027027027027,
+    "net": 111.22399403704651,
+    "folds_pos": 3
+   }
+  },
+  {
+   "name": "us_open_short",
+   "setup": "sessus16_follow1",
+   "side": "short",
+   "filt": "-",
+   "tp": 0.03,
+   "sl": 0.08,
+   "hold": 48,
+   "train": {
+    "n": 430,
+    "win": 0.7209302325581395,
+    "avg": 0.004018500991407812,
+    "net": 172.79554263053592,
+    "dd": 172.439556879053,
+    "net_ex3": 164.12858126489596
+   },
+   "test": {
+    "n": 237,
+    "win": 0.7510548523206751,
+    "avg": 0.007247245349517085,
+    "net": 171.75971478355493,
+    "dd": 86.33545882692539,
+    "net_ex3": 162.99906385355496
+   },
+   "wf_pool": {
+    "n": 320,
+    "win": 0.646875,
+    "net": 170.2509584555679,
+    "folds_pos": 2
+   }
+  }
+ ],
+ "not_added": {
+  "sessutc0_follow1 long btc TP2/SL12/24h": "passed the bar (test 69/88%/+$51, WF 76%/+$49) but only 2 of 3 folds positive, flat weeks lose, Sep carries it"
+ }
+}

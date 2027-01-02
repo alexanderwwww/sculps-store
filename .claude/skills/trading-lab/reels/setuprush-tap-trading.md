@@ -1,0 +1,4 @@
+# setuprush: "Agustus tries Tap Trading for the first time" (screen recording Alex sent, 23 Nov 2026)
+- What it shows: an older man tapping squares on a fast price chart on a tablet. Each tap is a bet that price touches that box (a price level and a few seconds ahead) before time runs out. Caption: "Convinced this is the best way to scalp". It's setuprush's own promo.
+- What it really is: a touch-grid binary option. Each square pays a multiplier set by the house from the odds, minus its cut, so every tap has a negative expected value. Nothing to learn about scalping, and no way to automate a profit from it. Verdict: hype / gambling.
+- What we took from it: the feel. Big, instant, visual feedback on the chart. This became the money pop-up in pnlfeed.py: a huge +$ or −$ rises over the chart when a trade closes, and "LONG ETH / TRADE OPEN" when one opens.

@@ -1,0 +1,772 @@
+{
+ "split_utc": 1795618947.927,
+ "folds_utc": [
+  [
+   1795611376.589,
+   1795630658.008
+  ],
+  [
+   1795630658.008,
+   1795643023.197
+  ],
+  [
+   1795643023.197,
+   1795651953.274
+  ]
+ ],
+ "T0": 1795502684.831,
+ "T1": 1795651953.274,
+ "n_variants": 28544,
+ "res": {
+  "brain_q0.002": {
+   "n": 10,
+   "main": {
+    "fixed": null,
+    "momentum_share": null,
+    "momentum_flow": null,
+    "volume_dryup": null,
+    "structure": null,
+    "atr_trail": null,
+    "lock": null,
+    "rug": null,
+    "partial": null,
+    "combo": null,
+    "ALL": null
+   },
+   "hindsight": {
+    "variants_60pct_on_test": 0,
+    "best": null
+   },
+   "wf": {
+    "fixed": {
+     "pooled": {
+      "n": 0,
+      "win": 0.0,
+      "avg": 0.0,
+      "sol": 0.0,
+      "wo3": 0.0
+     },
+     "folds": [
+      null,
+      null,
+      null
+     ],
+     "picks": [
+      null,
+      null,
+      null
+     ]
+    },
+    "momentum_share": {
+     "pooled": {
+      "n": 0,
+      "win": 0.0,
+      "avg": 0.0,
+      "sol": 0.0,
+      "wo3": 0.0
+     },
+     "folds": [
+      null,
+      null,
+      null
+     ],
+     "picks": [
+      null,
+      null,
+      null
+     ]
+    },
+    "momentum_flow": {
+     "pooled": {
+      "n": 0,
+      "win": 0.0,
+      "avg": 0.0,
+      "sol": 0.0,
+      "wo3": 0.0
+     },
+     "folds": [
+      null,
+      null,
+      null
+     ],
+     "picks": [
+      null,
+      null,
+      null
+     ]
+    },
+    "volume_dryup": {
+     "pooled": {
+      "n": 0,
+      "win": 0.0,
+      "avg": 0.0,
+      "sol": 0.0,
+      "wo3": 0.0
+     },
+     "folds": [
+      null,
+      null,
+      null
+     ],
+     "picks": [
+      null,
+      null,
+      null
+     ]
+    },
+    "structure": {
+     "pooled": {
+      "n": 0,
+      "win": 0.0,
+      "avg": 0.0,
+      "sol": 0.0,
+      "wo3": 0.0
+     },
+     "folds": [
+      null,
+      null,
+      null
+     ],
+     "picks": [
+      null,
+      null,
+      null
+     ]
+    },
+    "atr_trail": {
+     "pooled": {
+      "n": 0,
+      "win": 0.0,
+      "avg": 0.0,
+      "sol": 0.0,
+      "wo3": 0.0
+     },
+     "folds": [
+      null,
+      null,
+      null
+     ],
+     "picks": [
+      null,
+      null,
+      null
+     ]
+    },
+    "lock": {
+     "pooled": {
+      "n": 0,
+      "win": 0.0,
+      "avg": 0.0,
+      "sol": 0.0,
+      "wo3": 0.0
+     },
+     "folds": [
+      null,
+      null,
+      null
+     ],
+     "picks": [
+      null,
+      null,
+      null
+     ]
+    },
+    "rug": {
+     "pooled": {
+      "n": 0,
+      "win": 0.0,
+      "avg": 0.0,
+      "sol": 0.0,
+      "wo3": 0.0
+     },
+     "folds": [
+      null,
+      null,
+      null
+     ],
+     "picks": [
+      null,
+      null,
+      null
+     ]
+    },
+    "partial": {
+     "pooled": {
+      "n": 0,
+      "win": 0.0,
+      "avg": 0.0,
+      "sol": 0.0,
+      "wo3": 0.0
+     },
+     "folds": [
+      null,
+      null,
+      null
+     ],
+     "picks": [
+      null,
+      null,
+      null
+     ]
+    },
+    "combo": {
+     "pooled": {
+      "n": 0,
+      "win": 0.0,
+      "avg": 0.0,
+      "sol": 0.0,
+      "wo3": 0.0
+     },
+     "folds": [
+      null,
+      null,
+      null
+     ],
+     "picks": [
+      null,
+      null,
+      null
+     ]
+    },
+    "ALL": {
+     "pooled": {
+      "n": 0,
+      "win": 0.0,
+      "avg": 0.0,
+      "sol": 0.0,
+      "wo3": 0.0
+     },
+     "folds": [
+      null,
+      null,
+      null
+     ],
+     "picks": [
+      null,
+      null,
+      null
+     ]
+    }
+   },
+   "leech": {},
+   "leech_wf": {},
+   "leech_diag": {
+    "dip": {
+     "exit": "tp0.15+time1800",
+     "by_entry": {
+      "1": {
+       "n": 10,
+       "win": 0.6,
+       "avg": -22.41,
+       "sol": -1.12,
+       "wo3": -1.283
+      },
+      "2": {
+       "n": 4,
+       "win": 1.0,
+       "avg": 8.8,
+       "sol": 0.176,
+       "wo3": 0.026
+      },
+      "3": {
+       "n": 1,
+       "win": 0.0,
+       "avg": -93.82,
+       "sol": -0.469,
+       "wo3": -0.469
+      }
+     },
+     "total": {
+      "n": 15,
+      "win": 0.667,
+      "avg": -18.85,
+      "sol": -1.413,
+      "wo3": -1.587
+     }
+    },
+    "mom": {
+     "exit": "tp0.15+time1800",
+     "by_entry": {
+      "1": {
+       "n": 10,
+       "win": 0.6,
+       "avg": -22.41,
+       "sol": -1.12,
+       "wo3": -1.283
+      },
+      "2": {
+       "n": 5,
+       "win": 0.8,
+       "avg": 5.3,
+       "sol": 0.132,
+       "wo3": -0.02
+      },
+      "3": {
+       "n": 5,
+       "win": 0.6,
+       "avg": -31.1,
+       "sol": -0.777,
+       "wo3": -0.977
+      }
+     },
+     "total": {
+      "n": 20,
+      "win": 0.65,
+      "avg": -17.65,
+      "sol": -1.765,
+      "wo3": -1.988
+     }
+    },
+    "hl": {
+     "exit": "tp0.15+time1800",
+     "by_entry": {
+      "1": {
+       "n": 10,
+       "win": 0.6,
+       "avg": -22.41,
+       "sol": -1.12,
+       "wo3": -1.283
+      },
+      "2": {
+       "n": 5,
+       "win": 0.8,
+       "avg": 4.47,
+       "sol": 0.112,
+       "wo3": -0.041
+      },
+      "3": {
+       "n": 6,
+       "win": 0.667,
+       "avg": -26.29,
+       "sol": -0.789,
+       "wo3": -0.939
+      }
+     },
+     "total": {
+      "n": 21,
+      "win": 0.667,
+      "avg": -17.12,
+      "sol": -1.797,
+      "wo3": -1.971
+     }
+    },
+    "any": {
+     "exit": "tp0.15+time1800",
+     "by_entry": {
+      "1": {
+       "n": 10,
+       "win": 0.6,
+       "avg": -22.41,
+       "sol": -1.12,
+       "wo3": -1.283
+      },
+      "2": {
+       "n": 5,
+       "win": 0.8,
+       "avg": 5.09,
+       "sol": 0.127,
+       "wo3": -0.025
+      },
+      "3": {
+       "n": 7,
+       "win": 0.571,
+       "avg": -31.01,
+       "sol": -1.085,
+       "wo3": -1.236
+      }
+     },
+     "total": {
+      "n": 22,
+      "win": 0.636,
+      "avg": -18.89,
+      "sol": -2.078,
+      "wo3": -2.252
+     }
+    }
+   }
+  },
+  "brain_q0.01": {
+   "n": 101,
+   "main": {
+    "fixed": null,
+    "momentum_share": null,
+    "momentum_flow": null,
+    "volume_dryup": null,
+    "structure": null,
+    "atr_trail": null,
+    "lock": null,
+    "rug": null,
+    "partial": null,
+    "combo": null,
+    "ALL": null
+   },
+   "hindsight": {
+    "variants_60pct_on_test": 10,
+    "best": {
+     "variant": "tp0.15+time1800+lock0.12+dev",
+     "test": {
+      "n": 83,
+      "win": 0.602,
+      "avg": -11.62,
+      "sol": -4.823,
+      "wo3": -6.837
+     },
+     "train": {
+      "n": 18,
+      "win": 0.611,
+      "avg": -17.76,
+      "sol": -1.598,
+      "wo3": -2.146
+     }
+    }
+   },
+   "wf": {
+    "fixed": {
+     "pooled": {
+      "n": 61,
+      "win": 0.574,
+      "avg": -8.08,
+      "sol": -2.464,
+      "wo3": -4.434
+     },
+     "folds": [
+      null,
+      -0.625,
+      -1.839
+     ],
+     "picks": [
+      null,
+      "tp0.15+sl-0.35+time300",
+      "tp0.15+sl-0.35+time300"
+     ]
+    },
+    "momentum_share": {
+     "pooled": {
+      "n": 61,
+      "win": 0.443,
+      "avg": -6.57,
+      "sol": -2.004,
+      "wo3": -4.392
+     },
+     "folds": [
+      null,
+      0.226,
+      -2.23
+     ],
+     "picks": [
+      null,
+      "tp0.4+time900+bs30_0.3",
+      "tp0.4+time900+bs30_0.3"
+     ]
+    },
+    "momentum_flow": {
+     "pooled": {
+      "n": 61,
+      "win": 0.262,
+      "avg": -10.14,
+      "sol": -3.092,
+      "wo3": -3.707
+     },
+     "folds": [
+      null,
+      -1.26,
+      -1.832
+     ],
+     "picks": [
+      null,
+      "tp0.4+sl-0.2+time300+flow15_0",
+      "tp0.15+sl-0.2+time300+flow15_0"
+     ]
+    },
+    "volume_dryup": {
+     "pooled": {
+      "n": 61,
+      "win": 0.443,
+      "avg": -16.78,
+      "sol": -5.117,
+      "wo3": -6.268
+     },
+     "folds": [
+      null,
+      -2.595,
+      -2.522
+     ],
+     "picks": [
+      null,
+      "tp0.15+sl-0.35+time900+dry0.1",
+      "tp0.4+time900+dry0.1"
+     ]
+    },
+    "structure": {
+     "pooled": {
+      "n": 61,
+      "win": 0.426,
+      "avg": -12.46,
+      "sol": -3.8,
+      "wo3": -5.699
+     },
+     "folds": [
+      null,
+      -1.976,
+      -1.824
+     ],
+     "picks": [
+      null,
+      "tp0.25+sl-0.2+time900+st10_0.03",
+      "tp0.15+sl-0.35+time300+st10_0.03"
+     ]
+    },
+    "atr_trail": {
+     "pooled": {
+      "n": 61,
+      "win": 0.443,
+      "avg": -12.76,
+      "sol": -3.893,
+      "wo3": -5.792
+     },
+     "folds": [
+      null,
+      -2.111,
+      -1.782
+     ],
+     "picks": [
+      null,
+      "tp0.25+time900+atr2.5",
+      "tp0.15+sl-0.35+time300+atr2.5"
+     ]
+    },
+    "lock": {
+     "pooled": {
+      "n": 61,
+      "win": 0.492,
+      "avg": -12.29,
+      "sol": -3.749,
+      "wo3": -5.648
+     },
+     "folds": [
+      null,
+      -1.686,
+      -2.063
+     ],
+     "picks": [
+      null,
+      "tp0.25+sl-0.35+time900+lock0.12",
+      "tp0.15+sl-0.35+time300+lock0.08"
+     ]
+    },
+    "rug": {
+     "pooled": {
+      "n": 61,
+      "win": 0.41,
+      "avg": -14.43,
+      "sol": -4.402,
+      "wo3": -6.301
+     },
+     "folds": [
+      null,
+      -2.603,
+      -1.799
+     ],
+     "picks": [
+      null,
+      "tp0.25+time1800+dev+top+big5",
+      "tp0.15+sl-0.35+time300+dev+top"
+     ]
+    },
+    "partial": {
+     "pooled": {
+      "n": 61,
+      "win": 0.361,
+      "avg": -12.09,
+      "sol": -3.686,
+      "wo3": -6.284
+     },
+     "folds": [
+      null,
+      -1.776,
+      -1.909
+     ],
+     "picks": [
+      null,
+      "half@0.15|time1800+lock0.2+dev+top+big5",
+      "half@0.1|tp0.4+sl-0.35+time1800+st20_0+lock0.08+dev+top"
+     ]
+    },
+    "combo": {
+     "pooled": {
+      "n": 61,
+      "win": 0.41,
+      "avg": -12.52,
+      "sol": -3.818,
+      "wo3": -5.717
+     },
+     "folds": [
+      null,
+      -1.507,
+      -2.311
+     ],
+     "picks": [
+      null,
+      "tp0.25+sl-0.35+time1800+st10_0.03+lock0.2+dev+top",
+      "tp0.25+sl-0.35+time900+st10_0.03+lock0.08+dev+top"
+     ]
+    },
+    "ALL": {
+     "pooled": {
+      "n": 61,
+      "win": 0.41,
+      "avg": -11.2,
+      "sol": -3.416,
+      "wo3": -5.506
+     },
+     "folds": [
+      null,
+      -1.507,
+      -1.909
+     ],
+     "picks": [
+      null,
+      "tp0.25+sl-0.35+time1800+st10_0.03+lock0.2+dev+top",
+      "half@0.1|tp0.4+sl-0.35+time1800+st20_0+lock0.08+dev+top"
+     ]
+    }
+   },
+   "leech": {},
+   "leech_wf": {},
+   "leech_diag": {
+    "dip": {
+     "exit": "tp0.15+time1800",
+     "by_entry": {
+      "1": {
+       "n": 101,
+       "win": 0.624,
+       "avg": -13.75,
+       "sol": -6.944,
+       "wo3": -8.958
+      },
+      "2": {
+       "n": 31,
+       "win": 0.677,
+       "avg": -5.34,
+       "sol": -0.827,
+       "wo3": -1.275
+      },
+      "3": {
+       "n": 37,
+       "win": 0.649,
+       "avg": -13.78,
+       "sol": -2.549,
+       "wo3": -2.898
+      }
+     },
+     "total": {
+      "n": 169,
+      "win": 0.639,
+      "avg": -12.21,
+      "sol": -10.32,
+      "wo3": -12.335
+     }
+    },
+    "mom": {
+     "exit": "tp0.15+time1800",
+     "by_entry": {
+      "1": {
+       "n": 101,
+       "win": 0.624,
+       "avg": -13.75,
+       "sol": -6.944,
+       "wo3": -8.958
+      },
+      "2": {
+       "n": 40,
+       "win": 0.7,
+       "avg": -7.08,
+       "sol": -1.416,
+       "wo3": -1.893
+      },
+      "3": {
+       "n": 50,
+       "win": 0.62,
+       "avg": -11.68,
+       "sol": -2.92,
+       "wo3": -3.465
+      }
+     },
+     "total": {
+      "n": 191,
+      "win": 0.639,
+      "avg": -11.81,
+      "sol": -11.279,
+      "wo3": -13.343
+     }
+    },
+    "hl": {
+     "exit": "tp0.15+time1800",
+     "by_entry": {
+      "1": {
+       "n": 101,
+       "win": 0.624,
+       "avg": -13.75,
+       "sol": -6.944,
+       "wo3": -8.958
+      },
+      "2": {
+       "n": 51,
+       "win": 0.667,
+       "avg": -6.67,
+       "sol": -1.7,
+       "wo3": -2.366
+      },
+      "3": {
+       "n": 64,
+       "win": 0.672,
+       "avg": -14.72,
+       "sol": -4.709,
+       "wo3": -5.18
+      }
+     },
+     "total": {
+      "n": 216,
+      "win": 0.648,
+      "avg": -12.36,
+      "sol": -13.352,
+      "wo3": -15.384
+     }
+    },
+    "any": {
+     "exit": "tp0.15+time1800",
+     "by_entry": {
+      "1": {
+       "n": 101,
+       "win": 0.624,
+       "avg": -13.75,
+       "sol": -6.944,
+       "wo3": -8.958
+      },
+      "2": {
+       "n": 52,
+       "win": 0.673,
+       "avg": -5.17,
+       "sol": -1.344,
+       "wo3": -2.044
+      },
+      "3": {
+       "n": 76,
+       "win": 0.645,
+       "avg": -15.73,
+       "sol": -5.976,
+       "wo3": -6.522
+      }
+     },
+     "total": {
+      "n": 229,
+      "win": 0.642,
+      "avg": -12.46,
+      "sol": -14.264,
+      "wo3": -16.307
+     }
+    }
+   }
+  }
+ }
+}

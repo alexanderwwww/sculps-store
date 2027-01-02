@@ -1,0 +1,26 @@
+//@version=6
+// thermal squeeze (Alex 20 Dec 2026: "put a thermal map inside"): Bollinger 20/2 filled with heat.
+// Cold blue = bands wide, pressure released. Hot red/white = bands at their tightest of the recent past, pressure building.
+indicator("thermal squeeze", overlay = true)
+
+len   = input.int(20, "Length")
+bbMul = input.float(2.0, "Bollinger width")
+look  = input.int(150, "Compare tightness with last N bars")
+alpha = input.int(55, "Heat transparency (0 solid, 100 invisible)")
+
+basis = ta.sma(close, len)
+dev   = bbMul * ta.stdev(close, len)
+upBB  = basis + dev
+dnBB  = basis - dev
+heat  = 100 - ta.percentrank(upBB - dnBB, look)      // 100 = tightest, 0 = widest
+
+c1 = color.from_gradient(heat, 0, 50, color.new(#1e3a8a, alpha), color.new(#facc15, alpha))
+c2 = color.from_gradient(heat, 50, 100, color.new(#facc15, alpha), color.new(#ef4444, alpha - 20))
+hc = heat < 50 ? c1 : heat >= 95 ? color.new(#ffffff, alpha - 25) : c2
+
+pU = plot(upBB, "Upper", color = color.new(#5b8cff, 0))
+pD = plot(dnBB, "Lower", color = color.new(#5b8cff, 0))
+pM = plot(basis, "Middle", color = color.new(color.gray, 40))
+fill(pU, pD, hc, title = "Heat")
+
+alertcondition(heat >= 95 and heat[1] < 95, "White hot", "thermal squeeze: {{ticker}} bands at their tightest, pressure building")

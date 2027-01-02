@@ -1,0 +1,32 @@
+//@version=6
+// thermal candles v2 (Alex, 25 Dec 2026: "it has to have a smooth flow"). One continuous heat scale that flows from
+// candle to candle like a thermal camera: buying heat glows GOLD (ember -> orange -> gold -> white-hot), selling heat
+// glows ICE (navy -> blue -> cyan -> white-hot), and calm in between is dark. Heat = candle size (volume ranked against
+// the last N) signed by direction, then smoothed so the colour flows instead of jumping.
+indicator("thermal candles", overlay = true)
+int   look   = input.int(100, "Rank size against the last (candles)", minval = 10, maxval = 1000)
+bool  useVol = input.bool(true, "Size = volume (off = candle body)")
+int   flow   = input.int(3, "Smooth flow (candles, 1 = no smoothing)", minval = 1, maxval = 20)
+
+float sz   = useVol ? volume : math.abs(close - open)
+float rank = nz(ta.percentrank(sz, look), 50) / 100.0
+float dir  = close > open ? 1.0 : close < open ? -1.0 : 0.0
+float heat = ta.ema(dir * rank, flow)                      // -1 strong selling ... 0 calm ... +1 strong buying
+
+thermal(float x) =>
+    x >= 0 ? (x < 0.33 ? color.from_gradient(x, 0.0, 0.33, #1a1410, #b3410e) : x < 0.66 ? color.from_gradient(x, 0.33, 0.66, #b3410e, #ffb000) : color.from_gradient(x, 0.66, 1.0, #ffb000, #fff6d6))
+     : (-x < 0.33 ? color.from_gradient(-x, 0.0, 0.33, #10141a, #1446c8) : -x < 0.66 ? color.from_gradient(-x, 0.33, 0.66, #1446c8, #00e5ff) : color.from_gradient(-x, 0.66, 1.0, #00e5ff, #eaffff))
+
+color c = thermal(math.max(-1.0, math.min(1.0, heat * 1.6)))
+plotcandle(open, high, low, close, "thermal", color = c, wickcolor = c, bordercolor = c)
+
+// ---------- see it BEFORE it gets hot (Alex: "when it is getting hot I see it before and I buy")
+// HEATING: heat rising 2 candles in a row while still warm, not hot yet. COOLING: the same on the ice side.
+bool  showPre = input.bool(true, "Show HEATING / COOLING before it gets hot")
+float hv = math.max(-1.0, math.min(1.0, heat * 1.6))
+bool heating = hv > hv[1] and hv[1] > hv[2] and hv > 0.15 and hv < 0.66 and hv[1] < 0.66
+bool cooling = hv < hv[1] and hv[1] < hv[2] and hv < -0.15 and hv > -0.66 and hv[1] > -0.66
+plotshape(showPre and heating and not heating[1], "heating", shape.triangleup, location.belowbar, color = #ffb000, size = size.small, text = "HEATING", textcolor = #ffb000)
+plotshape(showPre and cooling and not cooling[1], "cooling", shape.triangledown, location.abovebar, color = #00e5ff, size = size.small, text = "COOLING", textcolor = #00e5ff)
+alertcondition(heating and not heating[1], "Heating", "thermal candles: HEATING on {{ticker}} at {{close}}")
+alertcondition(cooling and not cooling[1], "Cooling", "thermal candles: COOLING on {{ticker}} at {{close}}")

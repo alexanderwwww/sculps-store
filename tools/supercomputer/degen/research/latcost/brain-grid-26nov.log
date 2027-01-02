@@ -1,0 +1,65 @@
+lag 0.5 cfg 0 done
+lag 0.5 cfg 1 done
+lag 0.5 cfg 2 done
+lag 0.5 cfg 3 done
+lag 0.5 cfg 4 done
+lag 0.5 cfg 5 done
+lag 0.5 cfg 6 done
+lag 0.5 cfg 7 done
+lag 0.5 cfg 8 done
+lag 0.5 cost 0.015: pick tp15_sl5_120s clf top0.005 val {'n': 47, 'win': 0.617, 'avg': 2.12, 'sol': 0.498, 'wo3': -1.231} -> TEST {'n': 82, 'win': 0.512, 'avg': -0.13, 'sol': -0.053, 'wo3': -0.578} 
+lag 0.5 cost 0.025: pick tp10_sl5_60s clf top0.001 val {'n': 31, 'win': 0.581, 'avg': 9.78, 'sol': 1.516, 'wo3': -0.246} -> TEST {'n': 127, 'win': 0.488, 'avg': -4.7, 'sol': -2.987, 'wo3': -3.455} 
+lag 0.5 cost 0.04: pick tp15_sl5_60s clf top0.001 val {'n': 34, 'win': 0.618, 'avg': 7.54, 'sol': 1.282, 'wo3': -0.798} -> TEST {'n': 109, 'win': 0.312, 'avg': -10.19, 'sol': -5.554, 'wo3': -5.889} 
+lag 0.5 cost 0.06: pick tp10_sl5_60s clf top0.001 val {'n': 30, 'win': 0.6, 'avg': 2.06, 'sol': 0.309, 'wo3': -1.665} -> TEST {'n': 169, 'win': 0.396, 'avg': -10.14, 'sol': -8.571, 'wo3': -8.941} 
+lag 1.0 cfg 0 done
+lag 1.0 cfg 1 done
+lag 1.0 cfg 2 done
+lag 1.0 cfg 3 done
+lag 1.0 cfg 4 done
+lag 1.0 cfg 5 done
+lag 1.0 cfg 6 done
+lag 1.0 cfg 7 done
+lag 1.0 cfg 8 done
+lag 1.0 cost 0.015: pick tp10_sl5_120s reg top0.005 val {'n': 71, 'win': 0.493, 'avg': 5.74, 'sol': 2.038, 'wo3': -0.288} -> TEST {'n': 270, 'win': 0.444, 'avg': -2.94, 'sol': -3.971, 'wo3': -4.636} 
+lag 1.0 cost 0.025: pick tp10_sl5_120s reg top0.005 val {'n': 71, 'win': 0.493, 'avg': 4.74, 'sol': 1.683, 'wo3': -0.628} -> TEST {'n': 270, 'win': 0.426, 'avg': -3.94, 'sol': -5.321, 'wo3': -5.971} 
+lag 1.0 cost 0.04: pick tp10_sl5_60s clf top0.001 val {'n': 32, 'win': 0.625, 'avg': 6.79, 'sol': 1.086, 'wo3': -0.919} -> TEST {'n': 124, 'win': 0.46, 'avg': -4.99, 'sol': -3.092, 'wo3': -3.375} 
+lag 1.0 cost 0.06: pick tp15_sl5_60s clf top0.002 val {'n': 79, 'win': 0.43, 'avg': 2.71, 'sol': 1.069, 'wo3': -2.436} -> TEST {'n': 330, 'win': 0.348, 'avg': -7.58, 'sol': -12.515, 'wo3': -14.503} 
+lag 2.0 cfg 0 done
+lag 2.0 cfg 1 done
+lag 2.0 cfg 2 done
+lag 2.0 cfg 3 done
+lag 2.0 cfg 4 done
+lag 2.0 cfg 5 done
+lag 2.0 cfg 6 done
+lag 2.0 cfg 7 done
+lag 2.0 cfg 8 done
+lag 2.0 cost 0.015: pick tp10_sl5_60s reg top0.002 val {'n': 43, 'win': 0.442, 'avg': 4.95, 'sol': 1.065, 'wo3': -0.914} -> TEST {'n': 155, 'win': 0.465, 'avg': -1.91, 'sol': -1.483, 'wo3': -1.979} 
+lag 2.0 cost 0.025: pick tp10_sl5_60s clf top0.005 val {'n': 98, 'win': 0.439, 'avg': 3.6, 'sol': 1.763, 'wo3': -1.023} -> TEST {'n': 487, 'win': 0.419, 'avg': -4.36, 'sol': -10.616, 'wo3': -11.255} 
+lag 2.0 cost 0.04: pick tp10_sl5_60s reg top0.002 val {'n': 43, 'win': 0.349, 'avg': 2.45, 'sol': 0.527, 'wo3': -1.414} -> TEST {'n': 155, 'win': 0.419, 'avg': -4.41, 'sol': -3.42, 'wo3': -3.879} 
+lag 2.0 cost 0.06: pick tp10_sl5_60s clf top0.002 val {'n': 52, 'win': 0.481, 'avg': 5.32, 'sol': 1.384, 'wo3': -1.48} -> TEST {'n': 277, 'win': 0.354, 'avg': -8.66, 'sol': -11.997, 'wo3': -12.538} 
+lag 4.0 cfg 0 done
+lag 4.0 cfg 1 done
+lag 4.0 cfg 2 done
+lag 4.0 cfg 3 done
+lag 4.0 cfg 4 done
+lag 4.0 cfg 5 done
+lag 4.0 cfg 6 done
+lag 4.0 cfg 7 done
+lag 4.0 cfg 8 done
+lag 4.0 cost 0.015: pick tp15_sl5_60s reg top0.002 val {'n': 31, 'win': 0.452, 'avg': 6.61, 'sol': 1.025, 'wo3': -0.953} -> TEST {'n': 144, 'win': 0.514, 'avg': -1.07, 'sol': -0.768, 'wo3': -1.601} 
+lag 4.0 cost 0.025: pick tp15_sl5_60s reg top0.002 val {'n': 31, 'win': 0.452, 'avg': 5.61, 'sol': 0.87, 'wo3': -1.093} -> TEST {'n': 144, 'win': 0.479, 'avg': -2.07, 'sol': -1.488, 'wo3': -2.306} 
+lag 4.0 cost 0.04: pick tp10_sl5_60s clf top0.005 val {'n': 110, 'win': 0.373, 'avg': 2.95, 'sol': 1.622, 'wo3': -2.263} -> TEST {'n': 524, 'win': 0.431, 'avg': -6.06, 'sol': -15.879, 'wo3': -16.624} 
+lag 4.0 cost 0.06: pick tp15_sl5_60s clf top0.002 val {'n': 57, 'win': 0.316, 'avg': 3.05, 'sol': 0.869, 'wo3': -2.887} -> TEST {'n': 200, 'win': 0.305, 'avg': -11.25, 'sol': -11.254, 'wo3': -12.012} 
+lag 9.0 cfg 0 done
+lag 9.0 cfg 1 done
+lag 9.0 cfg 2 done
+lag 9.0 cfg 3 done
+lag 9.0 cfg 4 done
+lag 9.0 cfg 5 done
+lag 9.0 cfg 6 done
+lag 9.0 cfg 7 done
+lag 9.0 cfg 8 done
+lag 9.0 cost 0.015: pick tp15_sl5_300s reg top0.005 val {'n': 42, 'win': 0.548, 'avg': 4.0, 'sol': 0.84, 'wo3': -1.88} -> TEST {'n': 146, 'win': 0.493, 'avg': -1.1, 'sol': -0.805, 'wo3': -2.163} 
+lag 9.0 cost 0.025: pick tp15_sl5_300s reg top0.005 val {'n': 42, 'win': 0.476, 'avg': 3.0, 'sol': 0.63, 'wo3': -2.075} -> TEST {'n': 146, 'win': 0.466, 'avg': -2.1, 'sol': -1.535, 'wo3': -2.878} 
+lag 9.0 cost 0.04: pick tp10_sl5_60s clf top0.002 val {'n': 47, 'win': 0.34, 'avg': 3.06, 'sol': 0.719, 'wo3': -2.473} -> TEST {'n': 218, 'win': 0.417, 'avg': -6.71, 'sol': -7.317, 'wo3': -7.996} 
+lag 9.0 cost 0.06: pick tp15_sl5_300s reg top0.005 val {'n': 42, 'win': 0.429, 'avg': -0.5, 'sol': -0.105, 'wo3': -2.757} -> TEST {'n': 146, 'win': 0.384, 'avg': -5.6, 'sol': -4.09, 'wo3': -5.381} 

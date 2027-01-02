@@ -1,0 +1,26 @@
+[
+ {
+  "coin": "BTC",
+  "side": "short",
+  "at": 1795389990000,
+  "e": 61063,
+  "tp": 60600,
+  "sl": 61320,
+  "up4h": 0.337,
+  "paper": true,
+  "result": "stop",
+  "R": -1.0
+ },
+ {
+  "coin": "BTC",
+  "side": "short",
+  "at": 1795395301211,
+  "e": 61192.5,
+  "tp": 60373.0,
+  "sl": 61739.0,
+  "up4h": 0.34,
+  "paper": true,
+  "result": "closed: broke the new break-retest rule",
+  "R": 0
+ }
+]

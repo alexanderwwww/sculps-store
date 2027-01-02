@@ -1,0 +1,42 @@
+NQ 5m: 64465 gaps (>=0.2 ATR)
+  all                                    n 64465  touched  94%  within 5 candles  68%  within 20  83%  median wait 2 candles
+  2026 only                              n  9255  touched  95%  within 5 candles  68%  within 20  83%  median wait 2 candles
+  size 0.2-0.5 ATR                       n 35397  touched  95%  within 5 candles  69%  within 20  84%  median wait 2 candles
+  size 0.5-1.0 ATR                       n 21268  touched  94%  within 5 candles  67%  within 20  83%  median wait 2 candles
+  size 1.0-99 ATR                        n  7800  touched  92%  within 5 candles  65%  within 20  80%  median wait 2 candles
+  formed in Asia                         n 16344  touched  97%  within 5 candles  69%  within 20  83%  median wait 2 candles
+  formed in London                       n 18338  touched  97%  within 5 candles  68%  within 20  84%  median wait 2 candles
+  formed in NY                           n 18807  touched  90%  within 5 candles  66%  within 20  80%  median wait 2 candles
+  formed in other                        n 10976  touched  95%  within 5 candles  69%  within 20  85%  median wait 2 candles
+  with the 50-EMA trend                  n 49907  touched  94%  within 5 candles  66%  within 20  82%  median wait 2 candles
+  against the 50-EMA trend               n 14558  touched  96%  within 5 candles  73%  within 20  87%  median wait 2 candles
+  bull gaps                              n 34021  touched  94%  within 5 candles  67%  within 20  82%  median wait 2 candles
+  bear gaps                              n 30444  touched  95%  within 5 candles  69%  within 20  84%  median wait 2 candles
+NQ 15m: 20766 gaps (>=0.2 ATR)
+  all                                    n 20766  touched  94%  within 5 candles  68%  within 20  82%  median wait 2 candles
+  2026 only                              n  2969  touched  94%  within 5 candles  67%  within 20  82%  median wait 2 candles
+  size 0.2-0.5 ATR                       n 11376  touched  95%  within 5 candles  69%  within 20  84%  median wait 2 candles
+  size 0.5-1.0 ATR                       n  6491  touched  94%  within 5 candles  68%  within 20  82%  median wait 2 candles
+  size 1.0-99 ATR                        n  2899  touched  92%  within 5 candles  65%  within 20  78%  median wait 2 candles
+  formed in Asia                         n  4489  touched  97%  within 5 candles  68%  within 20  84%  median wait 2 candles
+  formed in London                       n  5909  touched  96%  within 5 candles  71%  within 20  88%  median wait 2 candles
+  formed in NY                           n  6489  touched  91%  within 5 candles  64%  within 20  76%  median wait 2 candles
+  formed in other                        n  3879  touched  95%  within 5 candles  72%  within 20  82%  median wait 2 candles
+  with the 50-EMA trend                  n 16123  touched  94%  within 5 candles  67%  within 20  82%  median wait 2 candles
+  against the 50-EMA trend               n  4643  touched  96%  within 5 candles  73%  within 20  86%  median wait 1 candles
+  bull gaps                              n 11221  touched  94%  within 5 candles  68%  within 20  82%  median wait 2 candles
+  bear gaps                              n  9545  touched  95%  within 5 candles  69%  within 20  83%  median wait 2 candles
+NQ 1h: 5571 gaps (>=0.2 ATR)
+  all                                    n  5571  touched  94%  within 5 candles  66%  within 20  82%  median wait 2 candles
+  2026 only                              n   826  touched  94%  within 5 candles  66%  within 20  82%  median wait 2 candles
+  size 0.2-0.5 ATR                       n  2953  touched  95%  within 5 candles  69%  within 20  84%  median wait 2 candles
+  size 0.5-1.0 ATR                       n  1722  touched  93%  within 5 candles  65%  within 20  82%  median wait 2 candles
+  size 1.0-99 ATR                        n   896  touched  92%  within 5 candles  58%  within 20  74%  median wait 3 candles
+  formed in Asia                         n   953  touched  97%  within 5 candles  70%  within 20  91%  median wait 2 candles
+  formed in London                       n  1230  touched  96%  within 5 candles  78%  within 20  89%  median wait 2 candles
+  formed in NY                           n  1835  touched  91%  within 5 candles  55%  within 20  70%  median wait 3 candles
+  formed in other                        n  1553  touched  94%  within 5 candles  67%  within 20  85%  median wait 1 candles
+  with the 50-EMA trend                  n  4269  touched  93%  within 5 candles  63%  within 20  80%  median wait 2 candles
+  against the 50-EMA trend               n  1302  touched  97%  within 5 candles  74%  within 20  89%  median wait 2 candles
+  bull gaps                              n  3056  touched  92%  within 5 candles  64%  within 20  80%  median wait 2 candles
+  bear gaps                              n  2515  touched  96%  within 5 candles  68%  within 20  83%  median wait 2 candles

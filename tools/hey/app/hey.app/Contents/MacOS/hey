@@ -1,0 +1,127 @@
+#!/bin/bash
+# hey — the launcher (what the Dock / Finder runs).
+#
+# 1. Takes the newest source: from hey.gardenbuddystore.workers.dev when it answers (every file checked
+#    against its sha256), else the copy already on this Mac, else the copy inside this bundle.
+# 2. Builds the bar once per source change into ~/Library/Application Support/hey/HeyShell.app. That app's
+#    bundle id is us.blackreaper.hey.shell FOREVER: the Claude sign-in and the microphone permission live
+#    under it. Never rename it.
+# 3. Opens it and leaves. A compile error is sent to Claude by itself, so a fix can land without a new zip.
+#
+# Written for the bash that ships with macOS (3.2). Every path is quoted ("Application Support" has a space).
+set -u
+
+HERE="$(cd "$(dirname "$0")/../Resources" && pwd)"
+OUTER="$(cd "$HERE/../.." && pwd)"
+SUPPORT="$HOME/Library/Application Support/hey"
+SRC="$SUPPORT/src"
+APPDIR="$SUPPORT/HeyShell.app"
+BIN="$APPDIR/Contents/MacOS/HeyShell"
+KEYFILE="$SUPPORT/HeyShell.key"
+LOG="$SUPPORT/hey.log"
+BASE="https://hey.gardenbuddystore.workers.dev"
+LOGURL="https://kerberos.gardenbuddystore.workers.dev/push/log"
+FILES="main.swift agent.js bar.html shell-Info.plist BUILD"
+export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+
+mkdir -p "$SUPPORT" "$SRC"
+[ -f "$LOG" ] && [ "$(stat -f%z "$LOG" 2>/dev/null || echo 0)" -gt 4000000 ] && mv -f "$LOG" "$LOG.1"
+say() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$LOG"; }
+alert() {
+  say "ALERT: $1"
+  /usr/bin/osascript -e 'on run argv' -e 'display alert "hey" message (item 1 of argv)' -e 'end run' "$1" >/dev/null 2>&1
+}
+tell_claude() { # $1 kind, $2 file with the detail; sent in pieces of 480 characters
+  local i=0 n
+  n=$(wc -c < "$2" | tr -d ' ')
+  while [ "$i" -lt "$n" ] && [ "$i" -lt 2880 ]; do
+    /usr/bin/curl -s -m 8 -o /dev/null -F "kind=hey-$1-$((i / 480 + 1))" -F "detail=<-" "$LOGURL" < <(dd if="$2" bs=1 skip="$i" count=480 2>/dev/null)
+    i=$((i + 480))
+  done
+}
+sha() { /usr/bin/shasum -a 256 "$1" 2>/dev/null | cut -d' ' -f1; }
+
+BUNDLE_BUILD="$(tr -d '[:space:]' < "$HERE/src/BUILD")"
+say "open — bundle build $BUNDLE_BUILD at $OUTER"
+
+# ---------------------------------------------------------------- the source
+have_src() { for f in $FILES; do [ -s "$SRC/$f" ] || return 1; done; return 0; }
+if ! have_src; then
+  for f in $FILES; do cp "$HERE/src/$f" "$SRC/$f"; done
+  say "source from the bundle (build $BUNDLE_BUILD)"
+fi
+V="$(/usr/bin/curl -s -m 8 "$BASE/version.json?t=$(date +%s)")"
+REMOTE="$(printf '%s' "$V" | /usr/bin/sed -n 's/.*"build":"\{0,1\}\([0-9][0-9]*\).*/\1/p')"
+LOCAL="$(tr -d '[:space:]' < "$SRC/BUILD" 2>/dev/null)"
+if [ -n "$REMOTE" ] && [ "$REMOTE" != "$LOCAL" ]; then
+  # Different in EITHER direction: the published build is the truth.
+  T="$(mktemp -d)"; ok=1
+  for f in $FILES; do
+    want="$(printf '%s' "$V" | /usr/bin/sed -n "s/.*\"$f\":\"\([0-9a-f]\{64\}\)\".*/\1/p")"
+    /usr/bin/curl -s -m 20 -o "$T/$f" "$BASE/src/$f?b=$REMOTE" || ok=0
+    [ -n "$want" ] && [ "$(sha "$T/$f")" = "$want" ] || { ok=0; say "update: $f did not match its sha"; }
+  done
+  if [ "$ok" = 1 ]; then
+    for f in $FILES; do cp "$T/$f" "$SRC/$f"; done
+    say "source updated from build $LOCAL to $REMOTE"
+  fi
+  rm -rf "$T"
+elif [ -z "$REMOTE" ] && [ "$LOCAL" != "$BUNDLE_BUILD" ]; then
+  say "offline: keeping the source already here (build $LOCAL)"
+fi
+
+# ---------------------------------------------------------------- the bar, built once per source
+KEY="$( (cat "$SRC/main.swift" "$SRC/shell-Info.plist") | md5 -q 2>/dev/null)"
+find_sdk() {
+  local s
+  s="$(xcrun --sdk macosx --show-sdk-path 2>/dev/null || true)"
+  [ -n "$s" ] && [ -d "$s" ] && { printf '%s' "$s"; return 0; }
+  for c in /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk /Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk; do
+    [ -d "$c" ] && { printf '%s' "$c"; return 0; }
+  done
+  return 1
+}
+running() { /usr/bin/pgrep -f "HeyShell.app/Contents/MacOS/HeyShell" >/dev/null 2>&1; }
+
+if [ ! -x "$BIN" ] || [ "$(cat "$KEYFILE" 2>/dev/null)" != "$KEY" ]; then
+  SWIFTC="$(xcrun -f swiftc 2>/dev/null || true)"
+  if [ -z "$SWIFTC" ] || [ ! -x "$SWIFTC" ]; then
+    /usr/bin/xcode-select --install >/dev/null 2>&1
+    alert "hey needs Apple's free build tools once. A box has opened: click Install and wait until it says done. Then open hey again."
+    exit 1
+  fi
+  SDK="$(find_sdk || true)"
+  [ -z "$SDK" ] && [ -d /Library/Developer/CommandLineTools ] && export DEVELOPER_DIR=/Library/Developer/CommandLineTools && SDK="$(find_sdk || true)"
+  ARCH="$(uname -m)"
+  say "building the bar (sdk ${SDK:-none}, $ARCH)"
+  T="$(mktemp -d)"
+  ERR="$SUPPORT/build-error.txt"
+  FW="-framework Cocoa -framework WebKit -framework Speech -framework AVFoundation -framework Carbon -framework IOKit -framework ApplicationServices"
+  built=0
+  if [ -n "$SDK" ]; then
+    "$SWIFTC" -O -sdk "$SDK" -target "$ARCH-apple-macosx13.0" $FW -o "$T/HeyShell" "$SRC/main.swift" > "$ERR" 2>&1 && built=1
+  else
+    "$SWIFTC" -O $FW -o "$T/HeyShell" "$SRC/main.swift" > "$ERR" 2>&1 && built=1
+  fi
+  if [ "$built" != 1 ]; then
+    tell_claude compile "$ERR"
+    alert "hey could not build its bar on this Mac. The error has been sent to Claude, who will fix it: open hey again in a few minutes."
+    exit 1
+  fi
+  running && { /usr/bin/pkill -f "HeyShell.app/Contents/MacOS/HeyShell"; sleep 1; }
+  rm -rf "$APPDIR"
+  mkdir -p "$APPDIR/Contents/MacOS" "$APPDIR/Contents/Resources"
+  cp "$T/HeyShell" "$BIN"
+  cp "$SRC/shell-Info.plist" "$APPDIR/Contents/Info.plist"
+  cp "$HERE/AppIcon.icns" "$APPDIR/Contents/Resources/AppIcon.icns" 2>/dev/null
+  /usr/bin/codesign --force -s - --identifier us.blackreaper.hey.shell "$APPDIR" >> "$LOG" 2>&1 || say "codesign failed (the bar still runs)"
+  printf '%s' "$KEY" > "$KEYFILE"
+  rm -rf "$T"
+  say "the bar is built"
+fi
+
+# ---------------------------------------------------------------- run
+for a in "$@"; do [ "$a" = "--restart" ] && running && { /usr/bin/pkill -f "HeyShell.app/Contents/MacOS/HeyShell"; sleep 1; }; done
+/usr/bin/open "$APPDIR" --args "$OUTER"
+say "bar opened (source build $(tr -d '[:space:]' < "$SRC/BUILD"))"
+exit 0

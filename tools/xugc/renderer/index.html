@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XUGC</title>
+<style>
+:root{--bg:#07080A;--neon:#D7FF1F;--mut:#8c9096;--glass:rgba(255,255,255,.055);--line:rgba(255,255,255,.11);--bad:#ff6b6b}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:#fff;font-family:-apple-system,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.app{height:100%;display:grid;grid-template-rows:52px 1fr;background:radial-gradient(900px 520px at 50% -12%,rgba(215,255,31,.10),transparent 60%),radial-gradient(700px 500px at 0% 115%,rgba(120,90,255,.09),transparent 60%),var(--bg)}
+.top{display:flex;align-items:center;gap:14px;padding:0 18px 0 84px;border-bottom:1px solid var(--line);-webkit-app-region:drag}
+.top button,.top .chip{-webkit-app-region:no-drag}
+.brand{display:flex;align-items:center;gap:8px}.brand img{width:20px;height:20px}.brand b{font-size:14px;font-weight:800;letter-spacing:.06em}
+.nav{display:flex;gap:4px;margin-left:10px}.nav button{padding:7px 14px;border-radius:999px;font-size:13px;font-weight:700;color:#c6c9ce}.nav button.on{background:var(--neon);color:#10140a}
+.sp{flex:1}.chip{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--glass);font-size:12px;font-weight:700;color:#cfd2d6}.chip b{color:var(--neon)}.chip.hot{border-color:rgba(215,255,31,.5)}.chip.warnchip{border-color:rgba(255,107,107,.55);color:#ffd0d0;cursor:pointer}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#555;margin-right:6px}.dot.on{background:var(--neon);box-shadow:0 0 8px var(--neon)}
+.view{display:none;min-height:0}.view.on{display:grid}
+#v-create{grid-template-columns:380px 1fr 150px}
+.ctl{padding:14px 18px 0;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:13px;overflow:auto;scrollbar-width:none;background:rgba(255,255,255,.02)}.ctl::-webkit-scrollbar{display:none}
+.sec{display:flex;flex-direction:column;gap:8px}.lab{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.1em;font-weight:800;color:var(--mut)}.lab i{font-style:normal;letter-spacing:0;color:var(--neon);font-weight:700}
+input,textarea{width:100%;padding:10px 12px;border-radius:12px;background:var(--glass);border:1px solid var(--line);color:#e6e8ea;font:inherit;font-size:13px;line-height:1.45;outline:none;user-select:text}
+input:focus,textarea:focus{border-color:rgba(215,255,31,.6)}textarea{resize:none;height:84px}
+.linkrow{display:flex;gap:8px}.btn{padding:8px 13px;border-radius:99px;border:1px solid var(--line);background:var(--glass);font-size:12.5px;font-weight:700;white-space:nowrap}.btn:hover{border-color:rgba(255,255,255,.3)}
+.photos{display:flex;gap:7px;overflow:hidden}.photos{flex-wrap:wrap;max-height:122px;overflow:auto}.photos img{width:56px;height:56px;border-radius:10px;border:2px solid var(--line);background:#f4f4f2;object-fit:cover;cursor:pointer}.photos img.sel{border-color:var(--neon);box-shadow:0 0 0 2px rgba(215,255,31,.25)}
+.found{font-size:12px;color:var(--mut);line-height:1.45}.found b{color:#fff}
+.seg{display:flex;gap:6px}.seg button{flex:1;padding:8px 6px;border-radius:11px;background:var(--glass);border:1px solid var(--line);font-size:12.5px;font-weight:700;color:#cfd2d6}.seg button.on{border-color:var(--neon);color:#fff;box-shadow:inset 0 0 0 1px var(--neon)}
+.styl{display:flex;gap:6px;flex-wrap:wrap}.styl span{padding:5px 9px;border-radius:99px;font-size:11.5px;font-weight:700;background:rgba(215,255,31,.1);border:1px solid rgba(215,255,31,.4);color:#e6f7a0}.styl span.off{opacity:.35}
+.model{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:13px;background:var(--glass);border:1px solid var(--neon);box-shadow:inset 0 0 0 1px var(--neon);font-size:14px;font-weight:800}.model img{width:20px;height:20px}.model span{margin-left:auto;color:var(--mut);font-weight:600;font-size:12px}
+.gobar{position:sticky;bottom:0;margin-top:auto;padding:10px 0 14px;background:linear-gradient(transparent,#08090b 30%)}
+.go{width:100%;padding:15px 16px;border-radius:14px;background:var(--neon);color:#10140a;font-size:16px;font-weight:900;display:flex;justify-content:space-between;align-items:center;box-shadow:0 10px 30px rgba(215,255,31,.25)}.go span{font-size:12.5px;font-weight:800;opacity:.75}.go[disabled]{opacity:.5;cursor:default}.go.ghost{background:var(--glass);color:#fff;border:1px solid var(--line);box-shadow:none}
+.err{margin-top:8px;padding:10px 12px;border-radius:12px;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.45);font-size:12.5px;line-height:1.4;color:#ffd0d0;display:none;user-select:text}.err.on{display:block}
+.warn{padding:10px 12px;border-radius:12px;background:rgba(215,255,31,.08);border:1px solid rgba(215,255,31,.35);font-size:12.5px;line-height:1.45;color:#e8f5a8}.warn button{color:var(--neon);font-weight:800;text-decoration:underline}
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:14px;min-width:0}
+.phone{height:100%;max-height:640px;aspect-ratio:9/16;border-radius:26px;overflow:hidden;position:relative;border:1px solid var(--line);box-shadow:0 30px 70px rgba(0,0,0,.6),0 0 0 6px rgba(255,255,255,.04);background:#050505}
+.phone video{width:100%;height:100%;object-fit:cover;display:none;background:#000}
+.idle{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px}.idle img{width:84px;opacity:.9;filter:drop-shadow(0 0 22px rgba(215,255,31,.35))}.idle p{color:#9ea3a9;font-size:13px;line-height:1.5;margin-top:14px}
+.tag{position:absolute;top:12px;left:12px;z-index:9;padding:4px 10px;border-radius:99px;background:rgba(0,0,0,.55);border:1px solid var(--line);font-size:11px;font-weight:800;letter-spacing:.06em}
+/* ---- the render screen: space, stars, a pulse of code ---- */
+.render{position:absolute;inset:0;display:none;overflow:hidden;background:radial-gradient(circle at 50% 38%,#0d1230 0%,#04050c 62%);z-index:5}.render.on{display:block}
+.render canvas{position:absolute;inset:0;width:100%;height:100%}
+.neb{position:absolute;inset:-30%;background:conic-gradient(from 0deg at 50% 40%,#D7FF1F1c,#6a4cff30,#00e5ff1c,#ff3df21a,#D7FF1F1c);filter:blur(52px);animation:rot 14s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.logo{position:absolute;left:50%;top:38%;width:78px;margin:-39px;z-index:3;animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 12px rgba(215,255,31,.45))}50%{transform:scale(1.08);filter:drop-shadow(0 0 30px rgba(215,255,31,.95))}}
+.ring{position:absolute;left:50%;top:38%;width:78px;height:78px;margin:-39px;border-radius:34%;border:1.5px solid rgba(215,255,31,.65);animation:ring 2.8s ease-out infinite;opacity:0;z-index:2}.ring:nth-of-type(2){animation-delay:.93s}.ring:nth-of-type(3){animation-delay:1.86s}
+@keyframes ring{0%{transform:scale(.8);opacity:.9}100%{transform:scale(4.2);opacity:0}}
+.scan{position:absolute;left:0;right:0;height:110px;top:-110px;z-index:4;background:linear-gradient(transparent,rgba(215,255,31,.10) 70%,rgba(215,255,31,.45));border-bottom:1.5px solid var(--neon);animation:scan 3.6s linear infinite}
+@keyframes scan{to{transform:translateY(780px)}}
+.hh{position:absolute;top:14px;left:16px;right:16px;z-index:6;display:flex;justify-content:space-between;font:700 11px ui-monospace,Menlo,monospace;letter-spacing:.08em;color:#e8ffa0}
+.big{position:absolute;left:0;right:0;top:56%;z-index:6;text-align:center;font-size:32px;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.big small{display:block;font-size:12px;color:var(--mut);font-weight:700;letter-spacing:.08em;margin-top:2px}
+.bar{position:absolute;left:16px;right:16px;bottom:132px;z-index:6;height:4px;border-radius:9px;background:rgba(255,255,255,.14)}.bar i{display:block;height:100%;width:0;border-radius:9px;background:var(--neon);box-shadow:0 0 14px var(--neon);transition:width .4s}
+.hud{position:absolute;left:16px;right:16px;bottom:54px;z-index:6;font:11px/1.6 ui-monospace,Menlo,monospace;color:#b9ff3a;height:70px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}.hud div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hud div.d{color:#6f7a45}.hud .cur::after{content:"▍";animation:blink .8s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+.stop{white-space:nowrap;position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:8;padding:7px 18px;border-radius:99px;border:1px solid rgba(255,107,107,.55);color:#ffd0d0;font-weight:800;font-size:12px;background:rgba(10,4,4,.7)}
+.verd{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--mut)}.verd button{width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--glass);font-size:18px}.verd button.on{background:var(--neon);color:#10140a;border-color:var(--neon)}
+.hint{font-size:12.5px;color:var(--mut);text-align:center}
+.takes{padding:14px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:10px;overflow:auto;scrollbar-width:none;background:rgba(255,255,255,.025)}.takes::-webkit-scrollbar{display:none}
+.take{aspect-ratio:9/16;border-radius:12px;overflow:hidden;position:relative;border:1.5px solid transparent;cursor:pointer;flex:none;background:#111}.take.on{border-color:var(--neon)}.take video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}.take span{position:absolute;left:6px;bottom:6px;font-size:10.5px;font-weight:800;background:rgba(0,0,0,.6);padding:2px 7px;border-radius:99px}
+.empty{color:var(--mut);font-size:12.5px;line-height:1.5;padding:6px}
+.page{padding:22px 28px;overflow:auto;min-height:0}.page h1{font-size:24px;font-weight:800;letter-spacing:-.02em}.sub{color:var(--mut);font-size:13.5px;margin:6px 0 16px;max-width:640px;line-height:1.5}.sub b{color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.card{border-radius:14px;overflow:hidden;background:var(--glass);border:1px solid var(--line);position:relative}.card video{width:100%;aspect-ratio:9/14;object-fit:cover;display:block;background:#111}.card .m{padding:9px 11px;font-size:12px;color:#cfd2d6;line-height:1.35}.card .m b{display:block;color:#fff;font-size:12.5px;margin-bottom:2px}.card .v{position:absolute;top:8px;right:8px;font-size:15px;background:rgba(0,0,0,.6);border-radius:99px;padding:3px 8px}
+#v-train{grid-template-columns:1fr 340px}
+.files{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.file{display:grid;grid-template-columns:auto 1fr auto auto;gap:12px;align-items:center;padding:11px 13px;border-radius:14px;background:var(--glass);border:1px solid var(--line);cursor:pointer}.file.sel{border-color:rgba(215,255,31,.6)}
+.file code{font:700 13px ui-monospace,Menlo,monospace;color:#fff}.file small{display:block;color:var(--mut);font-size:12px;margin-top:2px}.file .ic{width:34px;height:34px;border-radius:9px;background:rgba(215,255,31,.12);border:1px solid rgba(215,255,31,.4);display:grid;place-items:center;font:800 10px ui-monospace,monospace;color:var(--neon)}
+.tg{width:38px;height:22px;border-radius:99px;background:var(--neon);position:relative}.tg::after{content:"";position:absolute;right:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#10140a}.tg.off{background:rgba(255,255,255,.18)}.tg.off::after{right:auto;left:3px;background:#fff}
+.x{color:var(--mut);font-size:13px;font-weight:700}
+.editor{width:100%;height:260px;font:12.5px/1.65 ui-monospace,Menlo,monospace;background:#0b0c0f;border-radius:14px;resize:vertical}
+.side{border-left:1px solid var(--line);padding:20px 18px;display:flex;flex-direction:column;gap:12px;overflow:auto;background:rgba(255,255,255,.025)}
+.stat{display:flex;gap:10px}.stat div{flex:1;padding:12px;border-radius:13px;background:var(--glass);border:1px solid var(--line)}.stat b{display:block;font-size:22px}.stat small{color:var(--mut);font-size:11.5px}
+.clip{display:grid;grid-template-columns:54px 1fr auto;gap:10px;align-items:start;padding:9px;border-radius:12px;background:var(--glass);border:1px solid var(--line)}.clip video{width:54px;height:80px;border-radius:8px;object-fit:cover;background:#111}.clip b{font-size:12.5px}.clip small{display:block;color:var(--mut);font-size:11px}
+.fld{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;max-width:520px}.fld label{font-size:12px;font-weight:800;color:var(--mut);letter-spacing:.06em}
+.keyrow{display:flex;gap:8px}.ok{color:var(--neon);font-size:12.5px;font-weight:700}
+.note{font-size:12.5px;line-height:1.5;color:var(--mut)}.note b{color:#fff}
+.url{font:12px ui-monospace,Menlo,monospace;padding:10px 12px;border-radius:12px;background:#0b0c0f;border:1px solid var(--line);word-break:break-all;user-select:all;color:#cfd2d6}
+.log{font:11.5px/1.7 ui-monospace,Menlo,monospace;color:#9aa0a6;max-width:520px}.log b{color:var(--neon);font-weight:600}
+
+.cbar{position:absolute;top:0;left:0;right:0;z-index:30;display:none;align-items:center;gap:10px;padding:9px 16px;background:linear-gradient(90deg,rgba(215,255,31,.18),rgba(106,76,255,.16));border-bottom:1px solid rgba(215,255,31,.45);font:700 12.5px ui-monospace,Menlo,monospace;color:#eaffa6;letter-spacing:.03em}.cbar.on{display:flex}.cbar i{width:8px;height:8px;border-radius:50%;background:var(--neon);box-shadow:0 0 10px var(--neon);animation:pl 1s ease-in-out infinite}@keyframes pl{50%{opacity:.25}}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(3,4,8,.78);backdrop-filter:blur(8px);display:none;place-items:center}.modal.on{display:grid}
+.mbox{width:min(760px,92vw);max-height:88vh;overflow:auto;border-radius:20px;background:#0b0c10;border:1px solid rgba(215,255,31,.45);box-shadow:0 30px 90px rgba(0,0,0,.7),0 0 60px rgba(215,255,31,.12);padding:22px}
+.mbox h2{font-size:18px;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}.mbox h2 img{width:22px}
+.mrow{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.mrow span{padding:6px 11px;border-radius:99px;background:var(--glass);border:1px solid var(--line);font-size:12.5px;font-weight:700}.mrow span b{color:var(--neon)}
+.mbox textarea{height:300px;font:12px/1.55 ui-monospace,Menlo,monospace;background:#07080b;user-select:text}
+.mbtn{display:flex;gap:10px;margin-top:14px}.mbtn .go{flex:1}
+.rail{position:absolute;left:14px;top:46px;z-index:7;display:flex;flex-direction:column;gap:7px;font:700 10.5px ui-monospace,Menlo,monospace;letter-spacing:.06em;color:#59603a}.rail div{display:flex;align-items:center;gap:7px}.rail div::before{content:"";width:7px;height:7px;border-radius:2px;border:1px solid #59603a}.rail .done{color:#9dbd2c}.rail .done::before{background:#9dbd2c;border-color:#9dbd2c}.rail .act{color:var(--neon)}.rail .act::before{background:var(--neon);border-color:var(--neon);box-shadow:0 0 9px var(--neon);animation:pl .8s infinite}
+.dnote{display:none;gap:8px;max-width:420px}.dnote.on{display:flex}
+.fullp{display:none}.fullp.on{display:block}.fullp textarea{height:180px;font:11.5px/1.5 ui-monospace,Menlo,monospace;background:#07080b}
+.drop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px;border-radius:14px;border:1.5px dashed rgba(255,255,255,.25);background:var(--glass);font-size:13px;color:#cfd2d6}.drop.over{border-color:var(--neon);background:rgba(215,255,31,.08)}
+.an{border:1px solid rgba(215,255,31,.4);border-radius:14px;padding:12px;background:linear-gradient(180deg,rgba(215,255,31,.07),transparent);display:flex;flex-direction:column;gap:9px}
+.anh{display:flex;align-items:center;gap:9px;font:800 12px ui-monospace,Menlo,monospace;letter-spacing:.08em;color:var(--neon)}.anh span{margin-left:auto;color:#cfd2d6}.anh .spin{width:12px;height:12px;border-radius:50%;border:2px solid rgba(215,255,31,.25);border-top-color:var(--neon);animation:sp .7s linear infinite}.an.done .spin{animation:none;border-color:var(--neon);background:var(--neon)}
+@keyframes sp{to{transform:rotate(360deg)}}
+.anbar{height:4px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}.anbar i{display:block;height:100%;width:0;background:var(--neon);box-shadow:0 0 12px var(--neon);transition:width .15s}
+.anstrip{display:flex;gap:3px;overflow:hidden;position:relative;height:62px}.anstrip canvas{height:62px;width:auto;border-radius:4px;flex:none;border:1px solid rgba(255,255,255,.14)}.anstrip canvas.cut{border-color:#ff5a4f;box-shadow:0 0 0 1px #ff5a4f}
+.anlog{font:11px/1.55 ui-monospace,Menlo,monospace;color:#9aa0a6;min-height:34px}.anlog b{color:var(--neon);font-weight:600}
+.anstats{display:flex;gap:6px;flex-wrap:wrap}.anstats span{padding:4px 9px;border-radius:99px;background:var(--glass);border:1px solid var(--line);font-size:11.5px;font-weight:700}.anstats span b{color:var(--neon)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+
+/* model picker */
+.mpick{display:flex;align-items:center;gap:11px;width:100%;padding:10px 12px;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.14);text-align:left;transition:border-color .15s}
+.mpick:hover,.mpick.open{border-color:rgba(215,255,31,.55)}
+.mg{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#0d0f12;border:1px solid var(--line);font-size:11px;font-weight:900;letter-spacing:.02em;color:var(--neon)}
+.mn{display:flex;flex-direction:column;min-width:0;flex:1}.mn b{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mn small{font-size:11.5px;color:var(--mut);font-weight:600}
+.mtags{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;flex:0 0 auto}
+.mtag{padding:2px 7px;border-radius:99px;font-size:10.5px;font-weight:800;background:rgba(255,255,255,.07);border:1px solid var(--line);color:#cfd2d6;white-space:nowrap}.mtag.pr{color:var(--neon);border-color:rgba(215,255,31,.35);background:rgba(215,255,31,.07)}.mtag.key{color:#ffb4b4;border-color:rgba(255,107,107,.4);background:rgba(255,107,107,.08)}
+.chev{flex:none;width:8px;height:8px;border-right:2px solid #aeb2b8;border-bottom:2px solid #aeb2b8;transform:rotate(45deg);margin:-4px 2px 0 2px}.mpick.open .chev{transform:rotate(-135deg);margin-top:4px}
+.mpop{position:fixed;z-index:40;display:none;width:360px;max-height:70vh;overflow:auto;padding:6px;border-radius:16px;background:rgba(20,22,26,.86);backdrop-filter:blur(22px) saturate(1.4);border:1px solid rgba(255,255,255,.14);box-shadow:0 24px 60px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}.mpop.on{display:block}.mpop::-webkit-scrollbar{width:6px}.mpop::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:6px}.mpop::-webkit-scrollbar-track{background:transparent}.mtags{flex-wrap:nowrap}
+.mgrp{padding:10px 10px 6px;font-size:10.5px;font-weight:800;letter-spacing:.12em;color:var(--mut)}
+.mitem{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border-radius:11px;text-align:left;cursor:pointer;border:1px solid transparent}.mitem:hover{background:rgba(255,255,255,.06)}
+.mitem.on{background:rgba(215,255,31,.08);border-color:rgba(215,255,31,.45)}.mitem .mg{width:30px;height:30px;font-size:10px}
+.mitem .mn small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mitem.off .mg,.mitem.off .mn{opacity:.5}
+.mitem .addk{font-size:11px;font-weight:800;color:var(--neon);text-decoration:underline;white-space:nowrap}
+.rlrow{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:12px;background:var(--glass);border:1px solid var(--line)}.rlt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.rlt b{font-size:12.5px}.rlt .found{font-size:11.5px;line-height:1.35}
+/* pills */
+.pills{display:flex;gap:3px;padding:3px;border-radius:12px;background:rgba(0,0,0,.35);border:1px solid var(--line)}.pills button{flex:1;padding:7px 8px;border-radius:9px;font-size:12px;font-weight:700;color:#aeb2b8;white-space:nowrap}.pills button:hover{color:#fff}
+.pills button.on{background:var(--neon);color:#10140a}.pills button[disabled]{opacity:.35;cursor:default}.pills.sm{flex:none}.pills.sm button{padding:5px 10px;font-size:11.5px}
+.trow{display:flex;align-items:center;justify-content:space-between;gap:10px}.trow .pills button{text-transform:capitalize}
+/* preset cards */
+.pcards{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scroll-snap-type:x mandatory}.pcards::-webkit-scrollbar-track{background:transparent}.pcards::-webkit-scrollbar{height:4px}.pcards::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:4px}
+.pcard{flex:none;width:128px;scroll-snap-align:start;display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:13px;text-align:left;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid var(--line)}.pcard:hover{border-color:rgba(255,255,255,.28)}
+.pcard svg{width:100%;height:46px;border-radius:9px;background:#0b0d10;border:1px solid rgba(255,255,255,.06);stroke:#9da1a7;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.pcard b{font-size:12px;font-weight:800;line-height:1.2}.pcard span{font-size:10.5px;color:var(--mut);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pcard.on{border-color:var(--neon);box-shadow:inset 0 0 0 1px var(--neon),0 0 18px rgba(215,255,31,.12)}.pcard.on svg{stroke:var(--neon)}
+/* connections */
+.fld.wide{max-width:620px}.conns{display:flex;flex-direction:column;border-radius:16px;background:var(--glass);border:1px solid var(--line);overflow:hidden}
+.conn{border-top:1px solid var(--line)}.conn:first-child{border-top:0}.cmain{display:flex;align-items:center;gap:12px;padding:13px 14px}
+.cdot{flex:none;width:9px;height:9px;border-radius:50%;background:#4a4d52}.cdot.on{background:var(--neon);box-shadow:0 0 8px var(--neon)}
+.cname{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}.cname b{font-size:13.5px}.cname span{font-size:12px;color:var(--mut)}
+.ctail{font-size:11.5px;white-space:nowrap;text-align:right}.ctail.dim{color:var(--mut);font-weight:600}
+.cfield{display:none;padding:0 14px 14px 35px;flex-direction:column;gap:6px}.conn.open .cfield{display:flex}.btn.hot{background:var(--neon);color:#10140a;border-color:var(--neon)}
+
+/* Create as grouped cards */
+.ctl{gap:10px;padding-top:12px}.ctl>.sec{padding:12px 12px 13px;border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.08)}
+.ctl>.sec>.lab:first-child{margin-bottom:2px}.found.mini,.ctl .found{font-size:11.5px}
+.seg{gap:3px;padding:3px;border-radius:12px;background:rgba(0,0,0,.35);border:1px solid var(--line);flex-wrap:wrap}.seg button{border:0;background:none;border-radius:9px;padding:7px 8px;font-size:12px;color:#aeb2b8;box-shadow:none}.seg button:hover{color:#fff}.seg button.on{background:var(--neon);color:#10140a;box-shadow:none;border:0}
+.slink{align-self:flex-start;font-size:11.5px;font-weight:800;color:var(--neon)}
+.ptile{display:flex;align-items:center;gap:11px;padding:8px;border-radius:13px;background:rgba(0,0,0,.3);border:1px solid var(--line);cursor:pointer}.ptile:hover{border-color:rgba(255,255,255,.25)}.ptile.empty{cursor:default}.ptile.empty .chev{display:none}
+.phero{flex:none;width:56px;height:56px;border-radius:10px;background:#f4f4f2 center/cover no-repeat;border:1px solid var(--line)}.ptile.empty .phero{background:repeating-linear-gradient(45deg,rgba(255,255,255,.04) 0 6px,transparent 6px 12px);border-style:dashed}
+.ptile .found{flex:1;min-width:0;line-height:1.4}.ptile .found b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ptile.open .chev{transform:rotate(-135deg);margin-top:4px}
+.psheet{display:none;flex-direction:column;gap:8px;padding:10px;border-radius:13px;background:rgba(20,22,26,.8);border:1px solid rgba(255,255,255,.14);box-shadow:0 14px 34px rgba(0,0,0,.45)}.psheet.on{display:flex}.psheet .photos{max-height:none}
+.idrop{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px;min-height:60px;border-radius:13px;border:1.5px dashed rgba(255,255,255,.2);background:rgba(0,0,0,.2);cursor:pointer}.idrop.over{border-color:var(--neon);background:rgba(215,255,31,.07)}
+.ithumbs{display:contents}.ith{position:relative;width:44px;height:44px;border-radius:9px;background:#222 center/cover;border:1px solid var(--line)}.ith button{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:#000;border:1px solid rgba(255,255,255,.35);font-size:11px;line-height:15px;font-weight:800}
+.iadd{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:#aeb2b8}.iadd b{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,.07);font-size:16px;color:var(--neon)}
+</style></head><body>
+<div class="modal" id="approve"><div class="mbox"><h2><img src="../assets/icon.png" alt=""><span id="ap-title">Claude wants to make a video</span></h2><div class="mrow" id="ap-meta"></div><div class="lab" style="margin:6px 0"><span>THE FINAL PROMPT <i>you can edit it before it runs</i></span></div><textarea id="ap-prompt"></textarea><div class="mbtn"><button class="go" id="ap-yes">Approve and render <span id="ap-cost"></span></button><button class="go ghost" id="ap-no" style="flex:0 0 130px;justify-content:center">No</button></div></div></div>
+<div class="app">
+ <header class="top">
+  <div class="brand"><img src="../assets/icon.png" alt=""><b>XUGC</b></div>
+  <nav class="nav" id="nav"><button data-view="create" class="on">Create</button><button data-view="library">Library</button><button data-view="train">Train</button><button data-view="mcp">MCP</button><button data-view="settings">Settings</button></nav>
+  <div class="sp"></div>
+  <div class="chip" id="modechip">…</div><div class="chip" id="buildchip">Build 3</div>
+ </header>
+
+ <section class="view on" id="v-create">
+  <div class="ctl">
+   <div class="warn" id="nokey" style="display:none"></div>
+   <div class="sec"><div class="lab">1 · PRODUCT</div>
+    <div class="linkrow"><input id="purl" placeholder="https://yourstore.com/products/…"><button class="btn" id="pfetch">Fetch</button></div>
+    <div class="ptile" id="ptile"><div class="phero" id="phero"></div><div class="found" id="pfound">No product yet.</div><span class="chev" id="pchev"></span></div>
+    <div class="psheet" id="psheet"><div class="lab">HERO PHOTO <i>The video is locked to it</i></div><div class="photos" id="pphotos"></div></div>
+    <div class="err" id="perr"></div>
+    <div class="lab" style="margin-top:4px">REFERENCES <i id="ilcount">up to 3</i></div>
+    <label class="idrop" id="idrop"><div class="ithumbs" id="ithumbs"></div><span class="iadd" id="iadd"><b>+</b>Drop or paste images</span><input type="file" id="ifile" accept="image/*" multiple hidden></label></div>
+   <div class="sec"><div class="lab">REFERENCE AD <i>A clip that went a little viral. Optional</i></div>
+    <div class="drop" id="refdrop"><span>Drop a video here</span><button class="btn" id="refpick">Choose a video</button></div><div class="err" id="referr"></div>
+    <div class="an" id="refan" style="display:none"><div class="anh"><i class="spin"></i><b id="refan-title">ANALYZING</b><span id="refan-pct">0%</span></div><div class="anbar"><i id="refan-bar"></i></div><div class="anstrip" id="refan-strip"></div><div class="anlog" id="refan-log"></div><div class="anstats" id="refan-stats"></div></div>
+    <div id="refbody" style="display:none;flex-direction:column;gap:8px"><img id="refsheet" alt="" style="width:100%;border-radius:10px;border:1px solid var(--line)"><div class="found" id="refmeta"></div>
+     <textarea id="refbeats" style="height:96px" placeholder="What happens in each shot, with timings. Claude can write this for you after looking at the frames."></textarea>
+     <div class="lab"><span>HOW CLOSE TO COPY</span><i id="reflvl"></i></div><input type="range" id="refrange" min="0" max="3" step="1" style="padding:0">
+     <div class="note" id="refhelp"></div><button class="btn" id="refclear" style="align-self:flex-start">Remove the reference</button></div></div>
+   <div class="sec"><div class="lab">2 · PERSON</div>
+    <div class="seg" id="avmode"><button data-m="broad" class="on">Broad (auto)</button><button data-m="pick">Pick one</button><button data-m="own">Describe</button></div>
+    <div class="seg" id="avpick" style="display:none;flex-wrap:wrap"></div>
+    <textarea id="avown" style="display:none;height:60px" placeholder="Mid-30s man, grey beard, work shirt, garage with tools on the wall"></textarea>
+    <div class="found mini" id="avnote">Broad = the scene picks an ordinary, real-looking person.</div></div>
+   <div class="sec"><div class="lab">3 · WHAT HAPPENS <i id="stylon">Style Bible on</i></div>
+    <textarea id="script" placeholder="She plugs the projector in, points it at her front window, and a ghost appears on the glass. She steps back and laughs."></textarea>
+    <div class="seg" id="looks"></div><button class="slink" id="styltog" type="button"></button><div class="styl" id="stylchips" style="display:none"></div><button class="btn" id="showp" style="align-self:flex-start">Show the full prompt</button><div class="fullp" id="fullp"><textarea id="fulltext"></textarea><div class="note" id="fullnote"></div></div></div>
+   <div class="sec"><div class="lab">MUSIC</div><div class="seg" id="musics"></div></div>
+   <div class="sec"><div class="lab">4 · MODEL</div>
+    <button class="mpick" id="mpick" type="button"><span class="mg" id="mglyph"></span><span class="mn"><b id="mname">Veo 3.1</b><small id="mmaker">Google</small></span><span class="mtags" id="mtags"></span><span class="chev"></span></button>
+    <div class="found" id="engnote"></div>
+    <div class="mpop" id="mpop"><div id="engines"></div></div>
+    <div class="rlrow" id="rlrow"><div class="rlt"><b>XUGC Real Life</b><span class="found" id="rlnote">Real Life is the look trained from real phone footage. Train it in the Train tab.</span></div><div class="pills sm" id="reallife"><button data-v="0" class="on">Off</button><button data-v="1">On</button></div></div></div>
+   <div class="sec" id="vrow"><div class="lab">5 · STYLE <i id="presetnote"></i></div><div class="pcards" id="presets"></div>
+    <div class="trow"><span class="lab">VEO TIER</span><div class="pills sm" id="tiers"></div></div>
+    <div class="trow" id="resrow"><span class="lab">RESOLUTION</span><div class="pills sm" id="resp"></div></div></div>
+   <div class="sec"><div class="lab">LENGTH</div><div class="pills" id="secs"></div></div>
+   <div class="sec"><div class="lab">QUALITY</div><div class="pills" id="quals"></div></div>
+   <div class="gobar"><button class="go" id="go">Generate <span id="goest">…</span></button><div class="err" id="err"></div>
+    <div class="note" id="gonote" style="margin-top:8px">Each video rents a GPU just for that video and hands it back. The price shown is the most it can cost.</div></div>
+  </div>
+  <div class="stage" style="position:relative"><div class="cbar" id="cbar"><i></i><span id="cbtext">Claude is working</span></div>
+   <div class="phone" id="phone"><div class="tag" id="ptag">PREVIEW</div>
+    <video id="pv" loop playsinline controls></video><button id="sound" style="display:none;position:absolute;left:50%;bottom:64px;transform:translateX(-50%);z-index:8;padding:10px 18px;border-radius:99px;background:var(--neon);color:#10140a;font-weight:900;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.5)">🔊 Tap for sound</button>
+    <div class="idle" id="idle"><div><img src="../assets/icon.png" alt=""><p>Your video appears here.<br>Product, person, what happens, Generate.</p></div></div>
+    <div class="render" id="render"><div class="neb"></div><div class="rail" id="rail"></div><canvas id="cv"></canvas><div class="scan"></div><i class="ring"></i><i class="ring"></i><i class="ring"></i><img class="logo" src="../assets/icon.png" alt="">
+     <div class="hh"><span id="hs">STARTING</span><span id="ht">0:00</span></div>
+     <div class="big"><span id="hp">0%</span><small id="hc">$0.00 SO FAR</small></div>
+     <div class="bar"><i id="hb"></i></div><div class="hud" id="hud"></div><button class="stop" id="stop">Stop (hands the GPU back)</button></div></div>
+   <div class="verd" id="verd" style="visibility:hidden"><button id="vup" title="Good: add to training clips">👍</button><button id="vdown" title="Bad">👎</button><span>👍 adds it to your training pile</span></div>
+   <div class="dnote" id="dnote"><input id="dnotein" placeholder="What looked fake? (it is added to the Avoid list)"><button class="btn" id="dnotego">Save</button></div><div class="hint" id="hint"></div>
+  </div>
+  <aside class="takes" id="takes"></aside>
+ </section>
+
+ <section class="view" id="v-library"><div class="page"><h1>Library</h1><p class="sub">Every video you've made.</p><div class="grid" id="libgrid"></div></div></section>
+
+ <section class="view" id="v-train">
+  <div class="page"><h1>Train</h1><p class="sub">Two ways to teach XUGC. The <b>Style Bible</b> works instantly: .md files that are read before every video. <b>XUGC Real Life</b> teaches the model itself from real phone footage.</p>
+   <div class="lab" style="margin-bottom:8px">XUGC REAL LIFE <i>teach the model itself, from real creators’ public videos</i></div>
+   <div class="rl" id="rlbox">
+    <textarea id="linkbox" style="height:110px" placeholder="Paste video links, one per line. The list ChatGPT made works as it is: url | platform | creator | category | place | seconds | sound | what happens"></textarea>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn" id="linkstarter">Load the starter list (59 links)</button><button class="go" id="collectgo" style="padding:10px 18px">Collect</button><button class="btn" id="collectstop" style="display:none">Stop</button></div>
+    <div class="anbar" id="colbarw" style="display:none"><i id="colbar"></i></div><div class="found" id="colstat">Nothing collected yet. Collect downloads each video on this Mac, cuts it into 3 to 6 second pieces with real sound, and deletes the original.</div><div class="err" id="colerr"></div>
+    <div class="lab" style="margin:14px 0 6px">TRAIN <i>one small file per model, about the size of a photo album</i></div>
+    <div class="seg" id="trmodels"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><button class="btn" id="trdry">Dry run <span id="trdryest"></span></button><button class="go" id="trfull" style="padding:10px 18px">Train XUGC Real Life <span id="trfullest"></span></button><button class="btn" id="trstop" style="display:none">Stop and keep what is trained so far</button></div>
+    <div class="lab" style="margin:6px 0"><span>BUDGET</span><i>the most this training can cost. The GPU is handed back when the time it buys is used up</i></div><div class="seg" id="trbudget"></div>
+    <div class="found" id="trstat">Training runs for as long as your budget buys, saves as it goes, and keeps the result forever (also copied to Documents/XUGC Models). A dry run uses 3 pieces and a few steps.</div><div class="err" id="trerr"></div>
+    <div class="found" id="trreport" style="display:none;white-space:pre-wrap;font:12px ui-monospace,Menlo,monospace;max-height:220px;overflow:auto;user-select:text"></div><button class="btn" id="trcopy" style="display:none;align-self:flex-start;margin-top:6px">Copy the report</button>
+    <div id="lorals" style="display:flex;flex-direction:column;gap:6px;margin-top:10px"></div></div>
+   <div class="lab" style="margin-bottom:8px">STYLE BIBLE <i>read before every video</i></div>
+   <div class="files" id="files"></div>
+   <div style="display:flex;gap:8px;margin-bottom:14px"><button class="btn" id="styleadd">+ Add .md files</button><button class="btn" id="stylenew">New file</button></div>
+   <div id="edwrap" style="display:none"><div class="lab" style="margin-bottom:6px"><span id="edname"></span><i>lines under “## Prompt” go into the video; “## Never” becomes the Avoid list</i></div><textarea class="editor" id="editor"></textarea><div style="display:flex;gap:8px;margin-top:8px"><button class="btn" id="edsave">Save</button><button class="btn" id="eddel">Delete file</button></div><div class="err" id="ederr"></div></div>
+  </div>
+  <aside class="side"><h2 style="font-size:16px">Training pile</h2>
+   <div class="stat"><div><b id="n-clips">0</b><small>videos</small></div><div><b id="n-appr">0</b><small>from 👍 takes</small></div></div>
+   <div class="note">Mix in <b>real UGC you own</b>: training only on its own videos repeats its flaws. About 50–100 clips make a good round.</div>
+   <button class="btn" id="addclips">+ Add videos</button>
+   <div id="cliplist" style="display:flex;flex-direction:column;gap:8px"></div>
+   <div class="note">Real Life training uses the pieces collected from creators’ videos, kept only on this Mac.</div></aside>
+ </section>
+
+ <section class="view" id="v-mcp"><div class="page"><h1>MCP</h1><p class="sub">Connect Claude to XUGC so it can make videos, write Style Bible files and review results for you. It can <b>not</b> change the app's code, your keys or your spending limits, and every video it asks for still goes through your limits.</p>
+  <div class="fld"><label>CLAUDE CONTROL</label><div class="seg" style="max-width:260px"><button id="mcp-on">On</button><button id="mcp-off">Off</button></div></div>
+  <div class="fld"><label>APPROVAL</label><div class="seg" style="max-width:420px"><button id="ap-on">Ask me first</button><button id="ap-off">Run Claude's videos at once</button></div><div class="note">With “Ask me first” every video Claude orders shows the full prompt and the price on your screen and waits for you.</div></div>
+  <div class="fld"><label>STATUS</label><div class="found" id="mcpstate"></div></div>
+  <div class="fld"><label>YOUR CONNECTOR URL</label><div class="url" id="mcpurl"></div><div class="row"><button class="btn" id="mcpcopy" style="align-self:flex-start">Copy URL</button></div></div>
+  <div class="fld"><label>HOW TO CONNECT</label><div class="note">In claude.ai: Settings → Connectors → Add custom connector → paste the URL above → name it XUGC. Then tell Claude: “check XUGC”.</div></div>
+  <div class="fld"><label>WHAT CLAUDE CAN DO</label><div class="note">Make a video (any length and quality, inside your limits) · stop it · write, switch or delete Style Bible files · upload a finished video so it can watch it · read the status and spending.</div></div>
+  <div class="fld"><label>RECENT CLAUDE ACTIVITY</label><div class="log" id="mcplog"></div></div></div></section>
+
+ <section class="view" id="v-settings"><div class="page"><h1>Settings</h1><p class="sub">Spending limits are enforced by the app itself. A job over a limit is refused before anything is rented, and a running job is stopped when it reaches its limit.</p>
+  <div class="fld wide"><label>CONNECTIONS</label><div class="conns">
+   <div class="conn" id="c-fal"><div class="cmain"><i class="cdot" id="faldot"></i><div class="cname"><b>fal.ai</b><span>Seedance, Kling, Veo and Wan, rented per video</span></div><span class="ok ctail" id="falstate"></span><button class="btn cbtn" data-c="fal" type="button">Connect</button></div>
+    <div class="cfield"><div class="keyrow"><input type="password" id="falin" placeholder="fal key…" autocomplete="off"><button class="btn hot" id="falsave" type="button">Save</button></div><div class="note">fal.ai → Dashboard → Keys. Pay as you go. It stays on this Mac.</div><div class="err" id="falerr"></div></div></div>
+   <div class="conn" id="c-rp"><div class="cmain"><i class="cdot" id="rpdot"></i><div class="cname"><b>RunPod</b><span>Rents the GPU for our own models, by the second</span></div><span class="ok ctail" id="keystate"></span><button class="btn cbtn" data-c="rp" type="button">Connect</button></div>
+    <div class="cfield"><div class="keyrow"><input type="password" id="keyin" placeholder="rpa_…" autocomplete="off"><button class="btn hot" id="keysave" type="button">Save and test</button></div><div class="note">RunPod → Settings → API Keys. Saved only after RunPod accepts it.</div><div class="err" id="keyerr"></div></div></div>
+   <div class="conn" id="c-hf"><div class="cmain"><i class="cdot" id="hfdot"></i><div class="cname"><b>Hugging Face</b><span>Downloads the LTX model (free, read token)</span></div><span class="ok ctail" id="hfstate"></span><button class="btn cbtn" data-c="hf" type="button">Connect</button></div>
+    <div class="cfield"><div class="keyrow"><input type="password" id="hfin" placeholder="hf_…" autocomplete="off"><button class="btn hot" id="hfsave" type="button">Save</button></div><div class="note">Make an account, open huggingface.co/Lightricks/LTX-2.5 and accept the terms, then make a Read token.</div><div class="err" id="hferr"></div></div></div>
+   <div class="conn" id="c-g"><div class="cmain"><i class="cdot" id="gdot"></i><div class="cname"><b>Google</b><span>Veo 3.1 and the hidden frames (optional)</span></div><span class="ok ctail" id="gstate"></span><button class="btn cbtn" data-c="g" type="button">Connect</button></div>
+    <div class="cfield"><div class="keyrow"><input type="password" id="gin" placeholder="AIza…" autocomplete="off"><button class="btn hot" id="gsave" type="button">Save</button></div><div class="note">Google AI Studio → Get API key. Billing: prepay $5, monthly cap $10. It stays on this Mac.</div><div class="err" id="gerr"></div></div></div>
+  </div></div>
+  <div class="fld"><label>STOP THE METER</label><div class="row"><button class="btn" id="sweep">Stop every XUGC GPU now</button></div><div class="note" id="sweepnote">Every GPU also deletes itself at its deadline, even if this app is closed.</div></div>
+  <div class="fld"><label>MOST PER VIDEO ($)</label><input type="number" id="cap-job" min="0" step="0.5"></div>
+  <div class="fld"><label>MOST PER DAY ($)</label><input type="number" id="cap-day" min="0" step="1"></div>
+  <div class="fld"><label>RUNPOD NETWORK VOLUME ID (OPTIONAL)</label><input type="text" id="volid" placeholder="keeps the 66 GB model between videos"><div class="note">Without it every video downloads the model again (about 20 minutes of GPU time). With a volume it is already there.</div></div>
+  <p class="note">Build <b id="s-build">3</b>. Your keys and data live in your Mac's Application Support folder for XUGC, never in the app itself.</p></div></section>
+</div>
+<script src="app.js"></script><div id="trmodal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:50;align-items:center;justify-content:center"><div style="background:var(--panel,#10140a);border:1px solid var(--line);border-radius:14px;padding:22px;max-width:420px"><h2 id="trmt" style="margin:0 0 8px"></h2><p id="trmb" style="color:var(--dim,#9aa);font-size:14px;line-height:1.5"></p><div style="display:flex;gap:8px;margin-top:14px"><button class="go" id="trmyes" style="padding:10px 20px">Approve</button><button class="btn" id="trmno">Cancel</button></div></div></div>
+</body></html>

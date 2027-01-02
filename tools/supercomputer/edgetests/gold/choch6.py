@@ -1,0 +1,58 @@
+# choch.py + Alex's no-chase rule: a break made by a spike candle (body > SP points) is not followed.
+# Instead, if the next candle closes back the other way (red after an up-spike, green after a down-spike), trade the reversal (the sweep).
+exec(open('choch.py').read().split('if __name__')[0])
+def run(n=1,buf=0.0,minsw=0.0,SP=25.0,sweep=True,ANY=False,ENG=0,ADD=False,MINW=15):
+    eng=None; adds=[]; A=[]
+    sh=sl=None; pos=0; en=et=0; T=[]; hi=[r[2] for r in R]; lo=[r[3] for r in R]; spike=None
+    def flip(new,c,t):
+        nonlocal pos,en,et,adds
+        if pos:
+            T.append((tday(et),pos,en,c,et,t))
+            for ap,at in adds: A.append((tday(at),pos,ap,c,at,t))
+        adds=[]
+        pos=new; en=c; et=t
+    for i in range(len(R)):
+        t,o,h,l,c=R[i]; j=i-n
+        if j>=n:
+            if all(hi[j]>hi[k] for k in range(j-n,j+n+1) if k!=j) and (sl is None or hi[j]-sl[1]>=minsw): sh=(j,hi[j])
+            if all(lo[j]<lo[k] for k in range(j-n,j+n+1) if k!=j) and (sh is None or sh[1]-lo[j]>=minsw): sl=(j,lo[j])
+        d=nyd(t)
+        if pos and d.weekday()==4 and d.hour==16 and d.minute==30:
+            T.append((tday(et),pos,en,c,et,t))
+            for ap,at in adds: A.append((tday(at),pos,ap,c,at,t))
+            adds=[]; pos=0; spike=None; continue
+        if d.weekday()==4 and d.hour>=16: continue
+        body=c-o
+        # Alex 12 Dec: the biggest size goes on the top of the big move. While short, a candle that runs above the last swing high
+        # by a wick (>= MINW points) and closes back down = add the same size again (double). Mirror for longs. One add per position.
+        if ADD and pos and not adds:
+            if pos<0 and sh and h>sh[1] and c<o and h-max(o,c)>=MINW: adds.append((c,t))
+            if pos>0 and sl and l<sl[1] and c>o and min(o,c)-l>=MINW: adds.append((c,t))
+        if eng:
+            s0,op=eng; eng=None
+            if s0<0 and c>op and pos<=0: flip(1,c,t); sl=None; continue
+            if s0>0 and c<op and pos>=0: flip(-1,c,t); sh=None; continue
+        if spike and sweep:
+            s,top=spike; spike=None
+            if s>0 and body<0 and pos>=0: flip(-1,c,t); sh=None; continue
+            if s<0 and body>0 and pos<=0: flip(1,c,t); sl=None; continue
+        # Alex 12 Dec: a spike candle that sweeps the last swing is watched whatever we hold;
+        # if the next candle closes back the other way, take that side (long the flush low, short the blow-off top).
+        if ENG and abs(body)>ENG: eng=(1 if body>0 else -1,o)
+        if ANY and abs(body)>SP:
+            if body<0 and sl and l<sl[1]: spike=(-1,l)
+            if body>0 and sh and h>sh[1]: spike=(1,h)
+        if sh and c>sh[1]+buf and pos<=0:
+            if body>SP: spike=(1,h); sh=None; continue
+            flip(1,c,t); sh=None
+        elif sl and c<sl[1]-buf and pos>=0:
+            if -body>SP: spike=(-1,l); sl=None; continue
+            flip(-1,c,t); sl=None
+    return [(d,s,e,x,a,b,s*(x-e)*PT-COST) for d,s,e,x,a,b in T+A]
+
+
+
+if __name__=="__main__":
+    for ADD,MINW in ((False,15),(True,10),(True,15),(True,20),(True,25)):
+        T=run(2,0,0,25,True,True,40,ADD,MINW); t=[x for x in T if D(2026,12,8)<=x[0]<=D(2026,12,11)]
+        print(f"ADD{int(ADD)} wick{MINW} | 8-11Dec {sum(x[6] for x in t):+,.0f} || "+" || ".join(f"{k} {rep(T,a,b)}" for k,a,b in P),flush=True)

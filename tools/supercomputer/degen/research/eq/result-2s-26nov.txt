@@ -1,0 +1,70 @@
+### All systems, merged tape (24 Nov 08:44 - 26 Nov 11:44 Athens), lag 2 s, 0.8 SOL, fee 6%, fixed fills
+| system | n | p | W | L | EV/trade | break-even p | E[I] ideal | drift in | drift out | impact | C total | rug-crash drag | kills it | EV w/o best 3 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| crowd_dip_safe | 103 | 76% | +16.0% | -48.7% | +0.3% | 75% | +9.2% | -2.7% | +2.4% | -2.5% | +8.8% | -11.1% | rug crashes (L tail) | -1.5% |
+| final_stretch | 162 | 72% | +14.5% | -56.5% | -5.2% | 80% | +20.7% | -19.3% | +1.2% | -1.9% | +25.9% | -14.7% | lag drift | -7.0% |
+| final_stretch_rug | 163 | 71% | +14.7% | -55.6% | -5.6% | 79% | +19.1% | -17.8% | +0.9% | -1.9% | +24.7% | -15.2% | lag drift | -7.4% |
+| smart_pb_dev | 169 | 65% | +20.6% | -41.6% | -1.1% | 67% | +6.7% | -4.7% | +5.4% | -2.5% | +7.8% | -13.2% | rug crashes (L tail) | -6.7% |
+| crowd_dip | 317 | 65% | +14.7% | -50.7% | -8.2% | 78% | -5.6% | +4.6% | +1.2% | -2.5% | +2.6% | -16.7% | rug crashes (L tail) | -9.1% |
+| crowd_dip_morning | 68 | 65% | +14.1% | -30.8% | -1.8% | 69% | +7.4% | -2.8% | +2.1% | -2.6% | +9.2% | -5.4% | fee 6% | -3.8% |
+| final_stretch_sl | 165 | 64% | +14.5% | -45.6% | -7.0% | 76% | +22.1% | -19.6% | -1.6% | -1.9% | +29.1% | -11.3% | lag drift | -8.8% |
+| smart_pb | 261 | 61% | +18.0% | -41.8% | -5.1% | 70% | +2.3% | -1.9% | +3.0% | -2.5% | +7.5% | -14.7% | rug crashes (L tail) | -8.8% |
+| older_dip | 86 | 58% | +22.1% | -50.2% | -8.1% | 69% | +7.5% | -2.4% | -5.6% | -1.6% | +15.6% | -14.8% | rug crashes (L tail) | -11.3% |
+| snipe | 38 | 39% | +62.8% | -48.5% | -4.6% | 44% | +3.7% | +0.0% | +0.0% | -2.3% | +8.3% | -2.4% | fee 6% | -16.6% |
+| crowd_dip_half | 324 | 39% | +35.1% | -38.1% | -9.6% | 52% | -2.5% | +4.6% | -3.7% | -2.1% | +7.1% | -15.7% | rug crashes (L tail) | -11.8% |
+| second_leg_half | 433 | 37% | +38.5% | -44.5% | -13.8% | 54% | +2.6% | -1.1% | -4.9% | -4.5% | +16.5% | -16.8% | rug crashes (L tail) | -16.0% |
+| second_leg_15 | 438 | 35% | +22.8% | -26.5% | -9.3% | 54% | +0.4% | -1.0% | +3.0% | -5.6% | +9.7% | -5.7% | fee 6% | -12.7% |
+| kol_15 | 275 | 34% | +19.7% | -22.3% | -8.0% | 53% | +4.4% | -4.7% | +1.4% | -3.1% | +12.4% | -2.8% | fee 6% | -10.0% |
+| second_leg_10 | 438 | 34% | +18.9% | -24.7% | -10.0% | 57% | -0.2% | -1.1% | +3.1% | -5.7% | +9.7% | -5.3% | fee 6% | -13.3% |
+| migration | 77 | 34% | +59.6% | -52.1% | -14.4% | 47% | +0.0% | -0.2% | -5.3% | -2.9% | +14.4% | -27.7% | rug crashes (L tail) | -21.0% |
+| r4 | 546 | 33% | +36.9% | -35.2% | -11.4% | 49% | +0.6% | -0.4% | -3.0% | -2.7% | +12.1% | -14.3% | rug crashes (L tail) | -12.1% |
+| kol_10 | 275 | 32% | +17.7% | -19.8% | -7.8% | 53% | +4.6% | -4.8% | +1.4% | -3.1% | +12.4% | -2.2% | fee 6% | -9.9% |
+| kol_cluster | 271 | 31% | +50.3% | -40.0% | -12.4% | 44% | +1.5% | -4.7% | -0.3% | -2.9% | +13.9% | -15.2% | rug crashes (L tail) | -14.8% |
+| second_leg | 435 | 30% | +52.3% | -40.2% | -12.1% | 43% | +1.3% | -0.8% | -1.5% | -5.2% | +13.5% | -16.0% | rug crashes (L tail) | -15.8% |
+| cupsey | 381 | 29% | +27.6% | -27.0% | -10.9% | 49% | +2.1% | -2.4% | -1.6% | -3.1% | +13.1% | -9.0% | rug crashes (L tail) | -12.3% |
+| second_leg_15_sl5 | 438 | 25% | +26.9% | -22.7% | -10.1% | 46% | -0.8% | -0.9% | +3.3% | -5.7% | +9.3% | -5.4% | fee 6% | -13.4% |
+| kol_15_sl5 | 277 | 25% | +15.0% | -17.3% | -9.2% | 54% | +3.7% | -4.7% | +0.9% | -3.1% | +12.9% | -1.8% | fee 6% | -9.9% |
+| crt | 280 | 25% | +38.1% | -29.5% | -12.8% | 44% | +1.7% | -0.4% | -2.2% | -5.9% | +14.5% | -8.0% | rug crashes (L tail) | -15.0% |
+| dip | 1123 | 25% | +24.3% | -38.3% | -22.9% | 61% | -1.8% | +1.2% | +0.9% | -17.2% | +21.1% | -13.0% | impact | -24.6% |
+| lowcap_pump | 462 | 22% | +16.7% | -17.1% | -9.8% | 51% | +2.9% | -3.9% | +0.9% | -3.7% | +12.7% | -3.2% | fee 6% | -11.2% |
+| breakout | 654 | 21% | +65.0% | -35.0% | -14.4% | 35% | +3.2% | -4.9% | -3.6% | -3.1% | +17.6% | -17.0% | rug crashes (L tail) | -16.2% |
+| xscalper | 212 | 17% | +23.4% | -22.2% | -14.6% | 49% | -4.7% | +0.2% | -1.1% | -3.0% | +9.9% | -4.5% | fee 6% | -16.2% |
+| second_leg_50_sl5 | 438 | 15% | +60.8% | -24.3% | -11.3% | 29% | +0.6% | -1.0% | +0.8% | -5.6% | +11.9% | -7.9% | rug crashes (L tail) | -14.9% |
+| kol_50_sl5 | 277 | 14% | +44.6% | -17.9% | -9.1% | 29% | +4.2% | -4.6% | +0.4% | -3.0% | +13.2% | -3.0% | fee 6% | -10.2% |
+(dropped as garbage prices, gross > +1000%: [('r4', 'GNd4M5', 12), ('second_leg_half', 'GNd4M5', 33), ('migration', 'En9dFY', 3646), ('crowd_dip_half', 'HMUDJz', 12), ('second_leg_half', 'HMUDJz', 10)])
+
+#### final_stretch: n162, p 72%, W +14.5%, L -56.5%, EV -5.2%/trade, break-even p 80%
+| bucket | n | share of trades | mean net | sum net (stake units) | E[I] | drift in | drift out | impact | fee |
+|---|---|---|---|---|---|---|---|---|---|
+| loss: rug crash | 30 | 19% | -79.2% | -23.77 | -68.0% | -4.3% | -0.4% | -0.6% | -6.0% |
+| loss: slow bleed (time/stall) | 7 | 4% | -18.8% | -1.32 | -25.9% | +15.8% | +0.0% | -2.7% | -6.0% |
+| loss: tp decided, lag ate it | 8 | 5% | -4.1% | -0.33 | +14.4% | +1.6% | -12.3% | -1.9% | -6.0% |
+| win: tp | 117 | 72% | +14.5% | +16.95 | +46.7% | -26.6% | +2.6% | -2.2% | -6.0% |
+- tp exits n126: booked gross +19.2% (level +15%), exit lag +1.6%, 9 net losers
+- to flip EV (-5.2%) one term alone: p 72% -> 80% (+7 pts), or W +14.5% -> +21.7%, or L -56.5% -> -37.7%, or C +25.9% -> +20.7%
+- counterfactuals: fee 3.6% (PumpPortal Local) EV -2.8%; fee 2.6% (own signer, the floor on the curve) -1.8%; zero lag drift (upper bound of speed) +12.8%; zero drift AND 2.6% fee +16.2%; a perfect rug filter (the 30 rug crashes never bought) +11.6% on n132 (w/o best 3 +9.7%)
+
+#### older_dip: n86, p 58%, W +22.1%, L -50.2%, EV -8.1%/trade, break-even p 69%
+| bucket | n | share of trades | mean net | sum net (stake units) | E[I] | drift in | drift out | impact | fee |
+|---|---|---|---|---|---|---|---|---|---|
+| loss: rug crash | 19 | 22% | -67.0% | -12.72 | -33.0% | -5.4% | -21.9% | -0.7% | -6.0% |
+| loss: slow bleed (time/stall) | 5 | 6% | -13.2% | -0.66 | -3.0% | -2.8% | -0.1% | -1.3% | -6.0% |
+| loss: stop hit | 11 | 13% | -42.3% | -4.65 | -35.2% | -1.8% | +1.8% | -1.1% | -6.0% |
+| loss: tp decided, lag ate it | 1 | 1% | -2.5% | -0.02 | +26.6% | -1.4% | -19.9% | -1.7% | -6.0% |
+| win: other exit | 1 | 1% | +9.8% | +0.10 | +19.4% | -1.7% | +0.0% | -1.9% | -6.0% |
+| win: tp | 49 | 57% | +22.4% | +10.96 | +33.2% | -1.4% | -1.3% | -2.1% | -6.0% |
+- stop exits n28: booked gross -54.6% (stop level -35%), lag part -9.6%
+- tp exits n52: booked gross +26.3% (level +25%), exit lag -4.1%, 3 net losers
+- to flip EV (-8.1%) one term alone: p 58% -> 69% (+11 pts), or W +22.1% -> +36.1%, or L -50.2% -> -30.7%, or C +15.6% -> +7.5%
+- counterfactuals: fee 3.6% (PumpPortal Local) EV -5.7%; fee 2.6% (own signer, the floor on the curve) -4.7%; zero lag drift (upper bound of speed) -0.1%; zero drift AND 2.6% fee +3.3%; a perfect rug filter (the 19 rug crashes never bought) +8.5% on n67 (w/o best 3 +5.3%)
+
+#### crowd_dip_safe: n103, p 76%, W +16.0%, L -48.7%, EV +0.3%/trade, break-even p 75%
+| bucket | n | share of trades | mean net | sum net (stake units) | E[I] | drift in | drift out | impact | fee |
+|---|---|---|---|---|---|---|---|---|---|
+| loss: rug crash | 15 | 15% | -76.3% | -11.45 | -66.6% | -0.8% | -2.0% | -1.0% | -6.0% |
+| loss: slow bleed (time/stall) | 1 | 1% | -24.9% | -0.25 | -23.6% | +6.9% | -0.0% | -2.1% | -6.0% |
+| loss: tp decided, lag ate it | 9 | 9% | -5.2% | -0.47 | +18.2% | -1.9% | -13.2% | -2.4% | -6.0% |
+| win: tp | 78 | 76% | +16.0% | +12.50 | +23.1% | -3.2% | +5.0% | -2.9% | -6.0% |
+- tp exits n88: booked gross +19.4% (level +15%), exit lag +2.8%, 10 net losers
+- to flip EV (+0.3%) one term alone: p 76% -> 75% (-1 pts), or W +16.0% -> +15.6%, or L -48.7% -> -50.0%, or C +8.8% -> +9.2%
+- counterfactuals: fee 3.6% (PumpPortal Local) EV +2.7%; fee 2.6% (own signer, the floor on the curve) +3.7%; zero lag drift (upper bound of speed) +0.6%; zero drift AND 2.6% fee +4.0%; a perfect rug filter (the 15 rug crashes never bought) +13.4% on n88 (w/o best 3 +11.7%)

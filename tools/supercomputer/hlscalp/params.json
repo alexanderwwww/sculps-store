@@ -1,0 +1,30 @@
+{
+ "tf": 5,
+ "trend": "1h4h",
+ "range_bars": 48,
+ "min_range": 0.004,
+ "max_range": 0.03,
+ "retest_bars": 6,
+ "retest_tol": 0.0015,
+ "stop_mode": "wide",
+ "min_stop": 0.0025,
+ "tgt_r": 10.0,
+ "alo_secs": 120,
+ "alo_away": 0.001,
+ "max_hold_min": 120,
+ "family": "orb5_dir",
+ "rule": "orb5_dir 5m 10.0R 1h4h",
+ "IS": {
+  "n": 178,
+  "win": 0.287,
+  "avgR": 0.29,
+  "sumR": 51.5
+ },
+ "OOS": {
+  "n": 86,
+  "win": 0.244,
+  "avgR": 0.085,
+  "sumR": 7.3
+ },
+ "tested": "2026-11-24"
+}

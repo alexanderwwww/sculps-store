@@ -1,0 +1,6 @@
+{
+ "variant": null,
+ "reason": "NY opening-range retest: in-sample pick 1m-atr-3R on ETH did not hold out of sample (46 trades, -0.167R, t=-0.66; random -0.172R)",
+ "made": "2026-11-22T02:36:52.434Z",
+ "verdict": "FAILS"
+}

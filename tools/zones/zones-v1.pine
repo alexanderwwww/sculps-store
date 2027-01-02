@@ -1,0 +1,155 @@
+//@version=6
+// zones (Alex, 21 Dec 2026: "crazy supply zone indicator so I know the buy and sell")
+// A zone is the quiet base (1-3 small candles) right before a big impulse candle.
+// Base then rally = DEMAND (buy zone). Base then drop = SUPPLY (sell zone).
+// BUY when price comes back into demand and closes back above it. SELL when price comes back into supply and closes back below it.
+// A zone dies when a candle closes through it. Fresh zones (0 touches) are the strongest.
+// FVG: 3-candle gap (low > high 2 bars back = bull, high < low 2 bars back = bear), shrinks as price fills it, gone when filled.
+// BUY ★ / SELL ★ = the zone touch also sits on an open FVG of the same side.
+indicator("zones + FVG", overlay = true, max_boxes_count = 300, max_labels_count = 300)
+
+atrLen   = input.int(14, "ATR length")
+impMult  = input.float(1.5, "Impulse candle = body bigger than x ATR", step = 0.1)
+baseBody = input.float(0.5, "Base candle = body smaller than x ATR", step = 0.1)
+maxBase  = input.int(3, "Max base candles", minval = 1, maxval = 6)
+maxZones = input.int(8, "Max zones kept per side")
+maxTouch = input.int(2, "Signals only on the first N touches")
+showSig  = input.bool(false, "Show BUY / SELL (tested 21 Dec on Nasdaq: loses, off by default)")
+showFVG  = input.bool(true, "Show fair value gaps")
+maxFVG   = input.int(6, "Max open FVGs per side")
+minFVG   = input.float(0.2, "Min FVG size, x ATR", step = 0.05)
+
+atr = ta.atr(atrLen)
+
+type Zone
+    box   b
+    float top
+    float bot
+    int   dir
+    int   born
+    int   touches = 0
+    bool  inside = false
+    bool  fired = false
+    float power
+
+var array<Zone> zones = array.new<Zone>()
+
+type Gap
+    box   b
+    float top
+    float bot
+    int   dir
+
+var array<Gap> gaps = array.new<Gap>()
+
+// FVGs: update first so a signal can see them
+if gaps.size() > 0
+    for i = gaps.size() - 1 to 0
+        g = gaps.get(i)
+        if g.dir == 1 and low < g.top
+            g.top := math.max(low, g.bot)
+        if g.dir == -1 and high > g.bot
+            g.bot := math.min(high, g.top)
+        if g.top - g.bot <= 0
+            g.b.delete()
+            gaps.remove(i)
+        else
+            g.b.set_top(g.top)
+            g.b.set_bottom(g.bot)
+            g.b.set_right(bar_index + 3)
+if showFVG and barstate.isconfirmed
+    gd = low > high[2] and low - high[2] >= minFVG * atr ? 1 : high < low[2] and low[2] - high >= minFVG * atr ? -1 : 0
+    if gd != 0
+        gt = gd == 1 ? low : low[2]
+        gb = gd == 1 ? high[2] : high
+        gb2 = box.new(bar_index - 2, gt, bar_index + 3, gb, border_color = gd == 1 ? color.new(#2979ff, 40) : color.new(#d500f9, 40), border_style = line.style_dotted, bgcolor = gd == 1 ? color.new(#2979ff, 82) : color.new(#d500f9, 82), text = "FVG", text_size = size.tiny, text_halign = text.align_left, text_color = gd == 1 ? #82b1ff : #ea80fc)
+        gaps.push(Gap.new(gb2, gt, gb, gd))
+        cntG = 0
+        for g in gaps
+            if g.dir == gd
+                cntG += 1
+        if cntG > maxFVG
+            for j = 0 to gaps.size() - 1
+                if gaps.get(j).dir == gd
+                    gaps.get(j).b.delete()
+                    gaps.remove(j)
+                    break
+
+onFVG(int d, float zt, float zb) =>
+    hit = false
+    for g in gaps
+        if g.dir == d and g.top >= zb and g.bot <= zt
+            hit := true
+    hit
+
+demCol(float p) => color.new(#00c853, math.max(55, 85 - int(p * 8)))
+supCol(float p) => color.new(#ff1744, math.max(55, 85 - int(p * 8)))
+
+// 1) manage existing zones
+if zones.size() > 0
+    for i = zones.size() - 1 to 0
+        z = zones.get(i)
+        broken = z.dir == 1 ? close < z.bot : close > z.top
+        if broken
+            z.b.delete()
+            zones.remove(i)
+            continue
+        inNow = high >= z.bot and low <= z.top and bar_index > z.born + 1
+        if inNow and not z.inside
+            z.touches += 1
+            z.fired := false
+        z.inside := inNow
+        if inNow and not z.fired and z.touches <= maxTouch and showSig
+            stopTxt = ""
+            if z.dir == 1 and close > z.top and close > open
+                stopTxt := (onFVG(1, z.top, z.bot) ? "BUY ★" : "BUY") + "\nstop " + str.tostring(z.bot - 0.1 * atr, format.mintick)
+                label.new(bar_index, low, stopTxt, style = label.style_label_up, color = #00c853, textcolor = color.white, size = size.small)
+                alert("zones: BUY at " + str.tostring(close) + " (demand " + str.tostring(z.bot) + "-" + str.tostring(z.top) + ")", alert.freq_once_per_bar_close)
+                z.fired := true
+            if z.dir == -1 and close < z.bot and close < open
+                stopTxt := (onFVG(-1, z.top, z.bot) ? "SELL ★" : "SELL") + "\nstop " + str.tostring(z.top + 0.1 * atr, format.mintick)
+                label.new(bar_index, high, stopTxt, style = label.style_label_down, color = #ff1744, textcolor = color.white, size = size.small)
+                alert("zones: SELL at " + str.tostring(close) + " (supply " + str.tostring(z.bot) + "-" + str.tostring(z.top) + ")", alert.freq_once_per_bar_close)
+                z.fired := true
+        z.b.set_text((z.dir == 1 ? "DEMAND " : "SUPPLY ") + str.tostring(z.power, "#.0") + "x" + (z.touches == 0 ? "  fresh" : "  touched " + str.tostring(z.touches)))
+
+// 2) find a new zone: impulse candle now, small base candles right before it
+body = math.abs(close - open)
+if barstate.isconfirmed and body > impMult * atr
+    n = 0
+    for k = 1 to maxBase
+        if math.abs(close[k] - open[k]) <= baseBody * atr[k]
+            n += 1
+        else
+            break
+    if n >= 1
+        hi = high[1]
+        lo = low[1]
+        bodyHi = math.max(open[1], close[1])
+        bodyLo = math.min(open[1], close[1])
+        for k = 1 to n
+            hi := math.max(hi, high[k])
+            lo := math.min(lo, low[k])
+            bodyHi := math.max(bodyHi, math.max(open[k], close[k]))
+            bodyLo := math.min(bodyLo, math.min(open[k], close[k]))
+        dir = close > open and close > hi ? 1 : close < open and close < lo ? -1 : 0
+        if dir != 0
+            zt = dir == 1 ? bodyHi : hi
+            zb = dir == 1 ? lo : bodyLo
+            overlap = false
+            cnt = 0
+            for z in zones
+                if z.dir == dir
+                    cnt += 1
+                    if zt >= z.bot and zb <= z.top
+                        overlap := true
+            if not overlap
+                p = body / atr
+                bx = box.new(bar_index - n, zt, bar_index, zb, border_color = dir == 1 ? #00c853 : #ff1744, bgcolor = dir == 1 ? demCol(p) : supCol(p), extend = extend.right, text_size = size.small, text_halign = text.align_right, text_color = color.new(color.white, 20))
+                zones.push(Zone.new(bx, zt, zb, dir, bar_index, 0, false, false, p))
+                if cnt >= maxZones
+                    for j = 0 to zones.size() - 1
+                        if zones.get(j).dir == dir
+                            zones.get(j).b.delete()
+                            zones.remove(j)
+                            break

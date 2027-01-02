@@ -1,0 +1,124 @@
+//@version=6
+// shape (Alex, 2 Jan 2027): his hand-drawn box, drawn automatically every day, with a full diamond grid inside.
+// Box = from the start time until the market close; top/bottom = the session's high and low so far (grows live, final at the close).
+// Inside: equal time columns, the middle line, 25% / 75% lines, and two offset sets of diagonals that make a lattice of diamonds.
+// Price labels on the right of every level so the diamond corners can be read as reference levels.
+indicator("shape", overlay = true, max_lines_count = 500, max_boxes_count = 100, max_labels_count = 500)
+
+sessT  = input.session("0800-1600", "Box from - to (New York time)")
+tz     = input.string("America/New_York", "Time zone of the box times")
+nCol   = input.int(5, "Columns", minval = 2, maxval = 10)
+showQ  = input.bool(true, "25% / 75% lines")
+showD2 = input.bool(true, "Second set of diagonals (more diamonds)")
+showLb = input.bool(true, "Price labels")
+cBox   = input.color(#b05cff, "Box")
+cLine  = input.color(#2962ff, "Lines")
+cQ     = input.color(#9598a1, "25% / 75% lines")
+boxT   = input.int(88, "Box transparency", minval = 0, maxval = 100)
+days   = input.int(15, "Days to keep", minval = 1, maxval = 20)
+
+bool inS  = not na(time(timeframe.period, sessT, tz))
+bool newS = inS and not inS[1]
+
+var int   t0 = na
+var int   t1 = na
+var float hi = na
+var float lo = na
+var array<line>  cur   = array.new<line>()
+var array<label> curL  = array.new<label>()
+var array<box>   curB  = array.new<box>()
+var array<line>  oldL  = array.new<line>()
+var array<label> oldLb = array.new<label>()
+var array<box>   oldB  = array.new<box>()
+
+endMs(int tStart) =>
+    int sh = int(str.tonumber(str.substring(sessT, 0, 2)))
+    int sm = int(str.tonumber(str.substring(sessT, 2, 4)))
+    int eh = int(str.tonumber(str.substring(sessT, 5, 7)))
+    int em = int(str.tonumber(str.substring(sessT, 7, 9)))
+    int mins = (eh * 60 + em) - (sh * 60 + sm)
+    tStart + (mins < 0 ? mins + 1440 : mins) * 60000
+
+ln(int xa, float ya, int xb, float yb, color col, string st) =>
+    cur.push(line.new(xa, ya, xb, yb, xloc = xloc.bar_time, color = col, width = 1, style = st))
+
+// diagonals across blocks of 2 columns starting at column `off`; crossings sit on the middle line
+diag(int off, float w, float mid) =>
+    for k = off to nCol - 1 by 2
+        int xa = int(t0 + k * w)
+        if k + 2 <= nCol
+            int xb = int(t0 + (k + 2) * w)
+            ln(xa, lo, xb, hi, cLine, line.style_solid)
+            ln(xa, hi, xb, lo, cLine, line.style_solid)
+        else
+            ln(xa, lo, t1, mid, cLine, line.style_solid)
+            ln(xa, hi, t1, mid, cLine, line.style_solid)
+    if off == 1
+        // left edge half-blocks so the offset set also starts at the box edge
+        int xb = int(t0 + w)
+        ln(t0, mid, xb, hi, cLine, line.style_solid)
+        ln(t0, mid, xb, lo, cLine, line.style_solid)
+
+lab(float y, string txt) =>
+    if showLb
+        curL.push(label.new(t1, y, txt + "  " + str.tostring(y, format.mintick), xloc = xloc.bar_time, style = label.style_label_left,
+             color = color.new(color.black, 100), textcolor = cLine, size = size.small))
+
+redraw() =>
+    for l in cur
+        line.delete(l)
+    cur.clear()
+    for l in curL
+        label.delete(l)
+    curL.clear()
+    for b in curB
+        box.delete(b)
+    curB.clear()
+    curB.push(box.new(t0, hi, t1, lo, xloc = xloc.bar_time, border_color = cBox, bgcolor = color.new(cBox, boxT)))
+    float mid = (hi + lo) / 2
+    float w = (t1 - t0) / nCol
+    ln(t0, mid, t1, mid, cLine, line.style_solid)
+    if showQ
+        ln(t0, lo + (hi - lo) * 0.75, t1, lo + (hi - lo) * 0.75, cQ, line.style_dotted)
+        ln(t0, lo + (hi - lo) * 0.25, t1, lo + (hi - lo) * 0.25, cQ, line.style_dotted)
+    for k = 1 to nCol - 1
+        int x = int(t0 + k * w)
+        ln(x, hi, x, lo, cLine, line.style_solid)
+    diag(0, w, mid)
+    if showD2
+        diag(1, w, mid)
+    lab(hi, "top")
+    lab(mid, "mid")
+    lab(lo, "bottom")
+    if showQ
+        lab(lo + (hi - lo) * 0.75, "75%")
+        lab(lo + (hi - lo) * 0.25, "25%")
+
+if newS
+    if not na(t0)
+        redraw()                       // final shape of the previous day
+        for b in curB
+            oldB.push(b)
+        for l in cur
+            oldL.push(l)
+        for l in curL
+            oldLb.push(l)
+        cur.clear()
+        curL.clear()
+        curB.clear()
+        while oldB.size() > days
+            box.delete(oldB.shift())
+        while oldL.size() > days * (4 * nCol + 8)
+            line.delete(oldL.shift())
+        while oldLb.size() > days * 5
+            label.delete(oldLb.shift())
+    t0 := time
+    t1 := endMs(time)
+    hi := high
+    lo := low
+else if inS and not na(t0)
+    hi := math.max(hi, high)
+    lo := math.min(lo, low)
+
+if barstate.islast and not na(t0)
+    redraw()

@@ -1,0 +1,196 @@
+//@version=6
+// zone hunter (Alex, 26 Dec 2026, from the paulmarcusfx reel): "do the indi so I can always see it".
+// 1) 15m trend by break of structure -> the CURRENT 15m supply (bearish) / demand (bullish) zone of the CURRENT move.
+// 2) Price comes back into the zone -> wait for the CHoCH on the chart timeframe (use the 1m chart like the reel).
+// 3) The last opposite 5m candle before the CHoCH = the 5m order block -> limit at its near edge, stop beyond it, target 5R.
+// Backtest of these exact rules (Nasdaq 2020-2026): loses every year. Use it as a drawing tool, not as a signal.
+indicator("zone hunter", overlay = true, max_boxes_count = 60, max_lines_count = 60, max_labels_count = 120)
+
+ztf   = input.timeframe("15", "Zone timeframe")
+obtf  = input.timeframe("5",  "Order block timeframe")
+zP    = input.int(3, "Zone swing size (candles each side)", minval = 1)
+cP    = input.int(2, "CHoCH swing size on this chart", minval = 1)
+tgR   = input.float(5.0, "Target (R)", step = 0.5)
+buf   = input.float(1.0, "Stop buffer (points)", step = 0.25)
+maxW  = input.int(120, "Cancel the limit after N candles")
+cZone = input.color(color.new(#b39ddb, 82), "Zone fill")
+cEdge = input.color(color.new(#b39ddb, 30), "Zone edge")
+cBuy  = input.color(#ffb000, "Buy colour")
+cSell = input.color(#00e5ff, "Sell colour")
+cText = input.color(#e6edf3, "Text colour")
+
+f_zone() =>
+    var float sh  = na
+    var int   shi = na
+    var float sl  = na
+    var int   sli = na
+    var int   side = 0
+    var float zt  = na
+    var float zb  = na
+    ph = ta.pivothigh(high, zP, zP)
+    pl = ta.pivotlow(low, zP, zP)
+    if not na(ph)
+        sh  := ph
+        shi := bar_index - zP
+    if not na(pl)
+        sl  := pl
+        sli := bar_index - zP
+    if not na(sl) and not na(sh) and close < sl and shi < bar_index
+        float b = na
+        int back = math.min(bar_index - shi, 150)
+        for k = 1 to back
+            if close[k] > open[k]
+                b := math.min(open[k], close[k])
+                break
+        if na(b)
+            b := math.min(open[back], close[back])
+        if sh - b > 0
+            side := -1
+            zt := sh
+            zb := b
+        sl := na
+    else if not na(sh) and not na(sl) and close > sh and sli < bar_index
+        float t = na
+        int back = math.min(bar_index - sli, 150)
+        for k = 1 to back
+            if close[k] < open[k]
+                t := math.max(open[k], close[k])
+                break
+        if na(t)
+            t := math.max(open[back], close[back])
+        if t - sl > 0
+            side := 1
+            zt := t
+            zb := sl
+        sh := na
+    if side == -1 and close > zt
+        side := 0
+    if side == 1 and close < zb
+        side := 0
+    [side[1], zt[1], zb[1]]
+
+[zS, zT, zB] = request.security(syminfo.tickerid, ztf, f_zone())
+[o5, h5, l5, c5] = request.security(syminfo.tickerid, obtf, [open[1], high[1], low[1], close[1]])
+new5 = ta.change(time(obtf)) != 0
+
+var int   state = 0      // 0 wait for touch, 1 in zone, 2 limit placed, 4 in trade, 3 done
+var int   touchBar = na
+var float piv = na
+var float obH = na
+var float obL = na
+var float ent = na
+var float stp = na
+var float tgt = na
+var int   placedBar = na
+var box   zBox = na
+var box   obBox = na
+var line  lEnt = na
+var line  lStp = na
+var line  lTgt = na
+var string status = "waiting for a 15m zone"
+var array<label> labs = array.new<label>()
+tooHigh = timeframe.in_seconds() > timeframe.in_seconds(obtf)
+
+newZone = not tooHigh and zS != 0 and (zS != nz(zS[1]) or zT != nz(zT[1]) or zB != nz(zB[1]))
+if newZone
+    // only the CURRENT zone of the CURRENT move stays on the chart
+    box.delete(zBox)
+    box.delete(obBox)
+    line.delete(lEnt)
+    line.delete(lStp)
+    line.delete(lTgt)
+    for lb in labs
+        label.delete(lb)
+    array.clear(labs)
+    state := 0
+    piv := na
+    obH := na
+    obL := na
+    zBox := box.new(bar_index, zT, bar_index + 10, zB, border_color = cEdge, bgcolor = cZone,
+         text = zS < 0 ? "15m SUPPLY ZONE" : "15m DEMAND ZONE", text_color = cEdge, text_size = size.small,
+         text_halign = text.align_left, text_valign = zS < 0 ? text.align_top : text.align_bottom)
+    status := zS < 0 ? "bearish: wait for price to reach the supply zone" : "bullish: wait for price to reach the demand zone"
+if zS != 0 and not na(zBox)
+    box.set_right(zBox, bar_index + 10)
+if zS == 0 and nz(zS[1]) != 0
+    status := "zone broken: waiting for the next 15m zone"
+    if state < 2
+        state := 3
+
+sell = zS < 0
+// 1) touch
+if not tooHigh and state == 0 and zS != 0 and ((sell and high >= zB) or (not sell and low <= zT))
+    state := 1
+    touchBar := bar_index
+    status := "in the zone: waiting for the CHoCH"
+// 2) inside the zone: track swing + 5m order block, then CHoCH
+pl2 = ta.pivotlow(low, cP, cP)
+ph2 = ta.pivothigh(high, cP, cP)
+if state == 1
+    if (sell and high > zT) or (not sell and low < zB)
+        state := 3
+        status := "price ran through the zone: no trade"
+    else
+        if sell and not na(pl2) and bar_index - cP >= touchBar
+            piv := pl2
+        if not sell and not na(ph2) and bar_index - cP >= touchBar
+            piv := ph2
+        if new5 and bar_index > touchBar and ((sell and c5 > o5) or (not sell and c5 < o5))
+            obH := h5
+            obL := l5
+        choch = not na(piv) and ((sell and close < piv) or (not sell and close > piv))
+        if choch and not na(obH)
+            ent := sell ? obL : obH
+            stp := sell ? obH + buf : obL - buf
+            risk = math.abs(stp - ent)
+            tgt := sell ? ent - tgR * risk : ent + tgR * risk
+            state := 2
+            placedBar := bar_index
+            col = sell ? cSell : cBuy
+            array.push(labs, label.new(bar_index, sell ? low : high, "CHoCH", style = sell ? label.style_label_up : label.style_label_down,
+                 color = color.new(col, 70), textcolor = cText, size = size.tiny))
+            obBox := box.new(bar_index - 6, obH, bar_index + 30, obL, border_color = col, bgcolor = color.new(col, 85),
+                 text = "5m ORDER BLOCK", text_color = col, text_size = size.tiny)
+            lEnt := line.new(bar_index, ent, bar_index + 30, ent, color = cText, width = 2)
+            lStp := line.new(bar_index, stp, bar_index + 30, stp, color = col, style = line.style_dashed)
+            lTgt := line.new(bar_index, tgt, bar_index + 30, tgt, color = col, style = line.style_dotted)
+            array.push(labs, label.new(bar_index + 30, ent, (sell ? "SELL LIMIT " : "BUY LIMIT ") + str.tostring(ent, format.mintick),
+                 style = label.style_label_left, color = color.new(col, 60), textcolor = cText, size = size.small))
+            array.push(labs, label.new(bar_index + 30, stp, "stop " + str.tostring(stp, format.mintick), style = label.style_label_left,
+                 color = color.new(col, 85), textcolor = col, size = size.tiny))
+            array.push(labs, label.new(bar_index + 30, tgt, str.tostring(tgR) + "R target " + str.tostring(tgt, format.mintick),
+                 style = label.style_label_left, color = color.new(col, 85), textcolor = col, size = size.tiny))
+            status := (sell ? "SELL LIMIT " : "BUY LIMIT ") + str.tostring(ent, format.mintick) + "  stop " + str.tostring(stp, format.mintick) + "  target " + str.tostring(tgt, format.mintick)
+// 3) limit waiting / trade running
+if state == 2 or state == 4
+    for ln in array.from(lEnt, lStp, lTgt)
+        line.set_x2(ln, bar_index + 5)
+    box.set_right(obBox, bar_index + 5)
+riskNow = math.abs(stp - ent)
+if state == 2 and bar_index > placedBar
+    if (sell and high >= ent) or (not sell and low <= ent)
+        state := 4
+        array.push(labs, label.new(bar_index, ent, sell ? "SELL ▼ filled" : "BUY ▲ filled", style = label.style_label_left,
+             color = color.new(sell ? cSell : cBuy, 40), textcolor = cText, size = size.small))
+        status := "in the trade: " + (sell ? "short " : "long ") + str.tostring(ent, format.mintick)
+    else if bar_index - placedBar > maxW or (sell and low <= ent - 2 * riskNow) or (not sell and high >= ent + 2 * riskNow)
+        state := 3
+        status := "limit cancelled: price left without a retest"
+if state == 4
+    if (sell and high >= stp) or (not sell and low <= stp)
+        state := 3
+        array.push(labs, label.new(bar_index, stp, "stop -1R", style = label.style_label_left, color = color.new(#5c6773, 30), textcolor = cText, size = size.small))
+        status := "stopped out (-1R): waiting for the next zone"
+    else if (sell and low <= tgt) or (not sell and high >= tgt)
+        state := 3
+        array.push(labs, label.new(bar_index, tgt, "+" + str.tostring(tgR) + "R", style = label.style_label_left, color = color.new(sell ? cSell : cBuy, 30), textcolor = cText, size = size.small))
+        status := "target hit (+" + str.tostring(tgR) + "R): waiting for the next zone"
+
+var table tb = table.new(position.top_right, 1, 2, bgcolor = color.new(#0b111c, 10), border_color = color.new(#b39ddb, 50), border_width = 1)
+if barstate.islast
+    table.cell(tb, 0, 0, "◢ ZONE HUNTER · " + (zS < 0 ? "15m BEARISH" : zS > 0 ? "15m BULLISH" : "no zone"), text_color = zS < 0 ? cSell : zS > 0 ? cBuy : cText, text_size = size.small)
+    table.cell(tb, 0, 1, tooHigh ? "open a 1m or 5m chart: zones are 15m" : status, text_color = cText, text_size = size.small)
+
+alertcondition(state == 1 and state[1] == 0, "Price in the zone", "zone hunter: {{ticker}} reached the 15m zone")
+alertcondition(state == 2 and state[1] == 1, "Order block ready (CHoCH)", "zone hunter: CHoCH on {{ticker}}, limit at the 5m order block")
+alertcondition(state == 4 and state[1] == 2, "Limit filled", "zone hunter: {{ticker}} limit filled")

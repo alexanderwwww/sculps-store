@@ -1,0 +1,2770 @@
+{
+ "startedAt": "2026-11-21T21:19:59.471Z",
+ "endedAt": "2026-11-21T22:39:23.341Z",
+ "minutes": 79.39783333333334,
+ "markets": {
+  "BTC": {
+   "hl": "BTC",
+   "krakenSpot": "BTC/USD",
+   "krakenFut": "PF_XBTUSD"
+  },
+  "ETH": {
+   "hl": "ETH",
+   "krakenSpot": "ETH/USD",
+   "krakenFut": "PF_ETHUSD"
+  },
+  "SOL": {
+   "hl": "SOL",
+   "krakenSpot": "SOL/USD",
+   "krakenFut": "PF_SOLUSD"
+  },
+  "XRP": {
+   "hl": "XRP",
+   "krakenSpot": "XRP/USD",
+   "krakenFut": "PF_XRPUSD"
+  },
+  "GOLD": {
+   "hl": "xyz:GOLD",
+   "krakenFut": "PF_XAUUSD"
+  },
+  "PAXG": {
+   "hl": "PAXG",
+   "krakenSpot": "PAXG/USD"
+  },
+  "NVDA": {
+   "hl": "xyz:NVDA",
+   "krakenSpot": "NVDAx/USD",
+   "krakenFut": "PF_NVDAXUSD"
+  }
+ },
+ "counts": {
+  "solana": {
+   "events": 16,
+   "usd": 2189625.309658561,
+   "byAsset": {
+    "SOL": 12,
+    "USDC": 1,
+    "USDT": 3
+   },
+   "bySide": {
+    "transfer": 16
+   }
+  },
+  "hyperliquid": {
+   "events": 49,
+   "usd": 34995044.98627,
+   "byAsset": {
+    "BTC": 20,
+    "ETH": 16,
+    "NVDA": 7,
+    "SOL": 3,
+    "XRP": 1,
+    "GOLD": 2
+   },
+   "bySide": {
+    "sell": 25,
+    "buy": 24
+   }
+  },
+  "ethereum": {
+   "events": 103,
+   "usd": 1608750770.853671,
+   "byAsset": {
+    "ETH": 34,
+    "USDT": 21,
+    "USDC": 48
+   },
+   "bySide": {
+    "transfer": 74,
+    "withdraw_from_exchange": 22,
+    "deposit_to_exchange": 7
+   }
+  },
+  "kraken-futures": {
+   "events": 14,
+   "usd": 1561064.7472999997,
+   "byAsset": {
+    "BTC": 13,
+    "SOL": 1
+   },
+   "bySide": {
+    "buy": 13,
+    "sell": 1
+   }
+  },
+  "bitcoin": {
+   "events": 17,
+   "usd": 398835494.2641711,
+   "byAsset": {
+    "BTC": 17
+   },
+   "bySide": {
+    "transfer": 17
+   }
+  },
+  "xrpl": {
+   "events": 15,
+   "usd": 2202126.332990524,
+   "byAsset": {
+    "XRP": 15
+   },
+   "bySide": {
+    "withdraw_from_exchange": 5,
+    "deposit_to_exchange": 4,
+    "transfer": 6
+   }
+  },
+  "kraken-spot": {
+   "events": 3,
+   "usd": 461458.5644747503,
+   "byAsset": {
+    "SOL": 1,
+    "BTC": 2
+   },
+   "bySide": {
+    "buy": 3
+   }
+  }
+ },
+ "feeds": {
+  "hyperliquid": {
+   "msgs": 12951,
+   "bytes": 7227142,
+   "opens": 3,
+   "errors": 0
+  },
+  "kraken-spot": {
+   "msgs": 11086,
+   "bytes": 2194809,
+   "opens": 3,
+   "errors": 0
+  },
+  "kraken-futures": {
+   "msgs": 10072,
+   "bytes": 1973658,
+   "opens": 2,
+   "errors": 0
+  },
+  "bitcoin": {
+   "msgs": 3847,
+   "bytes": 91860465,
+   "opens": 5,
+   "errors": 0
+  },
+  "xrpl": {
+   "msgs": 257775,
+   "bytes": 734494132,
+   "opens": 2,
+   "errors": 0
+  },
+  "ethereum": {
+   "msgs": 48351,
+   "bytes": 181716201,
+   "opens": 2,
+   "errors": 0
+  },
+  "solana": {
+   "msgs": 827,
+   "bytes": 1665125835,
+   "opens": 1,
+   "errors": 0
+  }
+ },
+ "thresholds": {
+  "kraken-spot:BTC": {
+   "samples": 3649,
+   "cutUsd": 163031.46256771634
+  },
+  "kraken-futures:BTC": {
+   "samples": 6329,
+   "cutUsd": 115864.9801465001
+  },
+  "kraken-spot:ETH": {
+   "samples": 2292,
+   "cutUsd": 50000
+  },
+  "kraken-futures:ETH": {
+   "samples": 2555,
+   "cutUsd": 50000
+  },
+  "kraken-spot:SOL": {
+   "samples": 2382,
+   "cutUsd": 50000
+  },
+  "kraken-futures:SOL": {
+   "samples": 772,
+   "cutUsd": 132550.65616599997
+  },
+  "kraken-spot:XRP": {
+   "samples": 1946,
+   "cutUsd": 50000
+  },
+  "kraken-futures:XRP": {
+   "samples": 941,
+   "cutUsd": 50000
+  },
+  "kraken-futures:GOLD": {
+   "samples": 304,
+   "cutUsd": 50000
+  },
+  "kraken-spot:PAXG": {
+   "samples": 1365,
+   "cutUsd": 50000
+  },
+  "kraken-futures:NVDA": {
+   "samples": 424,
+   "cutUsd": 50000
+  },
+  "hyperliquid:BTC": {
+   "samples": 19217,
+   "cutUsd": 603037.9660811101
+  },
+  "kraken-spot:NVDA": {
+   "samples": 181,
+   "cutUsd": null
+  },
+  "hyperliquid:ETH": {
+   "samples": 5932,
+   "cutUsd": 235417.7287484435
+  },
+  "hyperliquid:SOL": {
+   "samples": 3614,
+   "cutUsd": 145062.10454239114
+  },
+  "hyperliquid:XRP": {
+   "samples": 1674,
+   "cutUsd": 50000
+  },
+  "hyperliquid:GOLD": {
+   "samples": 968,
+   "cutUsd": 95798.86564979999
+  },
+  "hyperliquid:PAXG": {
+   "samples": 491,
+   "cutUsd": 50000
+  },
+  "hyperliquid:NVDA": {
+   "samples": 4123,
+   "cutUsd": 174359.04808648917
+  },
+  "xrpl:XRP": {
+   "samples": 20000,
+   "cutUsd": 78061.86097541275
+  },
+  "solana:SOL": {
+   "samples": 20000,
+   "cutUsd": 50000
+  },
+  "solana:USDC": {
+   "samples": 6079,
+   "cutUsd": 50000
+  },
+  "solana:USDT": {
+   "samples": 688,
+   "cutUsd": 97036.19867226384
+  },
+  "ethereum:ETH": {
+   "samples": 20000,
+   "cutUsd": 136769.43486131026
+  },
+  "ethereum:USDC": {
+   "samples": 20000,
+   "cutUsd": 13913115.622350221
+  },
+  "ethereum:USDT": {
+   "samples": 20000,
+   "cutUsd": 429134.7577500031
+  },
+  "bitcoin:BTC": {
+   "samples": 13580,
+   "cutUsd": 3041736.293326576
+  }
+ },
+ "scoring": {
+  "settled": 283,
+  "expired": 1,
+  "pending": 48,
+  "bySource": {
+   "solana": {
+    "60": {
+     "n": 0,
+     "hitRate": null,
+     "lowerBound": null,
+     "avgRetBps": null,
+     "flat": 0
+    },
+    "300": {
+     "n": 0,
+     "hitRate": null,
+     "lowerBound": null,
+     "avgRetBps": null,
+     "flat": 0
+    },
+    "900": {
+     "n": 0,
+     "hitRate": null,
+     "lowerBound": null,
+     "avgRetBps": null,
+     "flat": 0
+    },
+    "3600": {
+     "n": 0,
+     "hitRate": null,
+     "lowerBound": null,
+     "avgRetBps": null,
+     "flat": 0
+    }
+   },
+   "hyperliquid": {
+    "60": {
+     "n": 49,
+     "hitRate": 0.5714285714285714,
+     "lowerBound": 0.4327024751701555,
+     "avgRetBps": 0.5810094521483896,
+     "flat": 0
+    },
+    "300": {
+     "n": 49,
+     "hitRate": 0.5510204081632653,
+     "lowerBound": 0.4131486679967811,
+     "avgRetBps": 0.8356740202998798,
+     "flat": 0
+    },
+    "900": {
+     "n": 45,
+     "hitRate": 0.6,
+     "lowerBound": 0.4545159420914473,
+     "avgRetBps": 2.005793885424398,
+     "flat": 0
+    },
+    "3600": {
+     "n": 23,
+     "hitRate": 0.391304347826087,
+     "lowerBound": 0.22157377982382145,
+     "avgRetBps": -2.7313835951338663,
+     "flat": 0
+    }
+   },
+   "ethereum": {
+    "60": {
+     "n": 8,
+     "hitRate": 0.5,
+     "lowerBound": 0.2152125268244419,
+     "avgRetBps": 0.14937899520266473,
+     "flat": 1
+    },
+    "300": {
+     "n": 8,
+     "hitRate": 0.5,
+     "lowerBound": 0.2152125268244419,
+     "avgRetBps": 1.7065476270184265,
+     "flat": 2
+    },
+    "900": {
+     "n": 8,
+     "hitRate": 0.5,
+     "lowerBound": 0.2152125268244419,
+     "avgRetBps": 10.832483658677337,
+     "flat": 0
+    },
+    "3600": {
+     "n": 4,
+     "hitRate": 0.5,
+     "lowerBound": 0.15003570882017145,
+     "avgRetBps": -1.9248332160873463,
+     "flat": 0
+    }
+   },
+   "kraken-futures": {
+    "60": {
+     "n": 14,
+     "hitRate": 0.9285714285714286,
+     "lowerBound": 0.6853073044604219,
+     "avgRetBps": 8.975800079728984,
+     "flat": 0
+    },
+    "300": {
+     "n": 14,
+     "hitRate": 0.9285714285714286,
+     "lowerBound": 0.6853073044604219,
+     "avgRetBps": 5.43962448572528,
+     "flat": 0
+    },
+    "900": {
+     "n": 13,
+     "hitRate": 0.9230769230769231,
+     "lowerBound": 0.6668546607175265,
+     "avgRetBps": 3.963338604845252,
+     "flat": 0
+    },
+    "3600": {
+     "n": 12,
+     "hitRate": 0,
+     "lowerBound": 0,
+     "avgRetBps": -5.167499881852973,
+     "flat": 0
+    }
+   },
+   "bitcoin": {
+    "60": {
+     "n": 0,
+     "hitRate": null,
+     "lowerBound": null,
+     "avgRetBps": null,
+     "flat": 0
+    },
+    "300": {
+     "n": 0,
+     "hitRate": null,
+     "lowerBound": null,
+     "avgRetBps": null,
+     "flat": 0
+    },
+    "900": {
+     "n": 0,
+     "hitRate": null,
+     "lowerBound": null,
+     "avgRetBps": null,
+     "flat": 0
+    },
+    "3600": {
+     "n": 0,
+     "hitRate": null,
+     "lowerBound": null,
+     "avgRetBps": null,
+     "flat": 0
+    }
+   },
+   "xrpl": {
+    "60": {
+     "n": 9,
+     "hitRate": 0.3333333333333333,
+     "lowerBound": 0.12058159868274292,
+     "avgRetBps": -0.6797463388849284,
+     "flat": 0
+    },
+    "300": {
+     "n": 8,
+     "hitRate": 0.75,
+     "lowerBound": 0.40926987910258916,
+     "avgRetBps": 0.9861696974682597,
+     "flat": 0
+    },
+    "900": {
+     "n": 8,
+     "hitRate": 0.375,
+     "lowerBound": 0.13684175946152105,
+     "avgRetBps": -5.455174495883923,
+     "flat": 0
+    },
+    "3600": {
+     "n": 2,
+     "hitRate": 0.5,
+     "lowerBound": 0.09452865480086611,
+     "avgRetBps": 6.619848411504089,
+     "flat": 0
+    }
+   },
+   "kraken-spot": {
+    "60": {
+     "n": 3,
+     "hitRate": 1,
+     "lowerBound": 0.4384939195509822,
+     "avgRetBps": 17.615891892145772,
+     "flat": 0
+    },
+    "300": {
+     "n": 3,
+     "hitRate": 1,
+     "lowerBound": 0.4384939195509822,
+     "avgRetBps": 17.551781505588195,
+     "flat": 0
+    },
+    "900": {
+     "n": 3,
+     "hitRate": 1,
+     "lowerBound": 0.4384939195509822,
+     "avgRetBps": 15.277076718510024,
+     "flat": 0
+    },
+    "3600": {
+     "n": 0,
+     "hitRate": null,
+     "lowerBound": null,
+     "avgRetBps": null,
+     "flat": 0
+    }
+   }
+  },
+  "byAsset": {
+   "hyperliquid:BTC": {
+    "60": {
+     "n": 20,
+     "hitRate": 0.55,
+     "lowerBound": 0.34208200830759966,
+     "avgRetBps": -0.15670166580511133,
+     "flat": 0
+    },
+    "300": {
+     "n": 20,
+     "hitRate": 0.6,
+     "lowerBound": 0.38657794231520604,
+     "avgRetBps": 1.5659094033408318,
+     "flat": 0
+    },
+    "900": {
+     "n": 20,
+     "hitRate": 0.65,
+     "lowerBound": 0.43285051021946475,
+     "avgRetBps": 3.529639806175058,
+     "flat": 0
+    },
+    "3600": {
+     "n": 14,
+     "hitRate": 0.2857142857142857,
+     "lowerBound": 0.11721187910109102,
+     "avgRetBps": -6.077431410867337,
+     "flat": 0
+    }
+   },
+   "ethereum:ETH": {
+    "60": {
+     "n": 8,
+     "hitRate": 0.5,
+     "lowerBound": 0.2152125268244419,
+     "avgRetBps": 0.14937899520266473,
+     "flat": 1
+    },
+    "300": {
+     "n": 8,
+     "hitRate": 0.5,
+     "lowerBound": 0.2152125268244419,
+     "avgRetBps": 1.7065476270184265,
+     "flat": 2
+    },
+    "900": {
+     "n": 8,
+     "hitRate": 0.5,
+     "lowerBound": 0.2152125268244419,
+     "avgRetBps": 10.832483658677337,
+     "flat": 0
+    },
+    "3600": {
+     "n": 4,
+     "hitRate": 0.5,
+     "lowerBound": 0.15003570882017145,
+     "avgRetBps": -1.9248332160873463,
+     "flat": 0
+    }
+   },
+   "hyperliquid:ETH": {
+    "60": {
+     "n": 16,
+     "hitRate": 0.5625,
+     "lowerBound": 0.3317819560677652,
+     "avgRetBps": 0.7333888019993954,
+     "flat": 0
+    },
+    "300": {
+     "n": 16,
+     "hitRate": 0.5,
+     "lowerBound": 0.2799923761135083,
+     "avgRetBps": -0.3432339470577662,
+     "flat": 0
+    },
+    "900": {
+     "n": 15,
+     "hitRate": 0.5333333333333333,
+     "lowerBound": 0.3011663015105079,
+     "avgRetBps": 0.7724741126696183,
+     "flat": 0
+    },
+    "3600": {
+     "n": 3,
+     "hitRate": 0.6666666666666666,
+     "lowerBound": 0.20765495512648788,
+     "avgRetBps": 7.1212418040995145,
+     "flat": 0
+    }
+   },
+   "hyperliquid:NVDA": {
+    "60": {
+     "n": 7,
+     "hitRate": 0.7142857142857143,
+     "lowerBound": 0.35892909014821267,
+     "avgRetBps": 3.1683218936793076,
+     "flat": 0
+    },
+    "300": {
+     "n": 7,
+     "hitRate": 0.7142857142857143,
+     "lowerBound": 0.35892909014821267,
+     "avgRetBps": 3.384221035139968,
+     "flat": 0
+    },
+    "900": {
+     "n": 7,
+     "hitRate": 0.7142857142857143,
+     "lowerBound": 0.35892909014821267,
+     "avgRetBps": 3.5998663808272613,
+     "flat": 0
+    },
+    "3600": {
+     "n": 6,
+     "hitRate": 0.5,
+     "lowerBound": 0.1876128068994087,
+     "avgRetBps": 0.14974860862754444,
+     "flat": 0
+    }
+   },
+   "kraken-futures:BTC": {
+    "60": {
+     "n": 13,
+     "hitRate": 1,
+     "lowerBound": 0.7718981569447084,
+     "avgRetBps": 11.170054810784155,
+     "flat": 0
+    },
+    "300": {
+     "n": 13,
+     "hitRate": 1,
+     "lowerBound": 0.7718981569447084,
+     "avgRetBps": 7.1425147893664915,
+     "flat": 0
+    },
+    "900": {
+     "n": 12,
+     "hitRate": 1,
+     "lowerBound": 0.7574992425007574,
+     "avgRetBps": 6.931915684250185,
+     "flat": 0
+    },
+    "3600": {
+     "n": 12,
+     "hitRate": 0,
+     "lowerBound": 0,
+     "avgRetBps": -5.167499881852973,
+     "flat": 0
+    }
+   },
+   "xrpl:XRP": {
+    "60": {
+     "n": 9,
+     "hitRate": 0.3333333333333333,
+     "lowerBound": 0.12058159868274292,
+     "avgRetBps": -0.6797463388849284,
+     "flat": 0
+    },
+    "300": {
+     "n": 8,
+     "hitRate": 0.75,
+     "lowerBound": 0.40926987910258916,
+     "avgRetBps": 0.9861696974682597,
+     "flat": 0
+    },
+    "900": {
+     "n": 8,
+     "hitRate": 0.375,
+     "lowerBound": 0.13684175946152105,
+     "avgRetBps": -5.455174495883923,
+     "flat": 0
+    },
+    "3600": {
+     "n": 2,
+     "hitRate": 0.5,
+     "lowerBound": 0.09452865480086611,
+     "avgRetBps": 6.619848411504089,
+     "flat": 0
+    }
+   },
+   "kraken-spot:SOL": {
+    "60": {
+     "n": 1,
+     "hitRate": 1,
+     "lowerBound": 0.20654329147389294,
+     "avgRetBps": 12.741364508528534,
+     "flat": 0
+    },
+    "300": {
+     "n": 1,
+     "hitRate": 1,
+     "lowerBound": 0.20654329147389294,
+     "avgRetBps": 13.877437672860772,
+     "flat": 0
+    },
+    "900": {
+     "n": 1,
+     "hitRate": 1,
+     "lowerBound": 0.20654329147389294,
+     "avgRetBps": 11.037012726194558,
+     "flat": 0
+    },
+    "3600": {
+     "n": 0,
+     "hitRate": null,
+     "lowerBound": null,
+     "avgRetBps": null,
+     "flat": 0
+    }
+   },
+   "hyperliquid:SOL": {
+    "60": {
+     "n": 3,
+     "hitRate": 0.3333333333333333,
+     "lowerBound": 0.061490315276160515,
+     "avgRetBps": -1.0991766783919412,
+     "flat": 0
+    },
+    "300": {
+     "n": 3,
+     "hitRate": 0.3333333333333333,
+     "lowerBound": 0.061490315276160515,
+     "avgRetBps": -0.6714088416684062,
+     "flat": 0
+    },
+    "900": {
+     "n": 3,
+     "hitRate": 0.3333333333333333,
+     "lowerBound": 0.061490315276160515,
+     "avgRetBps": -5.706082545079455,
+     "flat": 0
+    },
+    "3600": {
+     "n": 0,
+     "hitRate": null,
+     "lowerBound": null,
+     "avgRetBps": null,
+     "flat": 0
+    }
+   },
+   "kraken-futures:SOL": {
+    "60": {
+     "n": 1,
+     "hitRate": 0,
+     "lowerBound": 0,
+     "avgRetBps": -19.549511423988267,
+     "flat": 0
+    },
+    "300": {
+     "n": 1,
+     "hitRate": 0,
+     "lowerBound": 0,
+     "avgRetBps": -16.697949461610477,
+     "flat": 0
+    },
+    "900": {
+     "n": 1,
+     "hitRate": 0,
+     "lowerBound": 0,
+     "avgRetBps": -31.65958634801394,
+     "flat": 0
+    },
+    "3600": {
+     "n": 0,
+     "hitRate": null,
+     "lowerBound": null,
+     "avgRetBps": null,
+     "flat": 0
+    }
+   },
+   "kraken-spot:BTC": {
+    "60": {
+     "n": 2,
+     "hitRate": 1,
+     "lowerBound": 0.3423719528896193,
+     "avgRetBps": 20.05315558395439,
+     "flat": 0
+    },
+    "300": {
+     "n": 2,
+     "hitRate": 1,
+     "lowerBound": 0.3423719528896193,
+     "avgRetBps": 19.38895342195191,
+     "flat": 0
+    },
+    "900": {
+     "n": 2,
+     "hitRate": 1,
+     "lowerBound": 0.3423719528896193,
+     "avgRetBps": 17.397108714667755,
+     "flat": 0
+    },
+    "3600": {
+     "n": 0,
+     "hitRate": null,
+     "lowerBound": null,
+     "avgRetBps": null,
+     "flat": 0
+    }
+   },
+   "hyperliquid:XRP": {
+    "60": {
+     "n": 1,
+     "hitRate": 1,
+     "lowerBound": 0.20654329147389294,
+     "avgRetBps": 0.9885524188036551,
+     "flat": 0
+    },
+    "300": {
+     "n": 1,
+     "hitRate": 0,
+     "lowerBound": 0,
+     "avgRetBps": -6.553738640172804,
+     "flat": 0
+    },
+    "900": {
+     "n": 0,
+     "hitRate": null,
+     "lowerBound": null,
+     "avgRetBps": null,
+     "flat": 0
+    },
+    "3600": {
+     "n": 0,
+     "hitRate": null,
+     "lowerBound": null,
+     "avgRetBps": null,
+     "flat": 0
+    }
+   },
+   "hyperliquid:GOLD": {
+    "60": {
+     "n": 2,
+     "hitRate": 0.5,
+     "lowerBound": 0.09452865480086611,
+     "avgRetBps": 0,
+     "flat": 0
+    },
+    "300": {
+     "n": 2,
+     "hitRate": 0.5,
+     "lowerBound": 0.09452865480086611,
+     "avgRetBps": 0,
+     "flat": 0
+    },
+    "900": {
+     "n": 0,
+     "hitRate": null,
+     "lowerBound": null,
+     "avgRetBps": null,
+     "flat": 0
+    },
+    "3600": {
+     "n": 0,
+     "hitRate": null,
+     "lowerBound": null,
+     "avgRetBps": null,
+     "flat": 0
+    }
+   }
+  },
+  "goodWallets": []
+ },
+ "board": {
+  "overall": [
+   {
+    "nickname": "Whale #205",
+    "address": "bc1qr4dl5wa7kl8yu792dceg9z5knl2gkn220lk7a9",
+    "sizeUsd": 1452324716.920471,
+    "chain": "bitcoin"
+   },
+   {
+    "nickname": "Whale #142",
+    "address": "33VQ4KxRJWJruC2UXJ4PWKr8jNRtViPwYU",
+    "sizeUsd": 181221000,
+    "chain": "bitcoin"
+   },
+   {
+    "nickname": "Whale #247",
+    "address": "bc1qhp7n555hk5mxlp3pz0347nzah8gazwe7wp5fjj",
+    "sizeUsd": 162640614.00251648,
+    "chain": "bitcoin"
+   },
+   {
+    "nickname": "Whale #162",
+    "address": "bc1qgqftlndpvfhvadntdkpvs4wjj80c5emvjahwud",
+    "sizeUsd": 130987439.09813151,
+    "chain": "bitcoin"
+   },
+   {
+    "nickname": "Whale #201",
+    "address": "0xcffad3200574698b78f32232aa9d63eabd290703",
+    "sizeUsd": 129736350.82357182,
+    "chain": "ethereum"
+   },
+   {
+    "nickname": "Whale #135",
+    "address": "0x000000000004444c5dc75cb358380d2e3de08a90",
+    "sizeUsd": 92910410.7464676,
+    "chain": "ethereum"
+   },
+   {
+    "nickname": "Whale #216",
+    "address": "rJE96gv7iVJ3i3kuMydn4c2bCMasAoZb56",
+    "sizeUsd": 90324495.11239798,
+    "chain": "xrpl"
+   },
+   {
+    "nickname": "Whale #1",
+    "address": "0xfc667adba8d4837586078f4fdcdc29804337ca06",
+    "sizeUsd": 72537433.395141,
+    "chain": "hyperliquid"
+   },
+   {
+    "nickname": "Whale #188",
+    "address": "3KNvWqUmJNXngtgkhqLWmM5shZvhqtZ1tc",
+    "sizeUsd": 58262171.562,
+    "chain": "bitcoin"
+   },
+   {
+    "nickname": "Whale #197",
+    "address": "0xfa583cd2a854a1eddc4e5b7192f8491707e3e686",
+    "sizeUsd": 50473976.797332995,
+    "chain": "ethereum"
+   }
+  ],
+  "byAsset": {
+   "BTC": [
+    {
+     "address": "0x64b766b07362405a9cc19c2226490f3015929da9",
+     "nickname": "Whale #11",
+     "sizeUsd": 16923502.427435,
+     "positionUsd": 59220235.498608,
+     "side": "long",
+     "entry": 59405.8,
+     "liq": 30925.1920288768,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x7fdafde5cfb5465924316eced2d3715494c517d1",
+     "nickname": "Whale #9",
+     "sizeUsd": 23409747.481618002,
+     "positionUsd": 55211272.41056,
+     "side": "short",
+     "entry": 63094.9,
+     "liq": 73606.0686432169,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xb695651daa495f59dd2725c6fe98322d8b51a92d",
+     "nickname": "Whale #8",
+     "sizeUsd": 25069168.455651,
+     "positionUsd": 43711568.57298,
+     "side": "short",
+     "entry": 76773.6,
+     "liq": 81367.9112030489,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xfc27136e42af1732ddc9ce2605ea9bff1b959d9d",
+     "nickname": "Whale #3",
+     "sizeUsd": 41403860.890593,
+     "positionUsd": 42897594.13156,
+     "side": "short",
+     "entry": 68294.4,
+     "liq": 81984.1040738033,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xdf954bbe619273a56e0cfa90dad8382195dc7d72",
+     "nickname": "Whale #16",
+     "sizeUsd": 10395164.779197,
+     "positionUsd": 38808701.30046,
+     "side": "short",
+     "entry": 75999.7,
+     "liq": 132850.6179335025,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xfc667adba8d4837586078f4fdcdc29804337ca06",
+     "nickname": "Whale #1",
+     "sizeUsd": 72537433.395141,
+     "positionUsd": 33485191.08078,
+     "side": "short",
+     "entry": 58979,
+     "liq": 95175.5696573092,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x1f250df59a777d61cb8bd043c12970f3afe4f925",
+     "nickname": "Whale #39",
+     "sizeUsd": 2222304.834303,
+     "positionUsd": 30235500,
+     "side": "short",
+     "entry": 60209.8,
+     "liq": 79635.297523439,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x45d26f28196d226497130c4bac709d808fed4029",
+     "nickname": "Whale #12",
+     "sizeUsd": 16467781.888887001,
+     "positionUsd": 26374948,
+     "side": "short",
+     "entry": 77001.5,
+     "liq": 145192.8280614906,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x023a3d058020fb76cca98f01b3c48c8938a22355",
+     "nickname": "Whale #28",
+     "sizeUsd": 5933673.863302999,
+     "positionUsd": 20308418.515968,
+     "side": "long",
+     "entry": 59296.9,
+     "liq": 46975.3998305086,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x874226b22939904f436ff0434e1fd0ab257c8427",
+     "nickname": "Whale #36",
+     "sizeUsd": 3412104.379747,
+     "positionUsd": 15106250,
+     "side": "long",
+     "entry": 58564.9,
+     "liq": 38808.3184099929,
+     "movedUsd": 0
+    }
+   ],
+   "ETH": [
+    {
+     "address": "0x15a4f009bb324a3fb9e36137136b201e3fe0dfdb",
+     "nickname": "Whale #6",
+     "sizeUsd": 29445126.422666,
+     "positionUsd": 50610000,
+     "side": "short",
+     "entry": 2283.23,
+     "liq": 2912.9159039041,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xdf954bbe619273a56e0cfa90dad8382195dc7d72",
+     "nickname": "Whale #16",
+     "sizeUsd": 10395164.779197,
+     "positionUsd": 42037566.17992,
+     "side": "short",
+     "entry": 2187.89,
+     "liq": 3537.836869512,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x64b766b07362405a9cc19c2226490f3015929da9",
+     "nickname": "Whale #11",
+     "sizeUsd": 16923502.427435,
+     "positionUsd": 27259356.13056,
+     "side": "long",
+     "entry": 1844.72,
+     "liq": null,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x45d26f28196d226497130c4bac709d808fed4029",
+     "nickname": "Whale #12",
+     "sizeUsd": 16467781.888887001,
+     "positionUsd": 23543415,
+     "side": "short",
+     "entry": 2443.6,
+     "liq": 4315.4840394789,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00",
+     "nickname": "Whale #2",
+     "sizeUsd": 46262496.636935994,
+     "positionUsd": 9525227.21495,
+     "side": "short",
+     "entry": 1654.71,
+     "liq": 6550.3864513854,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x023a3d058020fb76cca98f01b3c48c8938a22355",
+     "nickname": "Whale #28",
+     "sizeUsd": 5933673.863302999,
+     "positionUsd": 7838159.46915,
+     "side": "long",
+     "entry": 1644.83,
+     "liq": 703.9406700422,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x7fdafde5cfb5465924316eced2d3715494c517d1",
+     "nickname": "Whale #9",
+     "sizeUsd": 23409747.481618002,
+     "positionUsd": 6821466.3195,
+     "side": "long",
+     "entry": 1631.56,
+     "liq": null,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x3dc908374e11623d8eb9f07dfc7a2e5e803a54b0",
+     "nickname": "Whale #30",
+     "sizeUsd": 5127030.134661,
+     "positionUsd": 6747877.33642,
+     "side": "short",
+     "entry": 2480.32,
+     "liq": 7544.6073886312,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x1ee7a73cb5b0b6b056d8138085b2009e6a6bedf5",
+     "nickname": "Whale #59",
+     "sizeUsd": 609672.158501,
+     "positionUsd": 6352338.338223,
+     "side": "long",
+     "entry": 1683.65,
+     "liq": 1570.4075643038,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xfc667adba8d4837586078f4fdcdc29804337ca06",
+     "nickname": "Whale #1",
+     "sizeUsd": 72537433.395141,
+     "positionUsd": 4523831.09994,
+     "side": "short",
+     "entry": 1659.3,
+     "liq": 8798.4252173067,
+     "movedUsd": 0
+    }
+   ],
+   "SOL": [
+    {
+     "address": "0xe81309ec9b79309e4d108ae3a92d1aa618cd6d74",
+     "nickname": "Whale #22",
+     "sizeUsd": 8601839.536076,
+     "positionUsd": 27054298.73212,
+     "side": "long",
+     "entry": 70.4929,
+     "liq": 36.7741420545,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00",
+     "nickname": "Whale #2",
+     "sizeUsd": 46262496.636935994,
+     "positionUsd": 16860421.58272,
+     "side": "short",
+     "entry": 72.3666,
+     "liq": 184.7899065761,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x3dc908374e11623d8eb9f07dfc7a2e5e803a54b0",
+     "nickname": "Whale #30",
+     "sizeUsd": 5127030.134661,
+     "positionUsd": 15528273.41077,
+     "side": "short",
+     "entry": 105.9049,
+     "liq": 176.5553217676,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xfc27136e42af1732ddc9ce2605ea9bff1b959d9d",
+     "nickname": "Whale #3",
+     "sizeUsd": 41403860.890593,
+     "positionUsd": 9052074.78083,
+     "side": "short",
+     "entry": 74.7333,
+     "liq": 188.2165857422,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x7fdafde5cfb5465924316eced2d3715494c517d1",
+     "nickname": "Whale #9",
+     "sizeUsd": 23409747.481618002,
+     "positionUsd": 8935340.519,
+     "side": "short",
+     "entry": 71.5962,
+     "liq": 164.173982444,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xf517639a8872e756ac98d3c65507d2ebc25cc032",
+     "nickname": "Whale #25",
+     "sizeUsd": 7724131.612609999,
+     "positionUsd": 5073034.53111,
+     "side": "short",
+     "entry": 65.4573,
+     "liq": 151.9685258727,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xc26cbb6483229e0d0f9a1cab675271eda535b8f4",
+     "nickname": "Whale #21",
+     "sizeUsd": 8836492.763254,
+     "positionUsd": 2734126.60732,
+     "side": "long",
+     "entry": 75.7843,
+     "liq": null,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x45d26f28196d226497130c4bac709d808fed4029",
+     "nickname": "Whale #12",
+     "sizeUsd": 16467781.888887001,
+     "positionUsd": 2064130.02,
+     "side": "short",
+     "entry": 93.2845,
+     "liq": 1319.0588593928,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x023a3d058020fb76cca98f01b3c48c8938a22355",
+     "nickname": "Whale #28",
+     "sizeUsd": 5933673.863302999,
+     "positionUsd": 1380788.80758,
+     "side": "long",
+     "entry": 68.5491,
+     "liq": null,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x64b766b07362405a9cc19c2226490f3015929da9",
+     "nickname": "Whale #11",
+     "sizeUsd": 16923502.427435,
+     "positionUsd": 994344.9208,
+     "side": "short",
+     "entry": 72.4367,
+     "liq": 2049.9288729213,
+     "movedUsd": 0
+    }
+   ],
+   "XRP": [
+    {
+     "address": "0xfc667adba8d4837586078f4fdcdc29804337ca06",
+     "nickname": "Whale #1",
+     "sizeUsd": 72537433.395141,
+     "positionUsd": 5361320.37257,
+     "side": "long",
+     "entry": 0.984968,
+     "liq": null,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xfc27136e42af1732ddc9ce2605ea9bff1b959d9d",
+     "nickname": "Whale #3",
+     "sizeUsd": 41403860.890593,
+     "positionUsd": 4916422.17204,
+     "side": "short",
+     "entry": 0.996765,
+     "liq": 3.792415291,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00",
+     "nickname": "Whale #2",
+     "sizeUsd": 46262496.636935994,
+     "positionUsd": 3149335.28411,
+     "side": "short",
+     "entry": 0.924843,
+     "liq": 9.0039038273,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x45d26f28196d226497130c4bac709d808fed4029",
+     "nickname": "Whale #12",
+     "sizeUsd": 16467781.888887001,
+     "positionUsd": 2241494.37,
+     "side": "short",
+     "entry": 1.483196,
+     "liq": 16.1133017984,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x7fdafde5cfb5465924316eced2d3715494c517d1",
+     "nickname": "Whale #9",
+     "sizeUsd": 23409747.481618002,
+     "positionUsd": 1632126.43275,
+     "side": "long",
+     "entry": 0.928603,
+     "liq": null,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xc26cbb6483229e0d0f9a1cab675271eda535b8f4",
+     "nickname": "Whale #21",
+     "sizeUsd": 8836492.763254,
+     "positionUsd": 1477179.9333,
+     "side": "long",
+     "entry": 1.069697,
+     "liq": null,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x64b766b07362405a9cc19c2226490f3015929da9",
+     "nickname": "Whale #11",
+     "sizeUsd": 16923502.427435,
+     "positionUsd": 679895.56778,
+     "side": "short",
+     "entry": 0.957968,
+     "liq": 39.1818485851,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x8af700ba841f30e0a3fcb0ee4c4a9d223e1efa05",
+     "nickname": "Whale #18",
+     "sizeUsd": 9725580.938013,
+     "positionUsd": 648880.8,
+     "side": "short",
+     "entry": 1.493915,
+     "liq": 24.2348057319,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xdf954bbe619273a56e0cfa90dad8382195dc7d72",
+     "nickname": "Whale #16",
+     "sizeUsd": 10395164.779197,
+     "positionUsd": 171482.59824,
+     "side": "short",
+     "entry": 1.317086,
+     "liq": 249.5961985765,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xd4c1f7e8d876c4749228d515473d36f919583d1d",
+     "nickname": "Whale #40",
+     "sizeUsd": 2055129.794312,
+     "positionUsd": 166181.683011,
+     "side": "short",
+     "entry": 0.91608,
+     "liq": 10.1786348194,
+     "movedUsd": 0
+    }
+   ],
+   "GOLD": [
+    {
+     "address": "0xfc667adba8d4837586078f4fdcdc29804337ca06",
+     "nickname": "Whale #1",
+     "sizeUsd": 72537433.395141,
+     "positionUsd": 21657660.60458,
+     "side": "short",
+     "entry": 3809.82,
+     "liq": 9730.919857866,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x64b766b07362405a9cc19c2226490f3015929da9",
+     "nickname": "Whale #11",
+     "sizeUsd": 16923502.427435,
+     "positionUsd": 8237585.34288,
+     "side": "long",
+     "entry": 3589.29,
+     "liq": null,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xc26cbb6483229e0d0f9a1cab675271eda535b8f4",
+     "nickname": "Whale #21",
+     "sizeUsd": 8836492.763254,
+     "positionUsd": 7412008.08834,
+     "side": "long",
+     "entry": 3686.35,
+     "liq": null,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x7fdafde5cfb5465924316eced2d3715494c517d1",
+     "nickname": "Whale #9",
+     "sizeUsd": 23409747.481618002,
+     "positionUsd": 4034922.48052,
+     "side": "short",
+     "entry": 3930,
+     "liq": 9655.2200088846,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xb07856ebcb6b37967eaf7c4b4e64dcce28c6de15",
+     "nickname": "Whale #20",
+     "sizeUsd": 9114497.109962,
+     "positionUsd": 1352990,
+     "side": "short",
+     "entry": 3636.48,
+     "liq": 22167.820229177,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xd8c5228c515db3043dfa0c8cd6f22450ee9a99b0",
+     "nickname": "Whale #14",
+     "sizeUsd": 13124198.375211,
+     "positionUsd": 1250462.42458,
+     "side": "short",
+     "entry": 3987.37,
+     "liq": 70991.4381430093,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x926a8a1bc7fa22e2fdd4459c443158aa38adaf36",
+     "nickname": "Whale #187",
+     "sizeUsd": 247466.65236,
+     "positionUsd": 355880,
+     "side": "long",
+     "entry": 4146.34,
+     "liq": null,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x7717a7a245d9f950e586822b8c9b46863ed7bd7e",
+     "nickname": "Whale #27",
+     "sizeUsd": 6619710.161417,
+     "positionUsd": 192264.1516,
+     "side": "short",
+     "entry": 3572.98,
+     "liq": 14881.8971289226,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xbeccae9ffcb69e9d42a1d4e744abf8056149562d",
+     "nickname": "Whale #51",
+     "sizeUsd": 1152802.0981059999,
+     "positionUsd": 151399.581,
+     "side": "long",
+     "entry": 3521.64,
+     "liq": 1399.5168162891,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x9551e7d4cd963558bb9882aecc74f549262e217f",
+     "nickname": "Whale #241",
+     "sizeUsd": 15790.695327,
+     "positionUsd": 99996.86284,
+     "side": "long",
+     "entry": 3552.4,
+     "liq": 3265.5400750479,
+     "movedUsd": 99996.86283999999
+    }
+   ],
+   "PAXG": [
+    {
+     "address": "0xecb63caa47c7c4e77f60f1ce858cf28dc2b82b00",
+     "nickname": "Whale #2",
+     "sizeUsd": 46262496.636935994,
+     "positionUsd": 1311402.776,
+     "side": "long",
+     "entry": 3594.675,
+     "liq": null,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xf517639a8872e756ac98d3c65507d2ebc25cc032",
+     "nickname": "Whale #25",
+     "sizeUsd": 7724131.612609999,
+     "positionUsd": 415145.2746,
+     "side": "long",
+     "entry": 4280.291,
+     "liq": null,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xfc667adba8d4837586078f4fdcdc29804337ca06",
+     "nickname": "Whale #1",
+     "sizeUsd": 72537433.395141,
+     "positionUsd": 306342.8374,
+     "side": "long",
+     "entry": 4091.681,
+     "liq": null,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xdf954bbe619273a56e0cfa90dad8382195dc7d72",
+     "nickname": "Whale #16",
+     "sizeUsd": 10395164.779197,
+     "positionUsd": 202288.7508,
+     "side": "short",
+     "entry": 4077.293,
+     "liq": 756970.8488335998,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x023a3d058020fb76cca98f01b3c48c8938a22355",
+     "nickname": "Whale #28",
+     "sizeUsd": 5933673.863302999,
+     "positionUsd": 51368.0706,
+     "side": "short",
+     "entry": 3594.847,
+     "liq": 294368.2386863026,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xf27ebb91ea420f73b59b205ac7e0b77a90ec8f3c",
+     "nickname": "Whale #48",
+     "sizeUsd": 1211451.820983,
+     "positionUsd": 27894.5611,
+     "side": "long",
+     "entry": 3555.644,
+     "liq": null,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x7717a7a245d9f950e586822b8c9b46863ed7bd7e",
+     "nickname": "Whale #27",
+     "sizeUsd": 6619710.161417,
+     "positionUsd": 26085.626,
+     "side": "long",
+     "entry": 3512.759,
+     "liq": null,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x7019197d2b2ae7b44eee12a76015eb1fe94abd36",
+     "nickname": "Whale #69",
+     "sizeUsd": 239168.570152,
+     "positionUsd": 8145.3096,
+     "side": "short",
+     "entry": 3667.749,
+     "liq": 85429.380137954,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xbeccae9ffcb69e9d42a1d4e744abf8056149562d",
+     "nickname": "Whale #51",
+     "sizeUsd": 1152802.0981059999,
+     "positionUsd": 4030.1226,
+     "side": "short",
+     "entry": 3543.041,
+     "liq": 190246.4835794071,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xf5d81a135f756ca16544e53c20fc20643ec3ad53",
+     "nickname": "Whale #44",
+     "sizeUsd": 1717806.239879,
+     "positionUsd": 2684.5535,
+     "side": "long",
+     "entry": 3554.389,
+     "liq": null,
+     "movedUsd": 0
+    }
+   ],
+   "NVDA": [
+    {
+     "address": "0x024294c53a69c1e6b39810b3fac87385752fffa1",
+     "nickname": "Whale #13",
+     "sizeUsd": 15150247.455211,
+     "positionUsd": 34784872.35356,
+     "side": "short",
+     "entry": 148.586,
+     "liq": 205.9801172324,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xfe7ce058edc7cfcde9ef8262ba51f8d4796ab7ae",
+     "nickname": "Whale #4",
+     "sizeUsd": 32833586.171034,
+     "positionUsd": 14987459.84263,
+     "side": "short",
+     "entry": 147.688,
+     "liq": 217.0500533487,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xda3768e9299e1fd81708ec030dac5ea37125f7b5",
+     "nickname": "Whale #10",
+     "sizeUsd": 23218546.201054,
+     "positionUsd": 12823097.31493,
+     "side": "short",
+     "entry": 150.626,
+     "liq": 293.7465699938,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xfc667adba8d4837586078f4fdcdc29804337ca06",
+     "nickname": "Whale #1",
+     "sizeUsd": 72537433.395141,
+     "positionUsd": 12203263.1981,
+     "side": "short",
+     "entry": 143.369,
+     "liq": 523.3711104926,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xb695651daa495f59dd2725c6fe98322d8b51a92d",
+     "nickname": "Whale #8",
+     "sizeUsd": 25069168.455651,
+     "positionUsd": 6439090,
+     "side": "short",
+     "entry": 160.627,
+     "liq": 267.4497913611,
+     "movedUsd": 0
+    },
+    {
+     "address": "0x7fdafde5cfb5465924316eced2d3715494c517d1",
+     "nickname": "Whale #9",
+     "sizeUsd": 23409747.481618002,
+     "positionUsd": 5868165.47696,
+     "side": "short",
+     "entry": 159.415,
+     "liq": 281.5891606065,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xfc27136e42af1732ddc9ce2605ea9bff1b959d9d",
+     "nickname": "Whale #3",
+     "sizeUsd": 41403860.890593,
+     "positionUsd": 5295387.00306,
+     "side": "short",
+     "entry": 140.937,
+     "liq": 444.3541569746,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xd8c5228c515db3043dfa0c8cd6f22450ee9a99b0",
+     "nickname": "Whale #14",
+     "sizeUsd": 13124198.375211,
+     "positionUsd": 5294064.60279,
+     "side": "short",
+     "entry": 160.897,
+     "liq": 702.4362428763,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xb07856ebcb6b37967eaf7c4b4e64dcce28c6de15",
+     "nickname": "Whale #20",
+     "sizeUsd": 9114497.109962,
+     "positionUsd": 2929905.24862,
+     "side": "short",
+     "entry": 130.521,
+     "liq": 439.3823165406,
+     "movedUsd": 0
+    },
+    {
+     "address": "0xf71ab4e4172730ed096b832f37982942935c7215",
+     "nickname": "Whale #49",
+     "sizeUsd": 816958.469949,
+     "positionUsd": 2825930.61695,
+     "side": "long",
+     "entry": 140.288,
+     "liq": 77.4702699846,
+     "movedUsd": 734660.0293800002
+    }
+   ]
+  }
+ },
+ "registrySize": 250,
+ "samples": {
+  "solana": {
+   "first": [
+    {
+     "ts": 1795296264000,
+     "asset": "SOL",
+     "side": "transfer",
+     "sizeCoin": 1428.883093551,
+     "sizeUsd": 100821.99108095856,
+     "price": 70.56,
+     "wallet": "FUYK1aK3NBK6yiQ1eUJHft7hYBP5Gb1noe4DuCnGVHYn",
+     "nickname": "Whale #110",
+     "walletSizeUsd": null,
+     "source": "solana",
+     "confidence": 0.5,
+     "raw": {
+      "chain": "solana",
+      "id": "AZLYbw9sf14MqmuBCo75yAtE9oy8zdUUDXSs7q4Ftzx4wpSKuofJNNrL3ec9GhUnXNhTpnF8vznE6JtgHte1eU4",
+      "from": "FUYK1aK3NBK6yiQ1eUJHft7hYBP5Gb1noe4DuCnGVHYn",
+      "to": "Ak3VwHk8gES84TaJPf2FeH3p98e3QAkqreFyrcQ8Y8QW",
+      "fromLabel": null,
+      "toLabel": null,
+      "why": null,
+      "kind": "transfer",
+      "label": null,
+      "cutUsd": 53285.62925920464
+     }
+    },
+    {
+     "ts": 1795296302000,
+     "asset": "SOL",
+     "side": "transfer",
+     "sizeCoin": 806.5,
+     "sizeUsd": 56899.3815,
+     "price": 70.551,
+     "wallet": "Ak9j1qrEsZX8QGvcXFjzhKWxveEMnztQSaSRhsA2o8e3",
+     "nickname": "Whale #111",
+     "walletSizeUsd": null,
+     "source": "solana",
+     "confidence": 0.5,
+     "raw": {
+      "chain": "solana",
+      "id": "2dydw21KM8awyZGNpEEScBAYMayELcSRwYY7AxgW8PKtfFVVEcEdrBBcQRna3XR8YVmy1vLVBiNaEas7aZDAq9XJ",
+      "from": "Ak9j1qrEsZX8QGvcXFjzhKWxveEMnztQSaSRhsA2o8e3",
+      "to": "GafNuUXj9rxGLn4y79dPu6MHSuPWeJR6UtTWuexpGh3U",
+      "fromLabel": null,
+      "toLabel": null,
+      "why": null,
+      "kind": "transfer",
+      "label": null,
+      "cutUsd": 50000
+     }
+    },
+    {
+     "ts": 1795296305000,
+     "asset": "SOL",
+     "side": "transfer",
+     "sizeCoin": 766.394474489,
+     "sizeUsd": 54083.69167021424,
+     "price": 70.569,
+     "wallet": "3SCz2KAdgwwB8rKvA66aWju1XhroJtjtgXDvfJRhLrgU",
+     "nickname": "Whale #112",
+     "walletSizeUsd": null,
+     "source": "solana",
+     "confidence": 0.5,
+     "raw": {
+      "chain": "solana",
+      "id": "YGcvvcbBhyKvj6mEM8oXJvgaYSqXY8CxM6jsvnFLjiuqoxGxa8PZWCGvSYob6FidDYQFUFdn5yxFViyWM8E5P84",
+      "from": "3SCz2KAdgwwB8rKvA66aWju1XhroJtjtgXDvfJRhLrgU",
+      "to": "4Rk1AdAnrQDmj4XvLWDc1kNN9SjtqwyR1eRy8CKLizHr",
+      "fromLabel": null,
+      "toLabel": null,
+      "why": null,
+      "kind": "transfer",
+      "label": null,
+      "cutUsd": 50000
+     }
+    }
+   ],
+   "biggest": [
+    {
+     "ts": 1795296440000,
+     "asset": "USDT",
+     "side": "transfer",
+     "sizeCoin": 588974.294149,
+     "sizeUsd": 588974.294149,
+     "price": 1,
+     "wallet": "ATgaMBvJrshmnZyRww8DL7smMCx9mdWdjr4jWopgDdns",
+     "nickname": "Whale #128",
+     "walletSizeUsd": null,
+     "source": "solana",
+     "confidence": 0.5,
+     "raw": {
+      "chain": "solana",
+      "id": "2169gzW7dF4tmv57rTsiiW4avkq4q9dtS1mpEuSXfJJk5Y3hggaSyFDX4KJDE8TpSc7uiQQ2DsLd5G7jAypAsRQk:USDT",
+      "from": "ATgaMBvJrshmnZyRww8DL7smMCx9mdWdjr4jWopgDdns",
+      "to": "2qo8jvuc49pFmTjmUHLiARSV6ppPTaE7gw27ZJ6DnNZy",
+      "fromLabel": null,
+      "toLabel": null,
+      "why": null,
+      "kind": "transfer",
+      "label": null,
+      "cutUsd": 97036.19867226384
+     }
+    },
+    {
+     "ts": 1795296308000,
+     "asset": "USDC",
+     "side": "transfer",
+     "sizeCoin": 400000,
+     "sizeUsd": 400000,
+     "price": 1,
+     "wallet": "FxVumvMfcHMR35SoRWm28RRpUebHGKUiKh7uSndQ5aKd",
+     "nickname": "Whale #118",
+     "walletSizeUsd": null,
+     "source": "solana",
+     "confidence": 0.5,
+     "raw": {
+      "chain": "solana",
+      "id": "4ku4fUifA4TFy3xeH4cZc7Gzyp1cERiFFuCnVp1ozJfsTJyv5WGTW3NFLk8tcATsfEg7medofQy2TLTRhJU1xnXv:USDC",
+      "from": "FxVumvMfcHMR35SoRWm28RRpUebHGKUiKh7uSndQ5aKd",
+      "to": "2jnp37UeDF3SH8wX4divbdJsM6R6f53n5mtMXycuboB9",
+      "fromLabel": null,
+      "toLabel": null,
+      "why": null,
+      "kind": "transfer",
+      "label": null,
+      "cutUsd": 50000
+     }
+    },
+    {
+     "ts": 1795296427000,
+     "asset": "SOL",
+     "side": "transfer",
+     "sizeCoin": 4998.04990824,
+     "sizeUsd": 352767.3605734875,
+     "price": 70.581,
+     "wallet": "6HUUuPUSjYeh3ZhAj7sah6912stZE8ysdrzNxqQM3Wfh",
+     "nickname": "Whale #127",
+     "walletSizeUsd": null,
+     "source": "solana",
+     "confidence": 0.5,
+     "raw": {
+      "chain": "solana",
+      "id": "2JdMuiqLeW7Et2i3gUpqy63J1SnXX4WTYKPWhejc3YCkGaivfpmvwPSkvD8SDGQPqK4mVwgo7Ygep3UgfCNp7boG",
+      "from": "6HUUuPUSjYeh3ZhAj7sah6912stZE8ysdrzNxqQM3Wfh",
+      "to": "FDM3NBVErVKaEMxdL6XYsCnQcoHFaa3UjpqUWFzLPqrB",
+      "fromLabel": null,
+      "toLabel": null,
+      "why": null,
+      "kind": "transfer",
+      "label": null,
+      "cutUsd": 50000
+     }
+    }
+   ]
+  },
+  "hyperliquid": {
+   "first": [
+    {
+     "ts": 1795296344985,
+     "asset": "BTC",
+     "side": "sell",
+     "sizeCoin": 5.2267,
+     "sizeUsd": 315713.5868,
+     "price": 60404,
+     "wallet": "0x75331ebbe0b00b97cab532384f13c9b479f074ec",
+     "nickname": "Whale #121",
+     "walletSizeUsd": null,
+     "source": "hyperliquid",
+     "confidence": 0.9,
+     "raw": {
+      "chain": "hyperliquid",
+      "coin": "BTC",
+      "role": "taker",
+      "fills": 12,
+      "hashes": [
+       "0x426253d8409f2a2343dc04494e759c01bd006bbddb9248f5e62aff2aff93040d"
+      ],
+      "tids": [
+       386395881719192,
+       1086995366602636,
+       117115563289901,
+       536585958166527,
+       316038595239683
+      ],
+      "cutUsd": 163615.1094452506,
+      "id": "1795296344985:386395881719192"
+     }
+    },
+    {
+     "ts": 1795296561176,
+     "asset": "BTC",
+     "side": "sell",
+     "sizeCoin": 20.000000000000004,
+     "sizeUsd": 1208989.26843,
+     "price": 60449.46342149999,
+     "wallet": "0xeb56be55a7152721ecb705724107c67b01f587f8",
+     "nickname": "Whale #136",
+     "walletSizeUsd": null,
+     "source": "hyperliquid",
+     "confidence": 0.9,
+     "raw": {
+      "chain": "hyperliquid",
+      "coin": "BTC",
+      "role": "taker",
+      "fills": 75,
+      "hashes": [
+       "0x83041a82b6801213847d04494e814f01b5003268518330e526ccc5d57583ebfe"
+      ],
+      "tids": [
+       503727035373960,
+       390744149549064,
+       809713781369904,
+       1104540623907591,
+       1081378513770077
+      ],
+      "cutUsd": 176234.95943101033,
+      "id": "1795296561176:503727035373960"
+     }
+    },
+    {
+     "ts": 1795296561176,
+     "asset": "BTC",
+     "side": "buy",
+     "sizeCoin": 4.12254,
+     "sizeUsd": 249202.51392,
+     "price": 60448.78010158786,
+     "wallet": "0xcf3f419d08a5bdc2c6e5fbd9ad70904c5420f95f",
+     "nickname": "Whale #137",
+     "walletSizeUsd": null,
+     "source": "hyperliquid",
+     "confidence": 0.7,
+     "raw": {
+      "chain": "hyperliquid",
+      "coin": "BTC",
+      "role": "maker",
+      "fills": 3,
+      "hashes": [
+       "0x83041a82b6801213847d04494e814f01b5003268518330e526ccc5d57583ebfe"
+      ],
+      "tids": [
+       108941400727595,
+       966930532983427,
+       357543614888758
+      ],
+      "cutUsd": 176234.95943101033,
+      "id": "1795296561176:108941400727595"
+     }
+    }
+   ],
+   "biggest": [
+    {
+     "ts": 1795296797782,
+     "asset": "BTC",
+     "side": "sell",
+     "sizeCoin": 94.76021000000006,
+     "sizeUsd": 5716335.40343,
+     "price": 60324.21628687818,
+     "wallet": "0x50805e660ffc16694363e3273fe921dea3a89247",
+     "nickname": "Whale #151",
+     "walletSizeUsd": null,
+     "source": "hyperliquid",
+     "confidence": 0.9,
+     "raw": {
+      "chain": "hyperliquid",
+      "coin": "BTC",
+      "role": "taker",
+      "fills": 119,
+      "hashes": [
+       "0x8b47afa0bfab4a768cc104494e8e7a000082c7865aae69482f105af37eaf2461"
+      ],
+      "tids": [
+       216395832445759,
+       834206596389386,
+       258880143116045,
+       947448822111471,
+       658566685743921
+      ],
+      "cutUsd": 242029.3283142484,
+      "id": "1795296797782:216395832445759"
+     }
+    },
+    {
+     "ts": 1795296932731,
+     "asset": "BTC",
+     "side": "buy",
+     "sizeCoin": 93.00983,
+     "sizeUsd": 5616622.171989997,
+     "price": 60387.40391193057,
+     "wallet": "0x50805e660ffc16694363e3273fe921dea3a89247",
+     "nickname": "Whale #151",
+     "walletSizeUsd": 0,
+     "source": "hyperliquid",
+     "confidence": 0.9,
+     "raw": {
+      "chain": "hyperliquid",
+      "coin": "BTC",
+      "role": "taker",
+      "fills": 180,
+      "hashes": [
+       "0xf813853464976e2ff98d04494e95dd0201f80019ff9a8d029bdc3087239b481a"
+      ],
+      "tids": [
+       188384699294012,
+       523645739546677,
+       84161105740705,
+       1096969725971894,
+       178761597162414
+      ],
+      "cutUsd": 779395.5634833117,
+      "id": "1795296932731:188384699294012"
+     }
+    },
+    {
+     "ts": 1795298398857,
+     "asset": "BTC",
+     "side": "buy",
+     "sizeCoin": 30,
+     "sizeUsd": 1813582.0947300005,
+     "price": 60452.73649100002,
+     "wallet": "0x926a8a1bc7fa22e2fdd4459c443158aa38adaf36",
+     "nickname": "Whale #187",
+     "walletSizeUsd": null,
+     "source": "hyperliquid",
+     "confidence": 0.9,
+     "raw": {
+      "chain": "hyperliquid",
+      "coin": "BTC",
+      "role": "taker",
+      "fills": 99,
+      "hashes": [
+       "0x14b9f8a2a39eca2a163304494ee55b02017200883e91e8fcb882a3f56292a414"
+      ],
+      "tids": [
+       13247767689548,
+       184192527477365,
+       691275492614837,
+       63265954257071,
+       954699840724410
+      ],
+      "cutUsd": 876810.533857641,
+      "id": "1795298398857:13247767689548"
+     }
+    }
+   ]
+  },
+  "ethereum": {
+   "first": [
+    {
+     "ts": 1795296371000,
+     "asset": "ETH",
+     "side": "transfer",
+     "sizeCoin": 765.83,
+     "sizeUsd": 1291802.044,
+     "price": 1686.8,
+     "wallet": "0xf30ba13e4b04ce5dc4d254ae5fa95477800f0eb0",
+     "nickname": "Whale #123",
+     "walletSizeUsd": null,
+     "source": "ethereum",
+     "confidence": 0.6,
+     "raw": {
+      "chain": "ethereum",
+      "id": "0x2434337ffa8de6bf879f900682328e0e36c100ff323ffe083627da690b291d6a",
+      "from": "0xf30ba13e4b04ce5dc4d254ae5fa95477800f0eb0",
+      "to": "0x240543929693333da0946cbf2597c099e4daa7cf",
+      "fromLabel": null,
+      "toLabel": null,
+      "why": null,
+      "kind": null,
+      "label": null,
+      "cutUsd": 50000
+     }
+    },
+    {
+     "ts": 1795296407000,
+     "asset": "USDT",
+     "side": "transfer",
+     "sizeCoin": 429119.9,
+     "sizeUsd": 429119.9,
+     "price": 1,
+     "wallet": "0x4c218629c66d5b3a440da78e70eaa15cc65a42bf",
+     "nickname": "Whale #126",
+     "walletSizeUsd": null,
+     "source": "ethereum",
+     "confidence": 0.6,
+     "raw": {
+      "chain": "ethereum",
+      "id": "0xe341e0c6cadb561dc3b7a2ba6edd8df835795558382eedbad499d33a94b5c59a:382",
+      "from": "0x4c218629c66d5b3a440da78e70eaa15cc65a42bf",
+      "to": "0x3b98b9e9cb75c1cb1729aab8f09ced2936505e4f",
+      "fromLabel": null,
+      "toLabel": null,
+      "why": null,
+      "kind": null,
+      "label": null,
+      "cutUsd": 282882.7947199918
+     }
+    },
+    {
+     "ts": 1795296455000,
+     "asset": "ETH",
+     "side": "transfer",
+     "sizeCoin": 50,
+     "sizeUsd": 84360,
+     "price": 1687.2,
+     "wallet": "0xf7cb5f076857828c774cb30e5c91761c2ac02248",
+     "nickname": "Whale #129",
+     "walletSizeUsd": null,
+     "source": "ethereum",
+     "confidence": 0.6,
+     "raw": {
+      "chain": "ethereum",
+      "id": "0x502c6baba94ea3fb9af3de8d2238a237111bb50f9c9bd580125d513973fa1be8",
+      "from": "0xf7cb5f076857828c774cb30e5c91761c2ac02248",
+      "to": "0xf4461c8d5718692c70cef5cd4b1a4440e1baa934",
+      "fromLabel": null,
+      "toLabel": null,
+      "why": null,
+      "kind": null,
+      "label": null,
+      "cutUsd": 50000
+     }
+    }
+   ],
+   "biggest": [
+    {
+     "ts": 1795300403000,
+     "asset": "USDC",
+     "side": "transfer",
+     "sizeCoin": 253505953.28,
+     "sizeUsd": 253505953.28,
+     "price": 1,
+     "wallet": "0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb",
+     "nickname": "Whale #238",
+     "walletSizeUsd": null,
+     "source": "ethereum",
+     "confidence": 0.6,
+     "raw": {
+      "chain": "ethereum",
+      "id": "0xb9a3484094fcacaca2ded99adca1eec9a5ecc69e1ae8ec7efead1fd834809e71:100",
+      "from": "0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb",
+      "to": "0x0ea041260095b20feda41ef4fdbef7d801f4c438",
+      "fromLabel": null,
+      "toLabel": null,
+      "why": null,
+      "kind": null,
+      "label": null,
+      "cutUsd": 13400000.01
+     }
+    },
+    {
+     "ts": 1795300403000,
+     "asset": "USDC",
+     "side": "transfer",
+     "sizeCoin": 253505953.28,
+     "sizeUsd": 253505953.28,
+     "price": 1,
+     "wallet": "0x0ea041260095b20feda41ef4fdbef7d801f4c438",
+     "nickname": "Whale #239",
+     "walletSizeUsd": null,
+     "source": "ethereum",
+     "confidence": 0.6,
+     "raw": {
+      "chain": "ethereum",
+      "id": "0xb9a3484094fcacaca2ded99adca1eec9a5ecc69e1ae8ec7efead1fd834809e71:155",
+      "from": "0x0ea041260095b20feda41ef4fdbef7d801f4c438",
+      "to": "0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb",
+      "fromLabel": null,
+      "toLabel": null,
+      "why": null,
+      "kind": null,
+      "label": null,
+      "cutUsd": 13400000.01
+     }
+    },
+    {
+     "ts": 1795299371000,
+     "asset": "USDC",
+     "side": "deposit_to_exchange",
+     "sizeCoin": 192126221.76,
+     "sizeUsd": 192126221.76,
+     "price": 1,
+     "wallet": "0x38deed04e386376d2fda3fafc7e64867e9702e66",
+     "nickname": "Whale #212",
+     "walletSizeUsd": null,
+     "source": "ethereum",
+     "confidence": 0.7,
+     "raw": {
+      "chain": "ethereum",
+      "id": "0xba15a6e5f7c89b86835cccdfd047ea18e34b5f2f0a64e2e51a1cb3e358a7a346:62",
+      "from": "0x38deed04e386376d2fda3fafc7e64867e9702e66",
+      "to": "0xa9d1e08c7793af67e9d92fe308d5697fb81d3e43",
+      "fromLabel": null,
+      "toLabel": "Coinbase 10",
+      "why": "into Coinbase 10",
+      "kind": null,
+      "label": null,
+      "cutUsd": 3015699.35765998
+     }
+    }
+   ]
+  },
+  "kraken-futures": {
+   "first": [
+    {
+     "ts": 1795296616291,
+     "asset": "BTC",
+     "side": "buy",
+     "sizeCoin": 1.0776,
+     "sizeUsd": 64998.676799999994,
+     "price": 60318,
+     "wallet": null,
+     "nickname": null,
+     "walletSizeUsd": null,
+     "source": "kraken-futures",
+     "confidence": 0.5,
+     "raw": {
+      "market": "PF_XBTUSD",
+      "parts": 1,
+      "kind": "fill",
+      "ids": [
+       "fcbf4867-aec0-4b2d-bd6a-20aaa0997554"
+      ],
+      "id": "fcbf4867-aec0-4b2d-bd6a-20aaa0997554",
+      "cutUsd": 50000
+     }
+    },
+    {
+     "ts": 1795296616291,
+     "asset": "BTC",
+     "side": "buy",
+     "sizeCoin": 2.6641,
+     "sizeUsd": 160711.8325,
+     "price": 60325,
+     "wallet": null,
+     "nickname": null,
+     "walletSizeUsd": null,
+     "source": "kraken-futures",
+     "confidence": 0.5,
+     "raw": {
+      "market": "PF_XBTUSD",
+      "parts": 1,
+      "kind": "fill",
+      "ids": [
+       "812d5f77-1add-42c6-bc73-a11877ad1571"
+      ],
+      "id": "812d5f77-1add-42c6-bc73-a11877ad1571",
+      "cutUsd": 50000
+     }
+    },
+    {
+     "ts": 1795296616291,
+     "asset": "BTC",
+     "side": "buy",
+     "sizeCoin": 1.3537,
+     "sizeUsd": 81663.30619999999,
+     "price": 60326,
+     "wallet": null,
+     "nickname": null,
+     "walletSizeUsd": null,
+     "source": "kraken-futures",
+     "confidence": 0.5,
+     "raw": {
+      "market": "PF_XBTUSD",
+      "parts": 1,
+      "kind": "fill",
+      "ids": [
+       "cd0216ac-add3-4ae3-b063-f1fcd6c75118"
+      ],
+      "id": "cd0216ac-add3-4ae3-b063-f1fcd6c75118",
+      "cutUsd": 50000
+     }
+    }
+   ],
+   "biggest": [
+    {
+     "ts": 1795300136507,
+     "asset": "BTC",
+     "side": "buy",
+     "sizeCoin": 3.2329,
+     "sizeUsd": 194355.4822,
+     "price": 60118,
+     "wallet": null,
+     "nickname": null,
+     "walletSizeUsd": null,
+     "source": "kraken-futures",
+     "confidence": 0.5,
+     "raw": {
+      "market": "PF_XBTUSD",
+      "parts": 1,
+      "kind": "fill",
+      "ids": [
+       "2a175eb6-3884-4dc3-b11f-ea40c801ebdf"
+      ],
+      "id": "2a175eb6-3884-4dc3-b11f-ea40c801ebdf",
+      "cutUsd": 118041.86275329697
+     }
+    },
+    {
+     "ts": 1795296616291,
+     "asset": "BTC",
+     "side": "buy",
+     "sizeCoin": 2.7076,
+     "sizeUsd": 163354.9232,
+     "price": 60332,
+     "wallet": null,
+     "nickname": null,
+     "walletSizeUsd": null,
+     "source": "kraken-futures",
+     "confidence": 0.5,
+     "raw": {
+      "market": "PF_XBTUSD",
+      "parts": 1,
+      "kind": "fill",
+      "ids": [
+       "9a78564d-7e59-4b93-9e71-0c5b97b45231"
+      ],
+      "id": "9a78564d-7e59-4b93-9e71-0c5b97b45231",
+      "cutUsd": 50000
+     }
+    },
+    {
+     "ts": 1795296616291,
+     "asset": "BTC",
+     "side": "buy",
+     "sizeCoin": 2.7076,
+     "sizeUsd": 163344.09279999998,
+     "price": 60328,
+     "wallet": null,
+     "nickname": null,
+     "walletSizeUsd": null,
+     "source": "kraken-futures",
+     "confidence": 0.5,
+     "raw": {
+      "market": "PF_XBTUSD",
+      "parts": 1,
+      "kind": "fill",
+      "ids": [
+       "81d8bed2-dfea-4a88-ae22-08c002a88fe5"
+      ],
+      "id": "81d8bed2-dfea-4a88-ae22-08c002a88fe5",
+      "cutUsd": 50000
+     }
+    }
+   ]
+  },
+  "bitcoin": {
+   "first": [
+    {
+     "ts": 1795296617078,
+     "asset": "BTC",
+     "side": "transfer",
+     "sizeCoin": 3005.02429849,
+     "sizeUsd": 181524502.79888543,
+     "price": 60407,
+     "wallet": "33VQ4KxRJWJruC2UXJ4PWKr8jNRtViPwYU",
+     "nickname": "Whale #142",
+     "walletSizeUsd": null,
+     "source": "bitcoin",
+     "confidence": 0.6,
+     "raw": {
+      "chain": "bitcoin",
+      "id": "b1f4fb99bb098ff0ca3c1822d84c78c8415593619a9add3ca5f039ab960862ad",
+      "from": "33VQ4KxRJWJruC2UXJ4PWKr8jNRtViPwYU",
+      "to": "bc1qx9n80t5q7tfmutzaj0ramzzzsvtveara68zntc",
+      "fromLabel": null,
+      "toLabel": null,
+      "why": null,
+      "kind": null,
+      "label": null,
+      "cutUsd": 499968.9548326031
+     }
+    },
+    {
+     "ts": 1795296919250,
+     "asset": "BTC",
+     "side": "transfer",
+     "sizeCoin": 94.99998909,
+     "sizeUsd": 5734674.34141785,
+     "price": 60365,
+     "wallet": "372fJxTtJm9oRGDjJjbmWgcerx1zQRk3g9",
+     "nickname": "Whale #158",
+     "walletSizeUsd": null,
+     "source": "bitcoin",
+     "confidence": 0.6,
+     "raw": {
+      "chain": "bitcoin",
+      "id": "f6c5fd5b48586a5227c3664c36bf7bfb5e126a6890fb3a6f44950b5da3d6692c",
+      "from": "372fJxTtJm9oRGDjJjbmWgcerx1zQRk3g9",
+      "to": "3HZBoApbahDvPXekTh69neM9DfiEQnmnig",
+      "fromLabel": null,
+      "toLabel": null,
+      "why": null,
+      "kind": null,
+      "label": null,
+      "cutUsd": 1208051.8648298131
+     }
+    },
+    {
+     "ts": 1795297008500,
+     "asset": "BTC",
+     "side": "transfer",
+     "sizeCoin": 963.999,
+     "sizeUsd": 58213007.613,
+     "price": 60387,
+     "wallet": "bc1qgqftlndpvfhvadntdkpvs4wjj80c5emvjahwud",
+     "nickname": "Whale #162",
+     "walletSizeUsd": null,
+     "source": "bitcoin",
+     "confidence": 0.6,
+     "raw": {
+      "chain": "bitcoin",
+      "id": "cb25b531253739cda215e7205ef1a9943d1c06efec781bebe5c69fbdc0addc69",
+      "from": "bc1qgqftlndpvfhvadntdkpvs4wjj80c5emvjahwud",
+      "to": "3KNvWqUmJNXngtgkhqLWmM5shZvhqtZ1tc",
+      "fromLabel": null,
+      "toLabel": null,
+      "why": null,
+      "kind": null,
+      "label": null,
+      "cutUsd": 1744272.208785791
+     }
+    }
+   ],
+   "biggest": [
+    {
+     "ts": 1795296617078,
+     "asset": "BTC",
+     "side": "transfer",
+     "sizeCoin": 3005.02429849,
+     "sizeUsd": 181524502.79888543,
+     "price": 60407,
+     "wallet": "33VQ4KxRJWJruC2UXJ4PWKr8jNRtViPwYU",
+     "nickname": "Whale #142",
+     "walletSizeUsd": null,
+     "source": "bitcoin",
+     "confidence": 0.6,
+     "raw": {
+      "chain": "bitcoin",
+      "id": "b1f4fb99bb098ff0ca3c1822d84c78c8415593619a9add3ca5f039ab960862ad",
+      "from": "33VQ4KxRJWJruC2UXJ4PWKr8jNRtViPwYU",
+      "to": "bc1qx9n80t5q7tfmutzaj0ramzzzsvtveara68zntc",
+      "fromLabel": null,
+      "toLabel": null,
+      "why": null,
+      "kind": null,
+      "label": null,
+      "cutUsd": 499968.9548326031
+     }
+    },
+    {
+     "ts": 1795298449519,
+     "asset": "BTC",
+     "side": "transfer",
+     "sizeCoin": 982.65343544,
+     "sizeUsd": 59389608.33112272,
+     "price": 60438,
+     "wallet": "3KNvWqUmJNXngtgkhqLWmM5shZvhqtZ1tc",
+     "nickname": "Whale #188",
+     "walletSizeUsd": null,
+     "source": "bitcoin",
+     "confidence": 0.6,
+     "raw": {
+      "chain": "bitcoin",
+      "id": "74f7f19f6babc930fcd4feac844e0962f2959422dc29b35bbb2d12e4e88805a6",
+      "from": "3KNvWqUmJNXngtgkhqLWmM5shZvhqtZ1tc",
+      "to": "bc1qx9n80t5q7tfmutzaj0ramzzzsvtveara68zntc",
+      "fromLabel": null,
+      "toLabel": null,
+      "why": null,
+      "kind": null,
+      "label": null,
+      "cutUsd": 2161274.342394534
+     }
+    },
+    {
+     "ts": 1795297008500,
+     "asset": "BTC",
+     "side": "transfer",
+     "sizeCoin": 963.999,
+     "sizeUsd": 58213007.613,
+     "price": 60387,
+     "wallet": "bc1qgqftlndpvfhvadntdkpvs4wjj80c5emvjahwud",
+     "nickname": "Whale #162",
+     "walletSizeUsd": null,
+     "source": "bitcoin",
+     "confidence": 0.6,
+     "raw": {
+      "chain": "bitcoin",
+      "id": "cb25b531253739cda215e7205ef1a9943d1c06efec781bebe5c69fbdc0addc69",
+      "from": "bc1qgqftlndpvfhvadntdkpvs4wjj80c5emvjahwud",
+      "to": "3KNvWqUmJNXngtgkhqLWmM5shZvhqtZ1tc",
+      "fromLabel": null,
+      "toLabel": null,
+      "why": null,
+      "kind": null,
+      "label": null,
+      "cutUsd": 1744272.208785791
+     }
+    }
+   ]
+  },
+  "xrpl": {
+   "first": [
+    {
+     "ts": 1795296830000,
+     "asset": "XRP",
+     "side": "withdraw_from_exchange",
+     "sizeCoin": 55914.71,
+     "sizeUsd": 51915.689940799995,
+     "price": 0.92848,
+     "wallet": "rHfwtjakCgMA7z9AbugfNYV3UvdyugZMr2",
+     "nickname": "Whale #157",
+     "walletSizeUsd": null,
+     "source": "xrpl",
+     "confidence": 0.7,
+     "raw": {
+      "chain": "xrpl",
+      "id": "E41FA155A08C07A4DF552E1727CF93AAA912F8E04B824259F2A53B5A33BC176C",
+      "from": "r9nsQj5fGr1TcDpCGqntaVWYqt53qS7mSN",
+      "to": "rHfwtjakCgMA7z9AbugfNYV3UvdyugZMr2",
+      "fromLabel": "Binance",
+      "toLabel": null,
+      "why": "out of Binance",
+      "kind": null,
+      "label": null,
+      "cutUsd": 50000,
+      "destinationTag": 2578707648
+     }
+    },
+    {
+     "ts": 1795296990000,
+     "asset": "XRP",
+     "side": "deposit_to_exchange",
+     "sizeCoin": 55971.57,
+     "sizeUsd": 52033.4103348,
+     "price": 0.92964,
+     "wallet": "rHfwtjakCgMA7z9AbugfNYV3UvdyugZMr2",
+     "nickname": "Whale #157",
+     "walletSizeUsd": 52063.47655456976,
+     "source": "xrpl",
+     "confidence": 0.7,
+     "raw": {
+      "chain": "xrpl",
+      "id": "6F94D53176C2239051EE4E9B433AD9FEC5E52B335AA0827D8D32515BFFE19555",
+      "from": "rHfwtjakCgMA7z9AbugfNYV3UvdyugZMr2",
+      "to": "rLHzPsX6oXkzU2qL12kHCH8G8cnZv1rBJh",
+      "fromLabel": null,
+      "toLabel": "Kraken",
+      "why": "into Kraken",
+      "kind": null,
+      "label": null,
+      "cutUsd": 50000,
+      "destinationTag": 2611668513
+     }
+    },
+    {
+     "ts": 1795297092000,
+     "asset": "XRP",
+     "side": "transfer",
+     "sizeCoin": 238266.943,
+     "sizeUsd": 221442.91415477,
+     "price": 0.92939,
+     "wallet": "rHcFoo6a9qT5NHiVn1THQRhsEGcxtYCV4d",
+     "nickname": "Whale #165",
+     "walletSizeUsd": null,
+     "source": "xrpl",
+     "confidence": 0.7,
+     "raw": {
+      "chain": "xrpl",
+      "id": "E7032C0D02359EC4A6083F8AA7E6273B9044E744481DC380F01F1605EC8C09A3",
+      "from": "rHcFoo6a9qT5NHiVn1THQRhsEGcxtYCV4d",
+      "to": "rw2ciyaNshpHe7bCHo4bRWq6pqqynnWKQg",
+      "fromLabel": "Gate.io",
+      "toLabel": "Coinbase",
+      "why": null,
+      "kind": null,
+      "label": null,
+      "cutUsd": 50000,
+      "destinationTag": 3944450272
+     }
+    }
+   ],
+   "biggest": [
+    {
+     "ts": 1795299771000,
+     "asset": "XRP",
+     "side": "withdraw_from_exchange",
+     "sizeCoin": 386770.8,
+     "sizeUsd": 359159.232588,
+     "price": 0.92861,
+     "wallet": "rQDQgwpXdpQdVoaCXQHSYcWkHhgKspnzXn",
+     "nickname": "Whale #219",
+     "walletSizeUsd": null,
+     "source": "xrpl",
+     "confidence": 0.7,
+     "raw": {
+      "chain": "xrpl",
+      "id": "06A8823B2200F6221DDD84658C0A253C1C6FC52700F056F898874F8A311B0A83",
+      "from": "rMvCasZ9cohYrSZRNYPTZfoaaSUQMfgQ8G",
+      "to": "rQDQgwpXdpQdVoaCXQHSYcWkHhgKspnzXn",
+      "fromLabel": "Bybit",
+      "toLabel": null,
+      "why": "out of Bybit",
+      "kind": null,
+      "label": null,
+      "cutUsd": 54055.17682128825,
+      "destinationTag": 980834983
+     }
+    },
+    {
+     "ts": 1795298361000,
+     "asset": "XRP",
+     "side": "transfer",
+     "sizeCoin": 315195,
+     "sizeUsd": 293238.51629999996,
+     "price": 0.93034,
+     "wallet": "rwVY6qLQvAndWkkjyRhWUa2JKawn3YXQMX",
+     "nickname": "Whale #186",
+     "walletSizeUsd": null,
+     "source": "xrpl",
+     "confidence": 0.7,
+     "raw": {
+      "chain": "xrpl",
+      "id": "C320D37E9029BE582CE85E8B2E86487A5A01B14A63B20A323F4C8E741950193E",
+      "from": "rwVY6qLQvAndWkkjyRhWUa2JKawn3YXQMX",
+      "to": "rLHzPsX6oXkzU2qL12kHCH8G8cnZv1rBJh",
+      "fromLabel": "Binance",
+      "toLabel": "Kraken",
+      "why": null,
+      "kind": null,
+      "label": null,
+      "cutUsd": 50000,
+      "destinationTag": 2560837163
+     }
+    },
+    {
+     "ts": 1795297092000,
+     "asset": "XRP",
+     "side": "transfer",
+     "sizeCoin": 238266.943,
+     "sizeUsd": 221442.91415477,
+     "price": 0.92939,
+     "wallet": "rHcFoo6a9qT5NHiVn1THQRhsEGcxtYCV4d",
+     "nickname": "Whale #165",
+     "walletSizeUsd": null,
+     "source": "xrpl",
+     "confidence": 0.7,
+     "raw": {
+      "chain": "xrpl",
+      "id": "E7032C0D02359EC4A6083F8AA7E6273B9044E744481DC380F01F1605EC8C09A3",
+      "from": "rHcFoo6a9qT5NHiVn1THQRhsEGcxtYCV4d",
+      "to": "rw2ciyaNshpHe7bCHo4bRWq6pqqynnWKQg",
+      "fromLabel": "Gate.io",
+      "toLabel": "Coinbase",
+      "why": null,
+      "kind": null,
+      "label": null,
+      "cutUsd": 50000,
+      "destinationTag": 3944450272
+     }
+    }
+   ]
+  },
+  "kraken-spot": {
+   "first": [
+    {
+     "ts": 1795297497884,
+     "asset": "SOL",
+     "side": "buy",
+     "sizeCoin": 720.46252437,
+     "sizeUsd": 50666.05158413832,
+     "price": 70.32434008756063,
+     "wallet": null,
+     "nickname": null,
+     "walletSizeUsd": null,
+     "source": "kraken-spot",
+     "confidence": 0.5,
+     "raw": {
+      "market": "SOL/USD",
+      "parts": 28,
+      "kind": "market",
+      "ids": [
+       35877919,
+       35877920,
+       35877921,
+       35877922,
+       35877923
+      ],
+      "id": "35877919",
+      "cutUsd": 50000
+     }
+    },
+    {
+     "ts": 1795298775174,
+     "asset": "BTC",
+     "side": "buy",
+     "sizeCoin": 2.9405888000000004,
+     "sizeUsd": 176748.82018411197,
+     "price": 60106.60864385797,
+     "wallet": null,
+     "nickname": null,
+     "walletSizeUsd": null,
+     "source": "kraken-spot",
+     "confidence": 0.5,
+     "raw": {
+      "market": "BTC/USD",
+      "parts": 20,
+      "kind": "market",
+      "ids": [
+       117324232,
+       117324233,
+       117324234,
+       117324235,
+       117324236
+      ],
+      "id": "117324232",
+      "cutUsd": 141626.13944972793
+     }
+    },
+    {
+     "ts": 1795299166923,
+     "asset": "BTC",
+     "side": "buy",
+     "sizeCoin": 3.89100071,
+     "sizeUsd": 234043.6927065,
+     "price": 60150,
+     "wallet": null,
+     "nickname": null,
+     "walletSizeUsd": null,
+     "source": "kraken-spot",
+     "confidence": 0.5,
+     "raw": {
+      "market": "BTC/USD",
+      "parts": 1,
+      "kind": "limit",
+      "ids": [
+       117324698
+      ],
+      "id": "117324698",
+      "cutUsd": 163031.46256771634
+     }
+    }
+   ],
+   "biggest": [
+    {
+     "ts": 1795299166923,
+     "asset": "BTC",
+     "side": "buy",
+     "sizeCoin": 3.89100071,
+     "sizeUsd": 234043.6927065,
+     "price": 60150,
+     "wallet": null,
+     "nickname": null,
+     "walletSizeUsd": null,
+     "source": "kraken-spot",
+     "confidence": 0.5,
+     "raw": {
+      "market": "BTC/USD",
+      "parts": 1,
+      "kind": "limit",
+      "ids": [
+       117324698
+      ],
+      "id": "117324698",
+      "cutUsd": 163031.46256771634
+     }
+    },
+    {
+     "ts": 1795298775174,
+     "asset": "BTC",
+     "side": "buy",
+     "sizeCoin": 2.9405888000000004,
+     "sizeUsd": 176748.82018411197,
+     "price": 60106.60864385797,
+     "wallet": null,
+     "nickname": null,
+     "walletSizeUsd": null,
+     "source": "kraken-spot",
+     "confidence": 0.5,
+     "raw": {
+      "market": "BTC/USD",
+      "parts": 20,
+      "kind": "market",
+      "ids": [
+       117324232,
+       117324233,
+       117324234,
+       117324235,
+       117324236
+      ],
+      "id": "117324232",
+      "cutUsd": 141626.13944972793
+     }
+    },
+    {
+     "ts": 1795297497884,
+     "asset": "SOL",
+     "side": "buy",
+     "sizeCoin": 720.46252437,
+     "sizeUsd": 50666.05158413832,
+     "price": 70.32434008756063,
+     "wallet": null,
+     "nickname": null,
+     "walletSizeUsd": null,
+     "source": "kraken-spot",
+     "confidence": 0.5,
+     "raw": {
+      "market": "SOL/USD",
+      "parts": 28,
+      "kind": "market",
+      "ids": [
+       35877919,
+       35877920,
+       35877921,
+       35877922,
+       35877923
+      ],
+      "id": "35877919",
+      "cutUsd": 50000
+     }
+    }
+   ]
+  }
+ }
+}

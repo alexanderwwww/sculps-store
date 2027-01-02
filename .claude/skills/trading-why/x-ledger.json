@@ -1,0 +1,1156 @@
+{
+ "rules": {
+  "daily_trend:BTC": {
+   "core": true,
+   "backtest": {
+    "total": 18.8,
+    "years": {
+     "2024": 5.2,
+     "2025": -4.8,
+     "2026": 18.6
+    },
+    "halves": [
+     -2.4,
+     21.7
+    ],
+    "maxdd": 9.0,
+    "trades": 86,
+    "avgR": 0.152,
+    "win": 0.31,
+    "kinds": {
+     "flip": 73,
+     "stop": 4,
+     "target": 9
+    }
+   },
+   "hold_paper": true,
+   "note": "core rule: first half negative after fees+funding, so it stays PAPER until Alex puts it in live_override",
+   "status": "paper",
+   "history": [
+    {
+     "at": "2026-11-24 05:00",
+     "frm": null,
+     "to": "paper",
+     "why": "core rule (council 24 Nov); backtest halves [-2.4, 21.7]",
+     "halves": [
+      -2.4,
+      21.7
+     ]
+    }
+   ]
+  },
+  "daily_trend:ETH": {
+   "core": true,
+   "backtest": {
+    "total": 16.0,
+    "years": {
+     "2024": -0.7,
+     "2025": 4.2,
+     "2026": 12.2
+    },
+    "halves": [
+     1.3,
+     14.6
+    ],
+    "maxdd": 7.7,
+    "trades": 89,
+    "avgR": 0.126,
+    "win": 0.39,
+    "kinds": {
+     "flip": 73,
+     "stop": 7,
+     "target": 9
+    }
+   },
+   "hold_paper": false,
+   "note": null,
+   "status": "paper",
+   "history": [
+    {
+     "at": "2026-11-24 05:00",
+     "frm": null,
+     "to": "paper",
+     "why": "core rule (council 24 Nov); backtest halves [1.3, 14.6]",
+     "halves": [
+      1.3,
+      14.6
+     ]
+    }
+   ],
+   "paper": {
+    "n": 0,
+    "sumR": 0
+   }
+  },
+  "daily_trend:SOL": {
+   "core": true,
+   "backtest": {
+    "total": 11.6,
+    "years": {
+     "2024": 2.4,
+     "2025": -1.1,
+     "2026": 10.3
+    },
+    "halves": [
+     0.3,
+     11.3
+    ],
+    "maxdd": 8.1,
+    "trades": 77,
+    "avgR": 0.1,
+    "win": 0.31,
+    "kinds": {
+     "flip": 59,
+     "stop": 10,
+     "target": 8
+    }
+   },
+   "hold_paper": false,
+   "note": null,
+   "status": "paper",
+   "history": [
+    {
+     "at": "2026-11-24 05:00",
+     "frm": null,
+     "to": "paper",
+     "why": "core rule (council 24 Nov); backtest halves [0.3, 11.3]",
+     "halves": [
+      0.3,
+      11.3
+     ]
+    }
+   ],
+   "paper": {
+    "n": 0,
+    "sumR": 0
+   }
+  },
+  "orb_btc:hyperliquid": {
+   "core": true,
+   "backtest": {
+    "IS": {
+     "n": 178,
+     "win": 0.287,
+     "avgR": 0.29,
+     "sumR": 51.5
+    },
+    "OOS": {
+     "n": 86,
+     "win": 0.244,
+     "avgR": 0.085,
+     "sumR": 7.3
+    }
+   },
+   "status": "paper",
+   "history": [
+    {
+     "at": "2026-11-24 05:00",
+     "frm": null,
+     "to": "paper",
+     "why": "core rule (council): 24-month test IS/OOS both positive (thin)",
+     "IS": 0.29,
+     "OOS": 0.085
+    }
+   ],
+   "paper": {
+    "n": 0,
+    "sumR": 0
+   }
+  },
+  "orb_btc:kraken": {
+   "core": true,
+   "backtest": {
+    "IS": {
+     "n": 178,
+     "win": 0.287,
+     "avgR": 0.29,
+     "sumR": 51.5
+    },
+    "OOS": {
+     "n": 86,
+     "win": 0.244,
+     "avgR": 0.085,
+     "sumR": 7.3
+    }
+   },
+   "status": "paper",
+   "history": [
+    {
+     "at": "2026-11-24 05:00",
+     "frm": null,
+     "to": "paper",
+     "why": "core rule (council): 24-month test IS/OOS both positive (thin)",
+     "IS": 0.29,
+     "OOS": 0.085
+    }
+   ],
+   "paper": {
+    "n": 1,
+    "sumR": -1.203
+   }
+  },
+  "mnq_first5:tvpaper": {
+   "core": true,
+   "hold_paper": true,
+   "note": "TradingView paper IS the venue; funded live needs FundedNext connected",
+   "status": "paper",
+   "history": [
+    {
+     "at": "2026-11-24 05:00",
+     "frm": null,
+     "to": "paper",
+     "why": "core rule: 60 days of data only (thin)"
+    }
+   ]
+  },
+  "trend_ma:BTC:n10": {
+   "template": "trend_ma",
+   "coin": "BTC",
+   "params": {
+    "n": 10
+   },
+   "source": "core variant; .claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
+   "backtest": {
+    "n": 161,
+    "avgR": 0.006,
+    "win": 0.48,
+    "first_half_R": -5.31,
+    "second_half_R": 6.28,
+    "partial_fills": 17,
+    "verdict": "fails a half"
+   },
+   "tested": {
+    "n": 10
+   },
+   "tested_at": "2026-12-09 14:39",
+   "status": "rejected",
+   "history": [
+    {
+     "at": "2026-11-24 05:00",
+     "frm": null,
+     "to": "rejected",
+     "why": "fails a half",
+     "n": 161,
+     "avgR": 0.006,
+     "first_half_R": -5.31,
+     "second_half_R": 6.28
+    }
+   ]
+  },
+  "trend_ma:BTC:n50": {
+   "template": "trend_ma",
+   "coin": "BTC",
+   "params": {
+    "n": 50
+   },
+   "source": "core variant; .claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
+   "backtest": {
+    "n": 154,
+    "avgR": 0.047,
+    "win": 0.5,
+    "first_half_R": -6.58,
+    "second_half_R": 13.81,
+    "partial_fills": 24,
+    "verdict": "fails a half"
+   },
+   "tested": {
+    "n": 50
+   },
+   "tested_at": "2026-12-09 14:39",
+   "status": "rejected",
+   "history": [
+    {
+     "at": "2026-11-24 05:00",
+     "frm": null,
+     "to": "rejected",
+     "why": "fails a half",
+     "n": 154,
+     "avgR": 0.047,
+     "first_half_R": -6.58,
+     "second_half_R": 13.8
+    }
+   ]
+  },
+  "trend_ma:BTC:n20:fcap0.3": {
+   "template": "trend_ma",
+   "coin": "BTC",
+   "params": {
+    "n": 20,
+    "funding_cap": 0.3
+   },
+   "source": "funding veto idea (edge-lab rule B3)",
+   "backtest": {
+    "n": 158,
+    "avgR": 0.024,
+    "win": 0.49,
+    "first_half_R": -6.77,
+    "second_half_R": 10.61,
+    "partial_fills": 28,
+    "verdict": "fails a half"
+   },
+   "tested": {
+    "n": 20,
+    "funding_cap": 0.3
+   },
+   "tested_at": "2026-12-09 14:39",
+   "status": "rejected",
+   "history": [
+    {
+     "at": "2026-11-24 05:00",
+     "frm": null,
+     "to": "rejected",
+     "why": "fails a half",
+     "n": 158,
+     "avgR": 0.024,
+     "first_half_R": -6.77,
+     "second_half_R": 10.61
+    }
+   ]
+  },
+  "funding_fade:BTC:cap0.3": {
+   "template": "funding_fade",
+   "coin": "BTC",
+   "params": {
+    "cap": 0.3,
+    "hold": 24
+   },
+   "source": "funding/OI collection; .claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
+   "backtest": {
+    "n": 30,
+    "avgR": 0.13,
+    "win": 0.6,
+    "first_half_R": 2.26,
+    "second_half_R": 1.65,
+    "partial_fills": 5,
+    "verdict": "both halves positive"
+   },
+   "tested": {
+    "cap": 0.3,
+    "hold": 24
+   },
+   "tested_at": "2026-11-24 05:00",
+   "status": "paper",
+   "history": [
+    {
+     "at": "2026-11-24 05:00",
+     "frm": null,
+     "to": "paper",
+     "why": "both halves positive after fees + funding",
+     "n": 30,
+     "avgR": 0.13,
+     "first_half_R": 2.26,
+     "second_half_R": 1.65
+    }
+   ],
+   "paper": {
+    "n": 0,
+    "sumR": 0
+   }
+  },
+  "funding_fade:BTC:cap0.6": {
+   "template": "funding_fade",
+   "coin": "BTC",
+   "params": {
+    "cap": 0.6,
+    "hold": 24
+   },
+   "source": "funding/OI collection; .claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
+   "backtest": {
+    "n": 7,
+    "verdict": "too few trades"
+   },
+   "tested": {
+    "cap": 0.6,
+    "hold": 24
+   },
+   "tested_at": "2026-12-09 14:39",
+   "status": "rejected",
+   "history": [
+    {
+     "at": "2026-11-24 05:00",
+     "frm": null,
+     "to": "rejected",
+     "why": "too few trades",
+     "n": 7,
+     "avgR": null,
+     "first_half_R": null,
+     "second_half_R": null
+    }
+   ]
+  },
+  "cascade:BTC:fade": {
+   "template": "cascade",
+   "coin": "BTC",
+   "params": {
+    "k": 3,
+    "v": 4,
+    "dir": -1
+   },
+   "source": "liquidation clusters (cascade candles); .claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
+   "backtest": {
+    "n": 787,
+    "avgR": -0.62,
+    "win": 0.21,
+    "first_half_R": -244.84,
+    "second_half_R": -243.14,
+    "partial_fills": 0,
+    "verdict": "fails a half"
+   },
+   "tested": {
+    "k": 3,
+    "v": 4,
+    "dir": -1
+   },
+   "tested_at": "2026-12-09 14:39",
+   "status": "rejected",
+   "history": [
+    {
+     "at": "2026-11-24 05:00",
+     "frm": null,
+     "to": "rejected",
+     "why": "fails a half",
+     "n": 785,
+     "avgR": -0.621,
+     "first_half_R": -243.73,
+     "second_half_R": -244.0
+    }
+   ]
+  },
+  "cascade:BTC:follow": {
+   "template": "cascade",
+   "coin": "BTC",
+   "params": {
+    "k": 3,
+    "v": 4,
+    "dir": 1
+   },
+   "source": "liquidation clusters (cascade candles); .claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
+   "backtest": {
+    "n": 750,
+    "avgR": -0.035,
+    "win": 0.45,
+    "first_half_R": 22.37,
+    "second_half_R": -48.73,
+    "partial_fills": 60,
+    "verdict": "fails a half"
+   },
+   "tested": {
+    "k": 3,
+    "v": 4,
+    "dir": 1
+   },
+   "tested_at": "2026-12-09 14:39",
+   "status": "rejected",
+   "history": [
+    {
+     "at": "2026-11-24 05:00",
+     "frm": null,
+     "to": "rejected",
+     "why": "fails a half",
+     "n": 748,
+     "avgR": -0.034,
+     "first_half_R": 20.98,
+     "second_half_R": -46.27
+    }
+   ]
+  },
+  "donchian:BTC:n20": {
+   "template": "donchian",
+   "coin": "BTC",
+   "params": {
+    "n": 20
+   },
+   "source": ".claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
+   "backtest": {
+    "n": 42,
+    "avgR": 0.155,
+    "win": 0.48,
+    "first_half_R": 0.41,
+    "second_half_R": 6.11,
+    "partial_fills": 1,
+    "verdict": "both halves positive"
+   },
+   "tested": {
+    "n": 20
+   },
+   "tested_at": "2026-11-24 05:00",
+   "status": "paper",
+   "history": [
+    {
+     "at": "2026-11-24 05:00",
+     "frm": null,
+     "to": "paper",
+     "why": "both halves positive after fees + funding",
+     "n": 42,
+     "avgR": 0.155,
+     "first_half_R": 0.41,
+     "second_half_R": 6.11
+    }
+   ],
+   "paper": {
+    "n": 0,
+    "sumR": 0
+   }
+  },
+  "trend_ma:ETH:n10": {
+   "template": "trend_ma",
+   "coin": "ETH",
+   "params": {
+    "n": 10
+   },
+   "source": "core variant; .claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
+   "backtest": {
+    "n": 162,
+    "avgR": 0.001,
+    "win": 0.44,
+    "first_half_R": -5.56,
+    "second_half_R": 5.66,
+    "partial_fills": 15,
+    "verdict": "fails a half"
+   },
+   "tested": {
+    "n": 10
+   },
+   "tested_at": "2026-12-09 14:39",
+   "status": "rejected",
+   "history": [
+    {
+     "at": "2026-11-24 05:00",
+     "frm": null,
+     "to": "rejected",
+     "why": "fails a half",
+     "n": 162,
+     "avgR": 0.0,
+     "first_half_R": -5.56,
+     "second_half_R": 5.6
+    }
+   ]
+  },
+  "trend_ma:ETH:n50": {
+   "template": "trend_ma",
+   "coin": "ETH",
+   "params": {
+    "n": 50
+   },
+   "source": "core variant; .claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
+   "backtest": {
+    "n": 153,
+    "avgR": 0.131,
+    "win": 0.52,
+    "first_half_R": 8.85,
+    "second_half_R": 11.23,
+    "partial_fills": 15,
+    "verdict": "both halves positive"
+   },
+   "tested": {
+    "n": 50
+   },
+   "tested_at": "2026-11-24 05:00",
+   "status": "paper",
+   "history": [
+    {
+     "at": "2026-11-24 05:00",
+     "frm": null,
+     "to": "paper",
+     "why": "both halves positive after fees + funding",
+     "n": 153,
+     "avgR": 0.131,
+     "first_half_R": 8.85,
+     "second_half_R": 11.23
+    }
+   ],
+   "paper": {
+    "n": 0,
+    "sumR": 0
+   }
+  },
+  "trend_ma:ETH:n20:fcap0.3": {
+   "template": "trend_ma",
+   "coin": "ETH",
+   "params": {
+    "n": 20,
+    "funding_cap": 0.3
+   },
+   "source": "funding veto idea (edge-lab rule B3)",
+   "backtest": {
+    "n": 156,
+    "avgR": 0.083,
+    "win": 0.5,
+    "first_half_R": 2.9,
+    "second_half_R": 9.98,
+    "partial_fills": 13,
+    "verdict": "both halves positive"
+   },
+   "tested": {
+    "n": 20,
+    "funding_cap": 0.3
+   },
+   "tested_at": "2026-11-24 05:00",
+   "status": "paper",
+   "history": [
+    {
+     "at": "2026-11-24 05:00",
+     "frm": null,
+     "to": "paper",
+     "why": "both halves positive after fees + funding",
+     "n": 156,
+     "avgR": 0.083,
+     "first_half_R": 2.9,
+     "second_half_R": 9.98
+    }
+   ],
+   "paper": {
+    "n": 0,
+    "sumR": 0
+   }
+  },
+  "funding_fade:ETH:cap0.3": {
+   "template": "funding_fade",
+   "coin": "ETH",
+   "params": {
+    "cap": 0.3,
+    "hold": 24
+   },
+   "source": "funding/OI collection; .claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
+   "backtest": {
+    "n": 38,
+    "avgR": -0.07,
+    "win": 0.53,
+    "first_half_R": -2.82,
+    "second_half_R": 0.14,
+    "partial_fills": 1,
+    "verdict": "fails a half"
+   },
+   "tested": {
+    "cap": 0.3,
+    "hold": 24
+   },
+   "tested_at": "2026-12-09 14:39",
+   "status": "rejected",
+   "history": [
+    {
+     "at": "2026-11-24 05:00",
+     "frm": null,
+     "to": "rejected",
+     "why": "fails a half",
+     "n": 38,
+     "avgR": -0.07,
+     "first_half_R": -2.82,
+     "second_half_R": 0.14
+    }
+   ]
+  },
+  "funding_fade:ETH:cap0.6": {
+   "template": "funding_fade",
+   "coin": "ETH",
+   "params": {
+    "cap": 0.6,
+    "hold": 24
+   },
+   "source": "funding/OI collection; .claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
+   "backtest": {
+    "n": 11,
+    "verdict": "too few trades"
+   },
+   "tested": {
+    "cap": 0.6,
+    "hold": 24
+   },
+   "tested_at": "2026-12-09 14:39",
+   "status": "rejected",
+   "history": [
+    {
+     "at": "2026-11-24 05:00",
+     "frm": null,
+     "to": "rejected",
+     "why": "too few trades",
+     "n": 11,
+     "avgR": null,
+     "first_half_R": null,
+     "second_half_R": null
+    }
+   ]
+  },
+  "cascade:ETH:fade": {
+   "template": "cascade",
+   "coin": "ETH",
+   "params": {
+    "k": 3,
+    "v": 4,
+    "dir": -1
+   },
+   "source": "liquidation clusters (cascade candles); .claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
+   "backtest": {
+    "n": 881,
+    "avgR": -0.525,
+    "win": 0.24,
+    "first_half_R": -250.2,
+    "second_half_R": -212.37,
+    "partial_fills": 0,
+    "verdict": "fails a half"
+   },
+   "tested": {
+    "k": 3,
+    "v": 4,
+    "dir": -1
+   },
+   "tested_at": "2026-12-09 14:39",
+   "status": "rejected",
+   "history": [
+    {
+     "at": "2026-11-24 05:00",
+     "frm": null,
+     "to": "rejected",
+     "why": "fails a half",
+     "n": 878,
+     "avgR": -0.524,
+     "first_half_R": -250.98,
+     "second_half_R": -209.36
+    }
+   ]
+  },
+  "cascade:ETH:follow": {
+   "template": "cascade",
+   "coin": "ETH",
+   "params": {
+    "k": 3,
+    "v": 4,
+    "dir": 1
+   },
+   "source": "liquidation clusters (cascade candles); .claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
+   "backtest": {
+    "n": 843,
+    "avgR": -0.07,
+    "win": 0.42,
+    "first_half_R": -24.46,
+    "second_half_R": -34.37,
+    "partial_fills": 44,
+    "verdict": "fails a half"
+   },
+   "tested": {
+    "k": 3,
+    "v": 4,
+    "dir": 1
+   },
+   "tested_at": "2026-12-09 14:39",
+   "status": "rejected",
+   "history": [
+    {
+     "at": "2026-11-24 05:00",
+     "frm": null,
+     "to": "rejected",
+     "why": "fails a half",
+     "n": 841,
+     "avgR": -0.068,
+     "first_half_R": -23.37,
+     "second_half_R": -34.03
+    }
+   ]
+  },
+  "donchian:ETH:n20": {
+   "template": "donchian",
+   "coin": "ETH",
+   "params": {
+    "n": 20
+   },
+   "source": ".claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
+   "backtest": {
+    "n": 41,
+    "avgR": 0.188,
+    "win": 0.46,
+    "first_half_R": 5.07,
+    "second_half_R": 2.65,
+    "partial_fills": 2,
+    "verdict": "both halves positive"
+   },
+   "tested": {
+    "n": 20
+   },
+   "tested_at": "2026-11-24 05:00",
+   "status": "paper",
+   "history": [
+    {
+     "at": "2026-11-24 05:00",
+     "frm": null,
+     "to": "paper",
+     "why": "both halves positive after fees + funding",
+     "n": 41,
+     "avgR": 0.188,
+     "first_half_R": 5.07,
+     "second_half_R": 2.65
+    }
+   ],
+   "paper": {
+    "n": 0,
+    "sumR": 0
+   }
+  },
+  "trend_ma:SOL:n10": {
+   "template": "trend_ma",
+   "coin": "SOL",
+   "params": {
+    "n": 10
+   },
+   "source": "core variant; .claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
+   "backtest": {
+    "n": 163,
+    "avgR": 0.067,
+    "win": 0.57,
+    "first_half_R": 0.52,
+    "second_half_R": 10.39,
+    "partial_fills": 8,
+    "verdict": "both halves positive"
+   },
+   "tested": {
+    "n": 10
+   },
+   "tested_at": "2026-11-24 05:01",
+   "status": "paper",
+   "history": [
+    {
+     "at": "2026-11-24 05:01",
+     "frm": null,
+     "to": "paper",
+     "why": "both halves positive after fees + funding",
+     "n": 163,
+     "avgR": 0.067,
+     "first_half_R": 0.52,
+     "second_half_R": 10.39
+    }
+   ],
+   "paper": {
+    "n": 0,
+    "sumR": 0
+   }
+  },
+  "trend_ma:SOL:n50": {
+   "template": "trend_ma",
+   "coin": "SOL",
+   "params": {
+    "n": 50
+   },
+   "source": "core variant; .claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
+   "backtest": {
+    "n": 154,
+    "avgR": 0.034,
+    "win": 0.5,
+    "first_half_R": -0.49,
+    "second_half_R": 5.76,
+    "partial_fills": 14,
+    "verdict": "fails a half"
+   },
+   "tested": {
+    "n": 50
+   },
+   "tested_at": "2026-12-09 14:39",
+   "status": "rejected",
+   "history": [
+    {
+     "at": "2026-11-24 05:01",
+     "frm": null,
+     "to": "rejected",
+     "why": "fails a half",
+     "n": 153,
+     "avgR": 0.036,
+     "first_half_R": -0.24,
+     "second_half_R": 5.69
+    }
+   ]
+  },
+  "trend_ma:SOL:n20:fcap0.3": {
+   "template": "trend_ma",
+   "coin": "SOL",
+   "params": {
+    "n": 20,
+    "funding_cap": 0.3
+   },
+   "source": "funding veto idea (edge-lab rule B3)",
+   "backtest": {
+    "n": 158,
+    "avgR": 0.069,
+    "win": 0.52,
+    "first_half_R": 4.69,
+    "second_half_R": 6.2,
+    "partial_fills": 10,
+    "verdict": "both halves positive"
+   },
+   "tested": {
+    "n": 20,
+    "funding_cap": 0.3
+   },
+   "tested_at": "2026-11-24 05:01",
+   "status": "paper",
+   "history": [
+    {
+     "at": "2026-11-24 05:01",
+     "frm": null,
+     "to": "paper",
+     "why": "both halves positive after fees + funding",
+     "n": 158,
+     "avgR": 0.069,
+     "first_half_R": 4.69,
+     "second_half_R": 6.2
+    }
+   ],
+   "paper": {
+    "n": 0,
+    "sumR": 0
+   }
+  },
+  "funding_fade:SOL:cap0.3": {
+   "template": "funding_fade",
+   "coin": "SOL",
+   "params": {
+    "cap": 0.3,
+    "hold": 24
+   },
+   "source": "funding/OI collection; .claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
+   "backtest": {
+    "n": 45,
+    "avgR": -0.02,
+    "win": 0.49,
+    "first_half_R": 1.99,
+    "second_half_R": -2.91,
+    "partial_fills": 3,
+    "verdict": "fails a half"
+   },
+   "tested": {
+    "cap": 0.3,
+    "hold": 24
+   },
+   "tested_at": "2026-12-09 14:39",
+   "status": "rejected",
+   "history": [
+    {
+     "at": "2026-11-24 05:01",
+     "frm": null,
+     "to": "rejected",
+     "why": "fails a half",
+     "n": 45,
+     "avgR": -0.02,
+     "first_half_R": 1.99,
+     "second_half_R": -2.91
+    }
+   ]
+  },
+  "funding_fade:SOL:cap0.6": {
+   "template": "funding_fade",
+   "coin": "SOL",
+   "params": {
+    "cap": 0.6,
+    "hold": 24
+   },
+   "source": "funding/OI collection; .claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
+   "backtest": {
+    "n": 13,
+    "verdict": "too few trades"
+   },
+   "tested": {
+    "cap": 0.6,
+    "hold": 24
+   },
+   "tested_at": "2026-12-09 14:39",
+   "status": "rejected",
+   "history": [
+    {
+     "at": "2026-11-24 05:01",
+     "frm": null,
+     "to": "rejected",
+     "why": "too few trades",
+     "n": 13,
+     "avgR": null,
+     "first_half_R": null,
+     "second_half_R": null
+    }
+   ]
+  },
+  "cascade:SOL:fade": {
+   "template": "cascade",
+   "coin": "SOL",
+   "params": {
+    "k": 3,
+    "v": 4,
+    "dir": -1
+   },
+   "source": "liquidation clusters (cascade candles); .claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
+   "backtest": {
+    "n": 560,
+    "avgR": -0.535,
+    "win": 0.23,
+    "first_half_R": -160.81,
+    "second_half_R": -139.05,
+    "partial_fills": 0,
+    "verdict": "fails a half"
+   },
+   "tested": {
+    "k": 3,
+    "v": 4,
+    "dir": -1
+   },
+   "tested_at": "2026-12-09 14:39",
+   "status": "rejected",
+   "history": [
+    {
+     "at": "2026-11-24 05:01",
+     "frm": null,
+     "to": "rejected",
+     "why": "fails a half",
+     "n": 558,
+     "avgR": -0.534,
+     "first_half_R": -162.28,
+     "second_half_R": -135.46
+    }
+   ]
+  },
+  "cascade:SOL:follow": {
+   "template": "cascade",
+   "coin": "SOL",
+   "params": {
+    "k": 3,
+    "v": 4,
+    "dir": 1
+   },
+   "source": "liquidation clusters (cascade candles); .claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
+   "backtest": {
+    "n": 540,
+    "avgR": -0.067,
+    "win": 0.43,
+    "first_half_R": 5.9,
+    "second_half_R": -42.2,
+    "partial_fills": 33,
+    "verdict": "fails a half"
+   },
+   "tested": {
+    "k": 3,
+    "v": 4,
+    "dir": 1
+   },
+   "tested_at": "2026-12-09 14:39",
+   "status": "rejected",
+   "history": [
+    {
+     "at": "2026-11-24 05:01",
+     "frm": null,
+     "to": "rejected",
+     "why": "fails a half",
+     "n": 538,
+     "avgR": -0.068,
+     "first_half_R": 4.46,
+     "second_half_R": -41.2
+    }
+   ]
+  },
+  "donchian:SOL:n20": {
+   "template": "donchian",
+   "coin": "SOL",
+   "params": {
+    "n": 20
+   },
+   "source": ".claude/skills/edge-lab/SKILL.md, .claude/skills/trading-lab/SKILL.md",
+   "backtest": {
+    "n": 44,
+    "avgR": 0.129,
+    "win": 0.45,
+    "first_half_R": 0.01,
+    "second_half_R": 5.67,
+    "partial_fills": 4,
+    "verdict": "both halves positive"
+   },
+   "tested": {
+    "n": 20
+   },
+   "tested_at": "2026-11-24 05:01",
+   "status": "paper",
+   "history": [
+    {
+     "at": "2026-11-24 05:01",
+     "frm": null,
+     "to": "paper",
+     "why": "both halves positive after fees + funding",
+     "n": 44,
+     "avgR": 0.129,
+     "first_half_R": 0.01,
+     "second_half_R": 5.67
+    }
+   ],
+   "paper": {
+    "n": 0,
+    "sumR": 0
+   }
+  },
+  "whale_trend_agree": {
+   "template": null,
+   "coin": "BTC",
+   "params": {},
+   "source": "proven whales: 437/437 opens with the daily trend, 262 maker",
+   "collecting": "needs >= 60 days of whale-days.jsonl before it can be tested",
+   "status": "collecting",
+   "history": [
+    {
+     "at": "2026-11-24 05:01",
+     "frm": null,
+     "to": "collecting",
+     "why": "needs >= 60 days of whale-days.jsonl before it can be tested"
+    }
+   ]
+  }
+ },
+ "updated": "2026-12-09 14:39",
+ "last_collect": {
+  "notes": {
+   "trend_ma": [
+    ".claude/skills/edge-lab/SKILL.md",
+    ".claude/skills/trading-lab/SKILL.md",
+    ".claude/skills/trading-lab/grok-desk-prompts.md",
+    ".claude/skills/trading-lab/insider-wallets-2026-11-22.md",
+    ".claude/skills/trading-lab/intel-2026-11-16.md"
+   ],
+   "funding_fade": [
+    ".claude/skills/edge-lab/SKILL.md",
+    ".claude/skills/trading-lab/SKILL.md",
+    ".claude/skills/trading-lab/insider-wallets-2026-11-22.md",
+    ".claude/skills/trading-lab/intel-2026-11-16.md",
+    ".claude/skills/trading-lab/reels/DgmgQpeMCpi.md"
+   ],
+   "cascade": [
+    ".claude/skills/edge-lab/SKILL.md",
+    ".claude/skills/trading-lab/SKILL.md",
+    ".claude/skills/trading-lab/insider-wallets-2026-11-22.md",
+    ".claude/skills/trading-lab/reels/DgOCr--qtYd.md",
+    ".claude/skills/trading-lab/reels/DgscQVNOt1-.md"
+   ],
+   "donchian": [
+    ".claude/skills/edge-lab/SKILL.md",
+    ".claude/skills/trading-lab/SKILL.md",
+    ".claude/skills/trading-lab/reels/DgI6OW-S4oR.md",
+    ".claude/skills/trading-lab/reels/INDEX.md",
+    ".claude/skills/trading-lab/reels/orb-retest-1to3.md"
+   ]
+  },
+  "market": {
+   "ctx": {
+    "BTC": {
+     "funding": 1.25e-05,
+     "oi": 45484.4439000002,
+     "premium": -0.0005154483
+    },
+    "ETH": {
+     "funding": 1.25e-05,
+     "oi": 747649.9214,
+     "premium": -0.0008175501
+    },
+    "SOL": {
+     "funding": 4.6184e-06,
+     "oi": 4185890.0,
+     "premium": -0.0010153024
+    }
+   },
+   "whales": {
+    "fills": 70,
+    "maker": 69,
+    "with_trend": 70,
+    "wallets": 12
+   }
+  }
+ }
+}

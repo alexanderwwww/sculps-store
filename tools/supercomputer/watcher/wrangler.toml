@@ -1,0 +1,22 @@
+# The 24/7 whale watcher. Deploy ONLY from this folder with:
+#   node build.mjs && env -u CLOUDFLARE_WORKER_NAME npx wrangler deploy --config ./wrangler.toml
+# (without --config wrangler can pick up the Kerberos config and redeploy the live store)
+name = "supercomputer-watcher"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "WATCHER"
+class_name = "Watcher"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Watcher"]
+
+# a poke every minute, so the watcher restarts by itself even if its alarm chain ever breaks
+[triggers]
+crons = ["* * * * *"]
+
+[observability]
+enabled = true

@@ -1,0 +1,49 @@
+//@version=6
+// 9 EMA x VWAP (from the FiFi Trades reel, 28 Nov 2026), for Alex's TradingView.
+// Rules as shown in the reel, on the 3-minute chart:
+//   LONG  when a candle CLOSES up through VWAP while the 9 EMA is rising (EMA about to cross up)
+//   SHORT when a candle CLOSES down through VWAP while the 9 EMA is falling (EMA about to cross down)
+//   EXIT  when a candle closes back through the 9 EMA
+//   CHOP  when the 9 EMA keeps weaving through VWAP: no signals ("chop zone = don't trade")
+indicator("9 EMA x VWAP", overlay = true)
+
+emaLen   = input.int(9,  "EMA length", minval = 1)
+chopLook = input.int(20, "Chop: bars to look back", minval = 2)
+chopMax  = input.int(3,  "Chop: EMA/VWAP crosses that mean chop", minval = 1)
+showChop = input.bool(true, "Shade chop zones")
+
+ema9 = ta.ema(close, emaLen)
+vw   = ta.vwap(hlc3)
+
+plot(ema9, "9 EMA", color.new(color.orange, 0), 2)
+plot(vw,   "VWAP",  color.new(color.blue, 0), 2)
+
+emaCross = ta.cross(ema9, vw) ? 1 : 0
+chop     = math.sum(emaCross, chopLook) >= chopMax
+bgcolor(showChop and chop ? color.new(color.gray, 85) : na, title = "Chop zone")
+
+var int pos      = 0   // 1 long, -1 short, 0 flat
+var int entryBar = 0
+
+exitLong  = pos == 1  and bar_index > entryBar and close < ema9
+exitShort = pos == -1 and bar_index > entryBar and close > ema9
+if exitLong or exitShort
+    pos := 0
+
+goLong  = pos == 0 and not chop and ta.crossover(close, vw)  and ema9 > ema9[1]
+goShort = pos == 0 and not chop and ta.crossunder(close, vw) and ema9 < ema9[1]
+if goLong
+    pos := 1
+    entryBar := bar_index
+if goShort
+    pos := -1
+    entryBar := bar_index
+
+plotshape(goLong,  "Long",       shape.triangleup,   location.belowbar, color.new(color.green, 0), size = size.small, text = "LONG")
+plotshape(goShort, "Short",      shape.triangledown, location.abovebar, color.new(color.red, 0),   size = size.small, text = "SHORT")
+plotshape(exitLong,  "Exit long",  shape.xcross, location.abovebar, color.new(color.green, 0), size = size.tiny, text = "EXIT")
+plotshape(exitShort, "Exit short", shape.xcross, location.belowbar, color.new(color.red, 0),   size = size.tiny, text = "EXIT")
+
+alertcondition(goLong,    "9EMA/VWAP long",       "LONG: candle closed above VWAP, 9 EMA rising")
+alertcondition(goShort,   "9EMA/VWAP short",      "SHORT: candle closed below VWAP, 9 EMA falling")
+alertcondition(exitLong or exitShort, "9EMA/VWAP exit", "EXIT: candle closed back through the 9 EMA")

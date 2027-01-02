@@ -1,0 +1,12 @@
+<!doctype html><html><body style="margin:0;font:600 14px -apple-system,Segoe UI,sans-serif;background:#fff">
+<div id="w" style="display:grid;grid-template-columns:repeat(3,1fr);width:1200px"></div>
+<script>
+const C=[["A · glass X","a-glass.svg"],["B · split X (white + green)","b-split.svg"],["C · chip X","c-chip.svg"]];
+const bars=[["Chrome light","#f1f3f4","#202124"],["Chrome dark","#35363a","#e8eaed"],["Chrome black","#202124","#e8eaed"]];
+const w=document.getElementById("w");
+for(const [n,f] of C){const d=document.createElement("div");d.style.cssText="padding:18px;border-right:1px solid #ddd";
+ d.innerHTML=`<div style="margin-bottom:10px">${n}</div><div style="display:flex;gap:16px;align-items:end;background:#fafafa;padding:12px;border-radius:12px"><img src="${f}" width=128 height=128><img src="${f}" width=48 height=48><img src="${f}" width=16 height=16><canvas data-f="${f}" width=16 height=16 style="width:96px;height:96px;image-rendering:pixelated;border-radius:6px"></canvas></div>`+
+ bars.map(([b,bg,fg])=>`<div style="margin-top:10px;display:flex;align-items:center;gap:10px;background:${bg};color:${fg};padding:6px 10px;border-radius:8px;font-size:12px"><span style="flex:1">${b}</span><img src="${f}" width=16 height=16><img src="${f}" width=16 height=16 style="opacity:.0"><span style="width:16px;height:16px;border-radius:50%;background:${fg};opacity:.25"></span><img src="${f}" width=32 height=32></div>`).join("");
+ w.appendChild(d);}
+for(const c of document.querySelectorAll("canvas")){const i=new Image();i.onload=()=>c.getContext("2d").drawImage(i,0,0,16,16);i.src=c.dataset.f;}
+</script></body></html>

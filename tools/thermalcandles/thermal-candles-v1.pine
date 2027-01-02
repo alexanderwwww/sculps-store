@@ -1,0 +1,22 @@
+//@version=6
+// thermal candles (Alex, 25 Dec 2026): every candle glows by its size, from lower to higher.
+// BUYING candles burn GOLD (dark ember -> orange -> gold -> white-hot), SELLING candles burn ICE
+// (deep navy -> blue -> cyan -> white-hot). Size = this candle's volume ranked against the last N candles.
+indicator("thermal candles", overlay = true)
+int  look   = input.int(100, "Rank size against the last (candles)", minval = 10, maxval = 1000)
+bool useVol = input.bool(true, "Size = volume (off = candle body)")
+bool glow   = input.bool(true, "Glow line under the hottest candles")
+
+float sz   = useVol ? volume : math.abs(close - open)
+float heat = nz(ta.percentrank(sz, look), 50) / 100.0   // 0 = smallest, 1 = biggest
+
+goldHeat(float h) =>
+    h < 0.33 ? color.from_gradient(h, 0.0, 0.33, #2a0f05, #b3410e) : h < 0.66 ? color.from_gradient(h, 0.33, 0.66, #b3410e, #ffb000) : color.from_gradient(h, 0.66, 1.0, #ffb000, #fff6d6)
+iceHeat(float h) =>
+    h < 0.33 ? color.from_gradient(h, 0.0, 0.33, #050d2a, #1446c8) : h < 0.66 ? color.from_gradient(h, 0.33, 0.66, #1446c8, #00e5ff) : color.from_gradient(h, 0.66, 1.0, #00e5ff, #eaffff)
+
+bool sell = close < open
+color c = sell ? iceHeat(heat) : goldHeat(heat)
+plotcandle(open, high, low, close, "thermal", color = c, wickcolor = c, bordercolor = c)
+plotshape(glow and heat >= 0.9 and sell, "hot sell", shape.circle, location.abovebar, color = color.new(c, 20), size = size.tiny)
+plotshape(glow and heat >= 0.9 and not sell, "hot buy", shape.circle, location.belowbar, color = color.new(c, 20), size = size.tiny)

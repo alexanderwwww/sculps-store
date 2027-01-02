@@ -1,0 +1,78 @@
+//@version=6
+// bubbles (Alex, 2 Jan 2027, from the dr1bex absorption reel). Live circles of real buy/sell volume on every candle.
+// Buy/sell split = TradingView's up/down volume from 1-minute bars (use a 5m+ chart; ~1S needs Plus; exact aggressor data needs Premium footprint).
+// ABSORBED = a big sell circle at a low, then the next candle does not go lower -> those sellers are losing -> BUY. Mirror for tops.
+indicator("bubbles", overlay = true, max_labels_count = 500)
+import TradingView/ta/9 as tav
+
+ltf     = input.timeframe("", "Lower timeframe for buy/sell split (empty = auto)")
+bigX    = input.float(1.8, "Circle shows when volume is x normal", step = 0.1)
+lookLow = input.int(10, "Low/high of the last N candles", minval = 3)
+showAll = input.bool(false, "Show a small number on every candle")
+cBuy    = input.color(#ffb000, "Buyers")
+cSell   = input.color(#00e5ff, "Sellers")
+
+// works on every timeframe: split each candle with a smaller timeframe (no seconds: they need TradingView Plus).
+// 1-minute chart (nothing smaller without Plus): split the candle's own volume by where it closed in its range.
+int tfSec = timeframe.in_seconds()
+string autoTf = tfSec <= 3600 ? "1" : tfSec <= 14400 ? "5" : tfSec <= 86400 ? "30" : "240"
+bool ownSplit = ltf == "" and tfSec <= 60
+[upV, dnV, dlt] = tav.requestUpAndDownVolume(ownSplit ? "1" : (ltf == "" ? autoTf : ltf))
+float rngC  = high - low
+float estB  = rngC > 0 ? volume * (close - low) / rngC : volume * 0.5
+float buyV  = ownSplit ? estB : nz(upV, estB)
+float sellV = ownSplit ? volume - estB : (na(dnV) ? volume - estB : math.abs(dnV))
+float avgB  = ta.sma(buyV, 50)
+float avgS  = ta.sma(sellV, 50)
+
+sizeFor(float r) =>
+    r >= 4 ? size.normal : r >= 2.5 ? size.small : size.tiny
+
+fmt(float v) =>
+    v >= 1000 ? str.tostring(v / 1000, "#.#") + "K" : str.tostring(v, "#")
+
+float rS = avgS > 0 ? sellV / avgS : 0.0
+float rB = avgB > 0 ? buyV / avgB : 0.0
+bool bigSell = rS >= bigX
+bool bigBuy  = rB >= bigX
+
+// live circles: redrawn on every tick of the forming candle
+// circle (see-through) with its number centred on it, at the price where that side hit
+bubble(float y, float v, float r, color col) =>
+    label.new(bar_index, y, "", style = label.style_circle, color = color.new(col, 60), size = sizeFor(r))
+    label.new(bar_index, y, fmt(v), style = label.style_label_center, color = color.new(color.black, 100), textcolor = chart.fg_color, size = size.small)
+if bigSell
+    bubble(low, sellV, rS, cSell)
+if bigBuy
+    bubble(high, buyV, rB, cBuy)
+if showAll and not bigSell and not bigBuy and (buyV + sellV) > 0
+    bool sellSide = sellV > buyV
+    label.new(bar_index, sellSide ? low : high, fmt(sellSide ? sellV : buyV), style = sellSide ? label.style_label_up : label.style_label_down, color = color.new(color.black, 100), textcolor = sellSide ? cSell : cBuy, size = size.tiny)
+
+// absorption: previous candle had the big sell circle at a fresh low, this candle closed and never went under it
+float lowN  = ta.lowest(low, lookLow)
+float highN = ta.highest(high, lookLow)
+bool sellAtLow = bigSell[1] and low[1] <= lowN[1]
+bool buyAtHigh = bigBuy[1] and high[1] >= highN[1]
+bool absorbedLow  = barstate.isconfirmed and sellAtLow and low >= low[1] and close > close[1]
+bool absorbedHigh = barstate.isconfirmed and buyAtHigh and high <= high[1] and close < close[1]
+
+if absorbedLow
+    label.new(bar_index, low[1], fmt(sellV[1]) + " SOLD AT THE LOW\nNOW LOSING -> BUY", style = label.style_label_up, color = cBuy, textcolor = color.black, size = size.small)
+    line.new(bar_index - 1, low[1], bar_index + 10, low[1], color = cSell, style = line.style_dashed)
+if absorbedHigh
+    label.new(bar_index, high[1], fmt(buyV[1]) + " BOUGHT AT THE TOP\nNOW LOSING -> SELL", style = label.style_label_down, color = cSell, textcolor = color.black, size = size.small)
+    line.new(bar_index - 1, high[1], bar_index + 10, high[1], color = cBuy, style = line.style_dashed)
+
+alertcondition(absorbedLow, "Absorbed low -> BUY", "bubbles: sellers absorbed at the low on {{ticker}} {{close}} -> BUY")
+alertcondition(absorbedHigh, "Absorbed top -> SELL", "bubbles: buyers absorbed at the top on {{ticker}} {{close}} -> SELL")
+
+// live panel for the forming candle
+var table tb = table.new(position.top_right, 2, 3, bgcolor = color.new(#0b0e14, 10), border_width = 1)
+if barstate.islast
+    table.cell(tb, 0, 0, "this candle", text_color = color.gray, text_size = size.small)
+    table.cell(tb, 1, 0, "", text_size = size.small)
+    table.cell(tb, 0, 1, "bought", text_color = cBuy, text_size = size.small)
+    table.cell(tb, 1, 1, fmt(buyV), text_color = cBuy, text_size = size.small)
+    table.cell(tb, 0, 2, "sold", text_color = cSell, text_size = size.small)
+    table.cell(tb, 1, 2, fmt(sellV), text_color = cSell, text_size = size.small)

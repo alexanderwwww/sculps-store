@@ -1,0 +1,10 @@
+// gold: Alex's gold-bot dashboard + training room. Deploy from this folder: npx wrangler deploy
+// Secret: DATABASE_URL (Neon). Data tables: gold_candles, gold_trades, gold_msgs (see load.mjs).
+{
+  "name": "gold",
+  "main": "./worker.js",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": true }]
+}

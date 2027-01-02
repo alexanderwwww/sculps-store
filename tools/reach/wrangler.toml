@@ -1,0 +1,22 @@
+# reach relay. Always deploy with:  npx wrangler deploy -c wrangler.toml  (see build.sh)
+name = "reach"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# /download/reach.exe and /download/version.txt are static assets built by build.sh
+[assets]
+directory = "public"
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
+
+[[durable_objects.bindings]]
+name = "ROOM"
+class_name = "Room"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Room"]

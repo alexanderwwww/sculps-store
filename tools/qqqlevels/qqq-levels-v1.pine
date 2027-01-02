@@ -1,0 +1,95 @@
+//@version=6
+indicator("QQQ + NDX levels on NQ", shorttitle = "QQQ levels", overlay = true, max_lines_count = 200, max_labels_count = 200)
+
+// Free version of the idea in reel DhHIjr-Ih7T (dr1bex / absorbed.gg, 19 Dec 2026).
+// QQQ and NDX hold the same 100 companies as NQ. The big options trade at ROUND prices on QQQ and NDX,
+// so those round prices act as walls. This puts them on the NQ / MNQ chart, converted live:
+//   NQ price of a QQQ strike = strike x (NQ / QQQ right now)
+//   NQ price of an NDX level  = level  x (NQ / NDX right now)
+// The ratio is re-measured on every bar where QQQ / NDX printed a new price, so the lines follow
+// the gap between them (NQ trades above the cash index; the gap shrinks into each quarterly expiry).
+// Outside QQQ's hours the last ratio is kept.
+
+string G1 = "QQQ strikes"
+bool   showQ    = input.bool(true, "Show QQQ strikes", group = G1)
+string qSym     = input.symbol("NASDAQ:QQQ", "QQQ symbol", group = G1)
+float  qBig     = input.float(5.0, "Big strike every ($)", minval = 0.5, group = G1)
+float  qSmall   = input.float(1.0, "Small strike every ($)", minval = 0.5, group = G1)
+bool   qShowSm  = input.bool(true, "Show small strikes too", group = G1)
+int    qCount   = input.int(6, "Strikes above and below price", minval = 1, maxval = 30, group = G1)
+string qKeys    = input.string("", "Key strikes to highlight (e.g. 655, 650)", group = G1)
+
+string G2 = "NDX levels"
+bool   showN    = input.bool(true, "Show NDX round levels", group = G2)
+string nSym     = input.symbol("NASDAQ:NDX", "NDX symbol", group = G2)
+float  nBig     = input.float(500.0, "Big level every (points)", minval = 10, group = G2)
+float  nSmall   = input.float(100.0, "Small level every (points)", minval = 10, group = G2)
+bool   nShowSm  = input.bool(true, "Show small levels too", group = G2)
+int    nCount   = input.int(4, "Levels above and below price", minval = 1, maxval = 30, group = G2)
+
+string G3 = "Look"
+int    back     = input.int(60, "Line starts this many bars back", minval = 5, group = G3)
+int    fwd      = input.int(15, "Line runs this many bars ahead", minval = 1, group = G3)
+color  qCol     = input.color(color.new(#f5c542, 0), "QQQ colour", group = G3)
+color  nCol     = input.color(color.new(#4aa3ff, 0), "NDX colour", group = G3)
+color  keyCol   = input.color(color.new(#ff4d6d, 0), "Key strike colour", group = G3)
+
+// Ratios, measured only on bars where the other market printed a new price.
+float qNew = request.security(qSym, timeframe.period, close, gaps = barmerge.gaps_on, lookahead = barmerge.lookahead_off)
+float nNew = request.security(nSym, timeframe.period, close, gaps = barmerge.gaps_on, lookahead = barmerge.lookahead_off)
+var float rQ = na
+var float rN = na
+if not na(qNew) and qNew > 0
+    rQ := close / qNew
+if not na(nNew) and nNew > 0
+    rN := close / nNew
+
+isKey(float k) =>
+    bool hit = false
+    if str.length(qKeys) > 0
+        for s in str.split(qKeys, ",")
+            float v = str.tonumber(str.trim(s))
+            if not na(v) and math.abs(v - k) < 0.001
+                hit := true
+    hit
+
+onStep(float k, float step) =>
+    float q = k / step
+    math.abs(q - math.round(q)) < 0.0001
+
+var array<line>  lines  = array.new<line>()
+var array<label> labels = array.new<label>()
+
+drawLevel(float y, string txt, color c, int w, string st) =>
+    lines.push(line.new(bar_index - back, y, bar_index + fwd, y, color = c, width = w, style = st))
+    labels.push(label.new(bar_index + fwd, y, txt, style = label.style_label_left, color = color.new(c, 75), textcolor = c, size = size.small))
+
+if barstate.islast
+    for l in lines
+        line.delete(l)
+    for b in labels
+        label.delete(b)
+    lines.clear()
+    labels.clear()
+
+    if showQ and not na(rQ)
+        float step = qShowSm ? qSmall : qBig
+        float now  = close / rQ
+        float base = math.round(now / step) * step
+        for i = -qCount to qCount
+            float k = base + i * step
+            bool key = isKey(k)
+            bool big = onStep(k, qBig)
+            color c = key ? keyCol : qCol
+            int   w = key ? 3 : big ? 2 : 1
+            string st = big or key ? line.style_solid : line.style_dotted
+            drawLevel(k * rQ, "QQQ " + str.tostring(k, "#.##") + "  =  " + str.tostring(k * rQ, "#.00"), c, w, st)
+
+    if showN and not na(rN)
+        float step = nShowSm ? nSmall : nBig
+        float now  = close / rN
+        float base = math.round(now / step) * step
+        for i = -nCount to nCount
+            float k = base + i * step
+            bool big = onStep(k, nBig)
+            drawLevel(k * rN, "NDX " + str.tostring(k, "#") + "  =  " + str.tostring(k * rN, "#.00"), nCol, big ? 2 : 1, big ? line.style_solid : line.style_dashed)

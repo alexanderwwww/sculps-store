@@ -1,0 +1,147 @@
+//@version=6
+// universe (Alex, 26 Dec 2026): everything together, nothing drawn on the chart but one small square.
+// Calculates (hidden): the Fibonacci tube (Bollinger 20/2, levels 0 .236 .382 .5 .618 .786 1), the 12 gates,
+// the live fair value gaps and the order zones. It speaks only when they line up:
+// BUY  = the candle dips to a tube Fibonacci level and closes back above it, green, the main gates (15m-4h) are up.
+// SELL = the mirror. Stop just past the candle, target a Fibonacci level further in the tube.
+// The square is small and quiet while nothing lines up, and opens with BUY / SELL, entry, stop, target and why.
+// Made for the 5-minute chart. Defaults = the only version of 90 tested that made money in 2020-24, 2025 AND 2026
+// (Nasdaq 5m, 1 MNQ: +$374 / +$64 / +$2,400, 37% win, 2R target). Thin edge.
+indicator("universe", overlay = true, max_labels_count = 100, max_lines_count = 100)
+
+minMain = input.int(5, "Main gates needed (15m 30m 45m 1h 2h 4h, of 6)", minval = 1, maxval = 6)
+deep    = input.int(2, "How deep in the tube (2 = up to the 0.382 level, 3 = up to 0.5)", minval = 0, maxval = 3)
+needFvg = input.bool(true, "Must also sit on a live fair value gap")
+needChk = input.bool(true, "1m-10m gates must already turn (2 of 4)")
+tgtMode = input.string("2R", "Target", options = ["Middle (0.5)", "Far fib", "1.5R", "2R"])
+holdBars = input.int(24, "Signal stays open for N candles")
+showMark = input.bool(true, "Small entry / stop / target marks on the chart")
+posIn   = input.string("Top right", "Square position", options = ["Top right", "Top center", "Top left", "Bottom right"])
+cUp     = input.color(#ffb000, "Buy colour")
+cDn     = input.color(#00e5ff, "Sell colour")
+
+// ---------- Fibonacci tube ----------
+basis = ta.sma(close, 20)
+dev   = 2 * ta.stdev(close, 20)
+upW   = basis + dev
+dnW   = basis - dev
+w     = upW - dnW
+tol   = 0.08 * w
+array<float> F = array.from(0.0, 0.236, 0.382, 0.5, 0.618, 0.786, 1.0)
+lv(int k) => dnW + array.get(F, k) * w
+
+// ---------- 12 gates ----------
+f_state() =>
+    var int st = 0
+    st := close > high[1] ? 1 : close < low[1] ? -1 : st
+    st
+gate(string tf) =>
+    var int last = 0
+    int cs = timeframe.in_seconds()
+    int ts = timeframe.in_seconds(tf)
+    int here = f_state()
+    int hi = request.security(syminfo.tickerid, tf, f_state())
+    if ts < cs
+        arr = request.security_lower_tf(syminfo.tickerid, tf, f_state())
+        if array.size(arr) > 0
+            last := array.last(arr)
+    else if ts == cs
+        last := here
+    else
+        last := hi
+    last
+array<int> G = array.from(gate("1"), gate("3"), gate("5"), gate("10"), gate("15"), gate("30"), gate("45"), gate("60"), gate("120"), gate("240"), gate("480"), gate("720"))
+cnt(int a, int b, int d) =>
+    int n = 0
+    for i = a to b
+        if array.get(G, i) == d
+            n += 1
+    n
+int mainUp = cnt(4, 9, 1), int mainDn = cnt(4, 9, -1)
+int chk = cnt(0, 3, 1) - cnt(0, 3, -1)
+int allUp = cnt(0, 11, 1), int allDn = cnt(0, 11, -1)
+
+// ---------- live fair value gaps (most recent open one each side) ----------
+var float fuT = na, var float fuB = na, var float fdT = na, var float fdB = na
+if not na(fuB) and low <= fuB
+    fuT := na, fuB := na
+if not na(fdT) and high >= fdT
+    fdT := na, fdB := na
+if low > high[2]
+    fuT := low, fuB := high[2]
+if high < low[2]
+    fdT := low[2], fdB := high
+
+// ---------- order zones (last base before an impulse, each side) ----------
+atr = ta.atr(14)
+var float zbT = na, var float zbB = na, var float zsT = na, var float zsB = na
+if math.abs(close - open) > 1.5 * atr and math.abs(close[1] - open[1]) <= 0.5 * atr[1]
+    if close > open and close > high[1]
+        zbT := math.max(open[1], close[1]), zbB := low[1]
+    else if close < open and close < low[1]
+        zsT := high[1], zsB := math.min(open[1], close[1])
+if not na(zbB) and close < zbB
+    zbT := na, zbB := na
+if not na(zsT) and close > zsT
+    zsT := na, zsB := na
+
+// ---------- the call ----------
+int sig = 0, float stp = na, int lvl = -1
+if barstate.isconfirmed and w > 0
+    if mainUp >= minMain and close > open and (not needChk or chk >= 2)
+        for k = 0 to deep
+            float L = lv(k)
+            bool fOk = not needFvg or (not na(fuT) and fuB <= L + tol and fuT >= L - tol)
+            if low <= L + tol and close > L and fOk
+                sig := 1, stp := low - 2, lvl := k
+                break
+    if sig == 0 and mainDn >= minMain and close < open and (not needChk or chk <= -2)
+        for k = 0 to deep
+            float L = lv(6 - k)
+            bool fOk = not needFvg or (not na(fdT) and fdT >= L - tol and fdB <= L + tol)
+            if high >= L - tol and close < L and fOk
+                sig := -1, stp := high + 2, lvl := 6 - k
+                break
+float risk = math.abs(close - nz(stp))
+float tp = na
+if sig != 0
+    tp := tgtMode == "Middle (0.5)" ? lv(3) : tgtMode == "Far fib" ? (sig == 1 ? lv(5) : lv(1)) : close + sig * (tgtMode == "1.5R" ? 1.5 : 2.0) * risk
+    if risk < 2 or risk > 60 or (tp - close) * sig <= 0.8 * risk
+        sig := 0
+
+var int aDir = 0, var int aBar = -1000, var float aEnt = na, var float aStp = na, var float aTp = na, var string aWhy = ""
+if sig != 0
+    aDir := sig, aBar := bar_index, aEnt := close, aStp := stp, aTp := tp
+    bool onF = sig == 1 ? (not na(fuT) and fuB <= lv(lvl) + tol and fuT >= lv(lvl) - tol) : (not na(fdT) and fdT >= lv(lvl) - tol and fdB <= lv(lvl) + tol)
+    bool onZ = sig == 1 ? (not na(zbT) and low <= zbT and high >= zbB) : (not na(zsT) and high >= zsB and low <= zsT)
+    aWhy := "fib " + str.tostring(array.get(F, lvl)) + " ✓   gates " + str.tostring(sig == 1 ? allUp : allDn) + "/12" + (onF ? "   FVG ✓" : "") + (onZ ? "   zone ✓" : "")
+    if showMark
+        color c = sig == 1 ? cUp : cDn
+        label.new(bar_index, sig == 1 ? low : high, sig == 1 ? "▲" : "▼", style = sig == 1 ? label.style_label_up : label.style_label_down, color = color.new(#000000, 100), textcolor = c, size = size.normal)
+        line.new(bar_index, stp, bar_index + 8, stp, color = color.new(chart.fg_color, 40), style = line.style_dotted)
+        line.new(bar_index, tp, bar_index + 8, tp, color = color.new(c, 20), style = line.style_dashed)
+// the open call ends at its stop, its target, or after N candles
+if aDir != 0 and bar_index > aBar
+    bool hitS = aDir == 1 ? low <= aStp : high >= aStp
+    bool hitT = aDir == 1 ? high >= aTp : low <= aTp
+    if hitS or hitT or bar_index - aBar >= holdBars
+        aDir := 0
+
+// ---------- the small square ----------
+var table tb = table.new(posIn == "Top right" ? position.top_right : posIn == "Top center" ? position.top_center : posIn == "Top left" ? position.top_left : position.bottom_right,
+     1, 4, bgcolor = color.new(#070b14, 12), frame_color = color.new(#00e5ff, 55), frame_width = 1, border_width = 2, border_color = color.new(#070b14, 0))
+if barstate.islast
+    color cT = #e6edf3
+    if aDir == 0
+        string lean = allUp > allDn ? "▲ " + str.tostring(allUp) : allDn > allUp ? "▼ " + str.tostring(allDn) : "· even"
+        table.cell(tb, 0, 0, "◢ UNIVERSE   watching   " + lean + "/12", text_color = color.new(cT, 35), text_size = size.small, text_halign = text.align_left)
+        table.clear(tb, 0, 1, 0, 3)
+    else
+        color c = aDir == 1 ? cUp : cDn
+        table.cell(tb, 0, 0, "◢ UNIVERSE", text_color = cT, text_size = size.small, text_halign = text.align_left)
+        table.cell(tb, 0, 1, (aDir == 1 ? "▲ BUY  " : "▼ SELL  ") + str.tostring(aEnt, format.mintick), text_color = c, bgcolor = color.new(c, 80), text_size = size.large, text_halign = text.align_left)
+        table.cell(tb, 0, 2, "stop " + str.tostring(aStp, format.mintick) + "    target " + str.tostring(aTp, format.mintick), text_color = cT, text_size = size.small, text_halign = text.align_left)
+        table.cell(tb, 0, 3, aWhy, text_color = color.new(cT, 30), text_size = size.small, text_halign = text.align_left)
+
+alertcondition(sig == 1, "universe BUY", "universe: BUY {{ticker}} at {{close}}")
+alertcondition(sig == -1, "universe SELL", "universe: SELL {{ticker}} at {{close}}")

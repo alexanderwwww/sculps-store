@@ -1,0 +1,48 @@
+//@version=6
+// bb squeeze v5 (Alex: "it must get very short to the point it explodes"): length 10, neck = 15% of widest.
+// bb squeeze v4 (Alex 20 Dec 2026, from the reel frame): the bands collapse from wide to a flat, tight NECK
+// (the shaded area), price sits in the neck for a few bars, then one big candle breaks out of it.
+// Squeeze is measured against the bands' own widest point in the recent past.
+indicator("bb squeeze", overlay = true)
+
+len    = input.int(10, "Length (shorter = bands hug price tighter)")
+bbMul  = input.float(2.0, "Bollinger width")
+look   = input.int(60, "Widest-band lookback (bars)")
+startR = input.float(0.6, "Shading starts: width below this x the widest")
+neckR  = input.float(0.15, "Neck: width below this x the widest")
+minNk  = input.int(3, "Min bars in the neck")
+bodyX  = input.float(1.0, "Breakout candle body at least x ATR")
+showB  = input.bool(true, "Show bands")
+
+basis = ta.sma(close, len)
+dev   = bbMul * ta.stdev(close, len)
+upBB  = basis + dev
+dnBB  = basis - dev
+bbw   = upBB - dnBB
+ratio = bbw / ta.highest(bbw, look)
+
+inNeck  = ratio <= neckR
+nk = 0
+nk := inNeck ? nz(nk[1]) + 1 : 0
+var bool zone = false
+// zone opens while the bands are collapsing, stays open through the neck, closes on the breakout or if bands widen again
+if not zone and ratio <= startR and bbw < bbw[1] and bbw[1] < bbw[2]
+    zone := true
+neckDone = nz(nk[1]) >= minNk or nz(nk[2]) >= minNk
+bigBody  = math.abs(close - open) >= bodyX * ta.atr(14)
+longSig  = zone and neckDone and close > upBB[1] and close > open and bigBody
+shortSig = zone and neckDone and close < dnBB[1] and close < open and bigBody
+shade = zone
+if longSig or shortSig or (zone and ratio > startR + 0.1)
+    zone := false
+
+pU = plot(showB ? upBB : na, "Upper", color = color.new(#5b8cff, 0), linewidth = 1)
+pD = plot(showB ? dnBB : na, "Lower", color = color.new(#5b8cff, 0), linewidth = 1)
+plot(showB ? basis : na, "Basis", color = color.new(color.gray, 40))
+fill(pU, pD, shade ? (inNeck ? color.new(#f59e0b, 50) : color.new(#c8a14b, 78)) : na, title = "Squeeze (darker = neck)")
+
+plotshape(longSig,  "Long",  shape.triangleup,   location.belowbar, color.new(#22c55e, 0), size = size.small, text = "LONG",  textcolor = #22c55e)
+plotshape(shortSig, "Short", shape.triangledown, location.abovebar, color.new(#ef4444, 0), size = size.small, text = "SHORT", textcolor = #ef4444)
+
+alertcondition(longSig,  "Squeeze long",  "bb squeeze: LONG break on {{ticker}} at {{close}}")
+alertcondition(shortSig, "Squeeze short", "bb squeeze: SHORT break on {{ticker}} at {{close}}")
