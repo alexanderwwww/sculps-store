@@ -291,3 +291,10 @@ Evals (50K, 30 days): with 50% rule pass 6-8%; no consistency rule pass 28-30% (
 - NQ Asia 4h (enter 22:00 NY): +$441k no stop (2026 +345k, 2023 -94k, 2022 -37k, worst -21k); with -$2k stop +$166k, 36% green, 2026 +121k.
 - Gold London 4h: flat (+$2.7k); with -$500 stop -$51k. Gold Asia 4h: +$315k no stop (2026 +227k, 2022/23 negative, worst -26.8k); -$500 stop +$77k, 21% green.
 - Evals 50K: 50% best-day rule pass 0-7%; no consistency rule pass 20-35%, median 1-4 days. Big regime dependence (2026 very trendy).
+
+## Asia 4h "burns first then turns" (Alex 2 Jan 2027), tested (asiaburn.py)
+- Burn-first (extreme against the close made before the extreme with it) happens in 88-89% of ALL Asia 4h candles, NQ and gold,
+  so it is almost always true and does not filter: burn-first trades = same results as all trades. Not "win every time".
+- Day cap +$1,500 (Alex: take 50% and come back tomorrow) lifts 50%-rule eval passes from ~1% to 33-39% (median 2 days NQ, 6 days gold),
+  but NQ A1 with the cap loses money overall (-$64k 7y). Best combo: GOLD A2 (22:00-02:00 NY candle, enter 02:00 NY = 09:00 Athens),
+  burn-first, cap +1,500, stop -500: +$56k 7y, 2025 +28k, 2026 +12k, eval pass 37%.
